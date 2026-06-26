@@ -7,3 +7,4 @@ logs/
 output/
 *.log
 *.db
+.DS_Store

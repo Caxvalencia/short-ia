@@ -67,7 +67,8 @@ export async function runStep5Preprocess(
         isImage,
         escena.duracion_escena_segundos,
         outputClipPath,
-        jobId
+        jobId,
+        escena.id
       );
 
       escenasActualizadas[i] = {

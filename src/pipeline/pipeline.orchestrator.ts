@@ -7,7 +7,7 @@ import { runStep6Render } from './steps/step6.render';
 import { jobRepository } from '../db/repository';
 import { createJobLogger } from '../utils/logger';
 import { cleanupJobTemp } from '../utils/cleanup';
-import { JobCreateInput } from '../types/script.types';
+import { JobCreateInput, Guion } from '../types/script.types';
 import type { Job } from '../types/script.types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -27,8 +27,10 @@ export class PipelineOrchestrator {
   }
 
   /**
-   * Ejecuta el pipeline completo (o los pasos disponibles) para un job.
-   * Esta función se ejecuta en background — no bloquea la respuesta HTTP.
+   * Ejecuta el Paso 1 del pipeline: genera el guión con IA.
+   * Al finalizar, deja el job en estado 'step1_done' y se detiene,
+   * esperando que el usuario confirme (y opcionalmente edite) el guión
+   * a través del endpoint POST /api/jobs/:id/continue.
    */
   async run(jobId: string, topic: string, options?: JobCreateInput): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
@@ -42,7 +44,24 @@ export class PipelineOrchestrator {
         language: options?.language,
       });
       log.info(`✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`);
+      log.info('Pipeline pausado en step1_done — esperando confirmación del usuario.');
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      log.error(`Pipeline fallido en Paso 1: ${errMsg}`);
+      jobRepository.markFailed(jobId, errMsg);
+      await cleanupJobTemp(jobId);
+    }
+  }
 
+  /**
+   * Reanuda el pipeline desde el Paso 2 al 6 usando el guión confirmado.
+   * Se llama cuando el usuario aprueba (y opcionalmente edita) el guión.
+   */
+  async resume(jobId: string, guion: Guion, options?: JobCreateInput): Promise<void> {
+    const log = createJobLogger(jobId, 'PIPELINE');
+    log.info(`=== Reanudando pipeline desde Paso 2 para job: ${jobId} ===`);
+
+    try {
       // ── PASO 2: Audio (narración TTS) ─────────────────────────────
       const { guion: guionConAudio } = await runStep2Audio(jobId, guion, {
         gemini_voice: options?.gemini_voice,
@@ -54,7 +73,7 @@ export class PipelineOrchestrator {
       const { guion: guionConBroll } = await runStep3Broll(jobId, guionConAudio);
       log.info('✓ Paso 3 completado — Recursos B-Roll adquiridos');
 
-      // ── PASO 4: Subtítulos ────────────────────────────────────────
+      // ── PASO 4: Subtítulos ──────────────────────────────────────────
       const { guion: guionConSubtitulos } = await runStep4Subtitles(jobId, guionConBroll);
       log.info('✓ Paso 4 completado — Subtítulos generados con timestamps');
 
@@ -69,7 +88,6 @@ export class PipelineOrchestrator {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
       log.error(`Pipeline fallido: ${errMsg}`);
-
       jobRepository.markFailed(jobId, errMsg);
       await cleanupJobTemp(jobId);
     }

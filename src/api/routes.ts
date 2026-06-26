@@ -110,6 +110,80 @@ router.get('/jobs/:id', (req: Request, res: Response) => {
   });
 });
 
+// ──────────────────────────────────────────────────────────────────
+// POST /api/jobs/:id/continue — Confirmar guión y reanudar pipeline
+// ──────────────────────────────────────────────────────────────────
+router.post('/jobs/:id/continue', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  if (job.status !== 'step1_done') {
+    res.status(400).json({
+      error: `El job no está en estado step1_done. Estado actual: ${job.status}`,
+    });
+    return;
+  }
+
+  // Si el usuario envía un guión editado, lo persistimos antes de continuar
+  const editedGuion = req.body?.guion as Record<string, unknown> | undefined;
+  const effectiveGuion = editedGuion ?? job.script_json;
+
+  if (!effectiveGuion) {
+    res.status(400).json({ error: 'No hay guión disponible para continuar el pipeline' });
+    return;
+  }
+
+  if (editedGuion) {
+    jobRepository.updateScript(job.id, editedGuion as any);
+  }
+
+  // Extraer opciones de voz opcionales del body
+  const { gemini_voice, voice_instructions } = req.body as {
+    gemini_voice?: string;
+    voice_instructions?: string;
+  };
+
+  // Reanudar pipeline en background (sin await para no bloquear)
+  void pipelineOrchestrator.resume(job.id, effectiveGuion as any, {
+    topic: job.topic,
+    gemini_voice,
+    voice_instructions,
+  });
+
+  res.status(202).json({
+    message: 'Pipeline reanudado. Los pasos 2-6 están procesando en background.',
+    job_id: job.id,
+    _links: { status: `/api/jobs/${job.id}` },
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────
+// DELETE /api/jobs/:id — Eliminar job y video del disco
+// ──────────────────────────────────────────────────────────────────
+router.delete('/jobs/:id', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  // Eliminar el video del disco si existe
+  if (job.output_path) {
+    const resolvedPath = path.resolve(job.output_path);
+    if (fs.existsSync(resolvedPath)) {
+      fs.unlinkSync(resolvedPath);
+    }
+  }
+
+  jobRepository.deleteById(job.id);
+  res.json({ message: 'Job eliminado correctamente', id: job.id });
+});
+
 // ──────────────────────────────────────────────
 // GET /api/output/:id — Descargar el video final
 // ──────────────────────────────────────────────

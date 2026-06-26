@@ -106,4 +106,9 @@ export const jobRepository = {
       WHERE id = ?
     `).run(error, id);
   },
+
+  deleteById(id: string): void {
+    const db = getDb();
+    db.prepare('DELETE FROM jobs WHERE id = ?').run(id);
+  },
 };

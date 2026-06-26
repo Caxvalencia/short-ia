@@ -15,15 +15,64 @@ export class FFMpegService {
   }
 
   /**
+   * Construye el filtro zoompan de FFmpeg para el efecto Ken Burns en imágenes.
+   * Usa 4 variantes determinísticas basadas en el ID de escena para evitar
+   * que todas las escenas tengan el mismo movimiento.
+   */
+  private buildKenBurnsFilter(sceneId: number, totalFrames: number): string {
+    const w = this.width;
+    const h = this.height;
+    const fps = this.fps;
+    // Pre-escalamos la imagen al 150% del target para que haya margen de movimiento
+    const scaledW = Math.round(w * 1.5);
+    const scaledH = Math.round(h * 1.5);
+    const variant = sceneId % 4;
+
+    // En todas las variantes:
+    //   - La entrada ya viene pre-escalada a scaledW x scaledH
+    //   - El parámetro s= de zoompan es el target final (w x h)
+    //   - El zoom 1.0 = imagen completa, 1.5 = zoom máximo (sin pixelar, porque pre-escalamos)
+    const cx = `iw/2-(iw/zoom/2)`;
+    const cy = `ih/2-(ih/zoom/2)`;
+
+    let zoompan: string;
+    switch (variant) {
+      case 0: // Zoom-in lento al centro
+        zoompan = `zoompan=z='min(zoom+0.0005,1.4)':x='${cx}':y='${cy}':d=${totalFrames}:s=${w}x${h}:fps=${fps}`;
+        break;
+      case 1: // Zoom-in con leve pan hacia la derecha
+        zoompan = `zoompan=z='min(zoom+0.0005,1.4)':x='${cx}+on*0.8':y='${cy}':d=${totalFrames}:s=${w}x${h}:fps=${fps}`;
+        break;
+      case 2: // Pan vertical de arriba a abajo (zoom fijo ligero)
+        zoompan = `zoompan=z='1.25':x='${cx}':y='ih/2-(ih/zoom/2)+on*0.7':d=${totalFrames}:s=${w}x${h}:fps=${fps}`;
+        break;
+      case 3: // Zoom-out lento desde 1.4x hasta 1.0x
+        zoompan = `zoompan=z='if(eq(on\\,1)\\,1.4\\,max(zoom-${(0.4 / Math.max(totalFrames, 1)).toFixed(5)}\\,1.0))':x='${cx}':y='${cy}':d=${totalFrames}:s=${w}x${h}:fps=${fps}`;
+        break;
+      default:
+        zoompan = `zoompan=z='min(zoom+0.0005,1.4)':x='${cx}':y='${cy}':d=${totalFrames}:s=${w}x${h}:fps=${fps}`;
+    }
+
+    // scale (pre-escala al 150%) → zoompan (movimiento) → fps
+    return [
+      `scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase`,
+      `crop=${scaledW}:${scaledH}`,
+      zoompan,
+    ].join(',');
+  }
+
+  /**
    * Pre-procesa un clip individual de B-Roll (video o imagen) para adaptarlo a la
    * resolución vertical de salida, frecuencia de cuadros (FPS) y duración de la escena.
+   * Si es imagen, aplica el efecto Ken Burns (zoompan) con una variante determinística.
    */
   async preprocessClip(
     inputPath: string,
     isImage: boolean,
     durationSeconds: number,
     outputPath: string,
-    jobId: string
+    jobId: string,
+    sceneId = 0
   ): Promise<void> {
     logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Preprocesando clip visual ${isImage ? '(Imagen)' : '(Video)'}: ${path.basename(inputPath)}`);
     logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Parámetros: duracion=${durationSeconds}s, resolucion=${this.width}x${this.height}, fps=${this.fps}`);
@@ -32,19 +81,23 @@ export class FFMpegService {
       const command = ffmpeg(inputPath);
 
       if (isImage) {
-        // Para imágenes: forzar loop infinito como entrada
+        // Para imágenes: forzar loop infinito como entrada para poder recortar a la duración deseada
         command.inputOptions(['-loop', '1']);
+        // Efecto Ken Burns (zoompan) con variante determinística por escena
+        const totalFrames = Math.ceil(durationSeconds * this.fps);
+        const kenBurnsFilter = this.buildKenBurnsFilter(sceneId, totalFrames);
+        logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Ken Burns variante ${sceneId % 4} — frames: ${totalFrames}`);
+        command.videoFilters([kenBurnsFilter]);
       } else {
         // Para videos: forzar bucle infinito de entrada antes de aplicar filtros y trim
         command.inputOptions(['-stream_loop', '-1']);
+        // Redimensionar y recortar al formato vertical exacto
+        command.videoFilters([
+          `scale=${this.width}:${this.height}:force_original_aspect_ratio=increase`,
+          `crop=${this.width}:${this.height}`,
+          `fps=${this.fps}`
+        ]);
       }
-
-      // Aplicar filtros de redimensionamiento vertical exacto y FPS sin deformar
-      command.videoFilters([
-        `scale=${this.width}:${this.height}:force_original_aspect_ratio=increase`,
-        `crop=${this.width}:${this.height}`,
-        `fps=${this.fps}`
-      ]);
 
       // Opciones de codificación final
       const outputOpts = [

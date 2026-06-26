@@ -1,9 +1,10 @@
-// Short-IA — Frontend App v2.0
+// Short-IA — Frontend App v3.0 (Editor de Guión + Ken Burns)
 'use strict';
 
 const API = '/api';
 let currentJobId = null;
 let pollingInterval = null;
+let currentJobOptions = {}; // Guarda gemini_voice/voice_instructions para usarlos en continue
 
 // ── Utilidades ──────────────────────────────────────────────────────
 
@@ -77,6 +78,9 @@ async function createJob() {
   const geminiVoice = document.getElementById('gemini-voice').value || undefined;
   const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
 
+  // Guardamos para usarlos cuando el usuario confirme el guión
+  currentJobOptions = { gemini_voice: geminiVoice, voice_instructions: voiceInstructions };
+
   const body = {
     topic,
     tone: document.getElementById('tone-input').value,
@@ -102,9 +106,9 @@ async function createJob() {
     const data = await res.json();
     currentJobId = data.job_id;
 
-    // Ocultar área de descarga anterior si hubiera
     document.getElementById('download-area').classList.add('hidden');
     document.getElementById('script-result').classList.add('hidden');
+    document.getElementById('editor-confirm-area').classList.add('hidden');
     scriptRendered = false;
 
     showToast(`Job creado: ${currentJobId.slice(0, 8)}...`, 'success');
@@ -152,7 +156,7 @@ const STATUS_TO_STEP = {
 const STATUS_LABELS = {
   pending: 'Iniciando pipeline...',
   step1_script: '🤖 Generando guión con IA...',
-  step1_done: '✓ Guión listo — esperando siguiente paso',
+  step1_done: '✏️ Guión listo — Revisa y confirma para continuar',
   step2_audio: '🎙️ Generando audio TTS...',
   step2_done: '✓ Audio listo',
   step3_broll: '🎬 Buscando material visual...',
@@ -176,7 +180,7 @@ async function pollJobStatus(jobId) {
     updateStatusText(job.status, job.error);
 
     if (job.script && job.script.escenas) {
-      renderScript(job.script);
+      renderScript(job.script, job.status);
     }
 
     if (job.status === 'done' || job.status === 'failed') {
@@ -186,12 +190,12 @@ async function pollJobStatus(jobId) {
       btn.querySelector('.btn-text').textContent = 'Generar Otro Video';
 
       if (job.status === 'done') {
-        // Mostrar área de descarga
         const downloadArea = document.getElementById('download-area');
         const downloadBtn = document.getElementById('download-btn');
         downloadBtn.href = `${API}/output/${jobId}`;
         downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
         downloadArea.classList.remove('hidden');
+        document.getElementById('editor-confirm-area').classList.add('hidden');
         showToast('¡Video generado exitosamente!', 'success', 6000);
       } else {
         showToast(`Pipeline fallido: ${job.error ?? 'Error desconocido'}`, 'error', 8000);
@@ -238,6 +242,7 @@ function updateStatusText(status, error) {
   el.className = 'progress-status';
   if (status === 'done') el.classList.add('done');
   else if (status === 'failed') el.classList.add('failed');
+  else if (status === 'step1_done') el.classList.add('waiting');
   else if (status !== 'pending') el.classList.add('running');
 
   if (error && status === 'failed') {
@@ -245,42 +250,124 @@ function updateStatusText(status, error) {
   }
 }
 
-// ── Render del guión ──────────────────────────────────────────────
+// ── Editor de Guión ──────────────────────────────────────────────
 
 let scriptRendered = false;
 
-function renderScript(script) {
+function renderScript(script, status) {
   if (scriptRendered) return;
   scriptRendered = true;
 
   const resultEl = document.getElementById('script-result');
   const metaEl = document.getElementById('script-meta-info');
   const container = document.getElementById('scenes-container');
+  const editorConfirmArea = document.getElementById('editor-confirm-area');
 
   const { meta, escenas } = script;
   metaEl.textContent = `${escenas.length} escenas · ~${meta.duracion_estimada_segundos}s · ${meta.tono}`;
   container.innerHTML = '';
 
+  const isEditable = status === 'step1_done';
+
   escenas.forEach((escena, idx) => {
     const card = document.createElement('div');
-    card.className = 'scene-card';
+    card.className = `scene-card${isEditable ? ' scene-card--editable' : ''}`;
     card.style.animationDelay = `${idx * 0.06}s`;
-    card.innerHTML = `
-      <div class="scene-card-header">
-        <span class="scene-id">Escena ${escena.id}</span>
-        <span class="scene-duration">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          ${escena.duracion_escena_segundos}s
-        </span>
-      </div>
-      <div class="scene-voz">${escena.texto_voz}</div>
-      <div class="scene-subtitle">▶ ${escena.texto_pantalla}</div>
-      <div class="scene-broll">🎬 ${escena.descripcion_visual_broll}</div>
-    `;
+    card.dataset.sceneId = escena.id;
+
+    if (isEditable) {
+      card.innerHTML = `
+        <div class="scene-card-header">
+          <span class="scene-id">Escena ${escena.id}</span>
+          <span class="scene-duration">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            ${escena.duracion_escena_segundos}s
+          </span>
+          <span class="scene-edit-badge">✏️ Editable</span>
+        </div>
+        <div class="scene-field-label">🎙 Texto de voz (narración)</div>
+        <div class="scene-editable" data-field="texto_voz" contenteditable="true" spellcheck="true">${escena.texto_voz}</div>
+        <div class="scene-field-label">📱 Texto en pantalla</div>
+        <div class="scene-editable" data-field="texto_pantalla" contenteditable="true">${escena.texto_pantalla}</div>
+        <div class="scene-field-label">🎬 Descripción visual (B-Roll)</div>
+        <div class="scene-editable scene-broll-edit" data-field="descripcion_visual_broll" contenteditable="true">${escena.descripcion_visual_broll}</div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="scene-card-header">
+          <span class="scene-id">Escena ${escena.id}</span>
+          <span class="scene-duration">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            ${escena.duracion_escena_segundos}s
+          </span>
+        </div>
+        <div class="scene-voz">${escena.texto_voz}</div>
+        <div class="scene-subtitle">▶ ${escena.texto_pantalla}</div>
+        <div class="scene-broll">🎬 ${escena.descripcion_visual_broll}</div>
+      `;
+    }
     container.appendChild(card);
   });
 
   resultEl.classList.remove('hidden');
+
+  // Mostrar botón de confirmar solo en step1_done
+  if (isEditable) {
+    editorConfirmArea.classList.remove('hidden');
+    editorConfirmArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+/**
+ * Recoge el guión editado de los campos contenteditable y llama al endpoint continue.
+ */
+async function confirmAndContinue() {
+  if (!currentJobId) return;
+
+  const confirmBtn = document.getElementById('confirm-script-btn');
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = '⏳ Enviando guión...';
+
+  // Recolectar guión editado de los campos contenteditable
+  const scenesEls = document.querySelectorAll('.scene-card[data-scene-id]');
+  const escenasEditadas = Array.from(scenesEls).map(card => {
+    const sceneId = parseInt(card.dataset.sceneId, 10);
+    const getText = (field) => card.querySelector(`[data-field="${field}"]`)?.innerText?.trim() ?? '';
+    return {
+      id: sceneId,
+      texto_voz: getText('texto_voz'),
+      texto_pantalla: getText('texto_pantalla'),
+      descripcion_visual_broll: getText('descripcion_visual_broll'),
+    };
+  });
+
+  try {
+    const res = await fetch(`${API}/jobs/${currentJobId}/continue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        guion: {
+          // Merge mínimo: solo sobreescribimos los campos editables por el usuario
+          escenas: escenasEditadas,
+        },
+        ...currentJobOptions,
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error ?? 'Error al continuar el pipeline');
+    }
+
+    showToast('¡Guión confirmado! Generando audio y video...', 'success', 5000);
+    document.getElementById('editor-confirm-area').classList.add('hidden');
+    scriptRendered = false; // Permitir re-render cuando llegue el script actualizado
+    startPolling(currentJobId);
+  } catch (err) {
+    showToast(err.message, 'error');
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = '✓ Confirmar Guión y Generar Video';
+  }
 }
 
 // ── Galería de Videos ─────────────────────────────────────────────
@@ -303,7 +390,6 @@ async function loadGallery() {
     }
 
     grid.innerHTML = '';
-    // Mostrar más recientes primero
     const sorted = [...data.videos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     sorted.forEach((video, idx) => {
@@ -312,13 +398,7 @@ async function loadGallery() {
       card.style.animationDelay = `${idx * 0.08}s`;
       card.innerHTML = `
         <div class="video-wrapper">
-          <video
-            class="video-player"
-            src="${video.stream_url}"
-            controls
-            preload="metadata"
-            playsinline
-          ></video>
+          <video class="video-player" src="${video.stream_url}" controls preload="metadata" playsinline></video>
           <div class="video-overlay-badge">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3L19 12L5 21V3Z" fill="currentColor"/></svg>
             SHORT
@@ -332,6 +412,9 @@ async function loadGallery() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Descargar
             </a>
+            <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
             <span class="video-id-badge">${video.id.slice(0, 8)}</span>
           </div>
         </div>
@@ -340,6 +423,37 @@ async function loadGallery() {
     });
   } catch (err) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><p>Error al cargar la galería: ${err.message}</p></div>`;
+  }
+}
+
+async function deleteJob(jobId, btnEl) {
+  if (!confirm('¿Eliminar este video? Esta acción no se puede deshacer.')) return;
+
+  btnEl.disabled = true;
+  btnEl.style.opacity = '0.4';
+
+  try {
+    const res = await fetch(`${API}/jobs/${jobId}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('No se pudo eliminar el video');
+
+    // Animar y remover la card
+    const card = btnEl.closest('.video-card');
+    card.style.transition = 'opacity 0.3s, transform 0.3s';
+    card.style.opacity = '0';
+    card.style.transform = 'scale(0.9)';
+    setTimeout(() => {
+      card.remove();
+      const grid = document.getElementById('gallery-grid');
+      if (!grid.querySelector('.video-card')) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🎬</div><p>No quedan videos en la galería.</p></div>`;
+      }
+    }, 300);
+
+    showToast('Video eliminado', 'info');
+  } catch (err) {
+    showToast(err.message, 'error');
+    btnEl.disabled = false;
+    btnEl.style.opacity = '1';
   }
 }
 
@@ -360,22 +474,24 @@ async function loadJobs() {
 
     container.innerHTML = '';
     data.jobs.forEach(job => {
-      const isRunning = !['done', 'failed', 'pending'].includes(job.status);
+      const isRunning = !['done', 'failed', 'pending', 'step1_done'].includes(job.status);
+      const isWaiting = job.status === 'step1_done';
       const statusClass = job.status === 'done' ? 'done'
         : job.status === 'failed' ? 'failed'
+        : isWaiting ? 'waiting'
         : isRunning ? 'running' : 'pending';
 
       const row = document.createElement('div');
       row.className = 'job-row';
       row.onclick = () => openJobDetail(job.id);
       row.innerHTML = `
-        <div class="job-status-badge ${statusClass}">${job.status.replace(/_/g, ' ')}</div>
+        <div class="job-status-badge ${statusClass}">${isWaiting ? '✏️ esperando' : job.status.replace(/_/g, ' ')}</div>
         <div class="job-info">
           <div class="job-topic">${job.topic}</div>
           <div class="job-date">${formatDate(job.created_at)}</div>
         </div>
         <div class="job-id-text">${job.id.slice(0, 8)}</div>
-        ${job.has_video ? `<a href="${API}/output/${job.id}" class="btn-download-xs" download title="Descargar video">
+        ${job.has_video ? `<a href="${API}/output/${job.id}" class="btn-download-xs" download title="Descargar video" onclick="event.stopPropagation()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </a>` : ''}
       `;
@@ -389,9 +505,11 @@ async function loadJobs() {
 async function openJobDetail(jobId) {
   scriptRendered = false;
   currentJobId = jobId;
+  currentJobOptions = {};
   showSection('create');
 
   document.getElementById('download-area').classList.add('hidden');
+  document.getElementById('editor-confirm-area').classList.add('hidden');
   showProgressPanel(jobId);
 
   const res = await fetch(`${API}/jobs/${jobId}`);
@@ -399,15 +517,19 @@ async function openJobDetail(jobId) {
 
   updateStepsUI(job.status);
   updateStatusText(job.status, job.error);
-  if (job.script?.escenas) renderScript(job.script);
+  if (job.script?.escenas) renderScript(job.script, job.status);
 
-  // Si ya está done, mostrar el botón de descarga
   if (job.status === 'done') {
     const downloadArea = document.getElementById('download-area');
     const downloadBtn = document.getElementById('download-btn');
     downloadBtn.href = `${API}/output/${jobId}`;
     downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
     downloadArea.classList.remove('hidden');
+  }
+
+  // Si está esperando confirmación, iniciar polling para detectar cambios
+  if (job.status === 'step1_done') {
+    startPolling(jobId);
   }
 }
 
