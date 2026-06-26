@@ -30,6 +30,7 @@
       </div>
       <nav class="nav-pills">
         <span class="nav-pill active" id="nav-create" onclick="showSection('create')">Crear</span>
+        <span class="nav-pill" id="nav-gallery" onclick="showSection('gallery')">Galería</span>
         <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')">Mis Jobs</span>
       </nav>
       <div class="header-status">
@@ -41,9 +42,8 @@
 
   <main class="main">
 
-    <!-- ── SECCIÓN: CREAR ── -->
+    <!-- SECCIÓN: CREAR -->
     <section id="section-create" class="section active">
-      <!-- Hero -->
       <div class="hero">
         <div class="hero-badge">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
@@ -58,22 +58,15 @@
         </p>
       </div>
 
-      <!-- Formulario principal -->
       <div class="card form-card">
         <div class="form-group">
           <label class="form-label" for="topic-input">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
             Tema del Video
           </label>
-          <textarea
-            id="topic-input"
-            class="form-textarea"
-            placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
-            rows="3"
-          ></textarea>
+          <textarea id="topic-input" class="form-textarea" placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..." rows="3"></textarea>
         </div>
 
-        <!-- Opciones avanzadas -->
         <div class="advanced-toggle" onclick="toggleAdvanced()">
           <svg id="advanced-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           Opciones Avanzadas
@@ -120,6 +113,34 @@
               </select>
             </div>
           </div>
+
+          <!-- Configuración avanzada de voz Gemini -->
+          <div class="voice-section">
+            <div class="voice-section-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              Configuración de Voz Gemini TTS
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="gemini-voice">Voz</label>
+                <select class="form-select" id="gemini-voice">
+                  <option value="">Auto (config .env)</option>
+                  <option value="Puck">Puck — Masculina neutra</option>
+                  <option value="Charon">Charon — Masculina grave</option>
+                  <option value="Kore">Kore — Femenina suave</option>
+                  <option value="Fenrir">Fenrir — Masculina enérgica</option>
+                  <option value="Aoede">Aoede — Femenina cálida</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="voice-instructions">Instrucciones de Entonación</label>
+                <input id="voice-instructions" class="form-input" type="text" placeholder="Ej: Habla con acento español de España, tono dramático..." />
+              </div>
+            </div>
+            <p class="voice-hint">
+              💡 Las instrucciones se envían a Gemini para adaptar el acento, ritmo y emoción de la narración.
+            </p>
+          </div>
         </div>
 
         <button class="btn-primary" id="generate-btn" onclick="createJob()">
@@ -131,14 +152,13 @@
         </button>
       </div>
 
-      <!-- Panel de progreso (oculto inicialmente) -->
+      <!-- Panel de progreso -->
       <div id="progress-panel" class="card progress-card hidden">
         <div class="progress-header">
           <div class="job-id-badge" id="current-job-id"></div>
           <div class="progress-status" id="progress-status-text">Iniciando...</div>
         </div>
 
-        <!-- Steps visuales -->
         <div class="steps-track">
           <div class="step-item" id="step-1">
             <div class="step-dot"></div>
@@ -189,6 +209,24 @@
           </div>
         </div>
 
+        <!-- Área de descarga (oculta hasta que done) -->
+        <div id="download-area" class="download-area hidden">
+          <div class="download-success-msg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            ¡Video generado con éxito!
+          </div>
+          <div class="download-actions">
+            <a id="download-btn" href="#" class="btn-download" download>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Descargar Video
+            </a>
+            <button class="btn-secondary" onclick="showSection('gallery')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              Ver Galería
+            </button>
+          </div>
+        </div>
+
         <!-- Resultado del guión -->
         <div id="script-result" class="script-result hidden">
           <div class="script-result-header">
@@ -201,7 +239,27 @@
       </div>
     </section>
 
-    <!-- ── SECCIÓN: MIS JOBS ── -->
+    <!-- SECCIÓN: GALERÍA -->
+    <section id="section-gallery" class="section hidden">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Galería de Videos</h2>
+          <p class="section-subtitle">Todos tus videos generados, listos para reproducir y descargar.</p>
+        </div>
+        <button class="btn-secondary" onclick="loadGallery()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Actualizar
+        </button>
+      </div>
+      <div id="gallery-grid" class="gallery-grid">
+        <div class="empty-state">
+          <div class="empty-icon">🎬</div>
+          <p>Cargando galería...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN: MIS JOBS -->
     <section id="section-jobs" class="section hidden">
       <div class="section-header">
         <h2 class="section-title">Mis Jobs</h2>
@@ -220,9 +278,7 @@
 
   </main>
 
-  <!-- Toast notifications -->
   <div id="toast-container" class="toast-container"></div>
-
   <script src="app.js"></script>
 </body>
 </html>

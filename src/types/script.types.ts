@@ -74,6 +74,10 @@ export interface JobCreateInput {
   image_provider?: string;
   language?: string;
   tone?: string;
+  /** Nombre de voz de Gemini TTS: Puck | Charon | Kore | Fenrir | Aoede */
+  gemini_voice?: string;
+  /** Instrucciones de entonación/acento en lenguaje natural para Gemini TTS */
+  voice_instructions?: string;
 }
 
 // -------------------------
@@ -110,7 +114,9 @@ export interface ITTSService {
   generateAudio(
     text: string,
     sceneId: number,
-    jobId: string
+    jobId: string,
+    voiceName?: string,
+    voiceInstructions?: string
   ): Promise<AudioResult>;
 }
 

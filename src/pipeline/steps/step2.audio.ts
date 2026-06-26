@@ -8,6 +8,11 @@ export interface Step2Result {
   guion: Guion;
 }
 
+export interface Step2Options {
+  gemini_voice?: string;
+  voice_instructions?: string;
+}
+
 /**
  * PASO 2: Generación de Audio (Narración de Voz / TTS)
  *
@@ -21,7 +26,8 @@ export interface Step2Result {
  */
 export async function runStep2Audio(
   jobId: string,
-  guion: Guion
+  guion: Guion,
+  options?: Step2Options
 ): Promise<Step2Result> {
   const log = createJobLogger(jobId, 'PASO-2');
   log.info('Iniciando generación de audio TTS...');
@@ -41,7 +47,9 @@ export async function runStep2Audio(
       const audioResult = await ttsService.generateAudio(
         escena.texto_voz,
         escena.id,
-        jobId
+        jobId,
+        options?.gemini_voice,
+        options?.voice_instructions
       );
 
       const durationRealSeconds = audioResult.duration_ms / 1000;

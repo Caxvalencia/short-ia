@@ -11,13 +11,15 @@ const router: IRouter = Router();
 // POST /api/jobs — Crear un nuevo job de video
 // ──────────────────────────────────────────────
 router.post('/jobs', (req: Request, res: Response) => {
-  const { topic, tone, language, llm_provider, tts_provider, image_provider } = req.body as {
+  const { topic, tone, language, llm_provider, tts_provider, image_provider, gemini_voice, voice_instructions } = req.body as {
     topic?: string;
     tone?: string;
     language?: string;
     llm_provider?: string;
     tts_provider?: string;
     image_provider?: string;
+    gemini_voice?: string;
+    voice_instructions?: string;
   };
 
   if (!topic || typeof topic !== 'string' || topic.trim().length < 3) {
@@ -35,6 +37,8 @@ router.post('/jobs', (req: Request, res: Response) => {
     image_provider,
     tone,
     language,
+    gemini_voice,
+    voice_instructions,
   });
 
   // Ejecutar pipeline en background (sin await para no bloquear)
@@ -45,6 +49,8 @@ router.post('/jobs', (req: Request, res: Response) => {
     llm_provider,
     tts_provider,
     image_provider,
+    gemini_voice,
+    voice_instructions,
   });
 
   res.status(202).json({
@@ -125,6 +131,67 @@ router.get('/output/:id', (req: Request, res: Response) => {
 
   const filename = `short-ia-${job.id.slice(0, 8)}.mp4`;
   res.download(path.resolve(job.output_path), filename);
+});
+
+// ──────────────────────────────────────────────
+// GET /api/output — Galería: listar todos los videos disponibles
+// ──────────────────────────────────────────────
+router.get('/output', (_req: Request, res: Response) => {
+  const jobs = jobRepository.findAll();
+  const videos = jobs
+    .filter((j) => j.output_path && fs.existsSync(j.output_path))
+    .map((j) => ({
+      id: j.id,
+      topic: j.topic,
+      status: j.status,
+      created_at: j.created_at,
+      updated_at: j.updated_at,
+      stream_url: `/api/output/${j.id}/stream`,
+      download_url: `/api/output/${j.id}`,
+    }));
+
+  res.json({ total: videos.length, videos });
+});
+
+// ──────────────────────────────────────────────
+// GET /api/output/:id/stream — Streaming de video con Range requests
+// ──────────────────────────────────────────────
+router.get('/output/:id/stream', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
+
+  if (!job || !job.output_path || !fs.existsSync(job.output_path)) {
+    res.status(404).json({ error: 'Video no disponible' });
+    return;
+  }
+
+  const videoPath = path.resolve(job.output_path);
+  const stat = fs.statSync(videoPath);
+  const fileSize = stat.size;
+  const range = req.headers['range'];
+
+  if (range) {
+    // Parsear cabecera Range: bytes=start-end
+    const parts = range.replace(/bytes=/, '').split('-');
+    const start = parseInt(parts[0]!, 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+    const chunkSize = end - start + 1;
+
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunkSize,
+      'Content-Type': 'video/mp4',
+    });
+    fs.createReadStream(videoPath, { start, end }).pipe(res);
+  } else {
+    // Devolver el archivo completo si no hay Range
+    res.writeHead(200, {
+      'Content-Length': fileSize,
+      'Content-Type': 'video/mp4',
+      'Accept-Ranges': 'bytes',
+    });
+    fs.createReadStream(videoPath).pipe(res);
+  }
 });
 
 // ──────────────────────────────────────────────

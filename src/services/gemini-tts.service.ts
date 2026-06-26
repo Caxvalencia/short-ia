@@ -24,7 +24,9 @@ export class GeminiTTSService implements ITTSService {
   async generateAudio(
     text: string,
     sceneId: number,
-    jobId: string
+    jobId: string,
+    voiceName?: string,
+    voiceInstructions?: string
   ): Promise<AudioResult> {
     logger.info(`[GeminiTTS] [Job:${jobId.substring(0, 8)}] Generando audio para escena ${sceneId}`, { text: text.substring(0, 60) + '...' });
 
@@ -43,15 +45,25 @@ export class GeminiTTSService implements ITTSService {
     try {
       const model = this.genAI.getGenerativeModel({ model: this.ttsModel });
 
+      // Si se pasan instrucciones de entonación, se preponenen al texto para que la IA las siga
+      const effectiveVoice = voiceName ?? this.voiceName;
+      const effectiveText = voiceInstructions
+        ? `[Instrucciones de voz: ${voiceInstructions}]\n\n${text}`
+        : text;
+
+      logger.debug(`[GeminiTTS] [Job:${jobId.substring(0, 8)}] Usando voz: ${effectiveVoice}${
+        voiceInstructions ? ` con instrucciones: "${voiceInstructions.substring(0, 50)}"` : ''
+      }`);
+
       // Llamada a la API de Gemini forzando salida de audio multimodal
       const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text }] }],
+        contents: [{ role: 'user', parts: [{ text: effectiveText }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: this.voiceName
+                voiceName: effectiveVoice
               }
             }
           }

@@ -183,10 +183,13 @@ export class FFMpegService {
         command.input(bgmPath!);
       }
 
-      // Filtro de video para quemar subtítulos
-      command.videoFilters([
-        `subtitles=${relativeSrtPath}:force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`
-      ]);
+      // Filtro de video para quemar subtítulos. Si es ASS, se respetan los estilos internos del archivo.
+      const isAss = srtPath.endsWith('.ass');
+      const subtitleFilter = isAss
+        ? `subtitles=${relativeSrtPath}`
+        : `subtitles=${relativeSrtPath}:force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`;
+
+      command.videoFilters([subtitleFilter]);
 
       const outputOpts = [
         '-c:v', 'libx264',     // Codificar de nuevo el video con los subtítulos quemados

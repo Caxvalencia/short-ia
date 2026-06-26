@@ -44,7 +44,10 @@ export class PipelineOrchestrator {
       log.info(`✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`);
 
       // ── PASO 2: Audio (narración TTS) ─────────────────────────────
-      const { guion: guionConAudio } = await runStep2Audio(jobId, guion);
+      const { guion: guionConAudio } = await runStep2Audio(jobId, guion, {
+        gemini_voice: options?.gemini_voice,
+        voice_instructions: options?.voice_instructions,
+      });
       log.info('✓ Paso 2 completado — Audio TTS generado y duraciones validadas');
 
       // ── PASO 3: B-Roll ────────────────────────────────────────────

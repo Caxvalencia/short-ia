@@ -194,7 +194,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial Black,32,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,0,2,80,80,320,1
+Style: Default,Arial Black,150,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,14,0,2,80,80,600,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -204,6 +204,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   /**
    * Genera las líneas de diálogo de ASS con efecto de resaltado amarillo palabra por palabra.
    * Agrupa en bloques de hasta 3 palabras.
+   * Forza a que las palabras se muestren en MAYÚSCULAS al estilo TikTok/Shorts.
    */
   public generateASSEvents(wordTimestamps: WordTimestamp[], timeOffsetSec = 0): string {
     let events = '';
@@ -221,12 +222,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         const start = activeWord.start + timeOffsetSec;
         const end = activeWord.end + timeOffsetSec;
 
-        // Construir la frase del bloque coloreando la palabra activa
+        // Construir la frase del bloque coloreando la palabra activa y pasando todo a MAYÚSCULAS
         const text = chunk.map((w, idx) => {
+          const upperWord = w.word.toUpperCase();
           if (idx === j) {
-            return `{\\c&H00FFFF&}${w.word}{\\c&HFFFFFF&}`;
+            return `{\\c&H00FFFF&}${upperWord}{\\c&HFFFFFF&}`;
           }
-          return w.word;
+          return upperWord;
         }).join(' ');
 
         events += `Dialogue: 0,${this.formatASSTime(start)},${this.formatASSTime(end)},Default,,0,0,0,,${text}\n`;

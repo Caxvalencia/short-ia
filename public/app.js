@@ -1,4 +1,4 @@
-// Short-IA — Frontend App
+// Short-IA — Frontend App v2.0
 'use strict';
 
 const API = '/api';
@@ -32,6 +32,7 @@ function showSection(name) {
   document.getElementById(`section-${name}`).classList.add('active');
   document.getElementById(`nav-${name}`).classList.add('active');
   if (name === 'jobs') loadJobs();
+  if (name === 'gallery') loadGallery();
 }
 
 function toggleAdvanced() {
@@ -73,12 +74,17 @@ async function createJob() {
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Generando guión...';
 
+  const geminiVoice = document.getElementById('gemini-voice').value || undefined;
+  const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
+
   const body = {
     topic,
     tone: document.getElementById('tone-input').value,
     language: document.getElementById('language-input').value,
     llm_provider: document.getElementById('llm-provider').value || undefined,
     tts_provider: document.getElementById('tts-provider').value || undefined,
+    gemini_voice: geminiVoice,
+    voice_instructions: voiceInstructions,
   };
 
   try {
@@ -95,6 +101,11 @@ async function createJob() {
 
     const data = await res.json();
     currentJobId = data.job_id;
+
+    // Ocultar área de descarga anterior si hubiera
+    document.getElementById('download-area').classList.add('hidden');
+    document.getElementById('script-result').classList.add('hidden');
+    scriptRendered = false;
 
     showToast(`Job creado: ${currentJobId.slice(0, 8)}...`, 'success');
     showProgressPanel(currentJobId);
@@ -118,7 +129,7 @@ function showProgressPanel(jobId) {
 function startPolling(jobId) {
   if (pollingInterval) clearInterval(pollingInterval);
   pollingInterval = setInterval(() => pollJobStatus(jobId), 2000);
-  pollJobStatus(jobId); // primera llamada inmediata
+  pollJobStatus(jobId);
 }
 
 const STATUS_TO_STEP = {
@@ -164,12 +175,10 @@ async function pollJobStatus(jobId) {
     updateStepsUI(job.status);
     updateStatusText(job.status, job.error);
 
-    // Mostrar guión si está disponible
     if (job.script && job.script.escenas) {
       renderScript(job.script);
     }
 
-    // Detener polling si terminó
     if (job.status === 'done' || job.status === 'failed') {
       clearInterval(pollingInterval);
       const btn = document.getElementById('generate-btn');
@@ -177,6 +186,12 @@ async function pollJobStatus(jobId) {
       btn.querySelector('.btn-text').textContent = 'Generar Otro Video';
 
       if (job.status === 'done') {
+        // Mostrar área de descarga
+        const downloadArea = document.getElementById('download-area');
+        const downloadBtn = document.getElementById('download-btn');
+        downloadBtn.href = `${API}/output/${jobId}`;
+        downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
+        downloadArea.classList.remove('hidden');
         showToast('¡Video generado exitosamente!', 'success', 6000);
       } else {
         showToast(`Pipeline fallido: ${job.error ?? 'Error desconocido'}`, 'error', 8000);
@@ -210,7 +225,6 @@ function updateStepsUI(status) {
     if (status === 'failed') el.classList.add('failed');
   }
 
-  // Conectores
   const connectors = document.querySelectorAll('.step-connector');
   connectors.forEach((c, idx) => {
     const stepNum = idx + 1;
@@ -269,6 +283,66 @@ function renderScript(script) {
   resultEl.classList.remove('hidden');
 }
 
+// ── Galería de Videos ─────────────────────────────────────────────
+
+async function loadGallery() {
+  const grid = document.getElementById('gallery-grid');
+  grid.innerHTML = '<div class="gallery-loading"><div class="gallery-spinner"></div><span>Cargando videos...</span></div>';
+
+  try {
+    const res = await fetch(`${API}/output`);
+    const data = await res.json();
+
+    if (!data.videos || data.videos.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">🎬</div>
+          <p>Aún no tienes videos generados.<br />¡Crea tu primer video en la sección Crear!</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = '';
+    // Mostrar más recientes primero
+    const sorted = [...data.videos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    sorted.forEach((video, idx) => {
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      card.style.animationDelay = `${idx * 0.08}s`;
+      card.innerHTML = `
+        <div class="video-wrapper">
+          <video
+            class="video-player"
+            src="${video.stream_url}"
+            controls
+            preload="metadata"
+            playsinline
+          ></video>
+          <div class="video-overlay-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3L19 12L5 21V3Z" fill="currentColor"/></svg>
+            SHORT
+          </div>
+        </div>
+        <div class="video-card-info">
+          <div class="video-title">${video.topic}</div>
+          <div class="video-date">${formatDate(video.created_at)}</div>
+          <div class="video-card-actions">
+            <a href="${video.download_url}" class="btn-download-sm" download>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Descargar
+            </a>
+            <span class="video-id-badge">${video.id.slice(0, 8)}</span>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><p>Error al cargar la galería: ${err.message}</p></div>`;
+  }
+}
+
 // ── Jobs list ─────────────────────────────────────────────────────
 
 async function loadJobs() {
@@ -301,6 +375,9 @@ async function loadJobs() {
           <div class="job-date">${formatDate(job.created_at)}</div>
         </div>
         <div class="job-id-text">${job.id.slice(0, 8)}</div>
+        ${job.has_video ? `<a href="${API}/output/${job.id}" class="btn-download-xs" download title="Descargar video">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </a>` : ''}
       `;
       container.appendChild(row);
     });
@@ -314,6 +391,7 @@ async function openJobDetail(jobId) {
   currentJobId = jobId;
   showSection('create');
 
+  document.getElementById('download-area').classList.add('hidden');
   showProgressPanel(jobId);
 
   const res = await fetch(`${API}/jobs/${jobId}`);
@@ -322,6 +400,15 @@ async function openJobDetail(jobId) {
   updateStepsUI(job.status);
   updateStatusText(job.status, job.error);
   if (job.script?.escenas) renderScript(job.script);
+
+  // Si ya está done, mostrar el botón de descarga
+  if (job.status === 'done') {
+    const downloadArea = document.getElementById('download-area');
+    const downloadBtn = document.getElementById('download-btn');
+    downloadBtn.href = `${API}/output/${jobId}`;
+    downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
+    downloadArea.classList.remove('hidden');
+  }
 }
 
 // ── Init ──────────────────────────────────────────────────────────
@@ -330,7 +417,6 @@ document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
   setInterval(checkServerHealth, 30000);
 
-  // Enter en el textarea para enfocar el botón (no submit directo)
   document.getElementById('topic-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) createJob();
   });
