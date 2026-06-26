@@ -2,6 +2,7 @@ import { runStep1Script } from './steps/step1.script';
 import { runStep2Audio } from './steps/step2.audio';
 import { runStep3Broll } from './steps/step3.broll';
 import { runStep4Subtitles } from './steps/step4.subtitles';
+import { runStep5Preprocess } from './steps/step5.preprocess';
 import { jobRepository } from '../db/repository';
 import { createJobLogger } from '../utils/logger';
 import { cleanupJobTemp } from '../utils/cleanup';
@@ -53,8 +54,9 @@ export class PipelineOrchestrator {
       const { guion: guionConSubtitulos } = await runStep4Subtitles(jobId, guionConBroll);
       log.info('✓ Paso 4 completado — Subtítulos generados con timestamps');
 
-      // ── PASO 5: Pre-procesamiento (próximo módulo) ─────────────────
-      log.info('⏳ Paso 5 (Pre-procesamiento) — pendiente de implementación');
+      // ── PASO 5: Pre-procesamiento ──────────────────────────────────
+      const { guion: guionPreprocesado } = await runStep5Preprocess(jobId, guionConSubtitulos);
+      log.info('✓ Paso 5 completado — Clips de B-Roll redimensionados y ajustados');
 
       // ── PASO 6: Renderizado Final (próximo módulo) ─────────────────
       log.info('⏳ Paso 6 (Renderizado) — pendiente de implementación');
