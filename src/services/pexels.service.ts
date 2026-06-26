@@ -64,25 +64,36 @@ export class PexelsService implements IImageService {
     logger.debug(`[PexelsService] [Job:${jobId.substring(0, 8)}] Descargando recurso desde: ${url} hacia ${outputPath}`);
     const writer = fs.createWriteStream(outputPath);
     
-    const response = await axios({
-      method: 'GET',
-      url: url,
-      responseType: 'stream',
-      // Agregar un User-Agent común para evitar bloqueos
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-      }
-    });
-
-    response.data.pipe(writer);
-
-    return new Promise((resolve, reject) => {
-      writer.on('finish', () => resolve());
-      writer.on('error', (err) => {
-        logger.error(`[PexelsService] [Job:${jobId.substring(0, 8)}] Error al escribir archivo:`, err);
-        reject(err);
+    try {
+      const response = await axios({
+        method: 'GET',
+        url: url,
+        responseType: 'stream',
+        timeout: 60000, // 60 segundos de timeout
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        }
       });
-    });
+
+      response.data.pipe(writer);
+
+      return new Promise((resolve, reject) => {
+        response.data.on('error', (err: any) => {
+          logger.error(`[PexelsService] [Job:${jobId.substring(0, 8)}] Error en el stream de respuesta:`, err);
+          writer.close();
+          reject(err);
+        });
+        writer.on('finish', () => resolve());
+        writer.on('error', (err) => {
+          logger.error(`[PexelsService] [Job:${jobId.substring(0, 8)}] Error al escribir archivo:`, err);
+          reject(err);
+        });
+      });
+    } catch (err: any) {
+      logger.error(`[PexelsService] [Job:${jobId.substring(0, 8)}] Error en petición de descarga axios:`, err);
+      writer.close();
+      throw err;
+    }
   }
 
   /**
