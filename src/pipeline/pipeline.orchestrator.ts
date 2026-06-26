@@ -3,6 +3,7 @@ import { runStep2Audio } from './steps/step2.audio';
 import { runStep3Broll } from './steps/step3.broll';
 import { runStep4Subtitles } from './steps/step4.subtitles';
 import { runStep5Preprocess } from './steps/step5.preprocess';
+import { runStep6Render } from './steps/step6.render';
 import { jobRepository } from '../db/repository';
 import { createJobLogger } from '../utils/logger';
 import { cleanupJobTemp } from '../utils/cleanup';
@@ -58,10 +59,10 @@ export class PipelineOrchestrator {
       const { guion: guionPreprocesado } = await runStep5Preprocess(jobId, guionConSubtitulos);
       log.info('✓ Paso 5 completado — Clips de B-Roll redimensionados y ajustados');
 
-      // ── PASO 6: Renderizado Final (próximo módulo) ─────────────────
-      log.info('⏳ Paso 6 (Renderizado) — pendiente de implementación');
-
-      log.info('=== Pipeline en espera de implementación de pasos 3-6 ===');
+      // ── PASO 6: Renderizado Final ──────────────────────────────────
+      const { output_path } = await runStep6Render(jobId, guionPreprocesado);
+      log.info(`=== Pipeline completado con éxito para job: ${jobId} ===`);
+      log.info(`Video final exportado en: ${output_path}`);
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
       log.error(`Pipeline fallido: ${errMsg}`);
