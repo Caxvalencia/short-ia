@@ -9,6 +9,7 @@ import * as fs from 'fs';
 export interface Step4Result {
   guion: Guion;
   consolidated_srt_path: string;
+  consolidated_ass_path: string;
 }
 
 /**
@@ -59,20 +60,22 @@ export async function runStep4Subtitles(
       };
     }
 
-    // 2. Consolidar el archivo SRT global del video con offsets
-    log.info('Consolidando subtítulos globales con offsets de tiempo...');
+    // 2. Consolidar los archivos SRT y ASS globales del video con offsets
+    log.info('Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...');
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
+    const consolidatedAssPath = path.join(subtitleDir, 'consolidado.ass');
 
     let consolidatedSrtContent = '';
+    let consolidatedAssContent = whisperService.getASSHeader();
     let timeOffsetSec = 0;
     let blockIndexGlobal = 1;
 
     for (const escena of escenasActualizadas) {
       const words = escena.timestamps_json ?? [];
       
-      // Agrupar en bloques de hasta 3 palabras para los subtítulos consolidados
+      // A. Generar contenido SRT consolidado (agrupado en bloques de 3 palabras)
       const wordsPerBlock = 3;
       for (let i = 0; i < words.length; i += wordsPerBlock) {
         const chunk = words.slice(i, i + wordsPerBlock);
@@ -100,13 +103,18 @@ export async function runStep4Subtitles(
         blockIndexGlobal++;
       }
 
+      // B. Generar contenido ASS consolidado (resaltado dinámico de palabra activa)
+      consolidatedAssContent += whisperService.generateASSEvents(words, timeOffsetSec);
+
       // Incrementar el offset para la siguiente escena
       timeOffsetSec += (escena.duracion_audio_real_ms ?? 0) / 1000;
     }
 
-    // Escribir el consolidado
+    // Escribir los consolidados en disco
     await fs.promises.writeFile(consolidatedSrtPath, consolidatedSrtContent, 'utf-8');
+    await fs.promises.writeFile(consolidatedAssPath, consolidatedAssContent, 'utf-8');
     log.info(`Archivo SRT consolidado guardado en: ${consolidatedSrtPath}`);
+    log.info(`Archivo ASS consolidado guardado en: ${consolidatedAssPath}`);
 
     const guionActualizado: Guion = {
       ...guion,
@@ -121,7 +129,8 @@ export async function runStep4Subtitles(
 
     return {
       guion: guionActualizado,
-      consolidated_srt_path: consolidatedSrtPath
+      consolidated_srt_path: consolidatedSrtPath,
+      consolidated_ass_path: consolidatedAssPath
     };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);

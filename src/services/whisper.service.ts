@@ -167,4 +167,72 @@ export class WhisperService {
 
     return `${pad(hrs, 2)}:${pad(mins, 2)}:${pad(secs, 2)},${pad(ms, 3)}`;
   }
+
+  /**
+   * Convierte segundos a formato de tiempo ASS (h:mm:ss.cs)
+   */
+  private formatASSTime(seconds: number): string {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds - hrs * 3600) / 60);
+    const secs = Math.floor(seconds - hrs * 3600 - mins * 60);
+    const cs = Math.round((seconds - Math.floor(seconds)) * 100);
+
+    const pad = (num: number, size: number) => num.toString().padStart(size, '0');
+
+    return `${hrs}:${pad(mins, 2)}:${pad(secs, 2)}.${pad(cs, 2)}`;
+  }
+
+  /**
+   * Genera el encabezado y estilos para el archivo ASS.
+   */
+  public getASSHeader(): string {
+    return `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial Black,32,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,0,2,80,80,320,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+  }
+
+  /**
+   * Genera las líneas de diálogo de ASS con efecto de resaltado amarillo palabra por palabra.
+   * Agrupa en bloques de hasta 3 palabras.
+   */
+  public generateASSEvents(wordTimestamps: WordTimestamp[], timeOffsetSec = 0): string {
+    let events = '';
+    const wordsPerBlock = 3;
+
+    for (let i = 0; i < wordTimestamps.length; i += wordsPerBlock) {
+      const chunk = wordTimestamps.slice(i, i + wordsPerBlock);
+      if (chunk.length === 0) continue;
+
+      // Generar una línea de diálogo por cada palabra del bloque para simular el resaltado
+      for (let j = 0; j < chunk.length; j++) {
+        const activeWord = chunk[j];
+        
+        // El tiempo de inicio y fin corresponde a la palabra activa
+        const start = activeWord.start + timeOffsetSec;
+        const end = activeWord.end + timeOffsetSec;
+
+        // Construir la frase del bloque coloreando la palabra activa
+        const text = chunk.map((w, idx) => {
+          if (idx === j) {
+            return `{\\c&H00FFFF&}${w.word}{\\c&HFFFFFF&}`;
+          }
+          return w.word;
+        }).join(' ');
+
+        events += `Dialogue: 0,${this.formatASSTime(start)},${this.formatASSTime(end)},Default,,0,0,0,,${text}\n`;
+      }
+    }
+
+    return events;
+  }
 }

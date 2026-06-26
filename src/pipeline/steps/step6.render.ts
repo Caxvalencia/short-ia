@@ -47,7 +47,7 @@ export async function runStep6Render(
   }
 
   const finalVideoPath = path.join(finalOutputDir, `${jobId}.mp4`);
-  const consolidatedSrtPath = path.join(subtitlesDir, 'consolidado.srt');
+  const consolidatedAssPath = path.join(subtitlesDir, 'consolidado.ass');
 
   const assembledClips: string[] = [];
 
@@ -85,9 +85,9 @@ export async function runStep6Render(
     );
 
     // ── FASE 3: Inyección de Subtítulos Quemados & Mezcla de Audio ──
-    log.info('Fase 3/3: Quemando subtítulos y mezclando música de fondo en el video final...');
-    if (!fs.existsSync(consolidatedSrtPath)) {
-      throw new Error(`No se encontró el archivo de subtítulos consolidados en: ${consolidatedSrtPath}`);
+    log.info('Fase 3/3: Quemando subtítulos dinámicos (ASS) y mezclando música de fondo en el video final...');
+    if (!fs.existsSync(consolidatedAssPath)) {
+      throw new Error(`No se encontró el archivo de subtítulos consolidados en: ${consolidatedAssPath}`);
     }
 
     // Mapear el tono del guión a la pista de fondo adecuada en resources/bgm/
@@ -114,7 +114,7 @@ export async function runStep6Render(
 
     await ffmpegService.burnSubtitles(
       tempConcatenatedPath,
-      consolidatedSrtPath,
+      consolidatedAssPath,
       finalVideoPath,
       jobId,
       selectedBgm
