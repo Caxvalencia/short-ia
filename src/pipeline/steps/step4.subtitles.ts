@@ -1,0 +1,135 @@
+import { WhisperService } from '../../services/whisper.service';
+import { jobRepository } from '../../db/repository';
+import { createJobLogger } from '../../utils/logger';
+import { cleanupJobTemp } from '../../utils/cleanup';
+import { Guion } from '../../types/script.types';
+import * as path from 'path';
+import * as fs from 'fs';
+
+export interface Step4Result {
+  guion: Guion;
+  consolidated_srt_path: string;
+}
+
+/**
+ * PASO 4: Generación de Subtítulos con Timestamps
+ *
+ * - Carga el guión y actualiza el estado del job a 'step4_subtitles'.
+ * - Genera timestamps a nivel de palabra para cada escena (Whisper o Alineación Heurística).
+ * - Crea un archivo SRT individual para cada escena.
+ * - Consolida un archivo SRT único para todo el video aplicando los offsets de tiempo acumulativos.
+ * - Guarda el guión enriquecido en DB y marca el job como 'step4_done'.
+ *
+ * Si falla, marca el job como 'failed', limpia los temporales y lanza el error.
+ */
+export async function runStep4Subtitles(
+  jobId: string,
+  guion: Guion
+): Promise<Step4Result> {
+  const log = createJobLogger(jobId, 'PASO-4');
+  log.info('Iniciando generación de subtítulos y timestamps...');
+
+  // Actualizar estado del Job
+  jobRepository.updateStatus(jobId, 'step4_subtitles');
+
+  try {
+    const whisperService = new WhisperService();
+    const escenasActualizadas = [...guion.escenas];
+    
+    // 1. Generar subtítulos individuales por escena
+    for (let i = 0; i < escenasActualizadas.length; i++) {
+      const escena = escenasActualizadas[i];
+
+      if (!escena.audio_path || !escena.duracion_audio_real_ms) {
+        throw new Error(`Faltan datos de audio para la escena ${escena.id}. Por favor verifica el paso 2.`);
+      }
+
+      const result = await whisperService.generateSubtitles(
+        escena.texto_voz,
+        escena.audio_path,
+        escena.duracion_audio_real_ms,
+        escena.id,
+        jobId
+      );
+
+      escenasActualizadas[i] = {
+        ...escena,
+        timestamps_srt: result.srt_path,
+        timestamps_json: result.word_timestamps,
+      };
+    }
+
+    // 2. Consolidar el archivo SRT global del video con offsets
+    log.info('Consolidando subtítulos globales con offsets de tiempo...');
+    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
+    const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
+
+    let consolidatedSrtContent = '';
+    let timeOffsetSec = 0;
+    let blockIndexGlobal = 1;
+
+    for (const escena of escenasActualizadas) {
+      const words = escena.timestamps_json ?? [];
+      
+      // Agrupar en bloques de hasta 3 palabras para los subtítulos consolidados
+      const wordsPerBlock = 3;
+      for (let i = 0; i < words.length; i += wordsPerBlock) {
+        const chunk = words.slice(i, i + wordsPerBlock);
+        if (chunk.length === 0) continue;
+
+        // Sumar offset
+        const start = chunk[0].start + timeOffsetSec;
+        const end = chunk[chunk.length - 1].end + timeOffsetSec;
+        const text = chunk.map(w => w.word).join(' ');
+
+        // Formatear tiempos del SRT
+        const formatTime = (sec: number) => {
+          const hrs = Math.floor(sec / 3600);
+          const mins = Math.floor((sec - hrs * 3600) / 60);
+          const secs = Math.floor(sec - hrs * 3600 - mins * 60);
+          const ms = Math.round((sec - Math.floor(sec)) * 1000);
+          const pad = (n: number, s: number) => n.toString().padStart(s, '0');
+          return `${pad(hrs, 2)}:${pad(mins, 2)}:${pad(secs, 2)},${pad(ms, 3)}`;
+        };
+
+        consolidatedSrtContent += `${blockIndexGlobal}\n`;
+        consolidatedSrtContent += `${formatTime(start)} --> ${formatTime(end)}\n`;
+        consolidatedSrtContent += `${text}\n\n`;
+
+        blockIndexGlobal++;
+      }
+
+      // Incrementar el offset para la siguiente escena
+      timeOffsetSec += (escena.duracion_audio_real_ms ?? 0) / 1000;
+    }
+
+    // Escribir el consolidado
+    await fs.promises.writeFile(consolidatedSrtPath, consolidatedSrtContent, 'utf-8');
+    log.info(`Archivo SRT consolidado guardado en: ${consolidatedSrtPath}`);
+
+    const guionActualizado: Guion = {
+      ...guion,
+      escenas: escenasActualizadas,
+    };
+
+    // Actualizar base de datos
+    jobRepository.updateScript(jobId, guionActualizado);
+    jobRepository.updateStatus(jobId, 'step4_done');
+
+    log.info('Paso 4 completado exitosamente ✓');
+
+    return {
+      guion: guionActualizado,
+      consolidated_srt_path: consolidatedSrtPath
+    };
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    log.error(`Paso 4 FALLIDO: ${errMsg}`);
+
+    jobRepository.markFailed(jobId, `[Paso 4] ${errMsg}`);
+    await cleanupJobTemp(jobId);
+
+    throw new Error(`[Paso 4 - Generación de Subtítulos] ${errMsg}`);
+  }
+}
