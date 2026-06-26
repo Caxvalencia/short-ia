@@ -155,14 +155,19 @@ export class FFMpegService {
 
   /**
    * Quema los subtítulos consolidados en el video final aplicando un estilo visual.
+   * Opcionalmente mezcla una música de fondo (BGM) con compresión sidechain (autoducking).
    */
   async burnSubtitles(
     videoPath: string,
     srtPath: string,
     outputPath: string,
-    jobId: string
+    jobId: string,
+    bgmPath: string | null = null
   ): Promise<void> {
     logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Quemando subtítulos consolidados en el video final...`);
+    if (bgmPath && fs.existsSync(bgmPath)) {
+      logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Mezclando música de fondo (BGM): ${path.basename(bgmPath)} con autoducking...`);
+    }
 
     // Obtener la ruta relativa de los subtítulos desde la perspectiva del proceso actual de Node (raíz del proyecto)
     // para evitar fallos de escape de caracteres de FFmpeg
@@ -170,26 +175,70 @@ export class FFMpegService {
     logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Ruta relativa subtítulos para FFmpeg: "${relativeSrtPath}"`);
 
     return new Promise<void>((resolve, reject) => {
-      ffmpeg(videoPath)
-        .videoFilters([
-          // Filtro subtitles con force_style para quemarlos con un diseño de Shorts moderno:
-          // Fontname=Arial (para compatibilidad), Fontsize=18, PrimaryColour=&H00FFFF (Amarillo), OutlineColour=&H000000 (Negro), Outline=3 (grosor contorno), Alignment=2 (centrado inferior)
-          `subtitles=${relativeSrtPath}:force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`
-        ])
-        .outputOptions([
-          '-c:v', 'libx264',     // Codificar de nuevo el video con los subtítulos quemados
-          '-pix_fmt', 'yuv420p',  // Asegurar formato de color compatible
-          '-c:a', 'copy'          // Copiar la pista de audio sin alterar (ya en AAC)
-        ])
+      const command = ffmpeg(videoPath);
+
+      // Si hay BGM y existe, se añade como segunda entrada
+      const hasBgm = bgmPath && fs.existsSync(bgmPath);
+      if (hasBgm) {
+        command.input(bgmPath!);
+      }
+
+      // Filtro de video para quemar subtítulos
+      command.videoFilters([
+        `subtitles=${relativeSrtPath}:force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`
+      ]);
+
+      const outputOpts = [
+        '-c:v', 'libx264',     // Codificar de nuevo el video con los subtítulos quemados
+        '-pix_fmt', 'yuv420p'  // Asegurar formato de color compatible
+      ];
+
+      if (hasBgm) {
+        // Filtro complejo para autoducking
+        // 1. Escalar el volumen de la música (1:a) al 20% (para que sea fondo sutil)
+        // 2. Aplicar sidechaincompress a la música escalada controlada por la voz (0:a)
+        // 3. Mezclar la música comprimida con la voz y limitar a la duración del primer input (video)
+        command.complexFilter([
+          {
+            filter: 'volume',
+            options: { volume: 0.20 },
+            inputs: '1:a',
+            outputs: 'bg_scaled'
+          },
+          {
+            filter: 'sidechaincompress',
+            options: { threshold: 0.15, ratio: 4, attack: 20, release: 250 },
+            inputs: ['bg_scaled', '0:a'],
+            outputs: 'bg_compressed'
+          },
+          {
+            filter: 'amix',
+            options: { inputs: 2, duration: 'first', dropout_transition: 2 },
+            inputs: ['bg_compressed', '0:a'],
+            outputs: 'aout'
+          }
+        ]);
+
+        outputOpts.push('-map', '0:v');   // Tomar el video de la entrada principal
+        outputOpts.push('-map', '[aout]'); // Tomar el audio mezclado de la salida del filtro
+        outputOpts.push('-c:a', 'aac');    // Codificar a AAC
+      } else {
+        // Si no hay música de fondo, se copia la pista de audio sin alterar (ya en AAC)
+        outputOpts.push('-c:a', 'copy');
+      }
+
+      command.outputOptions(outputOpts);
+
+      command
         .on('start', (cmdline) => {
           logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg (burn subtitles): ${cmdline}`);
         })
         .on('end', () => {
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Subtítulos quemados exitosamente en: ${outputPath}`);
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Subtítulos quemados (y mezcla de audio) exitosamente en: ${outputPath}`);
           resolve();
         })
         .on('error', (err) => {
-          logger.error(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Error al quemar subtítulos:`, err);
+          logger.error(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Error al procesar render final:`, err);
           reject(err);
         })
         .save(outputPath);

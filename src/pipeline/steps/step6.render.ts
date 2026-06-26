@@ -84,17 +84,40 @@ export async function runStep6Render(
       jobId
     );
 
-    // ── FASE 3: Inyección de Subtítulos Quemados ───────────────────
-    log.info('Fase 3/3: Quemando subtítulos consolidados en el video final...');
+    // ── FASE 3: Inyección de Subtítulos Quemados & Mezcla de Audio ──
+    log.info('Fase 3/3: Quemando subtítulos y mezclando música de fondo en el video final...');
     if (!fs.existsSync(consolidatedSrtPath)) {
       throw new Error(`No se encontró el archivo de subtítulos consolidados en: ${consolidatedSrtPath}`);
+    }
+
+    // Mapear el tono del guión a la pista de fondo adecuada en resources/bgm/
+    const tono = (guion.meta?.tono ?? 'educativo').toLowerCase();
+    let bgmFilename = 'inspiring.mp3'; // Por defecto
+
+    if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
+      bgmFilename = 'dramatic.mp3';
+    } else if (tono.includes('happy') || tono.includes('energ') || tono.includes('divert') || tono.includes('alegre')) {
+      bgmFilename = 'happy.mp3';
+    } else if (tono.includes('educ') || tono.includes('info') || tono.includes('inspir') || tono.includes('standard')) {
+      bgmFilename = 'inspiring.mp3';
+    }
+
+    const bgmPath = path.resolve(process.cwd(), 'resources', 'bgm', bgmFilename);
+    let selectedBgm: string | null = null;
+
+    if (fs.existsSync(bgmPath)) {
+      selectedBgm = bgmPath;
+      log.info(`Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM seleccionada: "${bgmFilename}"`);
+    } else {
+      log.warn(`Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM no encontrada en: ${bgmPath}. Se omitirá la música de fondo.`);
     }
 
     await ffmpegService.burnSubtitles(
       tempConcatenatedPath,
       consolidatedSrtPath,
       finalVideoPath,
-      jobId
+      jobId,
+      selectedBgm
     );
 
     // ── REGISTRO Y PERSISTENCIA ────────────────────────────────────
