@@ -10,6 +10,20 @@ const EscenaSchema = z.object({
   duracion_escena_segundos: z.number().positive().max(60),
 });
 
+const EntregablePlataformaSchema = z.object({
+  titulo: z.string(),
+  descripcion: z.string(),
+  tags: z.array(z.string()).optional(),
+  hashtags: z.array(z.string()).optional(),
+});
+
+const EntregablesSchema = z.object({
+  youtube: EntregablePlataformaSchema.optional(),
+  tiktok: EntregablePlataformaSchema.optional(),
+  instagram: EntregablePlataformaSchema.optional(),
+  facebook: EntregablePlataformaSchema.optional(),
+});
+
 const GuionSchema = z.object({
   meta: z.object({
     duracion_estimada_segundos: z.number().positive(),
@@ -21,6 +35,7 @@ const GuionSchema = z.object({
     .array(EscenaSchema)
     .min(1, 'El guión debe tener al menos una escena')
     .max(20, 'El guión no puede tener más de 20 escenas'),
+  entregables: EntregablesSchema.optional(),
 });
 
 export interface ValidationResult<T> {
@@ -38,9 +53,7 @@ export function validateGuion(raw: unknown): ValidationResult<Guion> {
   if (result.success) {
     return { success: true, data: result.data as Guion };
   }
-  const errors = result.error.errors.map(
-    (e) => `[${e.path.join('.')}] ${e.message}`
-  );
+  const errors = result.error.errors.map((e) => `[${e.path.join('.')}] ${e.message}`);
   return { success: false, errors };
 }
 
@@ -51,10 +64,10 @@ export function validateGuion(raw: unknown): ValidationResult<Guion> {
 export function validateAudioDuration(
   plannedSeconds: number,
   realMs: number,
-  thresholdPercent = 15
+  thresholdPercent = 15,
 ): { valid: boolean; diffPercent: number } {
   const realSeconds = realMs / 1000;
-  const diffPercent = Math.abs(realSeconds - plannedSeconds) / plannedSeconds * 100;
+  const diffPercent = (Math.abs(realSeconds - plannedSeconds) / plannedSeconds) * 100;
   return {
     valid: diffPercent <= thresholdPercent,
     diffPercent: Math.round(diffPercent * 100) / 100,
@@ -76,7 +89,9 @@ export function safeParseJSON(text: string): unknown {
       try {
         return JSON.parse(jsonMatch[0]);
       } catch {
-        throw new Error(`No se pudo parsear el JSON del guión. Respuesta recibida:\n${text.slice(0, 500)}`);
+        throw new Error(
+          `No se pudo parsear el JSON del guión. Respuesta recibida:\n${text.slice(0, 500)}`,
+        );
       }
     }
     throw new Error(`La respuesta del LLM no contiene JSON válido:\n${text.slice(0, 500)}`);

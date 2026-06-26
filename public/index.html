@@ -590,6 +590,41 @@
       </section>
     </main>
 
+    <!-- Modal de Entregables de Redes Sociales -->
+    <div id="metadata-modal" class="modal-overlay hidden" onclick="closeMetadataModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Entregables para Redes Sociales</h3>
+          <button class="modal-close" onclick="closeMetadataModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="meta-tabs">
+            <button
+              class="meta-tab active"
+              data-platform="youtube"
+              onclick="switchMetaTab('youtube')"
+            >
+              YouTube
+            </button>
+            <button class="meta-tab" data-platform="tiktok" onclick="switchMetaTab('tiktok')">
+              TikTok
+            </button>
+            <button class="meta-tab" data-platform="instagram" onclick="switchMetaTab('instagram')">
+              Instagram
+            </button>
+            <button class="meta-tab" data-platform="facebook" onclick="switchMetaTab('facebook')">
+              Facebook
+            </button>
+          </div>
+
+          <div id="meta-tab-content" class="meta-tab-content">
+            <!-- Contenido del entregable -->
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="toast-container" class="toast-container"></div>
     <script src="app.js"></script>
   </body>

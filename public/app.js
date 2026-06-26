@@ -456,6 +456,11 @@ async function loadGallery() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Descargar
             </a>
+
+            <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            </button>
+
             <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
             </button>
@@ -630,6 +635,126 @@ async function applySubtitleStyles() {
     btn.disabled = false;
     btn.innerHTML = originalText;
   }
+}
+
+let loadedVideoEntregables = null;
+
+async function showVideoDetails(jobId) {
+  const modal = document.getElementById('metadata-modal');
+  const contentArea = document.getElementById('meta-tab-content');
+
+  modal.classList.remove('hidden');
+  contentArea.innerHTML = '<div class="empty-state">⏳ Cargando entregables...</div>';
+  loadedVideoEntregables = null;
+
+  try {
+    const res = await fetch(`${API}/jobs/${jobId}`);
+    if (!res.ok) throw new Error('No se pudo cargar el detalle del video');
+    const job = await res.json();
+
+    if (job.script && job.script.entregables) {
+      loadedVideoEntregables = job.script.entregables;
+      switchMetaTab('youtube');
+    } else {
+      contentArea.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📂</div>
+          <p>No se encontraron entregables generados para este video.</p>
+        </div>`;
+    }
+  } catch (err) {
+    contentArea.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <p>Error: ${err.message}</p>
+      </div>`;
+  }
+}
+
+function switchMetaTab(platform) {
+  const modal = document.getElementById('metadata-modal');
+  const tabs = modal.querySelectorAll('.meta-tab');
+  tabs.forEach((tab) => {
+    if (tab.getAttribute('data-platform') === platform) {
+      tab.classList.add('active');
+    } else {
+      tab.classList.remove('active');
+    }
+  });
+
+  const contentArea = document.getElementById('meta-tab-content');
+  if (!loadedVideoEntregables || !loadedVideoEntregables[platform]) {
+    contentArea.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>No hay contenido disponible para la plataforma ${platform.toUpperCase()}.</p>
+      </div>`;
+    return;
+  }
+
+  const data = loadedVideoEntregables[platform];
+  const items = data.tags || data.hashtags || [];
+  const tagsHtml =
+    items.length > 0
+      ? `<div class="meta-item">
+         <div class="meta-item-header">
+           <span class="meta-item-label">${data.tags ? 'Etiquetas / Tags' : 'Hashtags'}</span>
+           <button class="btn-copy" onclick="copyTextToClipboard('${platform}-tags-val', this)">
+             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+             Copiar
+           </button>
+         </div>
+         <div class="meta-item-value" id="${platform}-tags-val">${items.join(', ')}</div>
+       </div>`
+      : '';
+
+  contentArea.innerHTML = `
+    <div class="meta-item">
+      <div class="meta-item-header">
+        <span class="meta-item-label">Título Sugerido</span>
+        <button class="btn-copy" onclick="copyTextToClipboard('${platform}-title-val', this)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar
+        </button>
+      </div>
+      <div class="meta-item-value" id="${platform}-title-val">${data.titulo}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-item-header">
+        <span class="meta-item-label">Descripción / Copy</span>
+        <button class="btn-copy" onclick="copyTextToClipboard('${platform}-desc-val', this)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar
+        </button>
+      </div>
+      <div class="meta-item-value" id="${platform}-desc-val">${data.descripcion}</div>
+    </div>
+    ${tagsHtml}
+  `;
+}
+
+function copyTextToClipboard(elementId, btnEl) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+
+  navigator.clipboard
+    .writeText(el.innerText)
+    .then(() => {
+      const originalContent = btnEl.innerHTML;
+      btnEl.innerHTML = '¡Copiado!';
+      btnEl.style.color = '#22c55e';
+      setTimeout(() => {
+        btnEl.innerHTML = originalContent;
+        btnEl.style.color = '';
+      }, 2000);
+    })
+    .catch(() => {
+      showToast('No se pudo copiar el texto', 'error');
+    });
+}
+
+function closeMetadataModal() {
+  document.getElementById('metadata-modal').classList.add('hidden');
 }
 
 // ── Init ──────────────────────────────────────────────────────────

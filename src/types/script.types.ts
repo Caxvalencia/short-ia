@@ -28,12 +28,27 @@ export interface Escena {
 export interface WordTimestamp {
   word: string;
   start: number; // segundos
-  end: number;   // segundos
+  end: number; // segundos
+}
+
+export interface EntregablePlataforma {
+  titulo: string;
+  descripcion: string;
+  tags?: string[];
+  hashtags?: string[];
+}
+
+export interface EntregablesRedes {
+  youtube?: EntregablePlataforma;
+  tiktok?: EntregablePlataforma;
+  instagram?: EntregablePlataforma;
+  facebook?: EntregablePlataforma;
 }
 
 export interface Guion {
   meta: EscenaMeta;
   escenas: Escena[];
+  entregables?: EntregablesRedes;
 }
 
 // -------------------------
@@ -121,7 +136,7 @@ export interface ITTSService {
     jobId: string,
     voiceName?: string,
     voiceInstructions?: string,
-    voiceStyle?: string
+    voiceStyle?: string,
   ): Promise<AudioResult>;
 }
 
@@ -130,7 +145,7 @@ export interface IImageService {
     description: string,
     sceneId: number,
     jobId: string,
-    durationSeconds: number
+    durationSeconds: number,
   ): Promise<BrollResult>;
 }
 

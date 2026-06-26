@@ -1,4 +1,5 @@
 import { createLLMService } from '../../services/llm.factory';
+import { metadataService } from '../../services/metadata.service';
 import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
@@ -21,7 +22,7 @@ export interface Step1Result {
 export async function runStep1Script(
   jobId: string,
   topic: string,
-  options?: ScriptOptions
+  options?: ScriptOptions,
 ): Promise<Step1Result> {
   const log = createJobLogger(jobId, 'PASO-1');
   log.info(`Iniciando generación de guión para: "${topic}"`);
@@ -36,10 +37,10 @@ export async function runStep1Script(
     // Validaciones adicionales de coherencia
     const totalDuration = guion.escenas.reduce(
       (acc: number, e: Guion['escenas'][number]) => acc + e.duracion_escena_segundos,
-      0
+      0,
     );
     log.info(
-      `Guión generado: ${guion.escenas.length} escenas, ${totalDuration}s de duración total`
+      `Guión generado: ${guion.escenas.length} escenas, ${totalDuration}s de duración total`,
     );
 
     // Asignar IDs secuenciales si no están asignados correctamente
@@ -47,6 +48,15 @@ export async function runStep1Script(
       ...escena,
       id: index + 1,
     }));
+
+    // Generar entregables de redes sociales síncronamente usando la LLM configurada para metadatos
+    try {
+      log.info('Generando entregables de redes sociales (YouTube, TikTok, Instagram, Facebook)...');
+      const entregables = await metadataService.generateDeliverables(guion);
+      guion.entregables = entregables;
+    } catch (metaErr) {
+      log.warn(`Error no crítico al generar entregables: ${metaErr}`);
+    }
 
     // Persistir en base de datos
     jobRepository.updateScript(jobId, guion);
