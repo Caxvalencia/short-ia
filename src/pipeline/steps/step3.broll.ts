@@ -3,6 +3,7 @@ import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion } from '../../types/script.types';
+import * as fs from 'fs';
 
 export interface Step3Result {
   guion: Guion;
@@ -20,7 +21,7 @@ export interface Step3Result {
  */
 export async function runStep3Broll(
   jobId: string,
-  guion: Guion
+  guion: Guion,
 ): Promise<Step3Result> {
   const log = createJobLogger(jobId, 'PASO-3');
   log.info('Iniciando adquisición de clips visuales (B-Roll)...');
@@ -35,23 +36,48 @@ export async function runStep3Broll(
     // Procesamos secuencialmente para evitar saturar las APIs de stock/red
     for (let i = 0; i < escenasActualizadas.length; i++) {
       const escena = escenasActualizadas[i];
-      log.info(`[Escena ${escena.id}] Buscando B-Roll para: "${escena.descripcion_visual_broll.substring(0, 50)}..."`);
+      let result;
+      if (
+        escena.broll_path &&
+        fs.existsSync(escena.broll_path) &&
+        fs.statSync(escena.broll_path).size > 0
+      ) {
+        log.info(
+          `[Escena ${escena.id}] B-Roll ya existe en ${escena.broll_path}. Saltando adquisición.`,
+        );
+        result = {
+          file_path: escena.broll_path,
+          type:
+            (escena as any).broll_type ||
+            ((path) => {
+              const ext = fs.existsSync(path)
+                ? require('path').extname(path).toLowerCase()
+                : '';
+              return ext === '.jpg' || ext === '.jpeg' || ext === '.png'
+                ? 'image'
+                : 'video';
+            })(escena.broll_path),
+        };
+      } else {
+        log.info(
+          `[Escena ${escena.id}] Buscando B-Roll para: "${escena.descripcion_visual_broll.substring(0, 50)}..."`,
+        );
+        result = await imageService.getBroll(
+          escena.descripcion_visual_broll,
+          escena.id,
+          jobId,
+          escena.duracion_escena_segundos,
+        );
+      }
 
-      const result = await imageService.getBroll(
-        escena.descripcion_visual_broll,
-        escena.id,
-        jobId,
-        escena.duracion_escena_segundos
+      log.info(
+        `[Escena ${escena.id}] Recurso visual adquirido: (${result.type}) en ${result.file_path}`,
       );
-
-      log.info(`[Escena ${escena.id}] Recurso visual adquirido: (${result.type}) en ${result.file_path}`);
 
       escenasActualizadas[i] = {
         ...escena,
         broll_path: result.file_path,
-        // Guardamos también de forma implícita el tipo para pasos posteriores de procesamiento
-        // (por ejemplo si se requiere aplicar zoom a fotos o estirar videos)
-        ...(result.type ? { broll_type: result.type } : {})
+        broll_type: result.type,
       } as any;
     }
 
@@ -72,7 +98,7 @@ export async function runStep3Broll(
     log.error(`Paso 3 FALLIDO: ${errMsg}`);
 
     jobRepository.markFailed(jobId, `[Paso 3] ${errMsg}`);
-    await cleanupJobTemp(jobId);
+    // await cleanupJobTemp(jobId);
 
     throw new Error(`[Paso 3 - Adquisición de B-Roll] ${errMsg}`);
   }

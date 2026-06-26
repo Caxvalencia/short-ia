@@ -74,10 +74,14 @@ export interface JobCreateInput {
   image_provider?: string;
   language?: string;
   tone?: string;
-  /** Nombre de voz de Gemini TTS: Puck | Charon | Kore | Fenrir | Aoede */
+  /** Nombre de voz de Gemini TTS (ej: Puck, Charon, Kore, Zephyr, etc.) */
   gemini_voice?: string;
-  /** Instrucciones de entonación/acento en lenguaje natural para Gemini TTS */
+  /** Instrucciones de entonación/acento en lenguaje natural para el Director's Notes */
   voice_instructions?: string;
+  /** Audio Tag de Gemini TTS: estilo emocional inline (ej: excited, whispers, serious) */
+  voice_style?: string;
+  /** Si es true, el pipeline no se pausa en step1_done y corre los 6 pasos automáticamente */
+  auto_mode?: boolean;
 }
 
 // -------------------------
@@ -116,7 +120,8 @@ export interface ITTSService {
     sceneId: number,
     jobId: string,
     voiceName?: string,
-    voiceInstructions?: string
+    voiceInstructions?: string,
+    voiceStyle?: string
   ): Promise<AudioResult>;
 }
 

@@ -25,7 +25,7 @@ export interface Step4Result {
  */
 export async function runStep4Subtitles(
   jobId: string,
-  guion: Guion
+  guion: Guion,
 ): Promise<Step4Result> {
   const log = createJobLogger(jobId, 'PASO-4');
   log.info('Iniciando generación de subtítulos y timestamps...');
@@ -36,22 +36,40 @@ export async function runStep4Subtitles(
   try {
     const whisperService = new WhisperService();
     const escenasActualizadas = [...guion.escenas];
-    
+
     // 1. Generar subtítulos individuales por escena
     for (let i = 0; i < escenasActualizadas.length; i++) {
       const escena = escenasActualizadas[i];
 
       if (!escena.audio_path || !escena.duracion_audio_real_ms) {
-        throw new Error(`Faltan datos de audio para la escena ${escena.id}. Por favor verifica el paso 2.`);
+        throw new Error(
+          `Faltan datos de audio para la escena ${escena.id}. Por favor verifica el paso 2.`,
+        );
       }
 
-      const result = await whisperService.generateSubtitles(
-        escena.texto_voz,
-        escena.audio_path,
-        escena.duracion_audio_real_ms,
-        escena.id,
-        jobId
-      );
+      let result;
+      if (
+        escena.timestamps_srt &&
+        fs.existsSync(escena.timestamps_srt) &&
+        fs.statSync(escena.timestamps_srt).size > 0 &&
+        escena.timestamps_json
+      ) {
+        log.info(
+          `[Escena ${escena.id}] Subtítulos ya existen en ${escena.timestamps_srt}. Saltando transcripción.`,
+        );
+        result = {
+          srt_path: escena.timestamps_srt,
+          word_timestamps: escena.timestamps_json,
+        };
+      } else {
+        result = await whisperService.generateSubtitles(
+          escena.texto_voz,
+          escena.audio_path,
+          escena.duracion_audio_real_ms,
+          escena.id,
+          jobId,
+        );
+      }
 
       escenasActualizadas[i] = {
         ...escena,
@@ -61,7 +79,9 @@ export async function runStep4Subtitles(
     }
 
     // 2. Consolidar los archivos SRT y ASS globales del video con offsets
-    log.info('Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...');
+    log.info(
+      'Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...',
+    );
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
@@ -74,7 +94,7 @@ export async function runStep4Subtitles(
 
     for (const escena of escenasActualizadas) {
       const words = escena.timestamps_json ?? [];
-      
+
       // A. Generar contenido SRT consolidado (agrupado en bloques de 3 palabras)
       const wordsPerBlock = 3;
       for (let i = 0; i < words.length; i += wordsPerBlock) {
@@ -84,7 +104,7 @@ export async function runStep4Subtitles(
         // Sumar offset
         const start = chunk[0].start + timeOffsetSec;
         const end = chunk[chunk.length - 1].end + timeOffsetSec;
-        const text = chunk.map(w => w.word).join(' ');
+        const text = chunk.map((w) => w.word).join(' ');
 
         // Formatear tiempos del SRT
         const formatTime = (sec: number) => {
@@ -104,15 +124,26 @@ export async function runStep4Subtitles(
       }
 
       // B. Generar contenido ASS consolidado (resaltado dinámico de palabra activa)
-      consolidatedAssContent += whisperService.generateASSEvents(words, timeOffsetSec);
+      consolidatedAssContent += whisperService.generateASSEvents(
+        words,
+        timeOffsetSec,
+      );
 
       // Incrementar el offset para la siguiente escena
       timeOffsetSec += (escena.duracion_audio_real_ms ?? 0) / 1000;
     }
 
     // Escribir los consolidados en disco
-    await fs.promises.writeFile(consolidatedSrtPath, consolidatedSrtContent, 'utf-8');
-    await fs.promises.writeFile(consolidatedAssPath, consolidatedAssContent, 'utf-8');
+    await fs.promises.writeFile(
+      consolidatedSrtPath,
+      consolidatedSrtContent,
+      'utf-8',
+    );
+    await fs.promises.writeFile(
+      consolidatedAssPath,
+      consolidatedAssContent,
+      'utf-8',
+    );
     log.info(`Archivo SRT consolidado guardado en: ${consolidatedSrtPath}`);
     log.info(`Archivo ASS consolidado guardado en: ${consolidatedAssPath}`);
 
@@ -130,14 +161,14 @@ export async function runStep4Subtitles(
     return {
       guion: guionActualizado,
       consolidated_srt_path: consolidatedSrtPath,
-      consolidated_ass_path: consolidatedAssPath
+      consolidated_ass_path: consolidatedAssPath,
     };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
     log.error(`Paso 4 FALLIDO: ${errMsg}`);
 
     jobRepository.markFailed(jobId, `[Paso 4] ${errMsg}`);
-    await cleanupJobTemp(jobId);
+    // await cleanupJobTemp(jobId);
 
     throw new Error(`[Paso 4 - Generación de Subtítulos] ${errMsg}`);
   }

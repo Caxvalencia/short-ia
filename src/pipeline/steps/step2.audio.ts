@@ -3,6 +3,7 @@ import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion } from '../../types/script.types';
+import * as fs from 'fs';
 
 export interface Step2Result {
   guion: Guion;
@@ -11,6 +12,7 @@ export interface Step2Result {
 export interface Step2Options {
   gemini_voice?: string;
   voice_instructions?: string;
+  voice_style?: string;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface Step2Options {
 export async function runStep2Audio(
   jobId: string,
   guion: Guion,
-  options?: Step2Options
+  options?: Step2Options,
 ): Promise<Step2Result> {
   const log = createJobLogger(jobId, 'PASO-2');
   log.info('Iniciando generación de audio TTS...');
@@ -42,33 +44,52 @@ export async function runStep2Audio(
     // Procesamos de forma secuencial para evitar rate-limits/concurrencia excesiva en la API de Gemini TTS
     for (let i = 0; i < escenasActualizadas.length; i++) {
       const escena = escenasActualizadas[i];
-      log.info(`[Escena ${escena.id}] Generando audio para: "${escena.texto_voz.substring(0, 50)}..."`);
-
-      const audioResult = await ttsService.generateAudio(
-        escena.texto_voz,
-        escena.id,
-        jobId,
-        options?.gemini_voice,
-        options?.voice_instructions
-      );
+      let audioResult;
+      if (
+        escena.audio_path &&
+        fs.existsSync(escena.audio_path) &&
+        fs.statSync(escena.audio_path).size > 0 &&
+        escena.duracion_audio_real_ms
+      ) {
+        log.info(
+          `[Escena ${escena.id}] Audio ya generado previamente en ${escena.audio_path}. Saltando generación.`,
+        );
+        audioResult = {
+          duration_ms: escena.duracion_audio_real_ms,
+          file_path: escena.audio_path,
+        };
+      } else {
+        audioResult = await ttsService.generateAudio(
+          escena.texto_voz,
+          escena.id,
+          jobId,
+          options?.gemini_voice,
+          options?.voice_instructions,
+          options?.voice_style,
+        );
+      }
 
       const durationRealSeconds = audioResult.duration_ms / 1000;
       const durationPlanificadaSeconds = escena.duracion_escena_segundos;
-      const diferenciaPorcentual = Math.abs(durationRealSeconds - durationPlanificadaSeconds) / durationPlanificadaSeconds;
+      const diferenciaPorcentual =
+        Math.abs(durationRealSeconds - durationPlanificadaSeconds) /
+        durationPlanificadaSeconds;
 
-      log.info(`[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`);
-      
+      log.info(
+        `[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`,
+      );
+
       let nuevaDuracion = durationPlanificadaSeconds;
 
       // Validación del 15%
       if (diferenciaPorcentual > 0.15) {
         nuevaDuracion = durationRealSeconds;
         log.warn(
-          `[Escena ${escena.id}] Diferencia de duración del ${(diferenciaPorcentual * 10000 / 100).toFixed(1)}% supera el límite de 15%. Reajustando duración de escena a ${durationRealSeconds.toFixed(2)}s`
+          `[Escena ${escena.id}] Diferencia de duración del ${((diferenciaPorcentual * 10000) / 100).toFixed(1)}% supera el límite de 15%. Reajustando duración de escena a ${durationRealSeconds.toFixed(2)}s`,
         );
       } else {
         log.debug(
-          `[Escena ${escena.id}] Diferencia de duración del ${(diferenciaPorcentual * 10000 / 100).toFixed(1)}% está dentro del límite de 15%. Se conserva duración original de ${durationPlanificadaSeconds}s`
+          `[Escena ${escena.id}] Diferencia de duración del ${((diferenciaPorcentual * 10000) / 100).toFixed(1)}% está dentro del límite de 15%. Se conserva duración original de ${durationPlanificadaSeconds}s`,
         );
       }
 
@@ -81,7 +102,10 @@ export async function runStep2Audio(
     }
 
     // Calcular nueva duración total
-    const nuevaDuracionTotal = escenasActualizadas.reduce((acc, e) => acc + e.duracion_escena_segundos, 0);
+    const nuevaDuracionTotal = escenasActualizadas.reduce(
+      (acc, e) => acc + e.duracion_escena_segundos,
+      0,
+    );
     const guionActualizado: Guion = {
       ...guion,
       meta: {
@@ -95,7 +119,9 @@ export async function runStep2Audio(
     jobRepository.updateScript(jobId, guionActualizado);
     jobRepository.updateStatus(jobId, 'step2_done');
 
-    log.info(`Paso 2 completado exitosamente ✓. Nueva duración total del video: ${nuevaDuracionTotal.toFixed(2)}s`);
+    log.info(
+      `Paso 2 completado exitosamente ✓. Nueva duración total del video: ${nuevaDuracionTotal.toFixed(2)}s`,
+    );
 
     return { guion: guionActualizado };
   } catch (error) {
@@ -103,7 +129,7 @@ export async function runStep2Audio(
     log.error(`Paso 2 FALLIDO: ${errMsg}`);
 
     jobRepository.markFailed(jobId, `[Paso 2] ${errMsg}`);
-    await cleanupJobTemp(jobId);
+    // await cleanupJobTemp(jobId);
 
     throw new Error(`[Paso 2 - Generación de Audio] ${errMsg}`);
   }

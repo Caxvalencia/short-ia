@@ -32,24 +32,39 @@ export class PipelineOrchestrator {
    * esperando que el usuario confirme (y opcionalmente edite) el guión
    * a través del endpoint POST /api/jobs/:id/continue.
    */
-  async run(jobId: string, topic: string, options?: JobCreateInput): Promise<void> {
+  async run(
+    jobId: string,
+    topic: string,
+    options?: JobCreateInput,
+  ): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
     log.info(`=== Iniciando pipeline para job: ${jobId} ===`);
     log.info(`Tema: "${topic}"`);
 
     try {
-      // ── PASO 1: Generación del Guión ──────────────────────────────
       const { guion } = await runStep1Script(jobId, topic, {
         tone: options?.tone,
         language: options?.language,
       });
-      log.info(`✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`);
-      log.info('Pipeline pausado en step1_done — esperando confirmación del usuario.');
+      log.info(
+        `✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`,
+      );
+      if (options?.auto_mode) {
+        log.info(
+          'Modo automático activo: Reanudando automáticamente con los pasos 2 al 6...',
+        );
+        await this.resume(jobId, guion, options);
+      } else {
+        log.info(
+          'Pipeline pausado en step1_done — esperando confirmación del usuario.',
+        );
+      }
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
       log.error(`Pipeline fallido en Paso 1: ${errMsg}`);
       jobRepository.markFailed(jobId, errMsg);
-      await cleanupJobTemp(jobId);
+      // Se conserva la carpeta temporal en caso de error para permitir la reanudación
+      // await cleanupJobTemp(jobId);
     }
   }
 
@@ -57,7 +72,11 @@ export class PipelineOrchestrator {
    * Reanuda el pipeline desde el Paso 2 al 6 usando el guión confirmado.
    * Se llama cuando el usuario aprueba (y opcionalmente edita) el guión.
    */
-  async resume(jobId: string, guion: Guion, options?: JobCreateInput): Promise<void> {
+  async resume(
+    jobId: string,
+    guion: Guion,
+    options?: JobCreateInput,
+  ): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
     log.info(`=== Reanudando pipeline desde Paso 2 para job: ${jobId} ===`);
 
@@ -67,19 +86,32 @@ export class PipelineOrchestrator {
         gemini_voice: options?.gemini_voice,
         voice_instructions: options?.voice_instructions,
       });
-      log.info('✓ Paso 2 completado — Audio TTS generado y duraciones validadas');
+      log.info(
+        '✓ Paso 2 completado — Audio TTS generado y duraciones validadas',
+      );
 
       // ── PASO 3: B-Roll ────────────────────────────────────────────
-      const { guion: guionConBroll } = await runStep3Broll(jobId, guionConAudio);
+      const { guion: guionConBroll } = await runStep3Broll(
+        jobId,
+        guionConAudio,
+      );
       log.info('✓ Paso 3 completado — Recursos B-Roll adquiridos');
 
       // ── PASO 4: Subtítulos ──────────────────────────────────────────
-      const { guion: guionConSubtitulos } = await runStep4Subtitles(jobId, guionConBroll);
+      const { guion: guionConSubtitulos } = await runStep4Subtitles(
+        jobId,
+        guionConBroll,
+      );
       log.info('✓ Paso 4 completado — Subtítulos generados con timestamps');
 
       // ── PASO 5: Pre-procesamiento ──────────────────────────────────
-      const { guion: guionPreprocesado } = await runStep5Preprocess(jobId, guionConSubtitulos);
-      log.info('✓ Paso 5 completado — Clips de B-Roll redimensionados y ajustados');
+      const { guion: guionPreprocesado } = await runStep5Preprocess(
+        jobId,
+        guionConSubtitulos,
+      );
+      log.info(
+        '✓ Paso 5 completado — Clips de B-Roll redimensionados y ajustados',
+      );
 
       // ── PASO 6: Renderizado Final ──────────────────────────────────
       const { output_path } = await runStep6Render(jobId, guionPreprocesado);
@@ -89,7 +121,8 @@ export class PipelineOrchestrator {
       const errMsg = error instanceof Error ? error.message : String(error);
       log.error(`Pipeline fallido: ${errMsg}`);
       jobRepository.markFailed(jobId, errMsg);
-      await cleanupJobTemp(jobId);
+      // Se conserva la carpeta temporal en caso de error para permitir la reanudación
+      // await cleanupJobTemp(jobId);
     }
   }
 }

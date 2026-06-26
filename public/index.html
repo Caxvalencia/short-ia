@@ -1,297 +1,570 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Short-IA — Generador de Videos Cortos con IA</title>
-  <meta name="description" content="Genera videos cortos virales para TikTok, YouTube Shorts y Reels de forma automática con Inteligencia Artificial." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <!-- Background animado -->
-  <div class="bg-grid"></div>
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
-  <div class="bg-glow bg-glow-3"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Short-IA — Generador de Videos Cortos con IA</title>
+    <meta
+      name="description"
+      content="Genera videos cortos virales para TikTok, YouTube Shorts y Reels de forma automática con Inteligencia Artificial."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Background animado -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
 
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner">
-      <div class="logo">
-        <div class="logo-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M5 3L19 12L5 21V3Z" fill="currentColor"/>
-          </svg>
-        </div>
-        <span class="logo-text">Short<span class="logo-accent">IA</span></span>
-      </div>
-      <nav class="nav-pills">
-        <span class="nav-pill active" id="nav-create" onclick="showSection('create')">Crear</span>
-        <span class="nav-pill" id="nav-gallery" onclick="showSection('gallery')">Galería</span>
-        <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')">Mis Jobs</span>
-      </nav>
-      <div class="header-status">
-        <div class="status-dot" id="server-status-dot"></div>
-        <span id="server-status-text" class="status-text">Conectando...</span>
-      </div>
-    </div>
-  </header>
-
-  <main class="main">
-
-    <!-- SECCIÓN: CREAR -->
-    <section id="section-create" class="section active">
-      <div class="hero">
-        <div class="hero-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          Impulsado por IA
-        </div>
-        <h1 class="hero-title">
-          Genera Videos Virales<br />
-          <span class="gradient-text">en Segundos</span>
-        </h1>
-        <p class="hero-subtitle">
-          Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el video automáticamente.
-        </p>
-      </div>
-
-      <div class="card form-card">
-        <div class="form-group">
-          <label class="form-label" for="topic-input">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-            Tema del Video
-          </label>
-          <textarea id="topic-input" class="form-textarea" placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..." rows="3"></textarea>
-        </div>
-
-        <div class="advanced-toggle" onclick="toggleAdvanced()">
-          <svg id="advanced-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          Opciones Avanzadas
-        </div>
-
-        <div id="advanced-panel" class="advanced-panel hidden">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="llm-provider">Modelo de Texto</label>
-              <select class="form-select" id="llm-provider">
-                <option value="">Auto (config .env)</option>
-                <option value="gemini">Gemini 2.0 Flash</option>
-                <option value="openai">GPT-4o</option>
-                <option value="openrouter">OpenRouter</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="tone-input">Tono</label>
-              <select class="form-select" id="tone-input">
-                <option value="educativo y dinámico">Educativo</option>
-                <option value="entretenido y viral">Entretenido</option>
-                <option value="motivacional">Motivacional</option>
-                <option value="informativo">Informativo</option>
-                <option value="humorístico">Humorístico</option>
-              </select>
-            </div>
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12L5 21V3Z" fill="currentColor" />
+            </svg>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="language-input">Idioma</label>
-              <select class="form-select" id="language-input">
-                <option value="español">Español</option>
-                <option value="inglés">Inglés</option>
-                <option value="portugués">Portugués</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="tts-provider">Voz (TTS)</label>
-              <select class="form-select" id="tts-provider">
-                <option value="">Auto (config .env)</option>
-                <option value="gemini">Gemini TTS</option>
-                <option value="elevenlabs">ElevenLabs</option>
-                <option value="openai">OpenAI TTS</option>
-              </select>
-            </div>
+          <span class="logo-text"
+            >Short<span class="logo-accent">IA</span></span
+          >
+        </div>
+        <nav class="nav-pills">
+          <span
+            class="nav-pill active"
+            id="nav-create"
+            onclick="showSection('create')"
+            >Crear</span
+          >
+          <span
+            class="nav-pill"
+            id="nav-gallery"
+            onclick="showSection('gallery')"
+            >Galería</span
+          >
+          <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')"
+            >Mis Jobs</span
+          >
+        </nav>
+        <div class="header-status">
+          <div class="status-dot" id="server-status-dot"></div>
+          <span id="server-status-text" class="status-text">Conectando...</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- SECCIÓN: CREAR -->
+      <section id="section-create" class="section active">
+        <div class="hero">
+          <div class="hero-badge">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+            Impulsado por IA
+          </div>
+          <h1 class="hero-title">
+            Genera Videos Virales<br />
+            <span class="gradient-text">en Segundos</span>
+          </h1>
+          <p class="hero-subtitle">
+            Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el
+            video automáticamente.
+          </p>
+        </div>
+
+        <div class="card form-card">
+          <div class="form-group">
+            <label class="form-label" for="topic-input">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+                />
+              </svg>
+              Tema del Video
+            </label>
+            <textarea
+              id="topic-input"
+              class="form-textarea"
+              placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
+              rows="3"
+            ></textarea>
           </div>
 
-          <!-- Configuración avanzada de voz Gemini -->
-          <div class="voice-section">
-            <div class="voice-section-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-              Configuración de Voz Gemini TTS
-            </div>
+          <div class="advanced-toggle" onclick="toggleAdvanced()">
+            <svg
+              id="advanced-arrow"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            Opciones Avanzadas
+          </div>
+
+          <div id="advanced-panel" class="advanced-panel hidden">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="gemini-voice">Voz</label>
-                <select class="form-select" id="gemini-voice">
+                <label class="form-label" for="llm-provider"
+                  >Modelo de Texto</label
+                >
+                <select class="form-select" id="llm-provider">
                   <option value="">Auto (config .env)</option>
-                  <option value="Puck">Puck — Masculina neutra</option>
-                  <option value="Charon">Charon — Masculina grave</option>
-                  <option value="Kore">Kore — Femenina suave</option>
-                  <option value="Fenrir">Fenrir — Masculina enérgica</option>
-                  <option value="Aoede">Aoede — Femenina cálida</option>
+                  <option value="gemini">Gemini 2.0 Flash</option>
+                  <option value="openai">GPT-4o</option>
+                  <option value="openrouter">OpenRouter</option>
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="voice-instructions">Instrucciones de Entonación</label>
-                <input id="voice-instructions" class="form-input" type="text" placeholder="Ej: Habla con acento español de España, tono dramático..." />
+                <label class="form-label" for="tone-input">Tono</label>
+                <select class="form-select" id="tone-input">
+                  <option value="educativo y dinámico">Educativo</option>
+                  <option value="entretenido y viral">Entretenido</option>
+                  <option value="motivacional">Motivacional</option>
+                  <option value="informativo">Informativo</option>
+                  <option value="humorístico">Humorístico</option>
+                </select>
               </div>
             </div>
-            <p class="voice-hint">
-              💡 Las instrucciones se envían a Gemini para adaptar el acento, ritmo y emoción de la narración.
-            </p>
-          </div>
-        </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="language-input">Idioma</label>
+                <select class="form-select" id="language-input">
+                  <option value="español">Español</option>
+                  <option value="inglés">Inglés</option>
+                  <option value="portugués">Portugués</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tts-provider">Voz (TTS)</label>
+                <select class="form-select" id="tts-provider">
+                  <option value="">Auto (config .env)</option>
+                  <option value="gemini">Gemini TTS</option>
+                  <option value="elevenlabs">ElevenLabs</option>
+                  <option value="openai">OpenAI TTS</option>
+                </select>
+              </div>
+            </div>
 
-        <button class="btn-primary" id="generate-btn" onclick="createJob()">
-          <span class="btn-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          </span>
-          <span class="btn-text">Generar Video</span>
-          <div class="btn-shimmer"></div>
-        </button>
-      </div>
+            <!-- Configuración avanzada de voz Gemini -->
+            <div class="voice-section">
+              <div class="voice-section-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"
+                  />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="23" />
+                  <line x1="8" y1="23" x2="16" y2="23" />
+                </svg>
+                Configuración de Voz Gemini TTS
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="gemini-voice">Voz</label>
+                  <select class="form-select" id="gemini-voice">
+                    <option value="">Auto (config .env)</option>
+                    <option value="Puck">
+                      Puck — Masculina neutra (Recomendada)
+                    </option>
+                    <option value="Charon">
+                      Charon — Masculina grave / formal
+                    </option>
+                    <option value="Kore">
+                      Kore — Femenina suave / pausada
+                    </option>
+                    <option value="Fenrir">Fenrir — Masculina enérgica</option>
+                    <option value="Aoede">Aoede — Femenina cálida</option>
+                    <option value="Zephyr">
+                      Zephyr — Masculina moderna / ágil
+                    </option>
+                    <option value="Leda">Leda — Femenina expresiva</option>
+                    <option value="Orus">Orus — Masculina profunda</option>
+                    <option value="Schedar">
+                      Schedar — Femenina profesional
+                    </option>
+                    <option value="Gacrux">
+                      Gacrux — Masculina corporativa
+                    </option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="voice-style"
+                    >Estilo Emocional (Audio Tag)</label
+                  >
+                  <select class="form-select" id="voice-style">
+                    <option value="">Normal</option>
+                    <option value="excited">Entusiasmado (excited)</option>
+                    <option value="whispers">Susurrado (whispers)</option>
+                    <option value="shouting">Gritado (shouting)</option>
+                    <option value="very fast">Muy Rápido (very fast)</option>
+                    <option value="slow">Lento y pausado (slow)</option>
+                    <option value="serious">Serio y solemne (serious)</option>
+                    <option value="happy">Alegre / Feliz (happy)</option>
+                    <option value="sad">Triste / Melancólico (sad)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group" style="margin-top: 10px">
+                <label class="form-label" for="voice-instructions"
+                  >Instrucciones de Entonación y Acento (Director's
+                  Notes)</label
+                >
+                <input
+                  id="voice-instructions"
+                  class="form-input"
+                  type="text"
+                  placeholder="Ej: Habla con acento español de España, tono dramático o misterioso..."
+                />
+              </div>
+              <p class="voice-hint">
+                💡 Las voces y estilos emocionales utilizan los Audio Tags y el
+                Director's Notes nativos de la API de Gemini TTS para un control
+                acústico avanzado.
+              </p>
+            </div>
 
-      <!-- Panel de progreso -->
-      <div id="progress-panel" class="card progress-card hidden">
-        <div class="progress-header">
-          <div class="job-id-badge" id="current-job-id"></div>
-          <div class="progress-status" id="progress-status-text">Iniciando...</div>
-        </div>
+            <!-- Opción de Modo Automático / Manual -->
+            <div
+              class="form-group"
+              style="
+                margin-top: 15px;
+                border-top: 1px solid var(--border-color);
+                padding-top: 15px;
+              "
+            >
+              <label
+                class="form-checkbox-label"
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  cursor: pointer;
+                  user-select: none;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="edit-script-checkbox"
+                  checked
+                  style="
+                    width: 18px;
+                    height: 18px;
+                    accent-color: #a855f7;
+                    cursor: pointer;
+                  "
+                />
+                <span
+                  style="
+                    font-size: 0.9rem;
+                    color: var(--text-secondary);
+                    line-height: 1.4;
+                  "
+                >
+                  Pausar en el Paso 1 para revisar y editar el guión antes de
+                  generar el video (Modo Manual).
+                  <br /><small
+                    style="
+                      color: var(--text-muted);
+                      display: block;
+                      margin-top: 2px;
+                    "
+                    >Si lo desmarcas, el video se generará completo
+                    automáticamente sin interrupciones.</small
+                  >
+                </span>
+              </label>
+            </div>
+          </div>
 
-        <div class="steps-track">
-          <div class="step-item" id="step-1">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 1</span>
-              <span class="step-name">Guión IA</span>
-            </div>
-          </div>
-          <div class="step-connector"></div>
-          <div class="step-item pending" id="step-2">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 2</span>
-              <span class="step-name">Audio TTS</span>
-            </div>
-          </div>
-          <div class="step-connector"></div>
-          <div class="step-item pending" id="step-3">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 3</span>
-              <span class="step-name">B-Roll</span>
-            </div>
-          </div>
-          <div class="step-connector"></div>
-          <div class="step-item pending" id="step-4">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 4</span>
-              <span class="step-name">Subtítulos</span>
-            </div>
-          </div>
-          <div class="step-connector"></div>
-          <div class="step-item pending" id="step-5">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 5</span>
-              <span class="step-name">Procesar</span>
-            </div>
-          </div>
-          <div class="step-connector"></div>
-          <div class="step-item pending" id="step-6">
-            <div class="step-dot"></div>
-            <div class="step-info">
-              <span class="step-label">Paso 6</span>
-              <span class="step-name">Renderizar</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Área de confirmación del editor de guión (aparece en step1_done) -->
-        <div id="editor-confirm-area" class="editor-confirm-area hidden">
-          <div class="editor-confirm-msg">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de generar el video.
-          </div>
-          <div class="editor-confirm-hint">Haz clic en cualquier texto de las escenas para editarlo directamente.</div>
-          <button id="confirm-script-btn" class="btn-confirm" onclick="confirmAndContinue()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            Confirmar Guión y Generar Video
+          <button class="btn-primary" id="generate-btn" onclick="createJob()">
+            <span class="btn-icon">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+            </span>
+            <span class="btn-text">Generar Video</span>
+            <div class="btn-shimmer"></div>
           </button>
         </div>
 
-        <!-- Área de descarga (oculta hasta que done) -->
-        <div id="download-area" class="download-area hidden">
-          <div class="download-success-msg">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-            ¡Video generado con éxito!
+        <!-- Panel de progreso -->
+        <div id="progress-panel" class="card progress-card hidden">
+          <div class="progress-header">
+            <div class="job-id-badge" id="current-job-id"></div>
+            <div class="progress-status" id="progress-status-text">
+              Iniciando...
+            </div>
           </div>
-          <div class="download-actions">
-            <a id="download-btn" href="#" class="btn-download" download>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Descargar Video
-            </a>
-            <button class="btn-secondary" onclick="showSection('gallery')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-              Ver Galería
+
+          <div class="steps-track">
+            <div class="step-item" id="step-1">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 1</span>
+                <span class="step-name">Guión IA</span>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item pending" id="step-2">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 2</span>
+                <span class="step-name">Audio TTS</span>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item pending" id="step-3">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 3</span>
+                <span class="step-name">B-Roll</span>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item pending" id="step-4">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 4</span>
+                <span class="step-name">Subtítulos</span>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item pending" id="step-5">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 5</span>
+                <span class="step-name">Procesar</span>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item pending" id="step-6">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <span class="step-label">Paso 6</span>
+                <span class="step-name">Renderizar</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Área de confirmación del editor de guión (aparece en step1_done) -->
+          <div id="editor-confirm-area" class="editor-confirm-area hidden">
+            <div class="editor-confirm-msg">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#a855f7"
+                stroke-width="2"
+              >
+                <path
+                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                />
+                <path
+                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                />
+              </svg>
+              <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de
+              generar el video.
+            </div>
+            <div class="editor-confirm-hint">
+              Haz clic en cualquier texto de las escenas para editarlo
+              directamente.
+            </div>
+            <button
+              id="confirm-script-btn"
+              class="btn-confirm"
+              onclick="confirmAndContinue()"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+              Confirmar Guión y Generar Video
             </button>
           </div>
-        </div>
 
-        <!-- Resultado del guión -->
-        <div id="script-result" class="script-result hidden">
-          <div class="script-result-header">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Guión Generado
-            <span class="script-meta" id="script-meta-info"></span>
+          <!-- Área de descarga (oculta hasta que done) -->
+          <div id="download-area" class="download-area hidden">
+            <div class="download-success-msg">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#22c55e"
+                stroke-width="2"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              ¡Video generado con éxito!
+            </div>
+            <div class="download-actions">
+              <a id="download-btn" href="#" class="btn-download" download>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Descargar Video
+              </a>
+              <button class="btn-secondary" onclick="showSection('gallery')">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                </svg>
+                Ver Galería
+              </button>
+            </div>
           </div>
-          <div id="scenes-container" class="scenes-container"></div>
-        </div>
-      </div>
-    </section>
 
-    <!-- SECCIÓN: GALERÍA -->
-    <section id="section-gallery" class="section hidden">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Galería de Videos</h2>
-          <p class="section-subtitle">Todos tus videos generados, listos para reproducir y descargar.</p>
+          <!-- Resultado del guión -->
+          <div id="script-result" class="script-result hidden">
+            <div class="script-result-header">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              Guión Generado
+              <span class="script-meta" id="script-meta-info"></span>
+            </div>
+            <div id="scenes-container" class="scenes-container"></div>
+          </div>
         </div>
-        <button class="btn-secondary" onclick="loadGallery()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-          Actualizar
-        </button>
-      </div>
-      <div id="gallery-grid" class="gallery-grid">
-        <div class="empty-state">
-          <div class="empty-icon">🎬</div>
-          <p>Cargando galería...</p>
+      </section>
+
+      <!-- SECCIÓN: GALERÍA -->
+      <section id="section-gallery" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Galería de Videos</h2>
+            <p class="section-subtitle">
+              Todos tus videos generados, listos para reproducir y descargar.
+            </p>
+          </div>
+          <button class="btn-secondary" onclick="loadGallery()">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Actualizar
+          </button>
         </div>
-      </div>
-    </section>
-
-    <!-- SECCIÓN: MIS JOBS -->
-    <section id="section-jobs" class="section hidden">
-      <div class="section-header">
-        <h2 class="section-title">Mis Jobs</h2>
-        <button class="btn-secondary" onclick="loadJobs()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-          Actualizar
-        </button>
-      </div>
-      <div id="jobs-list" class="jobs-list">
-        <div class="empty-state">
-          <div class="empty-icon">📋</div>
-          <p>No hay jobs aún. ¡Crea tu primer video!</p>
+        <div id="gallery-grid" class="gallery-grid">
+          <div class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <p>Cargando galería...</p>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-  </main>
+      <!-- SECCIÓN: MIS JOBS -->
+      <section id="section-jobs" class="section hidden">
+        <div class="section-header">
+          <h2 class="section-title">Mis Jobs</h2>
+          <button class="btn-secondary" onclick="loadJobs()">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Actualizar
+          </button>
+        </div>
+        <div id="jobs-list" class="jobs-list">
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <p>No hay jobs aún. ¡Crea tu primer video!</p>
+          </div>
+        </div>
+      </section>
+    </main>
 
-  <div id="toast-container" class="toast-container"></div>
-  <script src="app.js"></script>
-</body>
+    <div id="toast-container" class="toast-container"></div>
+    <script src="app.js"></script>
+  </body>
 </html>

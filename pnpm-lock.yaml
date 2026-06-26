@@ -63,6 +63,9 @@ importers:
       '@types/uuid':
         specifier: ^10.0.0
         version: 10.0.0
+      prettier:
+        specifier: 3.8.4
+        version: 3.8.4
       ts-node:
         specifier: 10.9.2
         version: 10.9.2(@types/node@22.19.21)(typescript@5.9.3)
@@ -674,6 +677,11 @@ packages:
   picomatch@2.3.2:
     resolution: {integrity: sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==}
     engines: {node: '>=8.6'}
+
+  prettier@3.8.4:
+    resolution: {integrity: sha512-N2MylSdi48+5N/6S5j+maeHbUSIzzZ5uOcX5Hm4QpV8Dkb1HFjfAKTKX6yNPJQD9AhcT3ifHNB66tWTTJDi11Q==}
+    engines: {node: '>=14'}
+    hasBin: true
 
   proxy-addr@2.0.7:
     resolution: {integrity: sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg==}
@@ -1519,6 +1527,8 @@ snapshots:
   path-to-regexp@0.1.13: {}
 
   picomatch@2.3.2: {}
+
+  prettier@3.8.4: {}
 
   proxy-addr@2.0.7:
     dependencies:

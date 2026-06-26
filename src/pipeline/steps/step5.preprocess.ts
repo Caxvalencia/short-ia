@@ -23,7 +23,7 @@ export interface Step5Result {
  */
 export async function runStep5Preprocess(
   jobId: string,
-  guion: Guion
+  guion: Guion,
 ): Promise<Step5Result> {
   const log = createJobLogger(jobId, 'PASO-5');
   log.info('Iniciando preprocesamiento de clips de video e imagen...');
@@ -47,29 +47,45 @@ export async function runStep5Preprocess(
       const escena = escenasActualizadas[i];
 
       if (!escena.broll_path) {
-        throw new Error(`Falta el archivo de B-Roll en la escena ${escena.id}. Por favor verifica el paso 3.`);
+        throw new Error(
+          `Falta el archivo de B-Roll en la escena ${escena.id}. Por favor verifica el paso 3.`,
+        );
       }
 
-      const outputClipPath = path.join(preprocessDir, `escena_${escena.id}.mp4`);
+      const outputClipPath = path.join(
+        preprocessDir,
+        `escena_${escena.id}.mp4`,
+      );
 
       // Determinar si es una imagen (Picsum, fotos de Pexels, png, etc.)
       const ext = path.extname(escena.broll_path).toLowerCase();
       // Ocupamos también la propiedad implícita broll_type si existe
-      const isImage = (escena as any).broll_type === 'image' || 
-                      ext === '.jpg' || 
-                      ext === '.jpeg' || 
-                      ext === '.png';
+      const isImage =
+        (escena as any).broll_type === 'image' ||
+        ext === '.jpg' ||
+        ext === '.jpeg' ||
+        ext === '.png';
 
-      log.info(`[Escena ${escena.id}] Formateando clip: ${path.basename(escena.broll_path)}`);
-
-      await ffmpegService.preprocessClip(
-        escena.broll_path,
-        isImage,
-        escena.duracion_escena_segundos,
-        outputClipPath,
-        jobId,
-        escena.id
-      );
+      if (
+        fs.existsSync(outputClipPath) &&
+        fs.statSync(outputClipPath).size > 0
+      ) {
+        log.info(
+          `[Escena ${escena.id}] Clip ya preprocesado en ${outputClipPath}. Saltando preprocesamiento.`,
+        );
+      } else {
+        log.info(
+          `[Escena ${escena.id}] Formateando clip: ${path.basename(escena.broll_path)}`,
+        );
+        await ffmpegService.preprocessClip(
+          escena.broll_path,
+          isImage,
+          escena.duracion_escena_segundos,
+          outputClipPath,
+          jobId,
+          escena.id,
+        );
+      }
 
       escenasActualizadas[i] = {
         ...escena,
@@ -94,7 +110,7 @@ export async function runStep5Preprocess(
     log.error(`Paso 5 FALLIDO: ${errMsg}`);
 
     jobRepository.markFailed(jobId, `[Paso 5] ${errMsg}`);
-    await cleanupJobTemp(jobId);
+    // await cleanupJobTemp(jobId);
 
     throw new Error(`[Paso 5 - Pre-procesamiento de Video] ${errMsg}`);
   }
