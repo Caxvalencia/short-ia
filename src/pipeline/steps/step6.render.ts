@@ -24,10 +24,7 @@ export interface Step6Result {
  *
  * Si falla, marca el job como 'failed', limpia los temporales y lanza el error.
  */
-export async function runStep6Render(
-  jobId: string,
-  guion: Guion
-): Promise<Step6Result> {
+export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6Result> {
   const log = createJobLogger(jobId, 'PASO-6');
   log.info('Iniciando renderizado final del video vertical...');
 
@@ -36,7 +33,7 @@ export async function runStep6Render(
 
   const tempDir = process.env['TEMP_DIR'] ?? './temp';
   const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
-  
+
   const brollPreprocessDir = path.resolve(tempDir, jobId, 'preprocess');
   const subtitlesDir = path.resolve(tempDir, jobId, 'subtitles');
   const finalOutputDir = path.resolve(outputDirConf);
@@ -59,7 +56,9 @@ export async function runStep6Render(
     log.info('Fase 1/3: Ensamblando pistas de audio y video por escena...');
     for (const escena of escenas) {
       if (!escena.broll_preprocessed_path || !escena.audio_path) {
-        throw new Error(`Faltan recursos visuales o de audio en escena ${escena.id} para el render.`);
+        throw new Error(
+          `Faltan recursos visuales o de audio en escena ${escena.id} para el render.`,
+        );
       }
 
       const sceneAssembledPath = path.join(brollPreprocessDir, `ensamblado_${escena.id}.mp4`);
@@ -68,7 +67,7 @@ export async function runStep6Render(
         escena.broll_preprocessed_path,
         escena.audio_path,
         sceneAssembledPath,
-        jobId
+        jobId,
       );
 
       assembledClips.push(sceneAssembledPath);
@@ -77,17 +76,21 @@ export async function runStep6Render(
     // ── FASE 2: Concatenación de Escenas ───────────────────────────
     log.info('Fase 2/3: Concatenando escenas individuales...');
     const tempConcatenatedPath = path.join(brollPreprocessDir, 'consolidado_sin_sub.mp4');
-    
-    await ffmpegService.concatClips(
-      assembledClips,
-      tempConcatenatedPath,
-      jobId
-    );
+
+    await ffmpegService.concatClips(assembledClips, tempConcatenatedPath, jobId);
+
+    const cleanVideoOutputPath = path.join(finalOutputDir, `${jobId}_clean.mp4`);
+    fs.copyFileSync(tempConcatenatedPath, cleanVideoOutputPath);
+    log.info(`Video limpio base copiado a: ${cleanVideoOutputPath}`);
 
     // ── FASE 3: Inyección de Subtítulos Quemados & Mezcla de Audio ──
-    log.info('Fase 3/3: Quemando subtítulos dinámicos (ASS) y mezclando música de fondo en el video final...');
+    log.info(
+      'Fase 3/3: Quemando subtítulos dinámicos (ASS) y mezclando música de fondo en el video final...',
+    );
     if (!fs.existsSync(consolidatedAssPath)) {
-      throw new Error(`No se encontró el archivo de subtítulos consolidados en: ${consolidatedAssPath}`);
+      throw new Error(
+        `No se encontró el archivo de subtítulos consolidados en: ${consolidatedAssPath}`,
+      );
     }
 
     // Mapear el tono del guión a la pista de fondo adecuada en resources/bgm/
@@ -96,9 +99,19 @@ export async function runStep6Render(
 
     if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
       bgmFilename = 'dramatic.mp3';
-    } else if (tono.includes('happy') || tono.includes('energ') || tono.includes('divert') || tono.includes('alegre')) {
+    } else if (
+      tono.includes('happy') ||
+      tono.includes('energ') ||
+      tono.includes('divert') ||
+      tono.includes('alegre')
+    ) {
       bgmFilename = 'happy.mp3';
-    } else if (tono.includes('educ') || tono.includes('info') || tono.includes('inspir') || tono.includes('standard')) {
+    } else if (
+      tono.includes('educ') ||
+      tono.includes('info') ||
+      tono.includes('inspir') ||
+      tono.includes('standard')
+    ) {
       bgmFilename = 'inspiring.mp3';
     }
 
@@ -107,9 +120,13 @@ export async function runStep6Render(
 
     if (fs.existsSync(bgmPath)) {
       selectedBgm = bgmPath;
-      log.info(`Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM seleccionada: "${bgmFilename}"`);
+      log.info(
+        `Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM seleccionada: "${bgmFilename}"`,
+      );
     } else {
-      log.warn(`Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM no encontrada en: ${bgmPath}. Se omitirá la música de fondo.`);
+      log.warn(
+        `Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM no encontrada en: ${bgmPath}. Se omitirá la música de fondo.`,
+      );
     }
 
     await ffmpegService.burnSubtitles(
@@ -117,7 +134,7 @@ export async function runStep6Render(
       consolidatedAssPath,
       finalVideoPath,
       jobId,
-      selectedBgm
+      selectedBgm,
     );
 
     // ── REGISTRO Y PERSISTENCIA ────────────────────────────────────
@@ -139,7 +156,7 @@ export async function runStep6Render(
     log.error(`Paso 6 FALLIDO: ${errMsg}`);
 
     jobRepository.markFailed(jobId, `[Paso 6] ${errMsg}`);
-    
+
     // Intentamos limpiar a pesar de fallas para no saturar disco
     await cleanupJobTemp(jobId);
 

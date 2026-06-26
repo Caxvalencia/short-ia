@@ -32,26 +32,12 @@
               <path d="M5 3L19 12L5 21V3Z" fill="currentColor" />
             </svg>
           </div>
-          <span class="logo-text"
-            >Short<span class="logo-accent">IA</span></span
-          >
+          <span class="logo-text">Short<span class="logo-accent">IA</span></span>
         </div>
         <nav class="nav-pills">
-          <span
-            class="nav-pill active"
-            id="nav-create"
-            onclick="showSection('create')"
-            >Crear</span
-          >
-          <span
-            class="nav-pill"
-            id="nav-gallery"
-            onclick="showSection('gallery')"
-            >Galería</span
-          >
-          <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')"
-            >Mis Jobs</span
-          >
+          <span class="nav-pill active" id="nav-create" onclick="showSection('create')">Crear</span>
+          <span class="nav-pill" id="nav-gallery" onclick="showSection('gallery')">Galería</span>
+          <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')">Mis Jobs</span>
         </nav>
         <div class="header-status">
           <div class="status-dot" id="server-status-dot"></div>
@@ -82,8 +68,8 @@
             <span class="gradient-text">en Segundos</span>
           </h1>
           <p class="hero-subtitle">
-            Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el
-            video automáticamente.
+            Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el video
+            automáticamente.
           </p>
         </div>
 
@@ -98,9 +84,7 @@
                 stroke="currentColor"
                 stroke-width="2"
               >
-                <path
-                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
-                />
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
               </svg>
               Tema del Video
             </label>
@@ -130,9 +114,7 @@
           <div id="advanced-panel" class="advanced-panel hidden">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="llm-provider"
-                  >Modelo de Texto</label
-                >
+                <label class="form-label" for="llm-provider">Modelo de Texto</label>
                 <select class="form-select" id="llm-provider">
                   <option value="">Auto (config .env)</option>
                   <option value="gemini">Gemini 2.0 Flash</option>
@@ -182,9 +164,7 @@
                   stroke="currentColor"
                   stroke-width="2"
                 >
-                  <path
-                    d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"
-                  />
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" y1="19" x2="12" y2="23" />
                   <line x1="8" y1="23" x2="16" y2="23" />
@@ -196,34 +176,20 @@
                   <label class="form-label" for="gemini-voice">Voz</label>
                   <select class="form-select" id="gemini-voice">
                     <option value="">Auto (config .env)</option>
-                    <option value="Puck">
-                      Puck — Masculina neutra (Recomendada)
-                    </option>
-                    <option value="Charon">
-                      Charon — Masculina grave / formal
-                    </option>
-                    <option value="Kore">
-                      Kore — Femenina suave / pausada
-                    </option>
+                    <option value="Puck">Puck — Masculina neutra (Recomendada)</option>
+                    <option value="Charon">Charon — Masculina grave / formal</option>
+                    <option value="Kore">Kore — Femenina suave / pausada</option>
                     <option value="Fenrir">Fenrir — Masculina enérgica</option>
                     <option value="Aoede">Aoede — Femenina cálida</option>
-                    <option value="Zephyr">
-                      Zephyr — Masculina moderna / ágil
-                    </option>
+                    <option value="Zephyr">Zephyr — Masculina moderna / ágil</option>
                     <option value="Leda">Leda — Femenina expresiva</option>
                     <option value="Orus">Orus — Masculina profunda</option>
-                    <option value="Schedar">
-                      Schedar — Femenina profesional
-                    </option>
-                    <option value="Gacrux">
-                      Gacrux — Masculina corporativa
-                    </option>
+                    <option value="Schedar">Schedar — Femenina profesional</option>
+                    <option value="Gacrux">Gacrux — Masculina corporativa</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="voice-style"
-                    >Estilo Emocional (Audio Tag)</label
-                  >
+                  <label class="form-label" for="voice-style">Estilo Emocional (Audio Tag)</label>
                   <select class="form-select" id="voice-style">
                     <option value="">Normal</option>
                     <option value="excited">Entusiasmado (excited)</option>
@@ -239,8 +205,7 @@
               </div>
               <div class="form-group" style="margin-top: 10px">
                 <label class="form-label" for="voice-instructions"
-                  >Instrucciones de Entonación y Acento (Director's
-                  Notes)</label
+                  >Instrucciones de Entonación y Acento (Director's Notes)</label
                 >
                 <input
                   id="voice-instructions"
@@ -250,20 +215,15 @@
                 />
               </div>
               <p class="voice-hint">
-                💡 Las voces y estilos emocionales utilizan los Audio Tags y el
-                Director's Notes nativos de la API de Gemini TTS para un control
-                acústico avanzado.
+                💡 Las voces y estilos emocionales utilizan los Audio Tags y el Director's Notes
+                nativos de la API de Gemini TTS para un control acústico avanzado.
               </p>
             </div>
 
             <!-- Opción de Modo Automático / Manual -->
             <div
               class="form-group"
-              style="
-                margin-top: 15px;
-                border-top: 1px solid var(--border-color);
-                padding-top: 15px;
-              "
+              style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px"
             >
               <label
                 class="form-checkbox-label"
@@ -279,30 +239,14 @@
                   type="checkbox"
                   id="edit-script-checkbox"
                   checked
-                  style="
-                    width: 18px;
-                    height: 18px;
-                    accent-color: #a855f7;
-                    cursor: pointer;
-                  "
+                  style="width: 18px; height: 18px; accent-color: #a855f7; cursor: pointer"
                 />
-                <span
-                  style="
-                    font-size: 0.9rem;
-                    color: var(--text-secondary);
-                    line-height: 1.4;
-                  "
-                >
-                  Pausar en el Paso 1 para revisar y editar el guión antes de
-                  generar el video (Modo Manual).
-                  <br /><small
-                    style="
-                      color: var(--text-muted);
-                      display: block;
-                      margin-top: 2px;
-                    "
-                    >Si lo desmarcas, el video se generará completo
-                    automáticamente sin interrupciones.</small
+                <span style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.4">
+                  Pausar en el Paso 1 para revisar y editar el guión antes de generar el video (Modo
+                  Manual).
+                  <br /><small style="color: var(--text-muted); display: block; margin-top: 2px"
+                    >Si lo desmarcas, el video se generará completo automáticamente sin
+                    interrupciones.</small
                   >
                 </span>
               </label>
@@ -331,9 +275,7 @@
         <div id="progress-panel" class="card progress-card hidden">
           <div class="progress-header">
             <div class="job-id-badge" id="current-job-id"></div>
-            <div class="progress-status" id="progress-status-text">
-              Iniciando...
-            </div>
+            <div class="progress-status" id="progress-status-text">Iniciando...</div>
           </div>
 
           <div class="steps-track">
@@ -397,25 +339,15 @@
                 stroke="#a855f7"
                 stroke-width="2"
               >
-                <path
-                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
-                />
-                <path
-                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
-                />
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>
-              <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de
-              generar el video.
+              <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de generar el video.
             </div>
             <div class="editor-confirm-hint">
-              Haz clic en cualquier texto de las escenas para editarlo
-              directamente.
+              Haz clic en cualquier texto de las escenas para editarlo directamente.
             </div>
-            <button
-              id="confirm-script-btn"
-              class="btn-confirm"
-              onclick="confirmAndContinue()"
-            >
+            <button id="confirm-script-btn" class="btn-confirm" onclick="confirmAndContinue()">
               <svg
                 width="18"
                 height="18"
@@ -478,6 +410,102 @@
                 Ver Galería
               </button>
             </div>
+
+            <!-- Personalizar Subtítulos -->
+            <div
+              class="subtitle-customization"
+              style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px"
+            >
+              <h4
+                style="
+                  font-size: 0.95rem;
+                  font-weight: 600;
+                  color: var(--text-primary);
+                  margin-bottom: 12px;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  margin-top: 0;
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                Estilo de Subtítulos (Re-renderizado Rápido)
+              </h4>
+
+              <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-font-name"
+                    >Tipografía</label
+                  >
+                  <select
+                    class="form-select"
+                    id="sub-font-name"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  >
+                    <option value="Arial Black" selected>Arial Black</option>
+                    <option value="Impact">Impact</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Trebuchet MS">Trebuchet MS</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-font-size"
+                    >Tamaño</label
+                  >
+                  <select
+                    class="form-select"
+                    id="sub-font-size"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  >
+                    <option value="100">Pequeño (100)</option>
+                    <option value="120">Mediano (120)</option>
+                    <option value="150" selected>Grande (150)</option>
+                    <option value="180">Extra Grande (180)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-position"
+                    >Posición</label
+                  >
+                  <select
+                    class="form-select"
+                    id="sub-position"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  >
+                    <option value="top">Arriba</option>
+                    <option value="center">Centro</option>
+                    <option value="bottom" selected>Abajo</option>
+                  </select>
+                </div>
+              </div>
+              <button
+                class="btn-primary"
+                id="apply-sub-styles-btn"
+                onclick="applySubtitleStyles()"
+                style="width: 100%; padding: 8px 12px; font-size: 0.9rem"
+              >
+                <span class="btn-text">Aplicar Estilo y Re-generar Video</span>
+              </button>
+            </div>
           </div>
 
           <!-- Resultado del guión -->
@@ -491,9 +519,7 @@
                 stroke="currentColor"
                 stroke-width="2"
               >
-                <path
-                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                />
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
               </svg>
               Guión Generado

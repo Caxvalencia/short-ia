@@ -1,16 +1,18 @@
-import { Router, Request, Response, IRouter } from "express";
-import { pipelineOrchestrator } from "../pipeline/pipeline.orchestrator";
-import { jobRepository } from "../db/repository";
-import { getActiveLLMProvider } from "../services/llm.factory";
-import path from "path";
-import fs from "fs";
+import { Router, Request, Response, IRouter } from 'express';
+import { pipelineOrchestrator } from '../pipeline/pipeline.orchestrator';
+import { jobRepository } from '../db/repository';
+import { getActiveLLMProvider } from '../services/llm.factory';
+import { WhisperService } from '../services/whisper.service';
+import { FFMpegService } from '../services/ffmpeg.service';
+import path from 'path';
+import fs from 'fs';
 
 const router: IRouter = Router();
 
 // ──────────────────────────────────────────────
 // POST /api/jobs — Crear un nuevo job de video
 // ──────────────────────────────────────────────
-router.post("/jobs", (req: Request, res: Response) => {
+router.post('/jobs', (req: Request, res: Response) => {
   const {
     topic,
     tone,
@@ -35,7 +37,7 @@ router.post("/jobs", (req: Request, res: Response) => {
     auto_mode?: boolean;
   };
 
-  if (!topic || typeof topic !== "string" || topic.trim().length < 3) {
+  if (!topic || typeof topic !== 'string' || topic.trim().length < 3) {
     res.status(400).json({
       error: 'El campo "topic" es requerido y debe tener al menos 3 caracteres',
     });
@@ -71,13 +73,13 @@ router.post("/jobs", (req: Request, res: Response) => {
   });
 
   res.status(202).json({
-    message: "Job creado. El pipeline está corriendo en background.",
+    message: 'Job creado. El pipeline está corriendo en background.',
     job_id: job.id,
     status: job.status,
     llm_provider: llm_provider ?? getActiveLLMProvider(),
     _links: {
       status: `/api/jobs/${job.id}`,
-      list: "/api/jobs",
+      list: '/api/jobs',
     },
   });
 });
@@ -85,7 +87,7 @@ router.post("/jobs", (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // GET /api/jobs — Listar todos los jobs
 // ──────────────────────────────────────────────
-router.get("/jobs", (_req: Request, res: Response) => {
+router.get('/jobs', (_req: Request, res: Response) => {
   const jobs = jobRepository.findAll();
   res.json({
     total: jobs.length,
@@ -104,11 +106,11 @@ router.get("/jobs", (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // GET /api/jobs/:id — Estado y detalle de un job
 // ──────────────────────────────────────────────
-router.get("/jobs/:id", (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params["id"]!);
+router.get('/jobs/:id', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
 
   if (!job) {
-    res.status(404).json({ error: "Job no encontrado" });
+    res.status(404).json({ error: 'Job no encontrado' });
     return;
   }
 
@@ -130,15 +132,15 @@ router.get("/jobs/:id", (req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────────────
 // POST /api/jobs/:id/continue — Confirmar guión y reanudar pipeline
 // ──────────────────────────────────────────────────────────────────
-router.post("/jobs/:id/continue", (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params["id"]!);
+router.post('/jobs/:id/continue', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
 
   if (!job) {
-    res.status(404).json({ error: "Job no encontrado" });
+    res.status(404).json({ error: 'Job no encontrado' });
     return;
   }
 
-  if (job.status !== "step1_done" && job.status !== "failed") {
+  if (job.status !== 'step1_done' && job.status !== 'failed') {
     res.status(400).json({
       error: `El job no se puede reanudar. Estado actual: ${job.status}`,
     });
@@ -146,9 +148,7 @@ router.post("/jobs/:id/continue", (req: Request, res: Response) => {
   }
 
   if (!job.script_json) {
-    res
-      .status(400)
-      .json({ error: "No hay guión disponible para continuar el pipeline" });
+    res.status(400).json({ error: 'No hay guión disponible para continuar el pipeline' });
     return;
   }
 
@@ -170,19 +170,15 @@ router.post("/jobs/:id/continue", (req: Request, res: Response) => {
 
   if (editedGuion?.escenas) {
     const mergedEscenas = job.script_json.escenas.map((origEscena) => {
-      const editedEscena = editedGuion.escenas!.find(
-        (e) => e.id === origEscena.id,
-      );
+      const editedEscena = editedGuion.escenas!.find((e) => e.id === origEscena.id);
       if (!editedEscena) return origEscena;
       // Solo sobreescribimos los campos de texto; el resto (duraciones, paths, timestamps) se preserva
       return {
         ...origEscena,
         texto_voz: editedEscena.texto_voz?.trim() || origEscena.texto_voz,
-        texto_pantalla:
-          editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla,
+        texto_pantalla: editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla,
         descripcion_visual_broll:
-          editedEscena.descripcion_visual_broll?.trim() ||
-          origEscena.descripcion_visual_broll,
+          editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll,
       };
     });
     effectiveGuion = { ...job.script_json, escenas: mergedEscenas };
@@ -206,8 +202,7 @@ router.post("/jobs/:id/continue", (req: Request, res: Response) => {
   });
 
   res.status(202).json({
-    message:
-      "Pipeline reanudado. Los pasos 2-6 están procesando en background.",
+    message: 'Pipeline reanudado. Los pasos 2-6 están procesando en background.',
     job_id: job.id,
     _links: { status: `/api/jobs/${job.id}` },
   });
@@ -216,11 +211,11 @@ router.post("/jobs/:id/continue", (req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────────────
 // DELETE /api/jobs/:id — Eliminar job y video del disco
 // ──────────────────────────────────────────────────────────────────
-router.delete("/jobs/:id", (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params["id"]!);
+router.delete('/jobs/:id', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
 
   if (!job) {
-    res.status(404).json({ error: "Job no encontrado" });
+    res.status(404).json({ error: 'Job no encontrado' });
     return;
   }
 
@@ -230,26 +225,32 @@ router.delete("/jobs/:id", (req: Request, res: Response) => {
     if (fs.existsSync(resolvedPath)) {
       fs.unlinkSync(resolvedPath);
     }
+    // Borrar también el limpio si existe
+    const ext = path.extname(resolvedPath);
+    const cleanPath = resolvedPath.replace(ext, `_clean${ext}`);
+    if (fs.existsSync(cleanPath)) {
+      fs.unlinkSync(cleanPath);
+    }
   }
 
   jobRepository.deleteById(job.id);
-  res.json({ message: "Job eliminado correctamente", id: job.id });
+  res.json({ message: 'Job eliminado correctamente', id: job.id });
 });
 
 // ──────────────────────────────────────────────
 // GET /api/output/:id — Descargar el video final
 // ──────────────────────────────────────────────
-router.get("/output/:id", (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params["id"]!);
+router.get('/output/:id', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
 
   if (!job) {
-    res.status(404).json({ error: "Job no encontrado" });
+    res.status(404).json({ error: 'Job no encontrado' });
     return;
   }
 
   if (!job.output_path || !fs.existsSync(job.output_path)) {
     res.status(404).json({
-      error: "El video aún no está disponible",
+      error: 'El video aún no está disponible',
       status: job.status,
     });
     return;
@@ -262,7 +263,7 @@ router.get("/output/:id", (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // GET /api/output — Galería: listar todos los videos disponibles
 // ──────────────────────────────────────────────
-router.get("/output", (_req: Request, res: Response) => {
+router.get('/output', (_req: Request, res: Response) => {
   const jobs = jobRepository.findAll();
   const videos = jobs
     .filter((j) => j.output_path && fs.existsSync(j.output_path))
@@ -282,39 +283,39 @@ router.get("/output", (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // GET /api/output/:id/stream — Streaming de video con Range requests
 // ──────────────────────────────────────────────
-router.get("/output/:id/stream", (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params["id"]!);
+router.get('/output/:id/stream', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
 
   if (!job || !job.output_path || !fs.existsSync(job.output_path)) {
-    res.status(404).json({ error: "Video no disponible" });
+    res.status(404).json({ error: 'Video no disponible' });
     return;
   }
 
   const videoPath = path.resolve(job.output_path);
   const stat = fs.statSync(videoPath);
   const fileSize = stat.size;
-  const range = req.headers["range"];
+  const range = req.headers['range'];
 
   if (range) {
     // Parsear cabecera Range: bytes=start-end
-    const parts = range.replace(/bytes=/, "").split("-");
+    const parts = range.replace(/bytes=/, '').split('-');
     const start = parseInt(parts[0]!, 10);
     const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
     const chunkSize = end - start + 1;
 
     res.writeHead(206, {
-      "Content-Range": `bytes ${start}-${end}/${fileSize}`,
-      "Accept-Ranges": "bytes",
-      "Content-Length": chunkSize,
-      "Content-Type": "video/mp4",
+      'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunkSize,
+      'Content-Type': 'video/mp4',
     });
     fs.createReadStream(videoPath, { start, end }).pipe(res);
   } else {
     // Devolver el archivo completo si no hay Range
     res.writeHead(200, {
-      "Content-Length": fileSize,
-      "Content-Type": "video/mp4",
-      "Accept-Ranges": "bytes",
+      'Content-Length': fileSize,
+      'Content-Type': 'video/mp4',
+      'Accept-Ranges': 'bytes',
     });
     fs.createReadStream(videoPath).pipe(res);
   }
@@ -323,19 +324,128 @@ router.get("/output/:id/stream", (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // GET /api/providers — Proveedores disponibles
 // ──────────────────────────────────────────────
-router.get("/providers", (_req: Request, res: Response) => {
+router.get('/providers', (_req: Request, res: Response) => {
   res.json({
     active: {
-      llm: process.env["LLM_PROVIDER"] ?? "gemini",
-      tts: process.env["TTS_PROVIDER"] ?? "gemini",
-      image: process.env["IMAGE_PROVIDER"] ?? "pexels",
+      llm: process.env['LLM_PROVIDER'] ?? 'gemini',
+      tts: process.env['TTS_PROVIDER'] ?? 'gemini',
+      image: process.env['IMAGE_PROVIDER'] ?? 'pexels',
     },
     available: {
-      llm: ["openai", "gemini", "openrouter"],
-      tts: ["elevenlabs", "gemini", "openai"],
-      image: ["gemini", "pexels"],
+      llm: ['openai', 'gemini', 'openrouter'],
+      tts: ['elevenlabs', 'gemini', 'openai'],
+      image: ['gemini', 'pexels'],
     },
   });
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/jobs/:id/subtitles — Regenerar subtítulos con estilo personalizado
+// ──────────────────────────────────────────────────────────────────
+router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { font_name, font_size, position } = req.body as {
+    font_name?: string;
+    font_size?: number;
+    position?: 'top' | 'center' | 'bottom';
+  };
+
+  const job = jobRepository.findById(id);
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  if (!job.script_json) {
+    res.status(400).json({ error: 'El job no tiene un guión generado' });
+    return;
+  }
+
+  const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
+  const cleanVideoPath = path.resolve(outputDirConf, `${job.id}_clean.mp4`);
+  const finalVideoPath = path.resolve(outputDirConf, `${job.id}.mp4`);
+
+  if (!fs.existsSync(cleanVideoPath)) {
+    res.status(400).json({ error: 'No se encontró el video limpio base para re-renderizar' });
+    return;
+  }
+
+  try {
+    const whisperService = new WhisperService();
+    const ffmpegService = new FFMpegService();
+
+    // 1. Generar nuevo contenido ASS
+    let consolidatedAssContent = whisperService.getASSHeader(
+      font_name || 'Arial Black',
+      font_size || 150,
+      position || 'bottom',
+    );
+
+    let timeOffsetSec = 0;
+    for (const escena of job.script_json.escenas) {
+      const words = escena.timestamps_json ?? [];
+      consolidatedAssContent += whisperService.generateASSEvents(words, timeOffsetSec);
+      timeOffsetSec += (escena.duracion_audio_real_ms ?? 0) / 1000;
+    }
+
+    // Escribir archivo ASS temporal
+    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempAssDir = path.resolve(tempDir, job.id, 'subtitles');
+    if (!fs.existsSync(tempAssDir)) {
+      fs.mkdirSync(tempAssDir, { recursive: true });
+    }
+    const tempAssPath = path.join(tempAssDir, 'consolidado_re-render.ass');
+    fs.writeFileSync(tempAssPath, consolidatedAssContent, 'utf-8');
+
+    // 2. Determinar BGM
+    const tono = (job.script_json.meta?.tono ?? 'educativo').toLowerCase();
+    let bgmFilename = 'inspiring.mp3';
+    if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
+      bgmFilename = 'dramatic.mp3';
+    } else if (
+      tono.includes('happy') ||
+      tono.includes('energ') ||
+      tono.includes('divert') ||
+      tono.includes('alegre')
+    ) {
+      bgmFilename = 'happy.mp3';
+    } else if (
+      tono.includes('educ') ||
+      tono.includes('info') ||
+      tono.includes('inspir') ||
+      tono.includes('standard')
+    ) {
+      bgmFilename = 'inspiring.mp3';
+    }
+
+    const bgmPath = path.resolve(process.cwd(), 'resources', 'bgm', bgmFilename);
+    const selectedBgm = fs.existsSync(bgmPath) ? bgmPath : null;
+
+    // 3. Quemar subtítulos
+    await ffmpegService.burnSubtitles(
+      cleanVideoPath,
+      tempAssPath,
+      finalVideoPath,
+      job.id,
+      selectedBgm,
+    );
+
+    // Limpiar el ASS temporal
+    try {
+      if (fs.existsSync(tempAssPath)) {
+        fs.unlinkSync(tempAssPath);
+      }
+    } catch {}
+
+    res.json({
+      message: 'Subtítulos re-renderizados con éxito',
+      job_id: job.id,
+      output_path: finalVideoPath,
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al re-renderizar subtítulos: ${errMsg}` });
+  }
 });
 
 export default router;

@@ -31,14 +31,11 @@ function formatDate(dateStr) {
 }
 
 function showSection(name) {
-  document
-    .querySelectorAll('.section')
-    .forEach((s) => s.classList.remove('active'));
-  document
-    .querySelectorAll('.nav-pill')
-    .forEach((p) => p.classList.remove('active'));
+  document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+  document.querySelectorAll('.nav-pill').forEach((p) => p.classList.remove('active'));
   document.getElementById(`section-${name}`).classList.add('active');
   document.getElementById(`nav-${name}`).classList.add('active');
+
   if (name === 'jobs') loadJobs();
   if (name === 'gallery') loadGallery();
 }
@@ -82,10 +79,8 @@ async function createJob() {
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Generando guión...';
 
-  const geminiVoice =
-    document.getElementById('gemini-voice').value || undefined;
-  const voiceInstructions =
-    document.getElementById('voice-instructions').value.trim() || undefined;
+  const geminiVoice = document.getElementById('gemini-voice').value || undefined;
+  const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
   const voiceStyle = document.getElementById('voice-style').value || undefined;
 
   // Si está desmarcado el checkbox de editar guión, auto_mode es true
@@ -214,19 +209,12 @@ async function pollJobStatus(jobId) {
         const downloadArea = document.getElementById('download-area');
         const downloadBtn = document.getElementById('download-btn');
         downloadBtn.href = `${API}/output/${jobId}`;
-        downloadBtn.setAttribute(
-          'download',
-          `short-ia-${jobId.slice(0, 8)}.mp4`,
-        );
+        downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
         downloadArea.classList.remove('hidden');
         document.getElementById('editor-confirm-area').classList.add('hidden');
         showToast('¡Video generado exitosamente!', 'success', 6000);
       } else {
-        showToast(
-          `Pipeline fallido: ${job.error ?? 'Error desconocido'}`,
-          'error',
-          8000,
-        );
+        showToast(`Pipeline fallido: ${job.error ?? 'Error desconocido'}`, 'error', 8000);
       }
     }
   } catch (err) {
@@ -362,8 +350,7 @@ function renderScript(script, status) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de generar el video.
       `;
-      hintEl.textContent =
-        'Haz clic en cualquier texto de las escenas para editarlo directamente.';
+      hintEl.textContent = 'Haz clic en cualquier texto de las escenas para editarlo directamente.';
       btnEl.innerHTML = `
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         Confirmar Guión y Generar Video
@@ -447,9 +434,7 @@ async function loadGallery() {
     }
 
     grid.innerHTML = '';
-    const sorted = [...data.videos].sort(
-      (a, b) => new Date(b.created_at) - new Date(a.created_at),
-    );
+    const sorted = [...data.videos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     sorted.forEach((video, idx) => {
       const card = document.createElement('div');
@@ -486,8 +471,7 @@ async function loadGallery() {
 }
 
 async function deleteJob(jobId, btnEl) {
-  if (!confirm('¿Eliminar este video? Esta acción no se puede deshacer.'))
-    return;
+  if (!confirm('¿Eliminar este video? Esta acción no se puede deshacer.')) return;
 
   btnEl.disabled = true;
   btnEl.style.opacity = '0.4';
@@ -536,9 +520,7 @@ async function loadJobs() {
 
     container.innerHTML = '';
     data.jobs.forEach((job) => {
-      const isRunning = !['done', 'failed', 'pending', 'step1_done'].includes(
-        job.status,
-      );
+      const isRunning = !['done', 'failed', 'pending', 'step1_done'].includes(job.status);
       const isWaiting = job.status === 'step1_done';
       const statusClass =
         job.status === 'done'
@@ -604,6 +586,49 @@ async function openJobDetail(jobId) {
   // Si está esperando confirmación, iniciar polling para detectar cambios
   if (job.status === 'step1_done') {
     startPolling(jobId);
+  }
+}
+
+async function applySubtitleStyles() {
+  if (!currentJobId) {
+    return;
+  }
+
+  const btn = document.getElementById('apply-sub-styles-btn');
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.querySelector('.btn-text').textContent = 'Re-generando video...';
+
+  const fontName = document.getElementById('sub-font-name').value;
+  const fontSize = parseInt(document.getElementById('sub-font-size').value, 10);
+  const position = document.getElementById('sub-position').value;
+
+  try {
+    const res = await fetch(`${API}/jobs/${currentJobId}/subtitles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        font_name: fontName,
+        font_size: fontSize,
+        position: position,
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error ?? 'Error al aplicar estilos');
+    }
+
+    showToast('¡Estilo aplicado! Video re-generado con éxito.', 'success');
+
+    // Actualizar enlace de descarga con cache buster
+    const downloadBtn = document.getElementById('download-btn');
+    downloadBtn.href = `${API}/output/${currentJobId}?t=${Date.now()}`;
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
   }
 }
 

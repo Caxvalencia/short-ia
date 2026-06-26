@@ -1,8 +1,8 @@
-import { WordTimestamp, SubtitleResult } from '../types/script.types';
-import { logger } from '../utils/logger';
+import * as fs from 'fs';
 import OpenAI from 'openai';
 import * as path from 'path';
-import * as fs from 'fs';
+import { SubtitleResult, WordTimestamp } from '../types/script.types';
+import { logger } from '../utils/logger';
 
 export class WhisperService {
   private openai?: OpenAI;
@@ -24,9 +24,11 @@ export class WhisperService {
     audioPath: string,
     durationMs: number,
     sceneId: number,
-    jobId: string
+    jobId: string,
   ): Promise<SubtitleResult> {
-    logger.info(`[WhisperService] [Job:${jobId.substring(0, 8)}] Generando timestamps para escena ${sceneId}`);
+    logger.info(
+      `[WhisperService] [Job:${jobId.substring(0, 8)}] Generando timestamps para escena ${sceneId}`,
+    );
 
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
@@ -41,13 +43,15 @@ export class WhisperService {
     // 1. Intentar usar la API oficial de Whisper si la clave es válida
     if (this.openai && fs.existsSync(audioPath)) {
       try {
-        logger.info(`[WhisperService] [Job:${jobId.substring(0, 8)}] Usando OpenAI Whisper API para escena ${sceneId}`);
-        const transcription = await this.openai.audio.transcriptions.create({
+        logger.info(
+          `[WhisperService] [Job:${jobId.substring(0, 8)}] Usando OpenAI Whisper API para escena ${sceneId}`,
+        );
+        const transcription = (await this.openai.audio.transcriptions.create({
           file: fs.createReadStream(audioPath),
           model: 'whisper-1',
           response_format: 'verbose_json',
           timestamp_granularities: ['word'],
-        }) as any;
+        })) as any;
 
         const words = transcription.words ?? [];
         wordTimestamps = words.map((w: any) => ({
@@ -56,14 +60,20 @@ export class WhisperService {
           end: parseFloat(w.end.toFixed(3)),
         }));
 
-        logger.debug(`[WhisperService] [Job:${jobId.substring(0, 8)}] Recibidas ${wordTimestamps.length} palabras de Whisper API.`);
+        logger.debug(
+          `[WhisperService] [Job:${jobId.substring(0, 8)}] Recibidas ${wordTimestamps.length} palabras de Whisper API.`,
+        );
       } catch (err: any) {
-        logger.warn(`[WhisperService] [Job:${jobId.substring(0, 8)}] Error al llamar a Whisper API: ${err.message ?? err}. Usando fallback Heurístico.`);
+        logger.warn(
+          `[WhisperService] [Job:${jobId.substring(0, 8)}] Error al llamar a Whisper API: ${err.message ?? err}. Usando fallback Heurístico.`,
+        );
         wordTimestamps = this.alignHeuristically(text, durationMs);
       }
     } else {
       // 2. Fallback Heurístico local si no hay clave de OpenAI
-      logger.debug(`[WhisperService] [Job:${jobId.substring(0, 8)}] Clave de OpenAI no configurada o inválida. Usando Alineación Heurística Proporcional.`);
+      logger.debug(
+        `[WhisperService] [Job:${jobId.substring(0, 8)}] Clave de OpenAI no configurada o inválida. Usando Alineación Heurística Proporcional.`,
+      );
       wordTimestamps = this.alignHeuristically(text, durationMs);
     }
 
@@ -71,7 +81,9 @@ export class WhisperService {
     const srtContent = this.generateSRTContent(wordTimestamps);
     await fs.promises.writeFile(srtPath, srtContent, 'utf-8');
 
-    logger.info(`[WhisperService] [Job:${jobId.substring(0, 8)}] Subtítulos de escena ${sceneId} escritos en: ${srtPath}`);
+    logger.info(
+      `[WhisperService] [Job:${jobId.substring(0, 8)}] Subtítulos de escena ${sceneId} escritos en: ${srtPath}`,
+    );
 
     return {
       scene_id: sceneId,
@@ -94,7 +106,7 @@ export class WhisperService {
     // Asignar un peso a cada palabra según su longitud en caracteres.
     // Sumamos C=2 para amortizar el tiempo del espacio y la transición de pausas.
     const C = 2.0;
-    const weights = wordsRaw.map(w => w.length + C);
+    const weights = wordsRaw.map((w) => w.length + C);
     const sumWeights = weights.reduce((a, b) => a + b, 0);
 
     const wordTimestamps: WordTimestamp[] = [];
@@ -107,7 +119,10 @@ export class WhisperService {
       const end = currentStart + wordDuration;
 
       // Limpiar signos de puntuación solo para los metadatos JSON
-      const cleanWord = word.replace(/^[¿¡"']+|[.,\/#!$%\^&\*;:{}=\-_`~()?"']+|[.,\/#!$%\^&\*;:{}=\-_`~()?"']+$/g, '');
+      const cleanWord = word.replace(
+        /^[¿¡"']+|[.,\/#!$%\^&\*;:{}=\-_`~()?"']+|[.,\/#!$%\^&\*;:{}=\-_`~()?"']+$/g,
+        '',
+      );
 
       wordTimestamps.push({
         word: cleanWord || word,
@@ -142,7 +157,7 @@ export class WhisperService {
       const start = chunk[0].start + timeOffsetSec;
       const end = chunk[chunk.length - 1].end + timeOffsetSec;
 
-      const text = chunk.map(w => w.word).join(' ');
+      const text = chunk.map((w) => w.word).join(' ');
 
       srt += `${blockIndex}\n`;
       srt += `${this.formatSRTTime(start)} --> ${this.formatSRTTime(end)}\n`;
@@ -185,7 +200,18 @@ export class WhisperService {
   /**
    * Genera el encabezado y estilos para el archivo ASS.
    */
-  public getASSHeader(): string {
+  public getASSHeader(
+    fontName: string = 'Arial Black',
+    fontSize: number = 150,
+    position: 'top' | 'center' | 'bottom' = 'bottom',
+  ): string {
+    let marginV = 600;
+    if (position === 'center') {
+      marginV = 960;
+    } else if (position === 'top') {
+      marginV = 1500;
+    }
+
     return `[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -194,7 +220,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial Black,150,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,14,0,2,80,80,600,1
+Style: Default,${fontName},${fontSize},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,14,0,2,80,80,${marginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -217,19 +243,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       // Generar una línea de diálogo por cada palabra del bloque para simular el resaltado
       for (let j = 0; j < chunk.length; j++) {
         const activeWord = chunk[j];
-        
+
         // El tiempo de inicio y fin corresponde a la palabra activa
         const start = activeWord.start + timeOffsetSec;
         const end = activeWord.end + timeOffsetSec;
 
         // Construir la frase del bloque coloreando la palabra activa y pasando todo a MAYÚSCULAS
-        const text = chunk.map((w, idx) => {
-          const upperWord = w.word.toUpperCase();
-          if (idx === j) {
-            return `{\\c&H00FFFF&}${upperWord}{\\c&HFFFFFF&}`;
-          }
-          return upperWord;
-        }).join(' ');
+        const text = chunk
+          .map((w, idx) => {
+            const upperWord = w.word.toUpperCase();
+            if (idx === j) {
+              return `{\\c&H00FFFF&}${upperWord}{\\c&HFFFFFF&}`;
+            }
+            return upperWord;
+          })
+          .join(' ');
 
         events += `Dialogue: 0,${this.formatASSTime(start)},${this.formatASSTime(end)},Default,,0,0,0,,${text}\n`;
       }
