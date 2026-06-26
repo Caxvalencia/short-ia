@@ -1,0 +1,67 @@
+# Arquitectura del Proyecto y Base de Datos
+
+Este documento describe el diseño de software, la organización de archivos y la estructura de datos del backend de **Short-IA**.
+
+---
+
+## 1. Estructura de Directorios
+
+El código está escrito en **TypeScript** y organizado por responsabilidades claras para facilitar su mantenimiento y modularidad:
+
+```text
+short-ia/
+├── data/                  # Base de datos SQLite (short-ia.db)
+├── docs/                  # Documentación del proyecto (Setup, Pipeline, Arquitectura)
+├── output/                # Carpeta final de exportación de videos finalizados (.mp4)
+├── public/                # Frontend web estático (HTML, CSS vanilla, JavaScript)
+├── src/
+│   ├── api/               # Definición de rutas Express e integraciones
+│   ├── db/                # Inicialización de esquema SQLite y repositorio de Jobs
+│   ├── pipeline/          # Orquestador del pipeline y pasos secuenciales (step1 a step6)
+│   ├── services/          # Clientes e implementaciones de IA (LLMs, TTS, B-Roll, FFmpeg)
+│   ├── types/             # Tipados compartidos de TypeScript
+│   ├── utils/             # Helpers y utilidades comunes (logs, cleanup, validation)
+│   └── index.ts           # Punto de entrada principal (Servidor Express)
+├── temp/                  # Archivos temporales generados durante el procesamiento (Audio, B-roll, SRT)
+└── package.json           # Dependencias administradas con pnpm
+```
+
+---
+
+## 2. Base de Datos (SQLite Nativo)
+
+El proyecto utiliza la característica nativa experimental de Node.js para SQLite (`node:sqlite`), evitando dependencias complejas de bases de datos externas o ORMs.
+
+### Modo WAL (Write-Ahead Logging)
+La base de datos se inicializa en modo WAL para habilitar escrituras y lecturas concurrentes rápidas sin bloquear el hilo principal de Node:
+```sql
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+```
+
+### Esquema de la Tabla `jobs`
+La base de datos cuenta con una única tabla principal estructurada de la siguiente forma:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | TEXT (PK) | UUID v4 que identifica de forma única al Job de generación. |
+| `topic` | TEXT | Tema del video provisto por el usuario. |
+| `status` | TEXT | Estado actual: `pending`, `step1_done`, `step2_done`, `step3_done`, `step4_done`, `step5_done`, `step6_render`, `done`, `failed`. |
+| `script_json` | TEXT (JSON) | Estructura completa del guión, escenas, tiempos reales y paths de recursos. |
+| `output_path` | TEXT | Ruta absoluta del video renderizado final una vez completado. |
+| `error` | TEXT | Detalle del error si el estado cambia a `failed`. |
+| `created_at` | TEXT | Timestamp de creación. |
+| `updated_at` | TEXT | Timestamp de última actualización de estado. |
+
+---
+
+## 3. Principio de Robustez y Gestión de Temporales
+
+### A. Limpieza de Temporales
+Para prevenir problemas de saturación de disco debido a la acumulación de archivos multimedia crudos (videos de stock, imágenes temporales, locuciones PCM/MP3, archivos SRT):
+1. Cada job tiene una carpeta dedicada en `temp/{job_id}/`.
+2. Al **finalizar exitosamente** el Paso 6, el orquestador invoca `cleanupJobTemp(jobId)` la cual elimina recursivamente la carpeta temporal del Job.
+3. Si el pipeline **falla en cualquier punto**, se atrapa la excepción en el `catch` general del orquestador, se registra el error en la base de datos y se ejecuta la limpieza temporal correspondiente de inmediato.
+
+### B. Diseño Extensible de Proveedores
+El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que le permiten al desarrollador intercambiar de proveedor (ej: cambiar el locutor de Gemini TTS a ElevenLabs o OpenAI TTS) simplemente modificando las variables de entorno en el archivo `.env`, sin necesidad de alterar el código del pipeline principal ni de los orquestadores.
