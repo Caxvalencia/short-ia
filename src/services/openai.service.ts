@@ -1,0 +1,87 @@
+import OpenAI from 'openai';
+import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
+import { validateGuion, safeParseJSON } from '../utils/validator';
+import { logger } from '../utils/logger';
+
+const SYSTEM_PROMPT = `Eres un experto guionista de videos cortos virales para TikTok, YouTube Shorts y Reels.
+Tu tarea es generar un guión estructurado y atractivo en formato JSON estricto.
+
+REGLAS OBLIGATORIAS:
+1. Responde ÚNICAMENTE con un JSON válido, sin texto adicional, sin bloques de código markdown.
+2. El JSON debe seguir exactamente esta estructura.
+3. El tono debe ser directo, dinámico y enganchador desde la primera frase.
+4. Los subtítulos (texto_pantalla) deben ser CORTOS (máximo 6 palabras), en mayúsculas.
+5. Las descripciones de B-roll deben ser detalladas y específicas para búsqueda de stock o generación de imágenes.
+
+ESTRUCTURA REQUERIDA:
+{
+  "meta": {
+    "duracion_estimada_segundos": <número entre 30 y 90>,
+    "tono": "<tono del video>",
+    "idioma": "<idioma>",
+    "plataforma": "<plataforma objetivo>"
+  },
+  "escenas": [
+    {
+      "id": 1,
+      "texto_voz": "<texto completo que se locutará, mínimo 15 palabras>",
+      "texto_pantalla": "<SUBTÍTULO CORTO EN MAYÚSCULAS>",
+      "descripcion_visual_broll": "<descripción detallada para buscar/generar imagen o video de fondo>",
+      "duracion_escena_segundos": <número entre 3 y 15>
+    }
+  ]
+}`;
+
+export class OpenAIService implements ILLMService {
+  private client: OpenAI;
+  private model: string;
+
+  constructor() {
+    const apiKey = process.env['OPENAI_API_KEY'];
+    if (!apiKey) throw new Error('OPENAI_API_KEY no está configurada');
+    this.client = new OpenAI({ apiKey });
+    this.model = process.env['OPENAI_MODEL'] ?? 'gpt-4o';
+  }
+
+  async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
+    logger.info(`[OpenAI] Generando guión para: "${topic}"`, { model: this.model });
+
+    const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
+
+TEMA: ${topic}
+
+CONFIGURACIÓN:
+- Tono: ${options?.tone ?? 'educativo y dinámico'}
+- Idioma: ${options?.language ?? 'español'}
+- Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
+- Duración objetivo: ${options?.target_duration_seconds ?? 60} segundos
+- Número de escenas: ${options?.num_scenes ?? 6} escenas
+
+Genera el JSON del guión ahora:`;
+
+    const response = await this.client.chat.completions.create({
+      model: this.model,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt },
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.8,
+      max_tokens: 4000,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) throw new Error('[OpenAI] Respuesta vacía del modelo');
+
+    const raw = safeParseJSON(content);
+    const validation = validateGuion(raw);
+    if (!validation.success || !validation.data) {
+      throw new Error(`[OpenAI] Guión inválido: ${validation.errors?.join(', ')}`);
+    }
+
+    logger.info(`[OpenAI] Guión generado: ${validation.data.escenas.length} escenas`);
+    return validation.data;
+  }
+}
+
+export const OPENAI_SYSTEM_PROMPT = SYSTEM_PROMPT;

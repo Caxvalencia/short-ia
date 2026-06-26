@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short-IA — Generador de Videos Cortos con IA</title>
+  <meta name="description" content="Genera videos cortos virales para TikTok, YouTube Shorts y Reels de forma automática con Inteligencia Artificial." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Background animado -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L19 12L5 21V3Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <span class="logo-text">Short<span class="logo-accent">IA</span></span>
+      </div>
+      <nav class="nav-pills">
+        <span class="nav-pill active" id="nav-create" onclick="showSection('create')">Crear</span>
+        <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')">Mis Jobs</span>
+      </nav>
+      <div class="header-status">
+        <div class="status-dot" id="server-status-dot"></div>
+        <span id="server-status-text" class="status-text">Conectando...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ── SECCIÓN: CREAR ── -->
+    <section id="section-create" class="section active">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Impulsado por IA
+        </div>
+        <h1 class="hero-title">
+          Genera Videos Virales<br />
+          <span class="gradient-text">en Segundos</span>
+        </h1>
+        <p class="hero-subtitle">
+          Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el video automáticamente.
+        </p>
+      </div>
+
+      <!-- Formulario principal -->
+      <div class="card form-card">
+        <div class="form-group">
+          <label class="form-label" for="topic-input">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Tema del Video
+          </label>
+          <textarea
+            id="topic-input"
+            class="form-textarea"
+            placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
+            rows="3"
+          ></textarea>
+        </div>
+
+        <!-- Opciones avanzadas -->
+        <div class="advanced-toggle" onclick="toggleAdvanced()">
+          <svg id="advanced-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          Opciones Avanzadas
+        </div>
+
+        <div id="advanced-panel" class="advanced-panel hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="llm-provider">Modelo de Texto</label>
+              <select class="form-select" id="llm-provider">
+                <option value="">Auto (config .env)</option>
+                <option value="gemini">Gemini 2.0 Flash</option>
+                <option value="openai">GPT-4o</option>
+                <option value="openrouter">OpenRouter</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tone-input">Tono</label>
+              <select class="form-select" id="tone-input">
+                <option value="educativo y dinámico">Educativo</option>
+                <option value="entretenido y viral">Entretenido</option>
+                <option value="motivacional">Motivacional</option>
+                <option value="informativo">Informativo</option>
+                <option value="humorístico">Humorístico</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="language-input">Idioma</label>
+              <select class="form-select" id="language-input">
+                <option value="español">Español</option>
+                <option value="inglés">Inglés</option>
+                <option value="portugués">Portugués</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tts-provider">Voz (TTS)</label>
+              <select class="form-select" id="tts-provider">
+                <option value="">Auto (config .env)</option>
+                <option value="gemini">Gemini TTS</option>
+                <option value="elevenlabs">ElevenLabs</option>
+                <option value="openai">OpenAI TTS</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="generate-btn" onclick="createJob()">
+          <span class="btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </span>
+          <span class="btn-text">Generar Video</span>
+          <div class="btn-shimmer"></div>
+        </button>
+      </div>
+
+      <!-- Panel de progreso (oculto inicialmente) -->
+      <div id="progress-panel" class="card progress-card hidden">
+        <div class="progress-header">
+          <div class="job-id-badge" id="current-job-id"></div>
+          <div class="progress-status" id="progress-status-text">Iniciando...</div>
+        </div>
+
+        <!-- Steps visuales -->
+        <div class="steps-track">
+          <div class="step-item" id="step-1">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 1</span>
+              <span class="step-name">Guión IA</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item pending" id="step-2">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 2</span>
+              <span class="step-name">Audio TTS</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item pending" id="step-3">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 3</span>
+              <span class="step-name">B-Roll</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item pending" id="step-4">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 4</span>
+              <span class="step-name">Subtítulos</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item pending" id="step-5">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 5</span>
+              <span class="step-name">Procesar</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item pending" id="step-6">
+            <div class="step-dot"></div>
+            <div class="step-info">
+              <span class="step-label">Paso 6</span>
+              <span class="step-name">Renderizar</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado del guión -->
+        <div id="script-result" class="script-result hidden">
+          <div class="script-result-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Guión Generado
+            <span class="script-meta" id="script-meta-info"></span>
+          </div>
+          <div id="scenes-container" class="scenes-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECCIÓN: MIS JOBS ── -->
+    <section id="section-jobs" class="section hidden">
+      <div class="section-header">
+        <h2 class="section-title">Mis Jobs</h2>
+        <button class="btn-secondary" onclick="loadJobs()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Actualizar
+        </button>
+      </div>
+      <div id="jobs-list" class="jobs-list">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <p>No hay jobs aún. ¡Crea tu primer video!</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

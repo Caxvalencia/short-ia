@@ -1,0 +1,45 @@
+import { DatabaseSync } from 'node:sqlite';
+import path from 'path';
+import fs from 'fs';
+import { logger } from '../utils/logger';
+
+const DB_PATH = process.env['DB_PATH'] ?? './data/short-ia.db';
+
+// Asegura que el directorio de la base de datos exista
+const dbDir = path.dirname(DB_PATH);
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
+}
+
+let _db: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (!_db) {
+    _db = new DatabaseSync(DB_PATH);
+    logger.debug(`Base de datos SQLite abierta en: ${DB_PATH}`);
+    initSchema(_db);
+  }
+  return _db;
+}
+
+function initSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS jobs (
+      id             TEXT PRIMARY KEY,
+      topic          TEXT NOT NULL,
+      status         TEXT NOT NULL DEFAULT 'pending',
+      script_json    TEXT,
+      llm_provider   TEXT,
+      tts_provider   TEXT,
+      image_provider TEXT,
+      output_path    TEXT,
+      error          TEXT,
+      created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jobs_status  ON jobs(status);
+    CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
+  `);
+  logger.debug('Schema de SQLite inicializado');
+}

@@ -1,0 +1,66 @@
+import { createLLMService } from '../../services/llm.factory';
+import { jobRepository } from '../../db/repository';
+import { createJobLogger } from '../../utils/logger';
+import { cleanupJobTemp } from '../../utils/cleanup';
+import { Guion, ScriptOptions } from '../../types/script.types';
+
+export interface Step1Result {
+  guion: Guion;
+}
+
+/**
+ * PASO 1: Generación y Estructuración del Guión
+ *
+ * - Llama al servicio LLM activo para generar el guión en JSON tipado
+ * - Valida la estructura del guión (via Zod en el servicio)
+ * - Persiste el guión en la base de datos
+ * - Actualiza el estado del job
+ *
+ * Si falla, marca el job como 'failed', limpia temporales y lanza el error.
+ */
+export async function runStep1Script(
+  jobId: string,
+  topic: string,
+  options?: ScriptOptions
+): Promise<Step1Result> {
+  const log = createJobLogger(jobId, 'PASO-1');
+  log.info(`Iniciando generación de guión para: "${topic}"`);
+
+  // Actualizar estado a "generando guión"
+  jobRepository.updateStatus(jobId, 'step1_script');
+
+  try {
+    const llmService = createLLMService();
+    const guion = await llmService.generateScript(topic, options);
+
+    // Validaciones adicionales de coherencia
+    const totalDuration = guion.escenas.reduce(
+      (acc: number, e: Guion['escenas'][number]) => acc + e.duracion_escena_segundos,
+      0
+    );
+    log.info(
+      `Guión generado: ${guion.escenas.length} escenas, ${totalDuration}s de duración total`
+    );
+
+    // Asignar IDs secuenciales si no están asignados correctamente
+    guion.escenas = guion.escenas.map((escena: Guion['escenas'][number], index: number) => ({
+      ...escena,
+      id: index + 1,
+    }));
+
+    // Persistir en base de datos
+    jobRepository.updateScript(jobId, guion);
+    jobRepository.updateStatus(jobId, 'step1_done');
+
+    log.info('Paso 1 completado exitosamente ✓');
+    return { guion };
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    log.error(`Paso 1 FALLIDO: ${errMsg}`);
+
+    jobRepository.markFailed(jobId, `[Paso 1] ${errMsg}`);
+    await cleanupJobTemp(jobId);
+
+    throw new Error(`[Paso 1 - Generación de Guión] ${errMsg}`);
+  }
+}

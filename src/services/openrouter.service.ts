@@ -1,0 +1,72 @@
+import OpenAI from 'openai';
+import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
+import { validateGuion, safeParseJSON } from '../utils/validator';
+import { logger } from '../utils/logger';
+import { OPENAI_SYSTEM_PROMPT } from './openai.service';
+
+/**
+ * OpenRouter es compatible con la API de OpenAI,
+ * simplemente usa una base URL diferente y soporta cientos de modelos.
+ */
+export class OpenRouterService implements ILLMService {
+  private client: OpenAI;
+  private model: string;
+
+  constructor() {
+    const apiKey = process.env['OPEN_ROUTER_API_KEY'];
+    if (!apiKey) throw new Error('OPEN_ROUTER_API_KEY no está configurada');
+
+    this.client = new OpenAI({
+      apiKey,
+      baseURL: 'https://openrouter.ai/api/v1',
+      defaultHeaders: {
+        'HTTP-Referer': 'https://short-ia.app',
+        'X-Title': 'Short-IA',
+      },
+    });
+
+    this.model = process.env['OPEN_ROUTER_MODEL'] ?? 'anthropic/claude-3.5-sonnet';
+  }
+
+  async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
+    logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: this.model });
+
+    const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
+
+TEMA: ${topic}
+
+CONFIGURACIÓN:
+- Tono: ${options?.tone ?? 'educativo y dinámico'}
+- Idioma: ${options?.language ?? 'español'}
+- Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
+- Duración objetivo: ${options?.target_duration_seconds ?? 60} segundos
+- Número de escenas: ${options?.num_scenes ?? 6} escenas
+
+IMPORTANTE: Responde ÚNICAMENTE con el JSON puro, sin bloques de código markdown ni texto adicional.
+Genera el JSON del guión ahora:`;
+
+    const response = await this.client.chat.completions.create({
+      model: this.model,
+      messages: [
+        { role: 'system', content: OPENAI_SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.8,
+      max_tokens: 4000,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) throw new Error('[OpenRouter] Respuesta vacía del modelo');
+
+    const raw = safeParseJSON(content);
+    const validation = validateGuion(raw);
+    if (!validation.success || !validation.data) {
+      throw new Error(`[OpenRouter] Guión inválido: ${validation.errors?.join(', ')}`);
+    }
+
+    logger.info(`[OpenRouter] Guión generado: ${validation.data.escenas.length} escenas`, {
+      model: this.model,
+    });
+    return validation.data;
+  }
+}

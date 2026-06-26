@@ -1,0 +1,102 @@
+import { createTTSService } from '../../services/tts.factory';
+import { jobRepository } from '../../db/repository';
+import { createJobLogger } from '../../utils/logger';
+import { cleanupJobTemp } from '../../utils/cleanup';
+import { Guion } from '../../types/script.types';
+
+export interface Step2Result {
+  guion: Guion;
+}
+
+/**
+ * PASO 2: Generación de Audio (Narración de Voz / TTS)
+ *
+ * - Carga el guión y actualiza el estado a 'step2_audio'.
+ * - Genera el audio para cada escena secuencialmente usando el servicio de TTS activo.
+ * - Mide la duración exacta de cada audio y aplica la validación del 15%.
+ * - Si la duración real difiere más de un 15% de la planificada, reajusta la escena.
+ * - Guarda los resultados en DB y actualiza el estado a 'step2_done'.
+ *
+ * Si falla, marca el job como 'failed', limpia los temporales y lanza el error.
+ */
+export async function runStep2Audio(
+  jobId: string,
+  guion: Guion
+): Promise<Step2Result> {
+  const log = createJobLogger(jobId, 'PASO-2');
+  log.info('Iniciando generación de audio TTS...');
+
+  // Actualizar estado del Job
+  jobRepository.updateStatus(jobId, 'step2_audio');
+
+  try {
+    const ttsService = createTTSService();
+    const escenasActualizadas = [...guion.escenas];
+
+    // Procesamos de forma secuencial para evitar rate-limits/concurrencia excesiva en la API de Gemini TTS
+    for (let i = 0; i < escenasActualizadas.length; i++) {
+      const escena = escenasActualizadas[i];
+      log.info(`[Escena ${escena.id}] Generando audio para: "${escena.texto_voz.substring(0, 50)}..."`);
+
+      const audioResult = await ttsService.generateAudio(
+        escena.texto_voz,
+        escena.id,
+        jobId
+      );
+
+      const durationRealSeconds = audioResult.duration_ms / 1000;
+      const durationPlanificadaSeconds = escena.duracion_escena_segundos;
+      const diferenciaPorcentual = Math.abs(durationRealSeconds - durationPlanificadaSeconds) / durationPlanificadaSeconds;
+
+      log.info(`[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`);
+      
+      let nuevaDuracion = durationPlanificadaSeconds;
+
+      // Validación del 15%
+      if (diferenciaPorcentual > 0.15) {
+        nuevaDuracion = durationRealSeconds;
+        log.warn(
+          `[Escena ${escena.id}] Diferencia de duración del ${(diferenciaPorcentual * 10000 / 100).toFixed(1)}% supera el límite de 15%. Reajustando duración de escena a ${durationRealSeconds.toFixed(2)}s`
+        );
+      } else {
+        log.debug(
+          `[Escena ${escena.id}] Diferencia de duración del ${(diferenciaPorcentual * 10000 / 100).toFixed(1)}% está dentro del límite de 15%. Se conserva duración original de ${durationPlanificadaSeconds}s`
+        );
+      }
+
+      escenasActualizadas[i] = {
+        ...escena,
+        duracion_audio_real_ms: audioResult.duration_ms,
+        audio_path: audioResult.file_path,
+        duracion_escena_segundos: nuevaDuracion,
+      };
+    }
+
+    // Calcular nueva duración total
+    const nuevaDuracionTotal = escenasActualizadas.reduce((acc, e) => acc + e.duracion_escena_segundos, 0);
+    const guionActualizado: Guion = {
+      ...guion,
+      meta: {
+        ...guion.meta,
+        duracion_estimada_segundos: nuevaDuracionTotal,
+      },
+      escenas: escenasActualizadas,
+    };
+
+    // Actualizar el script en la base de datos
+    jobRepository.updateScript(jobId, guionActualizado);
+    jobRepository.updateStatus(jobId, 'step2_done');
+
+    log.info(`Paso 2 completado exitosamente ✓. Nueva duración total del video: ${nuevaDuracionTotal.toFixed(2)}s`);
+
+    return { guion: guionActualizado };
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    log.error(`Paso 2 FALLIDO: ${errMsg}`);
+
+    jobRepository.markFailed(jobId, `[Paso 2] ${errMsg}`);
+    await cleanupJobTemp(jobId);
+
+    throw new Error(`[Paso 2 - Generación de Audio] ${errMsg}`);
+  }
+}

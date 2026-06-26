@@ -1,0 +1,67 @@
+import 'dotenv/config';
+import express, { Application } from 'express';
+import cors from 'cors';
+import path from 'path';
+import fs from 'fs';
+import apiRouter from './api/routes';
+import { logger } from './utils/logger';
+
+const app: Application = express();
+const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
+
+// ── Middlewares ──────────────────────────────────────────────
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// ── Directorios necesarios ───────────────────────────────────
+const requiredDirs = [
+  process.env['OUTPUT_DIR'] ?? './output',
+  process.env['TEMP_DIR'] ?? './temp',
+  './data',
+  './logs',
+];
+
+for (const dir of requiredDirs) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+    logger.debug(`Directorio creado: ${dir}`);
+  }
+}
+
+// ── Frontend estático ────────────────────────────────────────
+const publicDir = path.join(__dirname, '..', 'public');
+app.use(express.static(publicDir));
+
+// ── API Routes ───────────────────────────────────────────────
+app.use('/api', apiRouter);
+
+// ── Health check ─────────────────────────────────────────────
+app.get('/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    version: '0.1.0',
+    timestamp: new Date().toISOString(),
+    providers: {
+      llm: process.env['LLM_PROVIDER'] ?? 'gemini',
+      tts: process.env['TTS_PROVIDER'] ?? 'gemini',
+      image: process.env['IMAGE_PROVIDER'] ?? 'pexels',
+    },
+  });
+});
+
+// ── SPA fallback ─────────────────────────────────────────────
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(publicDir, 'index.html'));
+});
+
+// ── Iniciar servidor ─────────────────────────────────────────
+app.listen(PORT, () => {
+  logger.info(`🚀 Short-IA corriendo en http://localhost:${PORT}`);
+  logger.info(`   LLM Provider: ${process.env['LLM_PROVIDER'] ?? 'gemini'}`);
+  logger.info(`   TTS Provider: ${process.env['TTS_PROVIDER'] ?? 'gemini'}`);
+  logger.info(`   Image Provider: ${process.env['IMAGE_PROVIDER'] ?? 'pexels'}`);
+  logger.info(`   DB: ${process.env['DB_PATH'] ?? './data/short-ia.db'}`);
+});
+
+export default app;

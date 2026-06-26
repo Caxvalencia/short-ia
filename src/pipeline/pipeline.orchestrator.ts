@@ -1,0 +1,71 @@
+import { runStep1Script } from './steps/step1.script';
+import { runStep2Audio } from './steps/step2.audio';
+import { runStep3Broll } from './steps/step3.broll';
+import { jobRepository } from '../db/repository';
+import { createJobLogger } from '../utils/logger';
+import { cleanupJobTemp } from '../utils/cleanup';
+import { JobCreateInput } from '../types/script.types';
+import type { Job } from '../types/script.types';
+import { v4 as uuidv4 } from 'uuid';
+
+/**
+ * Orquestador principal del pipeline de generación de video.
+ *
+ * Ejecuta cada paso en secuencia. Si un paso falla, se detiene,
+ * limpia los archivos temporales y marca el job como fallido.
+ */
+export class PipelineOrchestrator {
+  /**
+   * Crea un nuevo job en la base de datos y lo devuelve.
+   */
+  createJob(input: JobCreateInput): Job {
+    const id = uuidv4();
+    return jobRepository.create(id, input);
+  }
+
+  /**
+   * Ejecuta el pipeline completo (o los pasos disponibles) para un job.
+   * Esta función se ejecuta en background — no bloquea la respuesta HTTP.
+   */
+  async run(jobId: string, topic: string, options?: JobCreateInput): Promise<void> {
+    const log = createJobLogger(jobId, 'PIPELINE');
+    log.info(`=== Iniciando pipeline para job: ${jobId} ===`);
+    log.info(`Tema: "${topic}"`);
+
+    try {
+      // ── PASO 1: Generación del Guión ──────────────────────────────
+      const { guion } = await runStep1Script(jobId, topic, {
+        tone: options?.tone,
+        language: options?.language,
+      });
+      log.info(`✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`);
+
+      // ── PASO 2: Audio (narración TTS) ─────────────────────────────
+      const { guion: guionConAudio } = await runStep2Audio(jobId, guion);
+      log.info('✓ Paso 2 completado — Audio TTS generado y duraciones validadas');
+
+      // ── PASO 3: B-Roll ────────────────────────────────────────────
+      const { guion: guionConBroll } = await runStep3Broll(jobId, guionConAudio);
+      log.info('✓ Paso 3 completado — Recursos B-Roll adquiridos');
+
+      // ── PASO 4: Subtítulos (próximo módulo) ───────────────────────
+      log.info('⏳ Paso 4 (Subtítulos) — pendiente de implementación');
+
+      // ── PASO 5: Pre-procesamiento (próximo módulo) ─────────────────
+      log.info('⏳ Paso 5 (Pre-procesamiento) — pendiente de implementación');
+
+      // ── PASO 6: Renderizado Final (próximo módulo) ─────────────────
+      log.info('⏳ Paso 6 (Renderizado) — pendiente de implementación');
+
+      log.info('=== Pipeline en espera de implementación de pasos 3-6 ===');
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      log.error(`Pipeline fallido: ${errMsg}`);
+
+      jobRepository.markFailed(jobId, errMsg);
+      await cleanupJobTemp(jobId);
+    }
+  }
+}
+
+export const pipelineOrchestrator = new PipelineOrchestrator();
