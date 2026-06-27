@@ -472,8 +472,12 @@ async function loadGallery() {
             <span class="video-id-badge">${video.id.slice(0, 8)}</span>
 
             <div class="video-card-actions-right">
+              <button class="btn-info-sm" onclick="openJobDetail('${video.id}')" title="Personalizar Subtítulos / Editar" style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);">
+                <i data-lucide="type" style="width: 14px; height: 14px;"></i>
+              </button>
+
               <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
-              <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
+                <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
               </button>
 
               <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
@@ -589,6 +593,7 @@ async function openJobDetail(jobId) {
   currentJobId = jobId;
   currentJobOptions = {};
   showSection('create');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 
   document.getElementById('download-area').classList.add('hidden');
   document.getElementById('editor-confirm-area').classList.add('hidden');
