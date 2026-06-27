@@ -612,12 +612,116 @@ async function openJobDetail(jobId) {
     downloadBtn.href = `${API}/output/${jobId}`;
     downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
     downloadArea.classList.remove('hidden');
+    initPreviewPlayer(jobId, job.script);
   }
 
   // Si está esperando confirmación, iniciar polling para detectar cambios
   if (job.status === 'step1_done') {
     startPolling(jobId);
   }
+}
+
+let subtitlesTimeline = [];
+
+function buildSubtitlesTimeline(script) {
+  subtitlesTimeline = [];
+  if (!script || !script.escenas) return;
+  
+  let timeOffsetSec = 0;
+  script.escenas.forEach((escena) => {
+    const words = escena.timestamps_json || [];
+    const wordsPerBlock = 3;
+    for (let i = 0; i < words.length; i += wordsPerBlock) {
+      const chunk = words.slice(i, i + wordsPerBlock);
+      if (chunk.length === 0) continue;
+      
+      const start = chunk[0].start + timeOffsetSec;
+      const end = chunk[chunk.length - 1].end + timeOffsetSec;
+      const text = chunk.map(w => w.word).join(' ');
+      
+      subtitlesTimeline.push({ start, end, text });
+    }
+    timeOffsetSec += (escena.duracion_audio_real_ms || 0) / 1000;
+  });
+}
+
+function updateLiveSubtitlePreview() {
+  const fontSelect = document.getElementById('sub-font-name');
+  const sizeSelect = document.getElementById('sub-font-size');
+  const posSelect = document.getElementById('sub-position');
+  const textEl = document.getElementById('preview-subtitles-text');
+  const overlayEl = document.getElementById('preview-subtitles-overlay');
+  
+  if (!fontSelect || !sizeSelect || !posSelect || !textEl || !overlayEl) return;
+  
+  const fontName = fontSelect.value;
+  const fontSize = parseInt(sizeSelect.value, 10);
+  const position = posSelect.value;
+  
+  // Aplicar Tipografía
+  textEl.style.fontFamily = `"${fontName}", sans-serif`;
+  if (fontName === 'Impact') {
+    textEl.style.fontFamily = 'Impact, sans-serif';
+  } else if (fontName === 'Courier New') {
+    textEl.style.fontFamily = '"Courier New", monospace';
+  }
+  
+  // Aplicar Tamaño proporcional (ancho de la caja es 280px, original es 1080px)
+  const ratio = 280 / 1080;
+  const scaledSize = fontSize * ratio;
+  textEl.style.fontSize = `${scaledSize}px`;
+  
+  // Aplicar Posición
+  overlayEl.style.top = 'auto';
+  overlayEl.style.bottom = 'auto';
+  overlayEl.style.transform = 'none';
+  
+  if (position === 'top') {
+    overlayEl.style.top = '10%';
+  } else if (position === 'center') {
+    overlayEl.style.top = '50%';
+    overlayEl.style.transform = 'translateY(-50%)';
+  } else { // bottom
+    overlayEl.style.bottom = '12%';
+  }
+}
+
+function updateSubtitleTextForTime(currentTime) {
+  const textEl = document.getElementById('preview-subtitles-text');
+  if (!textEl) return;
+  
+  const activeBlock = subtitlesTimeline.find(
+    (b) => currentTime >= b.start && currentTime <= b.end
+  );
+  
+  if (activeBlock) {
+    textEl.textContent = activeBlock.text;
+    textEl.style.visibility = 'visible';
+  } else {
+    const videoEl = document.getElementById('preview-video-player');
+    if (videoEl && videoEl.paused && videoEl.currentTime < 0.2) {
+      textEl.textContent = "Texto de Preview";
+      textEl.style.visibility = 'visible';
+    } else {
+      textEl.style.visibility = 'hidden';
+    }
+  }
+}
+
+function initPreviewPlayer(jobId, script) {
+  const videoEl = document.getElementById('preview-video-player');
+  if (!videoEl) return;
+  
+  buildSubtitlesTimeline(script);
+  
+  videoEl.src = `${API}/output/${jobId}/stream/clean`;
+  videoEl.load();
+  
+  videoEl.ontimeupdate = () => {
+    updateSubtitleTextForTime(videoEl.currentTime);
+  };
+  
+  updateLiveSubtitlePreview();
 }
 
 async function applySubtitleStyles() {
@@ -1013,4 +1117,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('broll-search-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') performBrollSearch();
   });
+
+  const fontSelect = document.getElementById('sub-font-name');
+  const sizeSelect = document.getElementById('sub-font-size');
+  const posSelect = document.getElementById('sub-position');
+  
+  if (fontSelect) fontSelect.addEventListener('change', updateLiveSubtitlePreview);
+  if (sizeSelect) sizeSelect.addEventListener('change', updateLiveSubtitlePreview);
+  if (posSelect) posSelect.addEventListener('change', updateLiveSubtitlePreview);
 });

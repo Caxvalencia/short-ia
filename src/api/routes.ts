@@ -280,24 +280,12 @@ router.get('/output', (_req: Request, res: Response) => {
   res.json({ total: videos.length, videos });
 });
 
-// ──────────────────────────────────────────────
-// GET /api/output/:id/stream — Streaming de video con Range requests
-// ──────────────────────────────────────────────
-router.get('/output/:id/stream', (req: Request, res: Response) => {
-  const job = jobRepository.findById(req.params['id']!);
-
-  if (!job || !job.output_path || !fs.existsSync(job.output_path)) {
-    res.status(404).json({ error: 'Video no disponible' });
-    return;
-  }
-
-  const videoPath = path.resolve(job.output_path);
+function serveStream(req: Request, res: Response, videoPath: string) {
   const stat = fs.statSync(videoPath);
   const fileSize = stat.size;
   const range = req.headers['range'];
 
   if (range) {
-    // Parsear cabecera Range: bytes=start-end
     const parts = range.replace(/bytes=/, '').split('-');
     const start = parseInt(parts[0]!, 10);
     const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
@@ -311,7 +299,6 @@ router.get('/output/:id/stream', (req: Request, res: Response) => {
     });
     fs.createReadStream(videoPath, { start, end }).pipe(res);
   } else {
-    // Devolver el archivo completo si no hay Range
     res.writeHead(200, {
       'Content-Length': fileSize,
       'Content-Type': 'video/mp4',
@@ -319,6 +306,46 @@ router.get('/output/:id/stream', (req: Request, res: Response) => {
     });
     fs.createReadStream(videoPath).pipe(res);
   }
+}
+
+// ──────────────────────────────────────────────
+// GET /api/output/:id/stream — Streaming de video con Range requests
+// ──────────────────────────────────────────────
+router.get('/output/:id/stream', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
+
+  if (!job || !job.output_path || !fs.existsSync(job.output_path)) {
+    res.status(404).json({ error: 'Video no disponible' });
+    return;
+  }
+
+  serveStream(req, res, path.resolve(job.output_path));
+});
+
+// ──────────────────────────────────────────────
+// GET /api/output/:id/stream/clean — Streaming de video limpio sin subtítulos
+// ──────────────────────────────────────────────
+router.get('/output/:id/stream/clean', (req: Request, res: Response) => {
+  const job = jobRepository.findById(req.params['id']!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
+  const cleanVideoPath = path.resolve(outputDirConf, `${job.id}_clean.mp4`);
+
+  if (!fs.existsSync(cleanVideoPath)) {
+    if (job.output_path && fs.existsSync(job.output_path)) {
+      serveStream(req, res, path.resolve(job.output_path));
+    } else {
+      res.status(404).json({ error: 'Video limpio no disponible' });
+    }
+    return;
+  }
+
+  serveStream(req, res, cleanVideoPath);
 });
 
 // ──────────────────────────────────────────────
