@@ -60,7 +60,7 @@ export class PexelsService implements IImageService {
   /**
    * Descarga un archivo desde una URL de manera limpia por streaming.
    */
-  private async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
+  async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
     logger.debug(`[PexelsService] [Job:${jobId.substring(0, 8)}] Descargando recurso desde: ${url} hacia ${outputPath}`);
     const writer = fs.createWriteStream(outputPath);
     
@@ -224,4 +224,57 @@ export class PexelsService implements IImageService {
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
   }
+
+  /**
+   * Realiza una búsqueda directa de videos portrait/verticales en Pexels y los devuelve.
+   */
+  async searchVideosList(query: string): Promise<any[]> {
+    if (!this.pexelsApiKey) {
+      logger.warn('[PexelsService] PEXELS_API_KEY no configurada. No se puede realizar búsqueda manual.');
+      return [];
+    }
+
+    try {
+      // Si el query está en español, intentamos traducirlo
+      const finalQuery = this.genAI ? await this.getEnglishKeywords(query, 'search') : query;
+
+      logger.info(`[PexelsService] Buscando videos manual para: "${finalQuery}"`);
+      const videoSearchUrl = `https://api.pexels.com/videos/search`;
+      const videoRes = await axios.get(videoSearchUrl, {
+        headers: { Authorization: this.pexelsApiKey },
+        params: {
+          query: finalQuery,
+          orientation: 'portrait',
+          per_page: 15,
+        },
+      });
+
+      const videos = videoRes.data.videos ?? [];
+      const results: any[] = [];
+
+      for (const video of videos) {
+        const files = video.video_files ?? [];
+        // Encontrar archivo mp4 vertical de buena calidad
+        const verticalFile = files.find((f: any) => f.file_type === 'video/mp4' && f.width < f.height);
+        const chosenFile = verticalFile ?? files.find((f: any) => f.file_type === 'video/mp4');
+
+        if (chosenFile && chosenFile.link) {
+          results.push({
+            id: video.id,
+            url: video.url,
+            image: video.image, // Miniatura del video
+            duration: video.duration,
+            width: video.width,
+            height: video.height,
+            download_url: chosenFile.link,
+          });
+        }
+      }
+      return results;
+    } catch (err: any) {
+      logger.error('[PexelsService] Error al buscar videos en Pexels:', err);
+      return [];
+    }
+  }
 }
+

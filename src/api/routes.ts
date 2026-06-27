@@ -448,4 +448,111 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
   }
 });
 
+// ──────────────────────────────────────────────
+// GET /api/broll/search — Buscar videos en Pexels
+// ──────────────────────────────────────────────
+router.get('/broll/search', async (req: Request, res: Response) => {
+  const { query } = req.query as { query?: string };
+  if (!query || query.trim() === '') {
+    res.status(400).json({ error: 'El parámetro "query" es requerido' });
+    return;
+  }
+
+  try {
+    const { PexelsService } = require('../services/pexels.service');
+    const pexelsService = new PexelsService();
+    const results = await pexelsService.searchVideosList(query.trim());
+    res.json({ results });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al buscar videos: ${errMsg}` });
+  }
+});
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/scenes/:sceneId/broll — Asignar B-roll manual
+// ──────────────────────────────────────────────
+router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const { download_url } = req.body as { download_url?: string };
+
+  if (!download_url) {
+    res.status(400).json({ error: 'El campo "download_url" es requerido en el cuerpo' });
+    return;
+  }
+
+  const job = jobRepository.findById(id!);
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  if (!job.script_json) {
+    res.status(400).json({ error: 'El job no tiene un guión generado' });
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+  if (escenaIndex === -1) {
+    res.status(404).json({ error: 'Escena no encontrada' });
+    return;
+  }
+
+  try {
+    // 1. Asegurar directorios temporales
+    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const brollDir = path.resolve(tempDir, job.id, 'broll');
+    if (!fs.existsSync(brollDir)) {
+      fs.mkdirSync(brollDir, { recursive: true });
+    }
+
+    const localBrollPath = path.join(brollDir, `escena_${targetSceneId}.mp4`);
+
+    // 2. Descargar el video de Pexels
+    const { PexelsService } = require('../services/pexels.service');
+    const pexelsService = new PexelsService();
+    await pexelsService.downloadFile(download_url, localBrollPath, job.id);
+
+    // 3. Actualizar la ruta en el script del Job
+    const updatedEscenas = [...job.script_json.escenas];
+    updatedEscenas[escenaIndex] = {
+      ...updatedEscenas[escenaIndex]!,
+      broll_path: localBrollPath,
+      // Forzar que se invalide el clip preprocesado anterior para que FFmpeg lo re-genere
+      broll_preprocessed_path: undefined,
+    };
+
+    const updatedScript = {
+      ...job.script_json,
+      escenas: updatedEscenas,
+    };
+
+    jobRepository.updateScript(job.id, updatedScript);
+
+    // 4. Si el video ya fue renderizado o falló, relanzar automáticamente el renderizado
+    const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
+    if (reTrigger) {
+      // Poner estado en step1_done para que la orquestación continúe desde el audio/broll
+      // Pero dado que los archivos de audio e imágenes pueden haberse borrado,
+      // se re-ejecutará de manera limpia reconstruyendo lo que falte.
+      jobRepository.updateStatus(job.id, 'step1_done');
+      void pipelineOrchestrator.run(job.id, job.topic, {
+        topic: job.topic,
+        auto_mode: true,
+      });
+    }
+
+    res.json({
+      message: 'Video de B-roll asignado con éxito',
+      re_triggered: reTrigger,
+      broll_path: localBrollPath,
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al descargar/asignar B-roll: ${errMsg}` });
+  }
+});
+
 export default router;
+

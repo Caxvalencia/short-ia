@@ -305,7 +305,12 @@ function renderScript(script, status) {
         <div class="scene-editable" data-field="texto_voz" contenteditable="true" spellcheck="true">${escena.texto_voz}</div>
         <div class="scene-field-label">📱 Texto en pantalla</div>
         <div class="scene-editable" data-field="texto_pantalla" contenteditable="true">${escena.texto_pantalla}</div>
-        <div class="scene-field-label">🎬 Descripción visual (B-Roll)</div>
+        <div class="scene-field-label" style="display: flex; justify-content: space-between; align-items: center;">
+          <span>🎬 Descripción visual (B-Roll)</span>
+          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" style="font-size: 0.72rem; padding: 3px 8px; background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); color: #a855f7;">
+            <i data-lucide="video" style="width: 11px; height: 11px;"></i> Buscar Video
+          </button>
+        </div>
         <div class="scene-editable scene-broll-edit" data-field="descripcion_visual_broll" contenteditable="true">${escena.descripcion_visual_broll}</div>
       `;
     } else {
@@ -319,7 +324,12 @@ function renderScript(script, status) {
         </div>
         <div class="scene-voz">${escena.texto_voz}</div>
         <div class="scene-subtitle">▶ ${escena.texto_pantalla}</div>
-        <div class="scene-broll">🎬 ${escena.descripcion_visual_broll}</div>
+        <div class="scene-broll" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <span>🎬 ${escena.descripcion_visual_broll}</span>
+          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" style="font-size: 0.72rem; padding: 3px 8px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; flex-shrink: 0; margin-left: 10px;">
+            <i data-lucide="video" style="width: 11px; height: 11px;"></i> Cambiar Video
+          </button>
+        </div>
       `;
     }
     container.appendChild(card);
@@ -869,6 +879,121 @@ function closeMetadataModal() {
   document.getElementById('metadata-modal').classList.add('hidden');
 }
 
+let currentBrollJobId = null;
+let currentBrollSceneId = null;
+
+function openBrollSearchModal(jobId, sceneId, defaultQuery) {
+  currentBrollJobId = jobId;
+  currentBrollSceneId = sceneId;
+  
+  const modal = document.getElementById('broll-search-modal');
+  const input = document.getElementById('broll-search-input');
+  const resultsArea = document.getElementById('broll-search-results');
+  
+  input.value = defaultQuery || '';
+  resultsArea.innerHTML = '';
+  modal.classList.remove('hidden');
+  
+  if (defaultQuery) {
+    performBrollSearch();
+  }
+}
+
+function closeBrollSearchModal() {
+  document.getElementById('broll-search-modal').classList.add('hidden');
+}
+
+async function performBrollSearch() {
+  const query = document.getElementById('broll-search-input').value.trim();
+  const resultsArea = document.getElementById('broll-search-results');
+  
+  if (!query) {
+    showToast('Ingresa un término de búsqueda', 'error');
+    return;
+  }
+  
+  resultsArea.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">⏳ Buscando videos de stock...</div>';
+  
+  try {
+    const res = await fetch(`${API}/broll/search?query=${encodeURIComponent(query)}`);
+    if (!res.ok) throw new Error('No se pudieron obtener resultados de stock');
+    
+    const data = await res.json();
+    const results = data.results || [];
+    
+    if (results.length === 0) {
+      resultsArea.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">📭 No se encontraron videos. Intenta otra palabra clave en inglés.</div>';
+      return;
+    }
+    
+    let html = '';
+    results.forEach((v) => {
+      html += `
+        <div class="broll-search-item" onclick="selectBrollVideo('${v.download_url}')" style="cursor: pointer; position: relative; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); transition: all 0.2s;">
+          <img src="${v.image}" style="width: 100%; height: 100px; object-fit: cover; display: block;" />
+          <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 6px; background: rgba(0,0,0,0.7); font-size: 0.7rem; color: #fff; display: flex; justify-content: space-between;">
+            <span>⏱ ${v.duration}s</span>
+            <span style="color: var(--accent-2);">Pexels</span>
+          </div>
+          <div class="hover-overlay" style="position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s;">
+            <span style="background: var(--accent-1); color: #fff; font-size: 0.75rem; padding: 4px 8px; border-radius: var(--radius-sm); font-weight: 600;">Seleccionar</span>
+          </div>
+        </div>
+      `;
+    });
+    resultsArea.innerHTML = html;
+    
+    // Configurar overlays
+    const items = resultsArea.querySelectorAll('.broll-search-item');
+    items.forEach(item => {
+      item.addEventListener('mouseenter', () => {
+        item.querySelector('.hover-overlay').style.opacity = '1';
+        item.style.borderColor = 'var(--accent-1)';
+      });
+      item.addEventListener('mouseleave', () => {
+        item.querySelector('.hover-overlay').style.opacity = '0';
+        item.style.borderColor = 'var(--border-color)';
+      });
+    });
+    
+    // Traducir los iconos que acabamos de meter
+    lucide.createIcons();
+  } catch (err) {
+    resultsArea.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;">⚠️ Error: ${err.message}</div>`;
+  }
+}
+
+async function selectBrollVideo(downloadUrl) {
+  if (!currentBrollJobId || !currentBrollSceneId) return;
+  
+  closeBrollSearchModal();
+  showToast('Descargando y aplicando nuevo B-Roll...', 'info');
+  
+  try {
+    const res = await fetch(`${API}/jobs/${currentBrollJobId}/scenes/${currentBrollSceneId}/broll`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ download_url: downloadUrl })
+    });
+    
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Error al asignar el video');
+    }
+    
+    const data = await res.json();
+    showToast(data.message, 'success');
+    
+    openJobDetail(currentBrollJobId);
+    if (data.re_triggered) {
+      showToast('Re-generando video completo con el nuevo B-Roll...', 'info');
+      startPolling(currentBrollJobId);
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 // ── Init ──────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -878,5 +1003,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('topic-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) createJob();
+  });
+
+  document.getElementById('broll-search-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') performBrollSearch();
   });
 });

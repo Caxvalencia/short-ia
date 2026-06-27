@@ -104,12 +104,39 @@ export class FFMpegService {
       } else {
         // Para videos: forzar bucle infinito de entrada antes de aplicar filtros y trim
         command.inputOptions(['-stream_loop', '-1']);
-        // Redimensionar y recortar al formato vertical exacto
-        command.videoFilters([
-          `scale=${this.width}:${this.height}:force_original_aspect_ratio=increase`,
-          `crop=${this.width}:${this.height}`,
-          `fps=${this.fps}`,
-        ]);
+        
+        // Efecto visual determinístico (zoom / jump-cut) para retención
+        const variant = sceneId % 4;
+        let videoFilters: string[] = [];
+
+        // Primero re-escalamos para rellenar el lienzo vertical
+        videoFilters.push(`scale=${this.width}:${this.height}:force_original_aspect_ratio=increase`);
+        videoFilters.push(`crop=${this.width}:${this.height}`);
+
+        if (variant === 1) {
+          // Zoom Cut simple (12% acercamiento a la mitad del video / a los 1.5s)
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Cut a los 1.5s para escena ${sceneId}`);
+          videoFilters.push("crop='if(gte(t,1.5),in_w*0.88,in_w)':'if(gte(t,1.5),in_h*0.88,in_h)'");
+          videoFilters.push(`scale=${this.width}:${this.height}`);
+        } else if (variant === 2) {
+          // Zoom Cut doble (10% acercamiento al 1.0s y 20% al 2.5s)
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Double Zoom Cut a los 1s y 2.5s para escena ${sceneId}`);
+          videoFilters.push("crop='if(gte(t,2.5),in_w*0.8,if(gte(t,1.0),in_w*0.9,in_w))':'if(gte(t,2.5),in_h*0.8,if(gte(t,1.0),in_h*0.9,in_h))'");
+          videoFilters.push(`scale=${this.width}:${this.height}`);
+        } else if (variant === 3) {
+          // Slow Zoom-In suave (de 0% a 10% de zoom continuo)
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Slow Zoom-In continuo (Ken Burns video) para escena ${sceneId}`);
+          const durationStr = safeDuration.toFixed(3);
+          videoFilters.push(`crop='in_w*(1-0.10*t/${durationStr})':'in_h*(1-0.10*t/${durationStr})'`);
+          videoFilters.push(`scale=${this.width}:${this.height}`);
+        } else {
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Sin efectos de zoom adicionales para escena ${sceneId}`);
+        }
+
+        // Forzar FPS constante
+        videoFilters.push(`fps=${this.fps}`);
+
+        command.videoFilters(videoFilters);
       }
 
       // Opciones de codificación final
