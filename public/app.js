@@ -296,7 +296,7 @@ function renderScript(script, status) {
         <div class="scene-card-header">
           <span class="scene-id">Escena ${escena.id}</span>
           <span class="scene-duration">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
             ${escena.duracion_escena_segundos}s
           </span>
           <span class="scene-edit-badge">✏️ Editable</span>
@@ -313,7 +313,7 @@ function renderScript(script, status) {
         <div class="scene-card-header">
           <span class="scene-id">Escena ${escena.id}</span>
           <span class="scene-duration">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
             ${escena.duracion_escena_segundos}s
           </span>
         </div>
@@ -336,28 +336,29 @@ function renderScript(script, status) {
 
     if (status === 'failed') {
       msgEl.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <i data-lucide="alert-circle" style="width: 18px; height: 18px; color: #ef4444; display: inline-block; vertical-align: middle;"></i>
         <strong>El pipeline falló.</strong> Puedes corregir el guión abajo y reintentar desde el paso del fallo.
       `;
       hintEl.textContent =
         'Los pasos ya completados con éxito se saltarán automáticamente para ahorrar recursos.';
       btnEl.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <i data-lucide="loader" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;" class="animate-spin"></i>
         Reintentar Generación de Video
       `;
     } else {
       msgEl.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <i data-lucide="edit" style="width: 18px; height: 18px; color: #a855f7; display: inline-block; vertical-align: middle;"></i>
         <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de generar el video.
       `;
       hintEl.textContent = 'Haz clic en cualquier texto de las escenas para editarlo directamente.';
       btnEl.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <i data-lucide="zap" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;"></i>
         Confirmar Guión y Generar Video
       `;
     }
     editorConfirmArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+  lucide.createIcons();
 }
 
 /**
@@ -444,35 +445,41 @@ async function loadGallery() {
         <div class="video-wrapper">
           <video class="video-player" src="${video.stream_url}" controls preload="metadata" playsinline></video>
           <div class="video-overlay-badge">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3L19 12L5 21V3Z" fill="currentColor"/></svg>
+            <i data-lucide="play" style="width: 12px; height: 12px; fill: currentColor;"></i>
             SHORT
           </div>
         </div>
         <div class="video-card-info">
           <div class="video-title">${video.topic}</div>
           <div class="video-date">${formatDate(video.created_at)}</div>
+          
           <div class="video-card-actions">
             <a href="${video.download_url}" class="btn-download-sm" download>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <i data-lucide="download" style="width: 14px; height: 14px;"></i>
               Descargar
             </a>
 
-            <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-            </button>
-            <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            </button>
-
-            <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-            </button>
             <span class="video-id-badge">${video.id.slice(0, 8)}</span>
+
+            <div class="video-card-actions-right">
+              <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
+              <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
+              </button>
+
+              <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
+                <i data-lucide="folder" style="width: 14px; height: 14px;"></i>
+              </button>
+
+              <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
+                <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+              </button>
+            </div>
           </div>
         </div>
       `;
       grid.appendChild(card);
     });
+    lucide.createIcons();
   } catch (err) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><p>Error al cargar la galería: ${err.message}</p></div>`;
   }
@@ -554,13 +561,14 @@ async function loadJobs() {
         ${
           job.has_video
             ? `<a href="${API}/output/${job.id}" class="btn-download-xs" download title="Descargar video" onclick="event.stopPropagation()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <i data-lucide="download" style="width: 14px; height: 14px;"></i>
         </a>`
             : ''
         }
       `;
       container.appendChild(row);
     });
+    lucide.createIcons();
   } catch (err) {
     container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Error: ${err.message}</p></div>`;
   }
@@ -702,10 +710,10 @@ function switchMetaTab(platform) {
       ? `<div class="meta-item">
          <div class="meta-item-header">
            <span class="meta-item-label">${data.tags ? 'Etiquetas / Tags' : 'Hashtags'}</span>
-           <button class="btn-copy" onclick="copyTextToClipboard('${platform}-tags-val', this)">
-             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <button class="btn-copy" onclick="copyTextToClipboard('${platform}-tags-val', this)">
+             <i data-lucide="copy" style="width: 12px; height: 12px;"></i>
              Copiar
-           </button>
+            </button>
          </div>
          <div class="meta-item-value" id="${platform}-tags-val">${items.join(', ')}</div>
        </div>`
@@ -716,7 +724,7 @@ function switchMetaTab(platform) {
       <div class="meta-item-header">
         <span class="meta-item-label">Título Sugerido</span>
         <button class="btn-copy" onclick="copyTextToClipboard('${platform}-title-val', this)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <i data-lucide="copy" style="width: 12px; height: 12px;"></i>
           Copiar
         </button>
       </div>
@@ -726,7 +734,7 @@ function switchMetaTab(platform) {
       <div class="meta-item-header">
         <span class="meta-item-label">Descripción / Copy</span>
         <button class="btn-copy" onclick="copyTextToClipboard('${platform}-desc-val', this)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <i data-lucide="copy" style="width: 12px; height: 12px;"></i>
           Copiar
         </button>
       </div>
@@ -734,6 +742,7 @@ function switchMetaTab(platform) {
     </div>
     ${tagsHtml}
   `;
+  lucide.createIcons();
 }
 
 function copyTextToClipboard(elementId, btnEl) {
@@ -759,7 +768,7 @@ function copyTextToClipboard(elementId, btnEl) {
 async function showVideoResources(jobId) {
   const modal = document.getElementById('resources-modal');
   const contentArea = document.getElementById('resources-content');
-  
+
   modal.classList.remove('hidden');
   contentArea.innerHTML = '<div class="empty-state">⏳ Cargando recursos...</div>';
 
@@ -767,28 +776,38 @@ async function showVideoResources(jobId) {
     const res = await fetch(`${API}/jobs/${jobId}`);
     if (!res.ok) throw new Error('No se pudo cargar el detalle del video');
     const job = await res.json();
-    
+
     if (job.script && job.script.escenas) {
       let html = '';
-      
+
       // Intentar obtener el tono y BGM
       const tono = (job.script.meta?.tono ?? 'educativo').toLowerCase();
       let bgmFilename = 'inspiring.mp3';
       if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
         bgmFilename = 'dramatic.mp3';
-      } else if (tono.includes('happy') || tono.includes('energ') || tono.includes('divert') || tono.includes('alegre')) {
+      } else if (
+        tono.includes('happy') ||
+        tono.includes('energ') ||
+        tono.includes('divert') ||
+        tono.includes('alegre')
+      ) {
         bgmFilename = 'happy.mp3';
-      } else if (tono.includes('educ') || tono.includes('info') || tono.includes('inspir') || tono.includes('standard')) {
+      } else if (
+        tono.includes('educ') ||
+        tono.includes('info') ||
+        tono.includes('inspir') ||
+        tono.includes('standard')
+      ) {
         bgmFilename = 'inspiring.mp3';
       }
-      
+
       html += `
         <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;">
           <h4 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; margin-top: 0;">Música de Fondo General (BGM)</h4>
           <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">resources/bgm/${bgmFilename} <span style="color: var(--text-muted); font-size:0.75rem;">(basado en tono: ${job.script.meta?.tono})</span></div>
         </div>
       `;
-      
+
       job.script.escenas.forEach((escena) => {
         html += `
           <div class="scene-resource-card" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; background: rgba(255,255,255,0.01);">
@@ -808,7 +827,7 @@ async function showVideoResources(jobId) {
                 <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Audio Generado (TTS):</strong>
                 <div style="font-family: monospace; font-size: 0.82rem; color: #a855f7; word-break: break-all;">
                   ${escena.audio_path || 'No disponible'} 
-                  <span style="color: var(--text-muted); font-size: 0.75rem;">(${escena.duracion_audio_real_ms ? (escena.duracion_audio_real_ms/1000).toFixed(2) + 's real' : 'N/A'})</span>
+                  <span style="color: var(--text-muted); font-size: 0.75rem;">(${escena.duracion_audio_real_ms ? (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real' : 'N/A'})</span>
                 </div>
               </div>
               
@@ -855,6 +874,7 @@ function closeMetadataModal() {
 document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
   setInterval(checkServerHealth, 30000);
+  lucide.createIcons();
 
   document.getElementById('topic-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) createJob();

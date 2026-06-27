@@ -15,6 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <script src="https://unpkg.com/lucide@latest"></script>
   </head>
   <body>
     <!-- Background animado -->
@@ -28,9 +29,7 @@
       <div class="header-inner">
         <div class="logo">
           <div class="logo-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M5 3L19 12L5 21V3Z" fill="currentColor" />
-            </svg>
+            <i data-lucide="play" style="width: 18px; height: 18px"></i>
           </div>
           <span class="logo-text">Short<span class="logo-accent">IA</span></span>
         </div>
@@ -51,16 +50,7 @@
       <section id="section-create" class="section active">
         <div class="hero">
           <div class="hero-badge">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-            </svg>
+            <i data-lucide="zap" style="width: 14px; height: 14px"></i>
             Impulsado por IA
           </div>
           <h1 class="hero-title">
@@ -76,16 +66,7 @@
         <div class="card form-card">
           <div class="form-group">
             <label class="form-label" for="topic-input">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-              </svg>
+              <i data-lucide="layers" style="width: 16px; height: 16px"></i>
               Tema del Video
             </label>
             <textarea
@@ -97,17 +78,7 @@
           </div>
 
           <div class="advanced-toggle" onclick="toggleAdvanced()">
-            <svg
-              id="advanced-arrow"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
+            <i id="advanced-arrow" data-lucide="chevron-down" style="width: 16px; height: 16px"></i>
             Opciones Avanzadas
           </div>
 
@@ -156,19 +127,7 @@
             <!-- Configuración avanzada de voz Gemini -->
             <div class="voice-section">
               <div class="voice-section-title">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="23" />
-                  <line x1="8" y1="23" x2="16" y2="23" />
-                </svg>
+                <i data-lucide="mic" style="width: 14px; height: 14px"></i>
                 Configuración de Voz Gemini TTS
               </div>
               <div class="form-row">
@@ -331,33 +290,14 @@
           <!-- Área de confirmación del editor de guión (aparece en step1_done) -->
           <div id="editor-confirm-area" class="editor-confirm-area hidden">
             <div class="editor-confirm-msg">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#a855f7"
-                stroke-width="2"
-              >
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-              </svg>
+              <i data-lucide="edit" style="width: 18px; height: 18px; color: #a855f7"></i>
               <strong>¡Guión listo!</strong> Revisa y edita las escenas antes de generar el video.
             </div>
             <div class="editor-confirm-hint">
               Haz clic en cualquier texto de las escenas para editarlo directamente.
             </div>
             <button id="confirm-script-btn" class="btn-confirm" onclick="confirmAndContinue()">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
+              <i data-lucide="zap" style="width: 18px; height: 18px"></i>
               Confirmar Guión y Generar Video
             </button>
           </div>
@@ -365,48 +305,16 @@
           <!-- Área de descarga (oculta hasta que done) -->
           <div id="download-area" class="download-area hidden">
             <div class="download-success-msg">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#22c55e"
-                stroke-width="2"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <i data-lucide="check-circle" style="width: 20px; height: 20px; color: #22c55e"></i>
               ¡Video generado con éxito!
             </div>
             <div class="download-actions">
               <a id="download-btn" href="#" class="btn-download" download>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
+                <i data-lucide="download" style="width: 18px; height: 18px"></i>
                 Descargar Video
               </a>
               <button class="btn-secondary" onclick="showSection('gallery')">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="3" y="3" width="7" height="7" />
-                  <rect x="14" y="3" width="7" height="7" />
-                  <rect x="14" y="14" width="7" height="7" />
-                  <rect x="3" y="14" width="7" height="7" />
-                </svg>
+                <i data-lucide="grid" style="width: 16px; height: 16px"></i>
                 Ver Galería
               </button>
             </div>
@@ -428,16 +336,7 @@
                   margin-top: 0;
                 "
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
+                <i data-lucide="type" style="width: 16px; height: 16px"></i>
                 Estilo de Subtítulos (Re-renderizado Rápido)
               </h4>
 
@@ -511,17 +410,7 @@
           <!-- Resultado del guión -->
           <div id="script-result" class="script-result hidden">
             <div class="script-result-header">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
+              <i data-lucide="file-text" style="width: 18px; height: 18px"></i>
               Guión Generado
               <span class="script-meta" id="script-meta-info"></span>
             </div>
@@ -540,17 +429,7 @@
             </p>
           </div>
           <button class="btn-secondary" onclick="loadGallery()">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
+            <i data-lucide="refresh-cw" style="width: 16px; height: 16px"></i>
             Actualizar
           </button>
         </div>
@@ -567,17 +446,7 @@
         <div class="section-header">
           <h2 class="section-title">Mis Jobs</h2>
           <button class="btn-secondary" onclick="loadJobs()">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
+            <i data-lucide="refresh-cw" style="width: 16px; height: 16px"></i>
             Actualizar
           </button>
         </div>
@@ -627,19 +496,26 @@
 
     <!-- Modal de Recursos Usados -->
     <div id="resources-modal" class="modal-overlay hidden" onclick="closeResourcesModal()">
-      <div class="modal-card" onclick="event.stopPropagation()" style="width: 700px;">
+      <div class="modal-card" onclick="event.stopPropagation()" style="width: 700px">
         <div class="modal-header">
-          <h3 style="background: linear-gradient(135deg, #06b6d4, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Recursos del Video</h3>
+          <h3
+            style="
+              background: linear-gradient(135deg, #06b6d4, #3b82f6);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+            "
+          >
+            Recursos del Video
+          </h3>
           <button class="modal-close" onclick="closeResourcesModal()">&times;</button>
         </div>
-        <div class="modal-body" style="gap: 20px;">
+        <div class="modal-body" style="gap: 20px">
           <div id="resources-content">
             <!-- Contenido de los recursos -->
           </div>
         </div>
       </div>
     </div>
-
 
     <div id="toast-container" class="toast-container"></div>
     <script src="app.js"></script>
