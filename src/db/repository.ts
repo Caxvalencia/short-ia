@@ -111,4 +111,15 @@ export const jobRepository = {
     const db = getDb();
     db.prepare('DELETE FROM jobs WHERE id = ?').run(id);
   },
+
+  resetRunningJobsOnStartup(): void {
+    const db = getDb();
+    db.prepare(`
+      UPDATE jobs
+      SET status = 'failed', 
+          error = '[Sistema] Proceso de generación interrumpido inesperadamente (ej. reinicio de servidor)', 
+          updated_at = datetime('now')
+      WHERE status NOT IN ('done', 'failed', 'step1_done', 'pending')
+    `).run();
+  },
 };

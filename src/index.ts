@@ -6,6 +6,8 @@ import fs from 'fs';
 import apiRouter from './api/routes';
 import { logger } from './utils/logger';
 
+import { jobRepository } from './db/repository';
+
 const app: Application = express();
 const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
 
@@ -28,6 +30,9 @@ for (const dir of requiredDirs) {
     logger.debug(`Directorio creado: ${dir}`);
   }
 }
+
+// Resetear jobs huérfanos que hayan quedado en ejecución
+jobRepository.resetRunningJobsOnStartup();
 
 // ── Frontend estático ────────────────────────────────────────
 const publicDir = path.join(__dirname, '..', 'public');

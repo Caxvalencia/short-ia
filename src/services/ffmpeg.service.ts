@@ -109,33 +109,35 @@ export class FFMpegService {
         const variant = sceneId % 4;
         let videoFilters: string[] = [];
 
-        // Primero re-escalamos para rellenar el lienzo vertical
-        videoFilters.push(`scale=${this.width}:${this.height}:force_original_aspect_ratio=increase`);
-        videoFilters.push(`crop=${this.width}:${this.height}`);
+        // Pre-escalamos la entrada al 150% para tener margen de zoom sin pixelar
+        const scaledW = Math.round(this.width * 1.5);
+        const scaledH = Math.round(this.height * 1.5);
+        
+        videoFilters.push(`scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase`);
+        videoFilters.push(`crop=${scaledW}:${scaledH}`);
+
+        const cx = `iw/2-(iw/zoom/2)`;
+        const cy = `ih/2-(ih/zoom/2)`;
+        let zpFilter = '';
 
         if (variant === 1) {
           // Zoom Cut simple (12% acercamiento a la mitad del video / a los 1.5s)
           logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Cut a los 1.5s para escena ${sceneId}`);
-          videoFilters.push("crop='if(gte(t,1.5),in_w*0.88,in_w)':'if(gte(t,1.5),in_h*0.88,in_h)'");
-          videoFilters.push(`scale=${this.width}:${this.height}`);
+          zpFilter = `zoompan=z='if(gte(time,1.5),1.12,1.0)':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 2) {
           // Zoom Cut doble (10% acercamiento al 1.0s y 20% al 2.5s)
           logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Double Zoom Cut a los 1s y 2.5s para escena ${sceneId}`);
-          videoFilters.push("crop='if(gte(t,2.5),in_w*0.8,if(gte(t,1.0),in_w*0.9,in_w))':'if(gte(t,2.5),in_h*0.8,if(gte(t,1.0),in_h*0.9,in_h))'");
-          videoFilters.push(`scale=${this.width}:${this.height}`);
+          zpFilter = `zoompan=z='if(gte(time,2.5),1.2,if(gte(time,1.0),1.1,1.0))':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 3) {
-          // Slow Zoom-In suave (de 0% a 10% de zoom continuo)
+          // Slow Zoom-In suave (de 0% a 12% de zoom continuo)
           logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Slow Zoom-In continuo (Ken Burns video) para escena ${sceneId}`);
-          const durationStr = safeDuration.toFixed(3);
-          videoFilters.push(`crop='in_w*(1-0.10*t/${durationStr})':'in_h*(1-0.10*t/${durationStr})'`);
-          videoFilters.push(`scale=${this.width}:${this.height}`);
+          zpFilter = `zoompan=z='1.0+0.12*time/${Math.max(safeDuration, 0.1)}':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else {
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Sin efectos de zoom adicionales para escena ${sceneId}`);
+          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Fijo base para escena ${sceneId}`);
+          zpFilter = `zoompan=z='1.05':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         }
 
-        // Forzar FPS constante
-        videoFilters.push(`fps=${this.fps}`);
-
+        videoFilters.push(zpFilter);
         command.videoFilters(videoFilters);
       }
 
