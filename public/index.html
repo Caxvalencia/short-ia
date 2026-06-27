@@ -625,6 +625,22 @@
       </div>
     </div>
 
+    <!-- Modal de Recursos Usados -->
+    <div id="resources-modal" class="modal-overlay hidden" onclick="closeResourcesModal()">
+      <div class="modal-card" onclick="event.stopPropagation()" style="width: 700px;">
+        <div class="modal-header">
+          <h3 style="background: linear-gradient(135deg, #06b6d4, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Recursos del Video</h3>
+          <button class="modal-close" onclick="closeResourcesModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="gap: 20px;">
+          <div id="resources-content">
+            <!-- Contenido de los recursos -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+
     <div id="toast-container" class="toast-container"></div>
     <script src="app.js"></script>
   </body>

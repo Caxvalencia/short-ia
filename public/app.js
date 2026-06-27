@@ -460,6 +460,9 @@ async function loadGallery() {
             <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
             </button>
+            <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
 
             <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
@@ -751,6 +754,96 @@ function copyTextToClipboard(elementId, btnEl) {
     .catch(() => {
       showToast('No se pudo copiar el texto', 'error');
     });
+}
+
+async function showVideoResources(jobId) {
+  const modal = document.getElementById('resources-modal');
+  const contentArea = document.getElementById('resources-content');
+  
+  modal.classList.remove('hidden');
+  contentArea.innerHTML = '<div class="empty-state">⏳ Cargando recursos...</div>';
+
+  try {
+    const res = await fetch(`${API}/jobs/${jobId}`);
+    if (!res.ok) throw new Error('No se pudo cargar el detalle del video');
+    const job = await res.json();
+    
+    if (job.script && job.script.escenas) {
+      let html = '';
+      
+      // Intentar obtener el tono y BGM
+      const tono = (job.script.meta?.tono ?? 'educativo').toLowerCase();
+      let bgmFilename = 'inspiring.mp3';
+      if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
+        bgmFilename = 'dramatic.mp3';
+      } else if (tono.includes('happy') || tono.includes('energ') || tono.includes('divert') || tono.includes('alegre')) {
+        bgmFilename = 'happy.mp3';
+      } else if (tono.includes('educ') || tono.includes('info') || tono.includes('inspir') || tono.includes('standard')) {
+        bgmFilename = 'inspiring.mp3';
+      }
+      
+      html += `
+        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;">
+          <h4 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; margin-top: 0;">Música de Fondo General (BGM)</h4>
+          <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">resources/bgm/${bgmFilename} <span style="color: var(--text-muted); font-size:0.75rem;">(basado en tono: ${job.script.meta?.tono})</span></div>
+        </div>
+      `;
+      
+      job.script.escenas.forEach((escena) => {
+        html += `
+          <div class="scene-resource-card" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; background: rgba(255,255,255,0.01);">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; margin-bottom: 12px;">
+              <span class="scene-id">Escena ${escena.id}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">${escena.duracion_escena_segundos} segs planificados</span>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Textos:</strong>
+                <div style="font-size: 0.88rem; margin-bottom: 4px; color: var(--text-primary);"><strong>Voz:</strong> "${escena.texto_voz}"</div>
+                <div style="font-size: 0.88rem; color: var(--accent-3);"><strong>Pantalla (Subtítulo):</strong> "${escena.texto_pantalla}"</div>
+              </div>
+              
+              <div>
+                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Audio Generado (TTS):</strong>
+                <div style="font-family: monospace; font-size: 0.82rem; color: #a855f7; word-break: break-all;">
+                  ${escena.audio_path || 'No disponible'} 
+                  <span style="color: var(--text-muted); font-size: 0.75rem;">(${escena.duracion_audio_real_ms ? (escena.duracion_audio_real_ms/1000).toFixed(2) + 's real' : 'N/A'})</span>
+                </div>
+              </div>
+              
+              <div>
+                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Video B-Roll de stock:</strong>
+                <div style="font-family: monospace; font-size: 0.82rem; color: #06b6d4; word-break: break-all; margin-bottom: 4px;">
+                  <strong>Original:</strong> ${escena.broll_path || 'No disponible'}
+                </div>
+                <div style="font-family: monospace; font-size: 0.82rem; color: #3b82f6; word-break: break-all;">
+                  <strong>Procesado:</strong> ${escena.broll_preprocessed_path || 'No disponible'}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      contentArea.innerHTML = html;
+    } else {
+      contentArea.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📂</div>
+          <p>No se encontraron datos estructurados en este job.</p>
+        </div>`;
+    }
+  } catch (err) {
+    contentArea.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <p>Error: ${err.message}</p>
+      </div>`;
+  }
+}
+
+function closeResourcesModal() {
+  document.getElementById('resources-modal').classList.add('hidden');
 }
 
 function closeMetadataModal() {
