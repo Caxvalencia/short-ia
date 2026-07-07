@@ -1,8 +1,10 @@
-import 'dotenv/config';
-import express, { Application } from 'express';
+import dotenv from 'dotenv';
+dotenv.config({ override: true });
+
 import cors from 'cors';
-import path from 'path';
+import express, { Application } from 'express';
 import fs from 'fs';
+import path from 'path';
 import apiRouter from './api/routes';
 import { logger } from './utils/logger';
 
