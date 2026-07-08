@@ -1,0 +1,192 @@
+import fs from 'fs';
+import path from 'path';
+import {
+  BgmOptions,
+  JobCreateInput,
+  JobRuntimeOptions,
+  SubtitleStyleOptions,
+  VideoAspectRatio,
+  VideoPresetOptions,
+} from '../types/script.types';
+
+export interface VideoDimensions {
+  width: number;
+  height: number;
+}
+
+const DEFAULT_SUBTITLE_STYLE: Required<SubtitleStyleOptions> = {
+  font_name: 'Arial Black',
+  font_size: 150,
+  position: 'bottom',
+  primary_color: '#ffffff',
+  active_color: '#ffff00',
+  outline_color: '#000000',
+  outline_size: 14,
+  uppercase: true,
+  words_per_block: 3,
+};
+
+const DEFAULT_BGM: Required<BgmOptions> = {
+  mode: 'tone',
+  filename: '',
+  volume: 0.2,
+};
+
+export function normalizeVideoOptions(input?: VideoPresetOptions): Required<VideoPresetOptions> {
+  return {
+    aspect_ratio: normalizeAspectRatio(input?.aspect_ratio),
+    target_duration_seconds: clampInt(input?.target_duration_seconds, 15, 180, 60),
+    num_scenes: clampInt(input?.num_scenes, 1, 20, 6),
+    clip_duration_seconds: clampInt(input?.clip_duration_seconds, 2, 30, 10),
+  };
+}
+
+export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOptions {
+  return {
+    llm_provider: input.llm_provider,
+    tts_provider: input.tts_provider,
+    image_provider: input.image_provider,
+    language: input.language,
+    tone: input.tone,
+    video: normalizeVideoOptions({
+      aspect_ratio: input.aspect_ratio,
+      target_duration_seconds: input.target_duration_seconds,
+      num_scenes: input.num_scenes,
+      clip_duration_seconds: input.clip_duration_seconds,
+    }),
+    subtitle_style: normalizeSubtitleStyle(input.subtitle_style),
+    bgm: normalizeBgmOptions(input.bgm),
+  };
+}
+
+export function normalizeSubtitleStyle(input?: SubtitleStyleOptions): Required<SubtitleStyleOptions> {
+  return {
+    font_name: cleanString(input?.font_name) || DEFAULT_SUBTITLE_STYLE.font_name,
+    font_size: clampInt(input?.font_size, 48, 220, DEFAULT_SUBTITLE_STYLE.font_size),
+    position:
+      input?.position === 'top' || input?.position === 'center' || input?.position === 'bottom'
+        ? input.position
+        : DEFAULT_SUBTITLE_STYLE.position,
+    primary_color: normalizeHexColor(input?.primary_color, DEFAULT_SUBTITLE_STYLE.primary_color),
+    active_color: normalizeHexColor(input?.active_color, DEFAULT_SUBTITLE_STYLE.active_color),
+    outline_color: normalizeHexColor(input?.outline_color, DEFAULT_SUBTITLE_STYLE.outline_color),
+    outline_size: clampInt(input?.outline_size, 0, 30, DEFAULT_SUBTITLE_STYLE.outline_size),
+    uppercase: input?.uppercase ?? DEFAULT_SUBTITLE_STYLE.uppercase,
+    words_per_block: clampInt(
+      input?.words_per_block,
+      1,
+      6,
+      DEFAULT_SUBTITLE_STYLE.words_per_block,
+    ),
+  };
+}
+
+export function normalizeBgmOptions(input?: BgmOptions): Required<BgmOptions> {
+  const mode =
+    input?.mode === 'none' ||
+    input?.mode === 'random' ||
+    input?.mode === 'specific' ||
+    input?.mode === 'tone'
+      ? input.mode
+      : DEFAULT_BGM.mode;
+
+  return {
+    mode,
+    filename: cleanString(input?.filename) || DEFAULT_BGM.filename,
+    volume: clampNumber(input?.volume, 0, 1, DEFAULT_BGM.volume),
+  };
+}
+
+export function dimensionsForAspectRatio(aspectRatio?: VideoAspectRatio): VideoDimensions {
+  switch (normalizeAspectRatio(aspectRatio)) {
+    case '16:9':
+      return { width: 1920, height: 1080 };
+    case '1:1':
+      return { width: 1080, height: 1080 };
+    case '9:16':
+    default:
+      return { width: 1080, height: 1920 };
+  }
+}
+
+export function selectBgmPath(
+  tone: string | undefined,
+  bgm: BgmOptions | undefined,
+  resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm'),
+): string | null {
+  const options = normalizeBgmOptions(bgm);
+  if (options.mode === 'none') return null;
+
+  const files = listBgmFiles(resourcesDir);
+  if (files.length === 0) return null;
+
+  if (options.mode === 'specific' && options.filename) {
+    const safeFilename = path.basename(options.filename);
+    const found = files.find((file) => path.basename(file) === safeFilename);
+    return found ?? null;
+  }
+
+  if (options.mode === 'random') {
+    const index = Math.floor(Math.random() * files.length);
+    return files[index] ?? null;
+  }
+
+  const lowerTone = (tone ?? 'educativo').toLowerCase();
+  let preferred = 'inspiring.mp3';
+  if (lowerTone.includes('dram') || lowerTone.includes('serio') || lowerTone.includes('tension')) {
+    preferred = 'dramatic.mp3';
+  } else if (
+    lowerTone.includes('happy') ||
+    lowerTone.includes('energ') ||
+    lowerTone.includes('divert') ||
+    lowerTone.includes('alegre') ||
+    lowerTone.includes('humor')
+  ) {
+    preferred = 'happy.mp3';
+  }
+
+  return files.find((file) => path.basename(file) === preferred) ?? files[0] ?? null;
+}
+
+export function listBgmFiles(resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm')): string[] {
+  if (!fs.existsSync(resourcesDir)) return [];
+  return fs
+    .readdirSync(resourcesDir)
+    .filter((file) => file.toLowerCase().endsWith('.mp3'))
+    .map((file) => path.join(resourcesDir, file))
+    .sort();
+}
+
+export function hexToAssColor(hex: string): string {
+  const normalized = normalizeHexColor(hex, '#ffffff').replace('#', '');
+  const rr = normalized.slice(0, 2).toUpperCase();
+  const gg = normalized.slice(2, 4).toUpperCase();
+  const bb = normalized.slice(4, 6).toUpperCase();
+  return `&H00${bb}${gg}${rr}`;
+}
+
+function normalizeAspectRatio(aspectRatio?: VideoAspectRatio): VideoAspectRatio {
+  return aspectRatio === '16:9' || aspectRatio === '1:1' ? aspectRatio : '9:16';
+}
+
+function normalizeHexColor(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
+  const trimmed = value.trim();
+  const match = trimmed.match(/^#?([0-9a-fA-F]{6})$/);
+  return match ? `#${match[1].toLowerCase()}` : fallback;
+}
+
+function cleanString(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
+
+function clampInt(value: number | undefined, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function clampNumber(value: number | undefined, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}

@@ -2,7 +2,7 @@ import { createTTSService } from '../../services/tts.factory';
 import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion } from '../../types/script.types';
+import { Guion, TTSProvider } from '../../types/script.types';
 import * as fs from 'fs';
 
 export interface Step2Result {
@@ -10,6 +10,7 @@ export interface Step2Result {
 }
 
 export interface Step2Options {
+  tts_provider?: TTSProvider;
   gemini_voice?: string;
   voice_instructions?: string;
   voice_style?: string;
@@ -38,7 +39,7 @@ export async function runStep2Audio(
   jobRepository.updateStatus(jobId, 'step2_audio');
 
   try {
-    const ttsService = createTTSService();
+    const ttsService = createTTSService(options?.tts_provider ?? guion.options?.tts_provider);
     const escenasActualizadas = [...guion.escenas];
 
     // Procesamos de forma secuencial para evitar rate-limits/concurrencia excesiva en la API de Gemini TTS

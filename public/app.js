@@ -68,10 +68,84 @@ async function checkServerHealth() {
 
 // ── Crear Job ─────────────────────────────────────────────────────
 
+function getSubtitleStyleFromControls(prefix = 'sub') {
+  const get = (id) => document.getElementById(`${prefix}-${id}`);
+  return {
+    font_name: get('font-name')?.value || 'Arial Black',
+    font_size: parseInt(get('font-size')?.value || '150', 10),
+    position: get('position')?.value || 'bottom',
+    primary_color: get('primary-color')?.value || '#ffffff',
+    active_color: get('active-color')?.value || '#ffff00',
+    outline_size: parseInt(get('outline-size')?.value || '14', 10),
+    uppercase: (get('uppercase')?.value || 'true') === 'true',
+    words_per_block: parseInt(get('words-per-block')?.value || '3', 10),
+  };
+}
+
+function getBgmOptionsFromControls() {
+  return {
+    mode: document.getElementById('bgm-mode')?.value || 'tone',
+    filename: document.getElementById('bgm-track')?.value || undefined,
+    volume: parseFloat(document.getElementById('bgm-volume')?.value || '0.2'),
+  };
+}
+
+function shouldForceGeminiTTS(geminiVoice, voiceInstructions, voiceStyle) {
+  return Boolean(geminiVoice || voiceInstructions || voiceStyle);
+}
+
+function getJobPayload(topic, autoMode) {
+  const geminiVoice = document.getElementById('gemini-voice').value || undefined;
+  const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
+  const voiceStyle = document.getElementById('voice-style').value || undefined;
+  const selectedTTSProvider = document.getElementById('tts-provider').value || undefined;
+  const effectiveTTSProvider =
+    selectedTTSProvider ||
+    (shouldForceGeminiTTS(geminiVoice, voiceInstructions, voiceStyle) ? 'gemini' : undefined);
+
+  currentJobOptions = {
+    gemini_voice: geminiVoice,
+    voice_instructions: voiceInstructions,
+    voice_style: voiceStyle,
+    subtitle_style: getSubtitleStyleFromControls(),
+    bgm: getBgmOptionsFromControls(),
+  };
+
+  return {
+    topic,
+    tone: document.getElementById('tone-input').value,
+    language: document.getElementById('language-input').value,
+    llm_provider: document.getElementById('llm-provider').value || undefined,
+    tts_provider: effectiveTTSProvider,
+    image_provider: document.getElementById('image-provider')?.value || undefined,
+    aspect_ratio: document.getElementById('aspect-ratio')?.value || '9:16',
+    target_duration_seconds: parseInt(
+      document.getElementById('target-duration')?.value || '60',
+      10,
+    ),
+    num_scenes: parseInt(document.getElementById('num-scenes')?.value || '6', 10),
+    clip_duration_seconds: parseInt(document.getElementById('clip-duration')?.value || '10', 10),
+    subtitle_style: currentJobOptions.subtitle_style,
+    bgm: currentJobOptions.bgm,
+    gemini_voice: geminiVoice,
+    voice_instructions: voiceInstructions,
+    voice_style: voiceStyle,
+    auto_mode: autoMode,
+  };
+}
+
 async function createJob() {
   const topic = document.getElementById('topic-input').value.trim();
-  if (!topic) {
-    showToast('Por favor escribe el tema del video', 'error');
+  const batchTopics =
+    document
+      .getElementById('batch-topics')
+      ?.value.split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 5) || [];
+  const variations = parseInt(document.getElementById('batch-variations')?.value || '1', 10);
+  if (!topic && batchTopics.length === 0) {
+    showToast('Escribe un tema o temas por lote', 'error');
     return;
   }
 
@@ -79,35 +153,21 @@ async function createJob() {
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Generando guión...';
 
-  const geminiVoice = document.getElementById('gemini-voice').value || undefined;
-  const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
-  const voiceStyle = document.getElementById('voice-style').value || undefined;
-
   // Si está desmarcado el checkbox de editar guión, auto_mode es true
   const editScriptCheckbox = document.getElementById('edit-script-checkbox');
   const autoMode = editScriptCheckbox ? !editScriptCheckbox.checked : false;
 
-  // Guardamos para usarlos cuando el usuario confirme el guión
-  currentJobOptions = {
-    gemini_voice: geminiVoice,
-    voice_instructions: voiceInstructions,
-    voice_style: voiceStyle,
-  };
-
-  const body = {
-    topic,
-    tone: document.getElementById('tone-input').value,
-    language: document.getElementById('language-input').value,
-    llm_provider: document.getElementById('llm-provider').value || undefined,
-    tts_provider: document.getElementById('tts-provider').value || undefined,
-    gemini_voice: geminiVoice,
-    voice_instructions: voiceInstructions,
-    voice_style: voiceStyle,
-    auto_mode: autoMode,
-  };
+  const body = getJobPayload(topic || batchTopics[0], autoMode);
+  const isBatch = batchTopics.length > 0 || variations > 1;
+  const endpoint = isBatch ? `${API}/jobs/batch` : `${API}/jobs`;
+  if (isBatch) {
+    body.topics = batchTopics;
+    body.variations = batchTopics.length > 0 ? batchTopics.length : variations;
+    body.auto_mode = true;
+  }
 
   try {
-    const res = await fetch(`${API}/jobs`, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -119,6 +179,17 @@ async function createJob() {
     }
 
     const data = await res.json();
+    if (isBatch) {
+      const firstJob = data.jobs?.[0];
+      currentJobId = firstJob?.id || null;
+      showToast(`Batch creado: ${data.total} jobs en cola secuencial`, 'success');
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = 'Generar Video';
+      showSection('jobs');
+      loadJobs();
+      return;
+    }
+
     currentJobId = data.job_id;
 
     document.getElementById('download-area').classList.add('hidden');
@@ -212,6 +283,11 @@ async function pollJobStatus(jobId) {
         downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
         downloadArea.classList.remove('hidden');
         document.getElementById('editor-confirm-area').classList.add('hidden');
+        initPreviewPlayer(jobId, job.script);
+
+        setTimeout(() => {
+          downloadArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
         showToast('¡Video generado exitosamente!', 'success', 6000);
       } else {
         showToast(`Pipeline fallido: ${job.error ?? 'Error desconocido'}`, 'error', 8000);
@@ -307,9 +383,15 @@ function renderScript(script, status) {
         <div class="scene-editable" data-field="texto_pantalla" contenteditable="true">${escena.texto_pantalla}</div>
         <div class="scene-field-label" style="display: flex; justify-content: space-between; align-items: center;">
           <span>🎬 Descripción visual (B-Roll)</span>
-          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" style="font-size: 0.72rem; padding: 3px 8px; background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); color: #a855f7;">
-            <i data-lucide="video" style="width: 11px; height: 11px;"></i> Buscar Video
-          </button>
+          <span style="display: flex; gap: 6px;">
+            <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" data-tooltip="Busca y asigna un clip stock para esta escena antes de continuar." style="font-size: 0.72rem; padding: 3px 8px; background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); color: #a855f7;">
+              <i data-lucide="video" style="width: 11px; height: 11px;"></i> Buscar
+            </button>
+            
+            <button class="btn-copy" onclick="triggerBrollUpload('${currentJobId}', ${escena.id})" data-tooltip="Sube un video o imagen local para usar como B-roll de esta escena." style="font-size: 0.72rem; padding: 3px 8px;">
+              <i data-lucide="upload" style="width: 11px; height: 11px;"></i> Local
+            </button>
+          </span>
         </div>
         <div class="scene-editable scene-broll-edit" data-field="descripcion_visual_broll" contenteditable="true">${escena.descripcion_visual_broll}</div>
       `;
@@ -326,8 +408,11 @@ function renderScript(script, status) {
         <div class="scene-subtitle">▶ ${escena.texto_pantalla}</div>
         <div class="scene-broll" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
           <span>🎬 ${escena.descripcion_visual_broll}</span>
-          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" style="font-size: 0.72rem; padding: 3px 8px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; flex-shrink: 0; margin-left: 10px;">
+          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" data-tooltip="Cambia el clip visual de esta escena y re-renderiza si el video ya existe." style="font-size: 0.72rem; padding: 3px 8px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; flex-shrink: 0; margin-left: 10px;">
             <i data-lucide="video" style="width: 11px; height: 11px;"></i> Cambiar Video
+          </button>
+          <button class="btn-copy" onclick="triggerBrollUpload('${currentJobId}', ${escena.id})" data-tooltip="Reemplaza esta escena con un archivo local compatible: mp4, mov, jpg, png o webp." style="font-size: 0.72rem; padding: 3px 8px; flex-shrink: 0; margin-left: 6px;">
+            <i data-lucide="upload" style="width: 11px; height: 11px;"></i> Local
           </button>
         </div>
       `;
@@ -472,19 +557,19 @@ async function loadGallery() {
             <span class="video-id-badge">${video.id.slice(0, 8)}</span>
 
             <div class="video-card-actions-right">
-              <button class="btn-info-sm" onclick="openJobDetail('${video.id}')" title="Personalizar Subtítulos / Editar" style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);">
+              <button class="btn-info-sm" onclick="openJobDetail('${video.id}')" title="Personalizar Subtítulos / Editar" data-tooltip="Abre el job para revisar guion, cambiar B-roll y re-renderizar subtítulos." style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);">
                 <i data-lucide="type" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales">
+              <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales" data-tooltip="Muestra títulos, descripciones, tags y hashtags generados para redes.">
                 <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
+              <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" data-tooltip="Lista audios, B-roll, clips procesados y música usados en el render." style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
                 <i data-lucide="folder" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video">
+              <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video" data-tooltip="Elimina el job de la base de datos y sus archivos de salida.">
                 <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
               </button>
             </div>
@@ -604,6 +689,7 @@ async function openJobDetail(jobId) {
 
   updateStepsUI(job.status);
   updateStatusText(job.status, job.error);
+  applySavedOptionsToControls(job.options || job.script?.options);
   if (job.script?.escenas) renderScript(job.script, job.status);
 
   if (job.status === 'done') {
@@ -621,24 +707,50 @@ async function openJobDetail(jobId) {
   }
 }
 
+function applySavedOptionsToControls(options) {
+  if (!options) return;
+  const style = options.subtitle_style || {};
+  const bgm = options.bgm || {};
+  const setValue = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value !== undefined && value !== null) el.value = value;
+  };
+  setValue('sub-font-name', style.font_name);
+  setValue('sub-font-size', style.font_size);
+  setValue('sub-position', style.position);
+  setValue('sub-primary-color', style.primary_color);
+  setValue('sub-active-color', style.active_color);
+  setValue('sub-outline-size', style.outline_size);
+  setValue('sub-uppercase', String(style.uppercase ?? true));
+  setValue('sub-words-per-block', style.words_per_block);
+  setValue('bgm-mode', bgm.mode);
+  setValue('bgm-track', bgm.filename);
+  setValue('bgm-volume', bgm.volume);
+  updateLiveSubtitlePreview();
+}
+
 let subtitlesTimeline = [];
 
 function buildSubtitlesTimeline(script) {
   subtitlesTimeline = [];
   if (!script || !script.escenas) return;
-  
+
   let timeOffsetSec = 0;
   script.escenas.forEach((escena) => {
     const words = escena.timestamps_json || [];
-    const wordsPerBlock = 3;
+    const wordsPerBlock = Math.min(
+      6,
+      Math.max(1, parseInt(document.getElementById('sub-words-per-block')?.value || '3', 10) || 3),
+    );
+    const uppercase = (document.getElementById('sub-uppercase')?.value || 'true') === 'true';
     for (let i = 0; i < words.length; i += wordsPerBlock) {
       const chunk = words.slice(i, i + wordsPerBlock);
       if (chunk.length === 0) continue;
-      
+
       const start = chunk[0].start + timeOffsetSec;
       const end = chunk[chunk.length - 1].end + timeOffsetSec;
-      const text = chunk.map(w => w.word).join(' ');
-      
+      const text = chunk.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(' ');
+
       subtitlesTimeline.push({ start, end, text });
     }
     timeOffsetSec += (escena.duracion_audio_real_ms || 0) / 1000;
@@ -651,13 +763,15 @@ function updateLiveSubtitlePreview() {
   const posSelect = document.getElementById('sub-position');
   const textEl = document.getElementById('preview-subtitles-text');
   const overlayEl = document.getElementById('preview-subtitles-overlay');
-  
+
   if (!fontSelect || !sizeSelect || !posSelect || !textEl || !overlayEl) return;
-  
+
   const fontName = fontSelect.value;
   const fontSize = parseInt(sizeSelect.value, 10);
   const position = posSelect.value;
-  
+  const primaryColor = document.getElementById('sub-primary-color')?.value || '#ffffff';
+  const outlineSize = parseInt(document.getElementById('sub-outline-size')?.value || '14', 10);
+
   // Aplicar Tipografía
   textEl.style.fontFamily = `"${fontName}", sans-serif`;
   if (fontName === 'Impact') {
@@ -665,23 +779,27 @@ function updateLiveSubtitlePreview() {
   } else if (fontName === 'Courier New') {
     textEl.style.fontFamily = '"Courier New", monospace';
   }
-  
+
   // Aplicar Tamaño proporcional (ancho de la caja es 280px, original es 1080px)
   const ratio = 280 / 1080;
   const scaledSize = fontSize * ratio;
   textEl.style.fontSize = `${scaledSize}px`;
-  
+  textEl.style.color = primaryColor;
+  const outlinePx = Math.max(1, Math.round(outlineSize * ratio));
+  textEl.style.textShadow = `${outlinePx}px ${outlinePx}px 0 #000, -${outlinePx}px -${outlinePx}px 0 #000, ${outlinePx}px -${outlinePx}px 0 #000, -${outlinePx}px ${outlinePx}px 0 #000, 0 0 6px rgba(0,0,0,0.8)`;
+
   // Aplicar Posición
   overlayEl.style.top = 'auto';
   overlayEl.style.bottom = 'auto';
   overlayEl.style.transform = 'none';
-  
+
   if (position === 'top') {
     overlayEl.style.top = '10%';
   } else if (position === 'center') {
     overlayEl.style.top = '50%';
     overlayEl.style.transform = 'translateY(-50%)';
-  } else { // bottom
+  } else {
+    // bottom
     overlayEl.style.bottom = '12%';
   }
 }
@@ -689,18 +807,16 @@ function updateLiveSubtitlePreview() {
 function updateSubtitleTextForTime(currentTime) {
   const textEl = document.getElementById('preview-subtitles-text');
   if (!textEl) return;
-  
-  const activeBlock = subtitlesTimeline.find(
-    (b) => currentTime >= b.start && currentTime <= b.end
-  );
-  
+
+  const activeBlock = subtitlesTimeline.find((b) => currentTime >= b.start && currentTime <= b.end);
+
   if (activeBlock) {
     textEl.textContent = activeBlock.text;
     textEl.style.visibility = 'visible';
   } else {
     const videoEl = document.getElementById('preview-video-player');
     if (videoEl && videoEl.paused && videoEl.currentTime < 0.2) {
-      textEl.textContent = "Texto de Preview";
+      textEl.textContent = 'Texto de Preview';
       textEl.style.visibility = 'visible';
     } else {
       textEl.style.visibility = 'hidden';
@@ -711,16 +827,16 @@ function updateSubtitleTextForTime(currentTime) {
 function initPreviewPlayer(jobId, script) {
   const videoEl = document.getElementById('preview-video-player');
   if (!videoEl) return;
-  
+
   buildSubtitlesTimeline(script);
-  
+
   videoEl.src = `${API}/output/${jobId}/stream/clean`;
   videoEl.load();
-  
+
   videoEl.ontimeupdate = () => {
     updateSubtitleTextForTime(videoEl.currentTime);
   };
-  
+
   updateLiveSubtitlePreview();
 }
 
@@ -734,18 +850,15 @@ async function applySubtitleStyles() {
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Re-generando video...';
 
-  const fontName = document.getElementById('sub-font-name').value;
-  const fontSize = parseInt(document.getElementById('sub-font-size').value, 10);
-  const position = document.getElementById('sub-position').value;
+  const subtitleStyle = getSubtitleStyleFromControls();
 
   try {
     const res = await fetch(`${API}/jobs/${currentJobId}/subtitles`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        font_name: fontName,
-        font_size: fontSize,
-        position: position,
+        subtitle_style: subtitleStyle,
+        bgm: getBgmOptionsFromControls(),
       }),
     });
 
@@ -994,15 +1107,15 @@ let currentBrollSceneId = null;
 function openBrollSearchModal(jobId, sceneId, defaultQuery) {
   currentBrollJobId = jobId;
   currentBrollSceneId = sceneId;
-  
+
   const modal = document.getElementById('broll-search-modal');
   const input = document.getElementById('broll-search-input');
   const resultsArea = document.getElementById('broll-search-results');
-  
+
   input.value = defaultQuery || '';
   resultsArea.innerHTML = '';
   modal.classList.remove('hidden');
-  
+
   if (defaultQuery) {
     performBrollSearch();
   }
@@ -1015,34 +1128,36 @@ function closeBrollSearchModal() {
 async function performBrollSearch() {
   const query = document.getElementById('broll-search-input').value.trim();
   const resultsArea = document.getElementById('broll-search-results');
-  
+
   if (!query) {
     showToast('Ingresa un término de búsqueda', 'error');
     return;
   }
-  
-  resultsArea.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">⏳ Buscando videos de stock...</div>';
-  
+
+  resultsArea.innerHTML =
+    '<div class="empty-state" style="grid-column: 1/-1;">⏳ Buscando videos de stock...</div>';
+
   try {
     const res = await fetch(`${API}/broll/search?query=${encodeURIComponent(query)}`);
     if (!res.ok) throw new Error('No se pudieron obtener resultados de stock');
-    
+
     const data = await res.json();
     const results = data.results || [];
-    
+
     if (results.length === 0) {
-      resultsArea.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">📭 No se encontraron videos. Intenta otra palabra clave en inglés.</div>';
+      resultsArea.innerHTML =
+        '<div class="empty-state" style="grid-column: 1/-1;">📭 No se encontraron videos. Intenta otra palabra clave en inglés.</div>';
       return;
     }
-    
+
     let html = '';
     results.forEach((v) => {
       html += `
-        <div class="broll-search-item" onclick="selectBrollVideo('${v.download_url}')" style="cursor: pointer; position: relative; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); transition: all 0.2s;">
+        <div class="broll-search-item" onclick="selectBrollVideo('${v.download_url}', '${v.source || 'pexels'}')" style="cursor: pointer; position: relative; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); transition: all 0.2s;">
           <img src="${v.image}" style="width: 100%; height: 100px; object-fit: cover; display: block;" />
           <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 6px; background: rgba(0,0,0,0.7); font-size: 0.7rem; color: #fff; display: flex; justify-content: space-between;">
             <span>⏱ ${v.duration}s</span>
-            <span style="color: var(--accent-2);">Pexels</span>
+            <span style="color: var(--accent-2);">${v.source || 'pexels'}</span>
           </div>
           <div class="hover-overlay" style="position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s;">
             <span style="background: var(--accent-1); color: #fff; font-size: 0.75rem; padding: 4px 8px; border-radius: var(--radius-sm); font-weight: 600;">Seleccionar</span>
@@ -1051,10 +1166,10 @@ async function performBrollSearch() {
       `;
     });
     resultsArea.innerHTML = html;
-    
+
     // Configurar overlays
     const items = resultsArea.querySelectorAll('.broll-search-item');
-    items.forEach(item => {
+    items.forEach((item) => {
       item.addEventListener('mouseenter', () => {
         item.querySelector('.hover-overlay').style.opacity = '1';
         item.style.borderColor = 'var(--accent-1)';
@@ -1064,7 +1179,7 @@ async function performBrollSearch() {
         item.style.borderColor = 'var(--border-color)';
       });
     });
-    
+
     // Traducir los iconos que acabamos de meter
     lucide.createIcons();
   } catch (err) {
@@ -1072,27 +1187,30 @@ async function performBrollSearch() {
   }
 }
 
-async function selectBrollVideo(downloadUrl) {
+async function selectBrollVideo(downloadUrl, source = 'pexels') {
   if (!currentBrollJobId || !currentBrollSceneId) return;
-  
+
   closeBrollSearchModal();
   showToast('Descargando y aplicando nuevo B-Roll...', 'info');
-  
+
   try {
-    const res = await fetch(`${API}/jobs/${currentBrollJobId}/scenes/${currentBrollSceneId}/broll`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ download_url: downloadUrl })
-    });
-    
+    const res = await fetch(
+      `${API}/jobs/${currentBrollJobId}/scenes/${currentBrollSceneId}/broll`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ download_url: downloadUrl, source }),
+      },
+    );
+
     if (!res.ok) {
       const errData = await res.json();
       throw new Error(errData.error || 'Error al asignar el video');
     }
-    
+
     const data = await res.json();
     showToast(data.message, 'success');
-    
+
     openJobDetail(currentBrollJobId);
     if (data.re_triggered) {
       showToast('Re-generando video completo con el nuevo B-Roll...', 'info');
@@ -1103,10 +1221,104 @@ async function selectBrollVideo(downloadUrl) {
   }
 }
 
+function triggerBrollUpload(jobId, sceneId) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'video/mp4,video/quicktime,image/jpeg,image/png,image/webp';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) uploadLocalBroll(jobId, sceneId, file);
+  };
+  input.click();
+}
+
+async function uploadLocalBroll(jobId, sceneId, file) {
+  showToast('Subiendo material local...', 'info');
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res = await fetch(`${API}/jobs/${jobId}/scenes/${sceneId}/broll/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'No se pudo subir el material local');
+    }
+    const data = await res.json();
+    showToast(data.message, 'success');
+    openJobDetail(jobId);
+    if (data.re_triggered) {
+      startPolling(jobId);
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function previewVoice() {
+  const audioEl = document.getElementById('voice-preview-player');
+  const geminiVoice = document.getElementById('gemini-voice').value || undefined;
+  const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
+  const voiceStyle = document.getElementById('voice-style').value || undefined;
+  const selectedTTSProvider = document.getElementById('tts-provider').value || undefined;
+  const payload = {
+    text:
+      document.getElementById('topic-input').value.trim() ||
+      'Hola, este es un preview de voz para Short IA.',
+    tts_provider:
+      selectedTTSProvider ||
+      (shouldForceGeminiTTS(geminiVoice, voiceInstructions, voiceStyle) ? 'gemini' : undefined),
+    gemini_voice: geminiVoice,
+    voice_instructions: voiceInstructions,
+    voice_style: voiceStyle,
+  };
+
+  showToast('Generando preview de voz...', 'info');
+  try {
+    const res = await fetch(`${API}/tts/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'No se pudo generar el preview');
+    }
+    const blob = await res.blob();
+    audioEl.src = URL.createObjectURL(blob);
+    audioEl.classList.remove('hidden');
+    await audioEl.play().catch(() => {});
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadBgmTracks() {
+  const select = document.getElementById('bgm-track');
+  if (!select) return;
+  try {
+    const res = await fetch(`${API}/bgm`);
+    if (!res.ok) return;
+    const data = await res.json();
+    select.innerHTML = '<option value="">Auto</option>';
+    (data.tracks || []).forEach((track) => {
+      const option = document.createElement('option');
+      option.value = track.filename;
+      option.textContent = track.filename;
+      select.appendChild(option);
+    });
+  } catch (err) {
+    console.warn('No se pudieron cargar pistas BGM', err);
+  }
+}
+
 // ── Init ──────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
+  loadBgmTracks();
   setInterval(checkServerHealth, 30000);
   lucide.createIcons();
 
@@ -1121,8 +1333,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const fontSelect = document.getElementById('sub-font-name');
   const sizeSelect = document.getElementById('sub-font-size');
   const posSelect = document.getElementById('sub-position');
-  
+  const primaryColor = document.getElementById('sub-primary-color');
+  const activeColor = document.getElementById('sub-active-color');
+  const outlineSize = document.getElementById('sub-outline-size');
+  const uppercase = document.getElementById('sub-uppercase');
+  const wordsPerBlock = document.getElementById('sub-words-per-block');
+
   if (fontSelect) fontSelect.addEventListener('change', updateLiveSubtitlePreview);
   if (sizeSelect) sizeSelect.addEventListener('change', updateLiveSubtitlePreview);
   if (posSelect) posSelect.addEventListener('change', updateLiveSubtitlePreview);
+  if (primaryColor) primaryColor.addEventListener('input', updateLiveSubtitlePreview);
+  if (activeColor) activeColor.addEventListener('input', updateLiveSubtitlePreview);
+  if (outlineSize) outlineSize.addEventListener('input', updateLiveSubtitlePreview);
+  if (uppercase) uppercase.addEventListener('change', updateLiveSubtitlePreview);
+  if (wordsPerBlock)
+    wordsPerBlock.addEventListener('input', () => {
+      if (currentJobId) {
+        fetch(`${API}/jobs/${currentJobId}`)
+          .then((res) => res.json())
+          .then((job) => buildSubtitlesTimeline(job.script))
+          .catch(() => {});
+      }
+    });
 });

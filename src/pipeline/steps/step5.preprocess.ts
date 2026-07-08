@@ -3,6 +3,7 @@ import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion } from '../../types/script.types';
+import { dimensionsForAspectRatio } from '../../utils/render-options';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -32,7 +33,8 @@ export async function runStep5Preprocess(
   jobRepository.updateStatus(jobId, 'step5_preprocess');
 
   try {
-    const ffmpegService = new FFMpegService();
+    const dimensions = dimensionsForAspectRatio(guion.options?.video?.aspect_ratio);
+    const ffmpegService = new FFMpegService(dimensions);
     const escenasActualizadas = [...guion.escenas];
 
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
@@ -64,7 +66,8 @@ export async function runStep5Preprocess(
         (escena as any).broll_type === 'image' ||
         ext === '.jpg' ||
         ext === '.jpeg' ||
-        ext === '.png';
+        ext === '.png' ||
+        ext === '.webp';
 
       if (
         fs.existsSync(outputClipPath) &&

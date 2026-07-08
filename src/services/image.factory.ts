@@ -1,7 +1,4 @@
-import {
-  IImageService,
-  ImageProvider,
-} from '../types/script.types';
+import { IImageService, ImageProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 
 /**
@@ -10,11 +7,42 @@ import { logger } from '../utils/logger';
  */
 export function createImageService(provider?: ImageProvider): IImageService {
   const activeProvider: ImageProvider =
-    (provider ?? (process.env['IMAGE_PROVIDER'] as ImageProvider)) ?? 'pexels';
+    provider ?? (process.env['IMAGE_PROVIDER'] as ImageProvider) ?? 'pexels';
 
   logger.info(`[ImageFactory] Usando proveedor de B-Roll: ${activeProvider}`);
 
   switch (activeProvider) {
+    case 'gemini': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { GeminiImageService } = require('./gemini-image.service') as {
+        GeminiImageService: new () => IImageService;
+      };
+
+      return new GeminiImageService();
+    }
+
+    case 'pixabay': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { PixabayService } = require('./pixabay.service') as {
+        PixabayService: new () => IImageService;
+      };
+
+      return new PixabayService();
+    }
+
+    case 'local':
+      logger.warn(
+        '[ImageFactory] IMAGE_PROVIDER=local solo aplica a uploads manuales. Usando cadena Pexels/Pixabay para generación automática.',
+      );
+
+      {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { PexelsService } = require('./pexels.service') as {
+          PexelsService: new () => IImageService;
+        };
+
+        return new PexelsService();
+      }
     case 'pexels':
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports

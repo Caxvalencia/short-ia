@@ -48,6 +48,10 @@ La base de datos cuenta con una única tabla principal estructurada de la siguie
 | `topic` | TEXT | Tema del video provisto por el usuario. |
 | `status` | TEXT | Estado actual: `pending`, `step1_done`, `step2_done`, `step3_done`, `step4_done`, `step5_done`, `step6_render`, `done`, `failed`. |
 | `script_json` | TEXT (JSON) | Estructura completa del guión, escenas, tiempos reales y paths de recursos. |
+| `llm_provider` | TEXT | Proveedor LLM pedido al crear el job. |
+| `tts_provider` | TEXT | Proveedor TTS pedido al crear el job. |
+| `image_provider` | TEXT | Proveedor B-roll pedido al crear el job. |
+| `options_json` | TEXT (JSON) | Opciones normalizadas del job: formato, duración, subtítulos y BGM. |
 | `output_path` | TEXT | Ruta absoluta del video renderizado final una vez completado. |
 | `error` | TEXT | Detalle del error si el estado cambia a `failed`. |
 | `created_at` | TEXT | Timestamp de creación. |
@@ -61,7 +65,11 @@ La base de datos cuenta con una única tabla principal estructurada de la siguie
 Para prevenir problemas de saturación de disco debido a la acumulación de archivos multimedia crudos (videos de stock, imágenes temporales, locuciones PCM/MP3, archivos SRT):
 1. Cada job tiene una carpeta dedicada en `temp/{job_id}/`.
 2. Al **finalizar exitosamente** el Paso 6, el orquestador invoca `cleanupJobTemp(jobId)` la cual elimina recursivamente la carpeta temporal del Job.
-3. Si el pipeline **falla en cualquier punto**, se atrapa la excepción en el `catch` general del orquestador, se registra el error en la base de datos y se ejecuta la limpieza temporal correspondiente de inmediato.
+3. El render final conserva también `output/{job_id}_clean.mp4`, un video sin subtítulos quemados que permite re-renderizar estilos y BGM sin rehacer la generación completa.
+4. Si el pipeline **falla en cualquier punto**, se atrapa la excepción en el `catch` general del orquestador, se registra el error en la base de datos y se conserva la información suficiente para reintentar desde el guión.
 
 ### B. Diseño Extensible de Proveedores
-El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que le permiten al desarrollador intercambiar de proveedor (ej: cambiar el locutor de Gemini TTS a ElevenLabs o OpenAI TTS) simplemente modificando las variables de entorno en el archivo `.env`, sin necesidad de alterar el código del pipeline principal ni de los orquestadores.
+El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que permiten intercambiar proveedor por `.env` o por job. B-Roll soporta generación de imágenes con Gemini IA, Pexels, Pixabay, fallback Picsum y materiales locales por upload/CLI.
+
+### C. Opciones por Job
+Las opciones de creación se normalizan en `options_json` y se copian en `script_json.options`. Esto permite que reintentos, cambio de B-roll, re-render de subtítulos y CLI conserven formato, BGM y estilo sin depender únicamente de variables globales.

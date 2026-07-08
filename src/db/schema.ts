@@ -32,6 +32,7 @@ function initSchema(db: DatabaseSync): void {
       llm_provider   TEXT,
       tts_provider   TEXT,
       image_provider TEXT,
+      options_json    TEXT,
       output_path    TEXT,
       error          TEXT,
       created_at     TEXT NOT NULL DEFAULT (datetime('now')),
@@ -41,5 +42,24 @@ function initSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_jobs_status  ON jobs(status);
     CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
   `);
+
+  const columns = db
+    .prepare('PRAGMA table_info(jobs)')
+    .all() as unknown as Array<{ name: string }>;
+  const columnNames = new Set(columns.map((column) => column.name));
+
+  if (!columnNames.has('llm_provider')) {
+    db.exec('ALTER TABLE jobs ADD COLUMN llm_provider TEXT;');
+  }
+  if (!columnNames.has('tts_provider')) {
+    db.exec('ALTER TABLE jobs ADD COLUMN tts_provider TEXT;');
+  }
+  if (!columnNames.has('image_provider')) {
+    db.exec('ALTER TABLE jobs ADD COLUMN image_provider TEXT;');
+  }
+  if (!columnNames.has('options_json')) {
+    db.exec('ALTER TABLE jobs ADD COLUMN options_json TEXT;');
+  }
+
   logger.debug('Schema de SQLite inicializado');
 }

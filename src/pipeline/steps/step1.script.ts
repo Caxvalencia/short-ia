@@ -3,7 +3,7 @@ import { metadataService } from '../../services/metadata.service';
 import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion, ScriptOptions } from '../../types/script.types';
+import { Guion, JobRuntimeOptions, ScriptOptions } from '../../types/script.types';
 
 export interface Step1Result {
   guion: Guion;
@@ -23,6 +23,7 @@ export async function runStep1Script(
   jobId: string,
   topic: string,
   options?: ScriptOptions,
+  runtimeOptions?: JobRuntimeOptions,
 ): Promise<Step1Result> {
   const log = createJobLogger(jobId, 'PASO-1');
   log.info(`Iniciando generación de guión para: "${topic}"`);
@@ -31,8 +32,9 @@ export async function runStep1Script(
   jobRepository.updateStatus(jobId, 'step1_script');
 
   try {
-    const llmService = createLLMService();
+    const llmService = createLLMService(runtimeOptions?.llm_provider);
     const guion = await llmService.generateScript(topic, options);
+    guion.options = runtimeOptions;
 
     // Validaciones adicionales de coherencia
     const totalDuration = guion.escenas.reduce(

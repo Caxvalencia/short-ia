@@ -2,11 +2,15 @@ import { createImageService } from '../../services/image.factory';
 import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion } from '../../types/script.types';
+import { Guion, ImageProvider } from '../../types/script.types';
 import * as fs from 'fs';
 
 export interface Step3Result {
   guion: Guion;
+}
+
+export interface Step3Options {
+  image_provider?: ImageProvider;
 }
 
 /**
@@ -22,6 +26,7 @@ export interface Step3Result {
 export async function runStep3Broll(
   jobId: string,
   guion: Guion,
+  options?: Step3Options,
 ): Promise<Step3Result> {
   const log = createJobLogger(jobId, 'PASO-3');
   log.info('Iniciando adquisición de clips visuales (B-Roll)...');
@@ -30,7 +35,7 @@ export async function runStep3Broll(
   jobRepository.updateStatus(jobId, 'step3_broll');
 
   try {
-    const imageService = createImageService();
+    const imageService = createImageService(options?.image_provider ?? guion.options?.image_provider);
     const escenasActualizadas = [...guion.escenas];
 
     // Procesamos secuencialmente para evitar saturar las APIs de stock/red
@@ -46,9 +51,10 @@ export async function runStep3Broll(
           `[Escena ${escena.id}] B-Roll ya existe en ${escena.broll_path}. Saltando adquisición.`,
         );
         result = {
+          scene_id: escena.id,
           file_path: escena.broll_path,
           type:
-            (escena as any).broll_type ||
+            escena.broll_type ||
             ((path) => {
               const ext = fs.existsSync(path)
                 ? require('path').extname(path).toLowerCase()
@@ -67,6 +73,7 @@ export async function runStep3Broll(
           escena.id,
           jobId,
           escena.duracion_escena_segundos,
+          guion.options?.video?.aspect_ratio,
         );
       }
 
@@ -78,7 +85,8 @@ export async function runStep3Broll(
         ...escena,
         broll_path: result.file_path,
         broll_type: result.type,
-      } as any;
+        broll_source: (result as any).source ?? escena.broll_source,
+      };
     }
 
     const guionActualizado: Guion = {

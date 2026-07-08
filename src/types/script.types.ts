@@ -20,6 +20,8 @@ export interface Escena {
   duracion_audio_real_ms?: number;
   audio_path?: string;
   broll_path?: string;
+  broll_type?: 'video' | 'image';
+  broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
   broll_preprocessed_path?: string;
   timestamps_srt?: string;
   timestamps_json?: WordTimestamp[];
@@ -49,6 +51,49 @@ export interface Guion {
   meta: EscenaMeta;
   escenas: Escena[];
   entregables?: EntregablesRedes;
+  options?: JobRuntimeOptions;
+}
+
+export type VideoAspectRatio = '9:16' | '16:9' | '1:1';
+
+export interface VideoPresetOptions {
+  aspect_ratio?: VideoAspectRatio;
+  target_duration_seconds?: number;
+  num_scenes?: number;
+  clip_duration_seconds?: number;
+}
+
+export type BgmMode = 'none' | 'random' | 'tone' | 'specific';
+
+export interface BgmOptions {
+  mode?: BgmMode;
+  filename?: string;
+  volume?: number;
+}
+
+export type SubtitlePosition = 'top' | 'center' | 'bottom';
+
+export interface SubtitleStyleOptions {
+  font_name?: string;
+  font_size?: number;
+  position?: SubtitlePosition;
+  primary_color?: string;
+  active_color?: string;
+  outline_color?: string;
+  outline_size?: number;
+  uppercase?: boolean;
+  words_per_block?: number;
+}
+
+export interface JobRuntimeOptions {
+  llm_provider?: LLMProvider;
+  tts_provider?: TTSProvider;
+  image_provider?: ImageProvider;
+  language?: string;
+  tone?: string;
+  video?: VideoPresetOptions;
+  subtitle_style?: SubtitleStyleOptions;
+  bgm?: BgmOptions;
 }
 
 // -------------------------
@@ -76,6 +121,10 @@ export interface Job {
   topic: string;
   status: JobStatus;
   script_json: Guion | null;
+  llm_provider?: string | null;
+  tts_provider?: string | null;
+  image_provider?: string | null;
+  options_json?: JobRuntimeOptions | null;
   output_path: string | null;
   error: string | null;
   created_at: string;
@@ -84,9 +133,9 @@ export interface Job {
 
 export interface JobCreateInput {
   topic: string;
-  llm_provider?: string;
-  tts_provider?: string;
-  image_provider?: string;
+  llm_provider?: LLMProvider;
+  tts_provider?: TTSProvider;
+  image_provider?: ImageProvider;
   language?: string;
   tone?: string;
   /** Nombre de voz de Gemini TTS (ej: Puck, Charon, Kore, Zephyr, etc.) */
@@ -97,6 +146,12 @@ export interface JobCreateInput {
   voice_style?: string;
   /** Si es true, el pipeline no se pausa en step1_done y corre los 6 pasos automáticamente */
   auto_mode?: boolean;
+  aspect_ratio?: VideoAspectRatio;
+  target_duration_seconds?: number;
+  num_scenes?: number;
+  clip_duration_seconds?: number;
+  subtitle_style?: SubtitleStyleOptions;
+  bgm?: BgmOptions;
 }
 
 // -------------------------
@@ -113,6 +168,7 @@ export interface BrollResult {
   scene_id: number;
   file_path: string;
   type: 'video' | 'image';
+  source?: Escena['broll_source'];
 }
 
 export interface SubtitleResult {
@@ -146,6 +202,7 @@ export interface IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
+    aspectRatio?: VideoAspectRatio,
   ): Promise<BrollResult>;
 }
 
@@ -163,7 +220,7 @@ export interface ScriptOptions {
 
 export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
 export type TTSProvider = 'elevenlabs' | 'gemini' | 'openai';
-export type ImageProvider = 'gemini' | 'pexels';
+export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local';
 
 export interface ProviderConfig {
   llm: LLMProvider;

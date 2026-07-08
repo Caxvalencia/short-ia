@@ -8,10 +8,14 @@ export class FFMpegService {
   private height: number;
   private fps: number;
 
-  constructor() {
-    this.width = parseInt(process.env['VIDEO_WIDTH'] ?? '1080', 10);
-    this.height = parseInt(process.env['VIDEO_HEIGHT'] ?? '1920', 10);
+  constructor(options?: { width?: number; height?: number; fps?: number }) {
+    this.width = options?.width ?? parseInt(process.env['VIDEO_WIDTH'] ?? '1080', 10);
+    this.height = options?.height ?? parseInt(process.env['VIDEO_HEIGHT'] ?? '1920', 10);
     this.fps = parseInt(process.env['VIDEO_FPS'] ?? '30', 10);
+
+    if (options?.fps) {
+      this.fps = options.fps;
+    }
   }
 
   /**
@@ -75,9 +79,7 @@ export class FFMpegService {
     sceneId = 0,
   ): Promise<void> {
     const safeDuration =
-      typeof durationSeconds === 'number' &&
-      !isNaN(durationSeconds) &&
-      durationSeconds > 0
+      typeof durationSeconds === 'number' && !isNaN(durationSeconds) && durationSeconds > 0
         ? durationSeconds
         : 5.0;
 
@@ -104,7 +106,7 @@ export class FFMpegService {
       } else {
         // Para videos: forzar bucle infinito de entrada antes de aplicar filtros y trim
         command.inputOptions(['-stream_loop', '-1']);
-        
+
         // Efecto visual determinístico (zoom / jump-cut) para retención
         const variant = sceneId % 4;
         let videoFilters: string[] = [];
@@ -112,7 +114,7 @@ export class FFMpegService {
         // Pre-escalamos la entrada al 150% para tener margen de zoom sin pixelar
         const scaledW = Math.round(this.width * 1.5);
         const scaledH = Math.round(this.height * 1.5);
-        
+
         videoFilters.push(`scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase`);
         videoFilters.push(`crop=${scaledW}:${scaledH}`);
 
@@ -122,18 +124,26 @@ export class FFMpegService {
 
         if (variant === 1) {
           // Zoom Cut simple (12% acercamiento a la mitad del video / a los 1.5s)
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Cut a los 1.5s para escena ${sceneId}`);
+          logger.info(
+            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Cut a los 1.5s para escena ${sceneId}`,
+          );
           zpFilter = `zoompan=z='if(gte(time,1.5),1.12,1.0)':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 2) {
           // Zoom Cut doble (10% acercamiento al 1.0s y 20% al 2.5s)
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Double Zoom Cut a los 1s y 2.5s para escena ${sceneId}`);
+          logger.info(
+            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Double Zoom Cut a los 1s y 2.5s para escena ${sceneId}`,
+          );
           zpFilter = `zoompan=z='if(gte(time,2.5),1.2,if(gte(time,1.0),1.1,1.0))':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 3) {
           // Slow Zoom-In suave (de 0% a 12% de zoom continuo)
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Slow Zoom-In continuo (Ken Burns video) para escena ${sceneId}`);
+          logger.info(
+            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Slow Zoom-In continuo (Ken Burns video) para escena ${sceneId}`,
+          );
           zpFilter = `zoompan=z='1.0+0.12*time/${Math.max(safeDuration, 0.1)}':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else {
-          logger.info(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Fijo base para escena ${sceneId}`);
+          logger.info(
+            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Fijo base para escena ${sceneId}`,
+          );
           zpFilter = `zoompan=z='1.05':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         }
 
@@ -160,9 +170,7 @@ export class FFMpegService {
 
       command
         .on('start', (cmdline) => {
-          logger.debug(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg: ${cmdline}`,
-          );
+          logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg: ${cmdline}`);
         })
         .on('end', () => {
           logger.info(
@@ -231,11 +239,7 @@ export class FFMpegService {
    * Concatena múltiples clips de video que comparten idénticos formatos, códecs,
    * dimensiones y tasas de cuadros (demuxer concat) de forma instantánea.
    */
-  async concatClips(
-    clipPaths: string[],
-    outputPath: string,
-    jobId: string,
-  ): Promise<void> {
+  async concatClips(clipPaths: string[], outputPath: string, jobId: string): Promise<void> {
     logger.info(
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Concatenando ${clipPaths.length} clips de video...`,
     );
@@ -244,9 +248,7 @@ export class FFMpegService {
     const listFilePath = path.join(tempDir, `concat_${jobId}.txt`);
 
     // Crear el archivo de lista de clips para el demuxer concat
-    const fileContent = clipPaths
-      .map((p) => `file '${path.resolve(p)}'`)
-      .join('\n');
+    const fileContent = clipPaths.map((p) => `file '${path.resolve(p)}'`).join('\n');
     fs.writeFileSync(listFilePath, fileContent, 'utf-8');
     logger.debug(
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Creado archivo de lista concat en: ${listFilePath}`,
@@ -292,6 +294,7 @@ export class FFMpegService {
     outputPath: string,
     jobId: string,
     bgmPath: string | null = null,
+    bgmVolume = 0.2,
   ): Promise<void> {
     logger.info(
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Quemando subtítulos consolidados en el video final...`,
@@ -341,7 +344,7 @@ export class FFMpegService {
         command.complexFilter([
           {
             filter: 'volume',
-            options: { volume: 0.2 },
+            options: { volume: bgmVolume },
             inputs: '1:a',
             outputs: 'bg_scaled',
           },

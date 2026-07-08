@@ -2,7 +2,8 @@ import { WhisperService } from '../../services/whisper.service';
 import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion } from '../../types/script.types';
+import { Guion, SubtitleStyleOptions } from '../../types/script.types';
+import { normalizeSubtitleStyle } from '../../utils/render-options';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -10,6 +11,10 @@ export interface Step4Result {
   guion: Guion;
   consolidated_srt_path: string;
   consolidated_ass_path: string;
+}
+
+export interface Step4Options {
+  subtitle_style?: SubtitleStyleOptions;
 }
 
 /**
@@ -26,6 +31,7 @@ export interface Step4Result {
 export async function runStep4Subtitles(
   jobId: string,
   guion: Guion,
+  options?: Step4Options,
 ): Promise<Step4Result> {
   const log = createJobLogger(jobId, 'PASO-4');
   log.info('Iniciando generación de subtítulos y timestamps...');
@@ -86,9 +92,15 @@ export async function runStep4Subtitles(
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
     const consolidatedAssPath = path.join(subtitleDir, 'consolidado.ass');
+    const subtitleStyle = normalizeSubtitleStyle(options?.subtitle_style ?? guion.options?.subtitle_style);
 
     let consolidatedSrtContent = '';
-    let consolidatedAssContent = whisperService.getASSHeader();
+    let consolidatedAssContent = whisperService.getASSHeader(
+      subtitleStyle.font_name,
+      subtitleStyle.font_size,
+      subtitleStyle.position,
+      subtitleStyle,
+    );
     let timeOffsetSec = 0;
     let blockIndexGlobal = 1;
 
@@ -96,7 +108,7 @@ export async function runStep4Subtitles(
       const words = escena.timestamps_json ?? [];
 
       // A. Generar contenido SRT consolidado (agrupado en bloques de 3 palabras)
-      const wordsPerBlock = 3;
+      const wordsPerBlock = subtitleStyle.words_per_block;
       for (let i = 0; i < words.length; i += wordsPerBlock) {
         const chunk = words.slice(i, i + wordsPerBlock);
         if (chunk.length === 0) continue;
@@ -127,6 +139,7 @@ export async function runStep4Subtitles(
       consolidatedAssContent += whisperService.generateASSEvents(
         words,
         timeOffsetSec,
+        subtitleStyle,
       );
 
       // Incrementar el offset para la siguiente escena
@@ -149,6 +162,10 @@ export async function runStep4Subtitles(
 
     const guionActualizado: Guion = {
       ...guion,
+      options: {
+        ...guion.options,
+        subtitle_style: subtitleStyle,
+      },
       escenas: escenasActualizadas,
     };
 

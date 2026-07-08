@@ -85,7 +85,13 @@
           <div id="advanced-panel" class="advanced-panel hidden">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="llm-provider">Modelo de Texto</label>
+                <label
+                  class="form-label"
+                  for="llm-provider"
+                  data-tooltip="Modelo que escribirá el guión y los metadatos base. Auto usa el proveedor configurado en .env."
+                  tabindex="0"
+                  >Modelo de Texto</label
+                >
                 <select class="form-select" id="llm-provider">
                   <option value="">Auto (config .env)</option>
                   <option value="gemini">Gemini 2.0 Flash</option>
@@ -94,7 +100,13 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="tone-input">Tono</label>
+                <label
+                  class="form-label"
+                  for="tone-input"
+                  data-tooltip="Define el estilo narrativo del guión y también ayuda a elegir música de fondo cuando BGM está en modo Según tono."
+                  tabindex="0"
+                  >Tono</label
+                >
                 <select class="form-select" id="tone-input">
                   <option value="educativo y dinámico">Educativo</option>
                   <option value="entretenido y viral">Entretenido</option>
@@ -106,7 +118,13 @@
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="language-input">Idioma</label>
+                <label
+                  class="form-label"
+                  for="language-input"
+                  data-tooltip="Idioma principal del guión, la narración y los textos sugeridos para redes."
+                  tabindex="0"
+                  >Idioma</label
+                >
                 <select class="form-select" id="language-input">
                   <option value="español">Español</option>
                   <option value="inglés">Inglés</option>
@@ -114,7 +132,13 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="tts-provider">Voz (TTS)</label>
+                <label
+                  class="form-label"
+                  for="tts-provider"
+                  data-tooltip="Proveedor que convierte el texto de voz en audio. Gemini soporta voces, Audio Tags y Director's Notes."
+                  tabindex="0"
+                  >Voz (TTS)</label
+                >
                 <select class="form-select" id="tts-provider">
                   <option value="">Auto (config .env)</option>
                   <option value="gemini">Gemini TTS</option>
@@ -123,32 +147,182 @@
                 </select>
               </div>
             </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="image-provider"
+                  data-tooltip="Fuente de visuales de apoyo. Gemini genera imágenes IA; Pexels/Pixabay buscan stock; Local permite reemplazos manuales por escena."
+                  tabindex="0"
+                  >B-Roll</label
+                >
+                <select class="form-select" id="image-provider">
+                  <option value="">Auto (config .env)</option>
+                  <option value="gemini">Gemini IA — generar imágenes</option>
+                  <option value="pexels">Pexels + Pixabay + Picsum</option>
+                  <option value="pixabay">Pixabay + Picsum</option>
+                  <option value="local">Local manual + fallback stock</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="aspect-ratio"
+                  data-tooltip="Relación de aspecto del video final: 9:16 para Shorts/Reels/TikTok, 16:9 para YouTube horizontal, 1:1 para cuadrado."
+                  tabindex="0"
+                  >Formato</label
+                >
+                <select class="form-select" id="aspect-ratio">
+                  <option value="9:16">Vertical 9:16</option>
+                  <option value="16:9">Horizontal 16:9</option>
+                  <option value="1:1">Cuadrado 1:1</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="target-duration"
+                  data-tooltip="Duración aproximada en segundos que se pedirá al LLM. El audio real puede ajustar los tiempos por escena."
+                  tabindex="0"
+                  >Duración objetivo</label
+                >
+                <input id="target-duration" class="form-input" type="number" min="15" max="180" value="60" />
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="num-scenes"
+                  data-tooltip="Cantidad de escenas que se solicitarán al guión. Más escenas dan más cortes visuales, pero aumentan llamadas y render."
+                  tabindex="0"
+                  >Escenas</label
+                >
+                <input id="num-scenes" class="form-input" type="number" min="1" max="20" value="6" />
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="clip-duration"
+                  data-tooltip="Duración de referencia para clips visuales. El pipeline recorta o loopea B-roll para calzar con la locución real."
+                  tabindex="0"
+                  >Duración clip</label
+                >
+                <input id="clip-duration" class="form-input" type="number" min="2" max="30" value="10" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="batch-topics"
+                  data-tooltip="Crea varios videos en una cola secuencial. Escribe un tema por línea; se procesan máximo 5."
+                  tabindex="0"
+                  >Temas por lote</label
+                >
+                <textarea
+                  id="batch-topics"
+                  class="form-textarea"
+                  rows="3"
+                  placeholder="Opcional: un tema por línea, máximo 5"
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="batch-variations"
+                  data-tooltip="Genera varias versiones del tema principal cuando no usas temas por lote. El límite inicial es 5."
+                  tabindex="0"
+                  >Variaciones</label
+                >
+                <input id="batch-variations" class="form-input" type="number" min="1" max="5" value="1" />
+                <small style="color: var(--text-muted); display: block; margin-top: 6px">
+                  Usa el tema principal si no escribes temas por lote.
+                </small>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="bgm-mode"
+                  data-tooltip="Controla la música de fondo: sin música, por tono, aleatoria o una pista específica de resources/bgm."
+                  tabindex="0"
+                  >Música</label
+                >
+                <select class="form-select" id="bgm-mode">
+                  <option value="tone">Según tono</option>
+                  <option value="none">Sin música</option>
+                  <option value="random">Aleatoria</option>
+                  <option value="specific">Elegir pista</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="bgm-track"
+                  data-tooltip="Pista MP3 específica para usar cuando Música está en Elegir pista. Se carga desde resources/bgm."
+                  tabindex="0"
+                  >Pista</label
+                >
+                <select class="form-select" id="bgm-track">
+                  <option value="">Auto</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label
+                  class="form-label"
+                  for="bgm-volume"
+                  data-tooltip="Volumen de la música de fondo entre 0 y 1 antes del autoducking. 0.2 mantiene la voz al frente."
+                  tabindex="0"
+                  >Volumen BGM</label
+                >
+                <input id="bgm-volume" class="form-input" type="number" min="0" max="1" step="0.05" value="0.2" />
+              </div>
+            </div>
 
             <!-- Configuración avanzada de voz Gemini -->
             <div class="voice-section">
-              <div class="voice-section-title">
+              <div
+                class="voice-section-title"
+                data-tooltip="Ajustes aplicados cuando el proveedor TTS es Gemini. Otros proveedores pueden ignorar parte de estos campos."
+                tabindex="0"
+              >
                 <i data-lucide="mic" style="width: 14px; height: 14px"></i>
                 Configuración de Voz Gemini TTS
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label" for="gemini-voice">Voz</label>
+                  <label
+                    class="form-label"
+                    for="gemini-voice"
+                    data-tooltip="Nombre de voz Gemini para la narración. Auto usa la voz configurada por defecto."
+                    tabindex="0"
+                    >Voz</label
+                  >
                   <select class="form-select" id="gemini-voice">
                     <option value="">Auto (config .env)</option>
-                    <option value="Puck">Puck — Masculina neutra (Recomendada)</option>
-                    <option value="Charon">Charon — Masculina grave / formal</option>
-                    <option value="Kore">Kore — Femenina suave / pausada</option>
-                    <option value="Fenrir">Fenrir — Masculina enérgica</option>
-                    <option value="Aoede">Aoede — Femenina cálida</option>
-                    <option value="Zephyr">Zephyr — Masculina moderna / ágil</option>
-                    <option value="Leda">Leda — Femenina expresiva</option>
-                    <option value="Orus">Orus — Masculina profunda</option>
-                    <option value="Schedar">Schedar — Femenina profesional</option>
-                    <option value="Gacrux">Gacrux — Masculina corporativa</option>
+                    <option value="Zephyr">Zephyr — Bright / clara y ligera</option>
+                    <option value="Kore">Kore — Firm / firme y directa</option>
+                    <option value="Aoede">Aoede — Breezy / suave y natural</option>
+                    <option value="Leda">Leda — Youthful / juvenil</option>
+                    <option value="Pulcherrima">Pulcherrima — Forward / enérgica</option>
+                    <option value="Puck">Puck — Upbeat / dinámica</option>
+                    <option value="Charon">Charon — Informative / informativa</option>
+                    <option value="Fenrir">Fenrir — Excitable / intensa</option>
+                    <option value="Orus">Orus — Firm / grave y firme</option>
+                    <option value="Schedar">Schedar — Even / neutra y pareja</option>
+                    <option value="Gacrux">Gacrux — Mature / madura</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="voice-style">Estilo Emocional (Audio Tag)</label>
+                  <label
+                    class="form-label"
+                    for="voice-style"
+                    data-tooltip="Audio Tag que se antepone al texto para sugerir emoción o ritmo. Funciona mejor con Gemini TTS."
+                    tabindex="0"
+                    >Estilo Emocional (Audio Tag)</label
+                  >
                   <select class="form-select" id="voice-style">
                     <option value="">Normal</option>
                     <option value="excited">Entusiasmado (excited)</option>
@@ -163,7 +337,11 @@
                 </div>
               </div>
               <div class="form-group" style="margin-top: 10px">
-                <label class="form-label" for="voice-instructions"
+                <label
+                  class="form-label"
+                  for="voice-instructions"
+                  data-tooltip="Instrucciones naturales para acento, intención o energía de la narración. Ejemplo: tono urgente, acento mexicano, voz pausada."
+                  tabindex="0"
                   >Instrucciones de Entonación y Acento (Director's Notes)</label
                 >
                 <input
@@ -177,6 +355,17 @@
                 💡 Las voces y estilos emocionales utilizan los Audio Tags y el Director's Notes
                 nativos de la API de Gemini TTS para un control acústico avanzado.
               </p>
+              <button
+                class="btn-secondary"
+                type="button"
+                onclick="previewVoice()"
+                style="margin-top: 10px"
+                data-tooltip="Genera un audio corto con la voz y estilo seleccionados antes de crear el video completo."
+              >
+                <i data-lucide="volume-2" style="width: 16px; height: 16px"></i>
+                Preview de voz
+              </button>
+              <audio id="voice-preview-player" controls class="hidden" style="width: 100%; margin-top: 10px"></audio>
             </div>
 
             <!-- Opción de Modo Automático / Manual -->
@@ -186,6 +375,8 @@
             >
               <label
                 class="form-checkbox-label"
+                data-tooltip="Activado: permite editar el guión antes de generar audio/video. Desactivado: corre todo el pipeline automáticamente."
+                tabindex="0"
                 style="
                   display: flex;
                   align-items: center;
@@ -238,7 +429,12 @@
           </div>
 
           <div class="steps-track">
-            <div class="step-item" id="step-1">
+            <div
+              class="step-item"
+              id="step-1"
+              data-tooltip="Genera el guión estructurado, escenas y textos base con el LLM elegido."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 1</span>
@@ -246,7 +442,12 @@
               </div>
             </div>
             <div class="step-connector"></div>
-            <div class="step-item pending" id="step-2">
+            <div
+              class="step-item pending"
+              id="step-2"
+              data-tooltip="Convierte la narración de cada escena en audio y ajusta duraciones según la voz real."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 2</span>
@@ -254,7 +455,12 @@
               </div>
             </div>
             <div class="step-connector"></div>
-            <div class="step-item pending" id="step-3">
+            <div
+              class="step-item pending"
+              id="step-3"
+              data-tooltip="Busca, descarga o reutiliza clips visuales de apoyo para cada escena."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 3</span>
@@ -262,7 +468,12 @@
               </div>
             </div>
             <div class="step-connector"></div>
-            <div class="step-item pending" id="step-4">
+            <div
+              class="step-item pending"
+              id="step-4"
+              data-tooltip="Crea timestamps palabra por palabra y archivos de subtítulos SRT/ASS."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 4</span>
@@ -270,7 +481,12 @@
               </div>
             </div>
             <div class="step-connector"></div>
-            <div class="step-item pending" id="step-5">
+            <div
+              class="step-item pending"
+              id="step-5"
+              data-tooltip="Normaliza clips a la resolución/formato elegido, sin audio original y con duración exacta."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 5</span>
@@ -278,7 +494,12 @@
               </div>
             </div>
             <div class="step-connector"></div>
-            <div class="step-item pending" id="step-6">
+            <div
+              class="step-item pending"
+              id="step-6"
+              data-tooltip="Une escenas, mezcla música, quema subtítulos y exporta el MP4 final."
+              tabindex="0"
+            >
               <div class="step-dot"></div>
               <div class="step-info">
                 <span class="step-label">Paso 6</span>
@@ -351,12 +572,14 @@
 
               <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
                 <div class="form-group" style="flex: 1">
-                  <label
-                    class="form-label"
-                    style="font-size: 0.8rem; margin-bottom: 4px"
-                    for="sub-font-name"
-                    >Tipografía</label
-                  >
+                <label
+                  class="form-label"
+                  style="font-size: 0.8rem; margin-bottom: 4px"
+                  for="sub-font-name"
+                  data-tooltip="Fuente usada para quemar los subtítulos en el video final."
+                  tabindex="0"
+                  >Tipografía</label
+                >
                   <select
                     class="form-select"
                     id="sub-font-name"
@@ -370,12 +593,14 @@
                 </div>
 
                 <div class="form-group" style="flex: 1">
-                  <label
-                    class="form-label"
-                    style="font-size: 0.8rem; margin-bottom: 4px"
-                    for="sub-font-size"
-                    >Tamaño</label
-                  >
+                <label
+                  class="form-label"
+                  style="font-size: 0.8rem; margin-bottom: 4px"
+                  for="sub-font-size"
+                  data-tooltip="Tamaño real de la fuente en el render 1080px. El preview lo escala proporcionalmente."
+                  tabindex="0"
+                  >Tamaño</label
+                >
                   <select
                     class="form-select"
                     id="sub-font-size"
@@ -388,12 +613,14 @@
                   </select>
                 </div>
                 <div class="form-group" style="flex: 1">
-                  <label
-                    class="form-label"
-                    style="font-size: 0.8rem; margin-bottom: 4px"
-                    for="sub-position"
-                    >Posición</label
-                  >
+                <label
+                  class="form-label"
+                  style="font-size: 0.8rem; margin-bottom: 4px"
+                  for="sub-position"
+                  data-tooltip="Ubicación vertical de los subtítulos quemados: arriba, centro o abajo."
+                  tabindex="0"
+                  >Posición</label
+                >
                   <select
                     class="form-select"
                     id="sub-position"
@@ -405,11 +632,74 @@
                   </select>
                 </div>
               </div>
+              <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-primary-color"
+                    data-tooltip="Color de las palabras que no están activas en el karaoke de subtítulos."
+                    tabindex="0"
+                    >Color base</label
+                  >
+                  <input class="form-input" id="sub-primary-color" type="color" value="#ffffff" style="height: 38px; padding: 4px" />
+                </div>
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-active-color"
+                    data-tooltip="Color de la palabra que se está pronunciando en ese instante."
+                    tabindex="0"
+                    >Color activo</label
+                  >
+                  <input class="form-input" id="sub-active-color" type="color" value="#ffff00" style="height: 38px; padding: 4px" />
+                </div>
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-outline-size"
+                    data-tooltip="Grosor del borde negro alrededor del texto. Más outline mejora legibilidad sobre fondos claros."
+                    tabindex="0"
+                    >Outline</label
+                  >
+                  <input class="form-input" id="sub-outline-size" type="number" min="0" max="30" value="14" style="padding: 6px 10px; font-size: 0.85rem" />
+                </div>
+              </div>
+              <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-words-per-block"
+                    data-tooltip="Cantidad máxima de palabras visibles por bloque. 2-3 suele funcionar mejor para Shorts."
+                    tabindex="0"
+                    >Palabras por bloque</label
+                  >
+                  <input class="form-input" id="sub-words-per-block" type="number" min="1" max="6" value="3" style="padding: 6px 10px; font-size: 0.85rem" />
+                </div>
+                <div class="form-group" style="flex: 1">
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-uppercase"
+                    data-tooltip="Convierte los subtítulos a mayúsculas para un estilo más típico de videos cortos."
+                    tabindex="0"
+                    >Mayúsculas</label
+                  >
+                  <select class="form-select" id="sub-uppercase" style="padding: 6px 10px; font-size: 0.85rem">
+                    <option value="true" selected>Sí</option>
+                    <option value="false">No</option>
+                  </select>
+                </div>
+              </div>
               <button
                 class="btn-primary"
                 id="apply-sub-styles-btn"
                 onclick="applySubtitleStyles()"
                 style="width: 100%; padding: 8px 12px; font-size: 0.9rem"
+                data-tooltip="Usa el video limpio para re-renderizar subtítulos y música sin rehacer guion, voz ni B-roll."
               >
                 <span class="btn-text">Aplicar Estilo y Re-generar Video</span>
               </button>
@@ -553,12 +843,14 @@
               id="broll-search-input"
               class="form-input"
               placeholder="Ej: neon cyberpunk hacking computer..."
+              data-tooltip="Busca videos verticales en proveedores stock. Puedes escribir español; el sistema intentará extraer keywords útiles."
               style="flex: 1; margin: 0"
             />
             <button
               class="btn-primary"
               onclick="performBrollSearch()"
               style="width: auto; padding: 0 20px"
+              data-tooltip="Consulta Pexels y Pixabay con el término escrito y muestra resultados para asignar a la escena."
             >
               Buscar
             </button>

@@ -3,6 +3,11 @@ import { jobRepository } from '../../db/repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion } from '../../types/script.types';
+import {
+  dimensionsForAspectRatio,
+  normalizeBgmOptions,
+  selectBgmPath,
+} from '../../utils/render-options';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -49,7 +54,8 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
   const assembledClips: string[] = [];
 
   try {
-    const ffmpegService = new FFMpegService();
+    const dimensions = dimensionsForAspectRatio(guion.options?.video?.aspect_ratio);
+    const ffmpegService = new FFMpegService(dimensions);
     const escenas = guion.escenas;
 
     // ── FASE 1: Ensamble Individual de Escenas (Video + Audio) ────
@@ -93,40 +99,14 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
       );
     }
 
-    // Mapear el tono del guión a la pista de fondo adecuada en resources/bgm/
-    const tono = (guion.meta?.tono ?? 'educativo').toLowerCase();
-    let bgmFilename = 'inspiring.mp3'; // Por defecto
-
-    if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
-      bgmFilename = 'dramatic.mp3';
-    } else if (
-      tono.includes('happy') ||
-      tono.includes('energ') ||
-      tono.includes('divert') ||
-      tono.includes('alegre')
-    ) {
-      bgmFilename = 'happy.mp3';
-    } else if (
-      tono.includes('educ') ||
-      tono.includes('info') ||
-      tono.includes('inspir') ||
-      tono.includes('standard')
-    ) {
-      bgmFilename = 'inspiring.mp3';
-    }
-
-    const bgmPath = path.resolve(process.cwd(), 'resources', 'bgm', bgmFilename);
-    let selectedBgm: string | null = null;
-
-    if (fs.existsSync(bgmPath)) {
-      selectedBgm = bgmPath;
+    const bgmOptions = normalizeBgmOptions(guion.options?.bgm);
+    const selectedBgm = selectBgmPath(guion.meta?.tono, bgmOptions);
+    if (selectedBgm) {
       log.info(
-        `Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM seleccionada: "${bgmFilename}"`,
+        `BGM seleccionada (${bgmOptions.mode}): "${path.basename(selectedBgm)}" volumen=${bgmOptions.volume}`,
       );
     } else {
-      log.warn(
-        `Tono detectado: "${guion.meta?.tono ?? 'educativo'}". Pista BGM no encontrada en: ${bgmPath}. Se omitirá la música de fondo.`,
-      );
+      log.info(`BGM omitida (modo=${bgmOptions.mode}).`);
     }
 
     await ffmpegService.burnSubtitles(
@@ -135,6 +115,7 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
       finalVideoPath,
       jobId,
       selectedBgm,
+      bgmOptions.volume,
     );
 
     // ── REGISTRO Y PERSISTENCIA ────────────────────────────────────

@@ -1,5 +1,6 @@
 import { getDb } from './schema';
-import { Job, JobCreateInput, JobStatus, Guion } from '../types/script.types';
+import { Job, JobCreateInput, JobStatus, Guion, JobRuntimeOptions } from '../types/script.types';
+import { normalizeRuntimeOptions } from '../utils/render-options';
 
 // DTO interno (tal como se almacena en SQLite)
 interface JobRow {
@@ -10,6 +11,7 @@ interface JobRow {
   llm_provider: string | null;
   tts_provider: string | null;
   image_provider: string | null;
+  options_json: string | null;
   output_path: string | null;
   error: string | null;
   created_at: string;
@@ -22,6 +24,10 @@ function rowToJob(row: JobRow): Job {
     topic: row.topic,
     status: row.status as JobStatus,
     script_json: row.script_json ? (JSON.parse(row.script_json) as Guion) : null,
+    llm_provider: row.llm_provider,
+    tts_provider: row.tts_provider,
+    image_provider: row.image_provider,
+    options_json: row.options_json ? (JSON.parse(row.options_json) as JobRuntimeOptions) : null,
     output_path: row.output_path,
     error: row.error,
     created_at: row.created_at,
@@ -32,9 +38,10 @@ function rowToJob(row: JobRow): Job {
 export const jobRepository = {
   create(id: string, input: JobCreateInput): Job {
     const db = getDb();
+    const options = normalizeRuntimeOptions(input);
     const stmt = db.prepare(`
-      INSERT INTO jobs (id, topic, status, llm_provider, tts_provider, image_provider)
-      VALUES (?, ?, 'pending', ?, ?, ?)
+      INSERT INTO jobs (id, topic, status, llm_provider, tts_provider, image_provider, options_json)
+      VALUES (?, ?, 'pending', ?, ?, ?, ?)
     `);
     stmt.run(
       id,
@@ -42,6 +49,7 @@ export const jobRepository = {
       input.llm_provider ?? null,
       input.tts_provider ?? null,
       input.image_provider ?? null,
+      JSON.stringify(options),
     );
     return this.findById(id)!;
   },
@@ -78,6 +86,15 @@ export const jobRepository = {
       SET script_json = ?, updated_at = datetime('now')
       WHERE id = ?
     `).run(JSON.stringify(script), id);
+  },
+
+  updateOptions(id: string, options: JobRuntimeOptions): void {
+    const db = getDb();
+    db.prepare(`
+      UPDATE jobs
+      SET options_json = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(JSON.stringify(options), id);
   },
 
   updateOutputPath(id: string, outputPath: string): void {

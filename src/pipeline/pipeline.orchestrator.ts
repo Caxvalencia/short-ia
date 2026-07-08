@@ -7,8 +7,9 @@ import { runStep6Render } from './steps/step6.render';
 import { jobRepository } from '../db/repository';
 import { createJobLogger } from '../utils/logger';
 import { cleanupJobTemp } from '../utils/cleanup';
-import { JobCreateInput, Guion } from '../types/script.types';
+import { JobCreateInput, Guion, JobRuntimeOptions } from '../types/script.types';
 import type { Job } from '../types/script.types';
+import { normalizeRuntimeOptions } from '../utils/render-options';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -42,10 +43,20 @@ export class PipelineOrchestrator {
     log.info(`Tema: "${topic}"`);
 
     try {
+      const runtimeOptions = normalizeRuntimeOptions({
+        topic,
+        ...options,
+      });
       const { guion } = await runStep1Script(jobId, topic, {
         tone: options?.tone,
         language: options?.language,
-      });
+        platform:
+          runtimeOptions.video?.aspect_ratio === '16:9'
+            ? 'YouTube horizontal'
+            : 'YouTube Shorts / TikTok',
+        target_duration_seconds: runtimeOptions.video?.target_duration_seconds,
+        num_scenes: runtimeOptions.video?.num_scenes,
+      }, runtimeOptions);
       log.info(
         `✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`,
       );
@@ -81,10 +92,21 @@ export class PipelineOrchestrator {
     log.info(`=== Reanudando pipeline desde Paso 2 para job: ${jobId} ===`);
 
     try {
+      const job = jobRepository.findById(jobId);
+      const runtimeOptions = this.mergeRuntimeOptions(job?.options_json, guion.options, options, job?.topic);
+      const guionConOpciones: Guion = {
+        ...guion,
+        options: runtimeOptions,
+      };
+      jobRepository.updateOptions(jobId, runtimeOptions);
+      jobRepository.updateScript(jobId, guionConOpciones);
+
       // ── PASO 2: Audio (narración TTS) ─────────────────────────────
-      const { guion: guionConAudio } = await runStep2Audio(jobId, guion, {
+      const { guion: guionConAudio } = await runStep2Audio(jobId, guionConOpciones, {
+        tts_provider: runtimeOptions.tts_provider,
         gemini_voice: options?.gemini_voice,
         voice_instructions: options?.voice_instructions,
+        voice_style: options?.voice_style,
       });
       log.info(
         '✓ Paso 2 completado — Audio TTS generado y duraciones validadas',
@@ -94,6 +116,7 @@ export class PipelineOrchestrator {
       const { guion: guionConBroll } = await runStep3Broll(
         jobId,
         guionConAudio,
+        { image_provider: runtimeOptions.image_provider },
       );
       log.info('✓ Paso 3 completado — Recursos B-Roll adquiridos');
 
@@ -101,6 +124,7 @@ export class PipelineOrchestrator {
       const { guion: guionConSubtitulos } = await runStep4Subtitles(
         jobId,
         guionConBroll,
+        { subtitle_style: runtimeOptions.subtitle_style },
       );
       log.info('✓ Paso 4 completado — Subtítulos generados con timestamps');
 
@@ -124,6 +148,39 @@ export class PipelineOrchestrator {
       // Se conserva la carpeta temporal en caso de error para permitir la reanudación
       // await cleanupJobTemp(jobId);
     }
+  }
+
+  private mergeRuntimeOptions(
+    persisted?: JobRuntimeOptions | null,
+    scriptOptions?: JobRuntimeOptions,
+    input?: JobCreateInput,
+    fallbackTopic = '',
+  ): JobRuntimeOptions {
+    const normalizedInput = normalizeRuntimeOptions({
+      topic: input?.topic ?? fallbackTopic,
+      ...input,
+    });
+
+    return {
+      ...normalizedInput,
+      ...persisted,
+      ...scriptOptions,
+      video: {
+        ...normalizedInput.video,
+        ...persisted?.video,
+        ...scriptOptions?.video,
+      },
+      subtitle_style: {
+        ...normalizedInput.subtitle_style,
+        ...persisted?.subtitle_style,
+        ...scriptOptions?.subtitle_style,
+      },
+      bgm: {
+        ...normalizedInput.bgm,
+        ...persisted?.bgm,
+        ...scriptOptions?.bgm,
+      },
+    };
   }
 }
 

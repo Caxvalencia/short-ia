@@ -4,7 +4,7 @@
   <p><b>Generador Automático de Videos Cortos Verticales (9:16) con Inteligencia Artificial</b></p>
   
   <p>
-    <img src="https://img.shields.io/badge/Node.js-v18%2B-blue?style=flat-square&logo=node.js" alt="Node.js" />
+    <img src="https://img.shields.io/badge/Node.js-v22%2B-blue?style=flat-square&logo=node.js" alt="Node.js" />
     <img src="https://img.shields.io/badge/pnpm-v9%2B-orange?style=flat-square&logo=pnpm" alt="pnpm" />
     <img src="https://img.shields.io/badge/FFmpeg-Full-brightgreen?style=flat-square&logo=ffmpeg" alt="FFmpeg Full" />
     <img src="https://img.shields.io/badge/SQLite-Native-lightblue?style=flat-square&logo=sqlite" alt="SQLite Native" />
@@ -13,9 +13,9 @@
 
 ---
 
-**Short-IA** es un pipeline modular automatizado desarrollado en Node.js (TypeScript) + Express y SQLite nativo, diseñado para construir videos de formato vertical (optimizados para TikTok, YouTube Shorts e Instagram Reels) a partir de una simple idea o tema de entrada.
+**Short-IA** es un pipeline modular automatizado desarrollado en Node.js (TypeScript) + Express y SQLite nativo, diseñado para construir videos de formato corto a partir de una idea, un lote de temas o materiales visuales locales.
 
-El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), la descarga de clips de apoyo (B-Roll), la alineación inteligente de subtítulos y el renderizado final acelerado por hardware con FFmpeg.
+El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), la descarga o carga local de clips de apoyo (B-Roll), la alineación inteligente de subtítulos, música de fondo configurable y el renderizado final con FFmpeg.
 
 ---
 
@@ -24,6 +24,7 @@ El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), 
 Hemos desglosado la información técnica y de configuración en secciones dedicadas dentro de la carpeta `docs/`:
 
 * ⚙️ **[Guía de Instalación y Configuración (docs/setup.md)](docs/setup.md)**: Prerrequisitos de sistema, instalación de la dependencia crítica `ffmpeg-full` en macOS, configuración del `.env` y endpoints del API REST.
+* 🔐 **[Guía de API Keys (docs/api-keys.md)](docs/api-keys.md)**: Pasos para conseguir las keys de Gemini, OpenAI, OpenRouter, ElevenLabs, Pexels y Pixabay.
 * 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
 * 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema y concurrencia de la base de datos SQLite y gestión inteligente de espacio en disco (temporales).
 
@@ -37,12 +38,20 @@ El pipeline de procesamiento ejecuta de forma secuencial y en segundo plano los 
 [Guión] ──> [Audio TTS] ──> [B-Roll Stock] ──> [Subtítulos] ──> [Preprocesado] ──> [Render Final]
 ```
 
-1. **Guión (Paso 1):** Gemini genera un guión interactivo en formato JSON de 6 escenas adaptadas para retener la atención del usuario en formato vertical.
+1. **Guión (Paso 1):** El LLM configurado genera un guión interactivo en formato JSON con duración, escenas y formato configurable (`9:16`, `16:9`, `1:1`).
 2. **Audio (Paso 2):** Generación de locución mediante Gemini TTS. Incluye una validación de tolerancia del 15% para reajustar los tiempos de las escenas según la velocidad real del habla.
-3. **B-Roll (Paso 3):** Descarga de videos o fotos de apoyo usando la API de Pexels. Incluye robustez con timeouts de red y un fallback automático de Picsum Photos si no hay claves de API o la red falla.
-4. **Subtítulos (Paso 4):** Sincronización palabra por palabra agrupada en bloques de hasta 3 palabras. Utiliza **Alineación Heurística Proporcional** local de forma 100% gratuita si no se dispone de OpenAI Whisper.
-5. **Preprocesado (Paso 5):** FFmpeg formatea todos los clips multimedia a vertical estricto (`1080x1920` @ `30fps` `yuv420p`), remueve el audio original y ajusta la duración exacta (soporta loops infinitos para videos cortos y conversión de fotos a video).
-6. **Render Final (Paso 6):** Ensambla cada escena, concatena de manera instantánea sin pérdida de calidad y quema los subtítulos usando el filtro `subtitles` (requiere `ffmpeg-full` con `libass`), depositando el video final en `output/` y limpiando archivos temporales.
+3. **B-Roll (Paso 3):** Descarga recursos desde Pexels, intenta Pixabay como segundo proveedor, puede generar imágenes con Gemini IA y cae a Picsum si hace falta. También permite reemplazar una escena con material local.
+4. **Subtítulos (Paso 4):** Sincronización palabra por palabra con estilo configurable: tipografía, tamaño, posición, colores, outline, mayúsculas y palabras por bloque.
+5. **Preprocesado (Paso 5):** FFmpeg formatea todos los clips multimedia al formato elegido, remueve audio original y ajusta la duración exacta.
+6. **Render Final (Paso 6):** Ensambla cada escena, concatena, mezcla BGM (`none`, `tone`, `random`, `specific`) y quema subtítulos, depositando el video final en `output/`.
+
+## Funciones destacadas
+
+* Generación individual o por lote (`POST /api/jobs/batch`, máximo 5).
+* Panel web con revisión/edición de guion, galería, streaming, búsqueda manual de B-roll, upload local por escena y re-render rápido de subtítulos.
+* Preview corto de voz desde el frontend o `POST /api/tts/preview`.
+* CLI: `pnpm cli --topic "Tema" --auto --variations 3 --language español --tone "educativo"`.
+* Docker: `docker compose up --build`.
 
 ---
 
@@ -70,6 +79,18 @@ pnpm dev
 ```
 El panel web estará accesible inmediatamente en **`http://localhost:3000`**.
 
+### CLI
+```bash
+pnpm cli --topic "Los 5 errores de emprendedores" --auto --variations 3
+pnpm cli --topic "Mi producto" --auto --local-materials ./clips
+```
+
+### Docker
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
 ---
 
 ## 📍 ¿Dónde quedan los videos finales?
@@ -78,3 +99,4 @@ Una vez completado con éxito el pipeline para un Job, el video resultante se de
 * 📂 **`output/[job_id].mp4`** (en la raíz de este proyecto).
 * También lo puedes descargar desde el frontend web una vez que el estado cambia a `done`, o consumiendo directamente el API mediante:
   `GET http://localhost:3000/api/output/[job_id]`
+* El render limpio sin subtítulos queda como `output/[job_id]_clean.mp4` para re-renderizar estilos sin rehacer todo el pipeline.

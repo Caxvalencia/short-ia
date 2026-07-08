@@ -1,0 +1,19 @@
+services:
+  short-ia:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      PORT: 3000
+      OUTPUT_DIR: /app/output
+      TEMP_DIR: /app/temp
+      DB_PATH: /app/data/short-ia.db
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./temp:/app/temp
+      - ./logs:/app/logs
+      - ./resources:/app/resources
+    restart: unless-stopped

@@ -1,8 +1,10 @@
 import * as fs from 'fs';
 import OpenAI from 'openai';
 import * as path from 'path';
-import { SubtitleResult, WordTimestamp } from '../types/script.types';
+
+import { SubtitleResult, SubtitleStyleOptions, WordTimestamp } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { hexToAssColor, normalizeSubtitleStyle } from '../utils/render-options';
 
 export class WhisperService {
   private openai?: OpenAI;
@@ -145,10 +147,14 @@ export class WhisperService {
    * Genera el formato de archivo SRT a partir de una lista de timestamps de palabras.
    * Agrupa los subtítulos en bloques cortos y dinámicos (hasta 3 palabras).
    */
-  public generateSRTContent(wordTimestamps: WordTimestamp[], timeOffsetSec = 0): string {
+  public generateSRTContent(
+    wordTimestamps: WordTimestamp[],
+    timeOffsetSec = 0,
+    wordsPerBlockInput = 3,
+  ): string {
     let srt = '';
     let blockIndex = 1;
-    const wordsPerBlock = 3;
+    const wordsPerBlock = Math.min(6, Math.max(1, Math.round(wordsPerBlockInput)));
 
     for (let i = 0; i < wordTimestamps.length; i += wordsPerBlock) {
       const chunk = wordTimestamps.slice(i, i + wordsPerBlock);
@@ -204,23 +210,34 @@ export class WhisperService {
     fontName: string = 'Arial Black',
     fontSize: number = 150,
     position: 'top' | 'center' | 'bottom' = 'bottom',
+    style?: SubtitleStyleOptions,
   ): string {
+    const normalizedStyle = normalizeSubtitleStyle({
+      ...style,
+      font_name: fontName,
+      font_size: fontSize,
+      position,
+    });
     let marginV = 600;
-    if (position === 'center') {
+    if (normalizedStyle.position === 'center') {
       marginV = 960;
-    } else if (position === 'top') {
+    } else if (normalizedStyle.position === 'top') {
       marginV = 1500;
     }
 
-    return `[Script Info]
+    const primaryColor = hexToAssColor(normalizedStyle.primary_color);
+    const outlineColor = hexToAssColor(normalizedStyle.outline_color);
+
+return `[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 ScaledBorderAndShadow: yes
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${fontName},${fontSize},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,14,0,2,80,80,${marginV},1
+Style: Default,${normalizedStyle.font_name},${normalizedStyle.font_size},${primaryColor},&H000000FF,${outlineColor},&H00000000,-1,0,0,0,100,100,0,0,1,${normalizedStyle.outline_size},0,2,80,80,${marginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -232,9 +249,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    * Agrupa en bloques de hasta 3 palabras.
    * Forza a que las palabras se muestren en MAYÚSCULAS al estilo TikTok/Shorts.
    */
-  public generateASSEvents(wordTimestamps: WordTimestamp[], timeOffsetSec = 0): string {
+  public generateASSEvents(
+    wordTimestamps: WordTimestamp[],
+    timeOffsetSec = 0,
+    style?: SubtitleStyleOptions,
+  ): string {
     let events = '';
-    const wordsPerBlock = 3;
+    const normalizedStyle = normalizeSubtitleStyle(style);
+    const wordsPerBlock = normalizedStyle.words_per_block;
+    const primaryColor = toInlineAssColor(normalizedStyle.primary_color);
+    const activeColor = toInlineAssColor(normalizedStyle.active_color);
 
     for (let i = 0; i < wordTimestamps.length; i += wordsPerBlock) {
       const chunk = wordTimestamps.slice(i, i + wordsPerBlock);
@@ -247,15 +271,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         // El tiempo de inicio y fin corresponde a la palabra activa
         const start = activeWord.start + timeOffsetSec;
         const end = activeWord.end + timeOffsetSec;
+        const fittedFontSize = this.getFittedFontSize(chunk, normalizedStyle.font_size);
+        const baseOverride = `{\\q2\\fs${fittedFontSize}\\c${primaryColor}}`;
 
         // Construir la frase del bloque coloreando la palabra activa y pasando todo a MAYÚSCULAS
-        const text = chunk
+        const text =
+          baseOverride +
+          chunk
           .map((w, idx) => {
-            const upperWord = w.word.toUpperCase();
+            const displayWord = this.escapeAssText(
+              normalizedStyle.uppercase ? w.word.toUpperCase() : w.word,
+            );
             if (idx === j) {
-              return `{\\c&H00FFFF&}${upperWord}{\\c&HFFFFFF&}`;
+              return `{\\c${activeColor}}${displayWord}{\\c${primaryColor}}`;
             }
-            return upperWord;
+            return displayWord;
           })
           .join(' ');
 
@@ -265,4 +295,27 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     return events;
   }
+
+  private getFittedFontSize(words: WordTimestamp[], baseFontSize: number): number {
+    const plainWords = words.map((w) => w.word ?? '');
+    const longestWordLength = plainWords.reduce((max, word) => Math.max(max, word.length), 0);
+    const lineLength = plainWords.join(' ').length;
+    const estimatedWidth = Math.max(longestWordLength, lineLength * 0.55) * baseFontSize * 0.72;
+    const maxReadableWidth = 860;
+
+    if (estimatedWidth <= maxReadableWidth) {
+      return baseFontSize;
+    }
+
+    const scale = Math.max(0.55, maxReadableWidth / estimatedWidth);
+    return Math.max(64, Math.round(baseFontSize * scale));
+  }
+
+  private escapeAssText(text: string): string {
+    return text.replace(/[{}]/g, '').replace(/\\/g, '');
+  }
+}
+
+function toInlineAssColor(hex: string): string {
+  return `${hexToAssColor(hex).replace('&H00', '&H')}&`;
 }

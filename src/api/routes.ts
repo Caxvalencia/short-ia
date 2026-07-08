@@ -1,43 +1,66 @@
-import { Router, Request, Response, IRouter } from 'express';
-import { pipelineOrchestrator } from '../pipeline/pipeline.orchestrator';
-import { jobRepository } from '../db/repository';
-import { getActiveLLMProvider } from '../services/llm.factory';
-import { WhisperService } from '../services/whisper.service';
-import { FFMpegService } from '../services/ffmpeg.service';
-import path from 'path';
+import { IRouter, Request, Response, Router } from 'express';
 import fs from 'fs';
+import multer from 'multer';
+import path from 'path';
+
+import { jobRepository } from '../db/repository';
+import { pipelineOrchestrator } from '../pipeline/pipeline.orchestrator';
+import { FFMpegService } from '../services/ffmpeg.service';
+import { getActiveLLMProvider } from '../services/llm.factory';
+import { createTTSService } from '../services/tts.factory';
+import { WhisperService } from '../services/whisper.service';
+import { JobCreateInput, TTSProvider } from '../types/script.types';
+import {
+  listBgmFiles,
+  normalizeBgmOptions,
+  normalizeRuntimeOptions,
+  normalizeSubtitleStyle,
+  selectBgmPath,
+} from '../utils/render-options';
 
 const router: IRouter = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 250 * 1024 * 1024 },
+});
+
+function parseJobCreateInput(body: any, fallbackTopic?: string): JobCreateInput {
+  return {
+    topic: (body.topic ?? fallbackTopic ?? '').toString().trim(),
+    tone: body.tone,
+    language: body.language,
+    llm_provider: body.llm_provider || undefined,
+    tts_provider: body.tts_provider || undefined,
+    image_provider: body.image_provider || undefined,
+    aspect_ratio: body.aspect_ratio || undefined,
+    target_duration_seconds: coerceNumber(body.target_duration_seconds),
+    num_scenes: coerceNumber(body.num_scenes),
+    clip_duration_seconds: coerceNumber(body.clip_duration_seconds),
+    subtitle_style: body.subtitle_style,
+    bgm: body.bgm,
+    gemini_voice: body.gemini_voice,
+    voice_instructions: body.voice_instructions,
+    voice_style: body.voice_style,
+    auto_mode: Boolean(body.auto_mode),
+  } as JobCreateInput;
+}
+
+function coerceNumber(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
 
 // ──────────────────────────────────────────────
 // POST /api/jobs — Crear un nuevo job de video
 // ──────────────────────────────────────────────
 router.post('/jobs', (req: Request, res: Response) => {
-  const {
-    topic,
-    tone,
-    language,
-    llm_provider,
-    tts_provider,
-    image_provider,
-    gemini_voice,
-    voice_instructions,
-    voice_style,
-    auto_mode,
-  } = req.body as {
-    topic?: string;
-    tone?: string;
-    language?: string;
-    llm_provider?: string;
-    tts_provider?: string;
-    image_provider?: string;
-    gemini_voice?: string;
-    voice_instructions?: string;
-    voice_style?: string;
-    auto_mode?: boolean;
-  };
+  const input = parseJobCreateInput(req.body);
 
-  if (!topic || typeof topic !== 'string' || topic.trim().length < 3) {
+  if (!input.topic || input.topic.length < 3) {
     res.status(400).json({
       error: 'El campo "topic" es requerido y debe tener al menos 3 caracteres',
     });
@@ -45,42 +68,71 @@ router.post('/jobs', (req: Request, res: Response) => {
   }
 
   // Crear job en la base de datos
-  const job = pipelineOrchestrator.createJob({
-    topic: topic.trim(),
-    llm_provider,
-    tts_provider,
-    image_provider,
-    tone,
-    language,
-    gemini_voice,
-    voice_instructions,
-    voice_style,
-    auto_mode,
-  });
+  const job = pipelineOrchestrator.createJob(input);
 
   // Ejecutar pipeline en background (sin await para no bloquear)
-  void pipelineOrchestrator.run(job.id, topic.trim(), {
-    topic: topic.trim(),
-    tone,
-    language,
-    llm_provider,
-    tts_provider,
-    image_provider,
-    gemini_voice,
-    voice_instructions,
-    voice_style,
-    auto_mode,
-  });
+  void pipelineOrchestrator.run(job.id, input.topic, input);
 
   res.status(202).json({
     message: 'Job creado. El pipeline está corriendo en background.',
     job_id: job.id,
     status: job.status,
-    llm_provider: llm_provider ?? getActiveLLMProvider(),
+    llm_provider: input.llm_provider ?? getActiveLLMProvider(),
+    options: job.options_json,
     _links: {
       status: `/api/jobs/${job.id}`,
       list: '/api/jobs',
     },
+  });
+});
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/batch — Crear varios jobs y ejecutarlos secuencialmente
+// ──────────────────────────────────────────────
+router.post('/jobs/batch', (req: Request, res: Response) => {
+  const rawTopics: unknown[] = Array.isArray(req.body?.topics) ? req.body.topics : [];
+  const variations = Math.min(5, Math.max(1, Number(req.body?.variations ?? 1)));
+  const baseTopic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+
+  const topics =
+    rawTopics.length > 0
+      ? rawTopics.map((topic) => String(topic).trim()).filter((topic) => topic.length >= 3)
+      : Array.from({ length: variations }, (_, index) =>
+          variations === 1 ? baseTopic : `${baseTopic} (variación ${index + 1})`,
+        ).filter((topic) => topic.length >= 3);
+
+  const limitedTopics = topics.slice(0, 5);
+  if (limitedTopics.length === 0) {
+    res.status(400).json({
+      error: 'Envía topics[] o topic con variations. Cada tema debe tener al menos 3 caracteres.',
+    });
+    return;
+  }
+
+  const inputs: JobCreateInput[] = limitedTopics.map((topic: string) => ({
+    ...parseJobCreateInput(req.body, topic),
+    topic,
+    auto_mode: req.body?.auto_mode ?? true,
+  }));
+  const jobs = inputs.map((input) => pipelineOrchestrator.createJob(input));
+
+  void (async () => {
+    for (let i = 0; i < jobs.length; i++) {
+      const job = jobs[i]!;
+      const input = inputs[i]!;
+      await pipelineOrchestrator.run(job.id, input.topic, input);
+    }
+  })();
+
+  res.status(202).json({
+    message: 'Batch creado. Los jobs se ejecutarán secuencialmente en background.',
+    total: jobs.length,
+    jobs: jobs.map((job) => ({
+      id: job.id,
+      topic: job.topic,
+      status: job.status,
+      _links: { status: `/api/jobs/${job.id}` },
+    })),
   });
 });
 
@@ -99,6 +151,10 @@ router.get('/jobs', (_req: Request, res: Response) => {
       updated_at: j.updated_at,
       has_script: j.script_json !== null,
       has_video: j.output_path !== null,
+      llm_provider: j.llm_provider,
+      tts_provider: j.tts_provider,
+      image_provider: j.image_provider,
+      options: j.options_json,
     })),
   });
 });
@@ -122,6 +178,10 @@ router.get('/jobs/:id', (req: Request, res: Response) => {
     created_at: job.created_at,
     updated_at: job.updated_at,
     script: job.script_json,
+    llm_provider: job.llm_provider,
+    tts_provider: job.tts_provider,
+    image_provider: job.image_provider,
+    options: job.options_json,
     has_video: job.output_path !== null,
     _links: {
       download: job.output_path ? `/api/output/${job.id}` : null,
@@ -186,20 +246,36 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     jobRepository.updateScript(job.id, effectiveGuion);
   }
 
-  // Extraer opciones de voz opcionales del body
-  const { gemini_voice, voice_instructions, voice_style } = req.body as {
-    gemini_voice?: string;
-    voice_instructions?: string;
-    voice_style?: string;
+  const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
+  const normalizedContinueOptions = normalizeRuntimeOptions(continueOptions);
+  const runtimeOptions = {
+    ...normalizedContinueOptions,
+    ...job.options_json,
+    ...effectiveGuion.options,
+    video: {
+      ...normalizedContinueOptions.video,
+      ...job.options_json?.video,
+      ...effectiveGuion.options?.video,
+    },
+    subtitle_style: {
+      ...normalizedContinueOptions.subtitle_style,
+      ...job.options_json?.subtitle_style,
+      ...effectiveGuion.options?.subtitle_style,
+      ...continueOptions.subtitle_style,
+    },
+    bgm: {
+      ...normalizedContinueOptions.bgm,
+      ...job.options_json?.bgm,
+      ...effectiveGuion.options?.bgm,
+      ...continueOptions.bgm,
+    },
   };
+  effectiveGuion = { ...effectiveGuion, options: runtimeOptions };
+  jobRepository.updateOptions(job.id, runtimeOptions);
+  jobRepository.updateScript(job.id, effectiveGuion);
 
   // Reanudar pipeline en background (sin await para no bloquear)
-  void pipelineOrchestrator.resume(job.id, effectiveGuion, {
-    topic: job.topic,
-    gemini_voice,
-    voice_instructions,
-    voice_style,
-  });
+  void pipelineOrchestrator.resume(job.id, effectiveGuion, continueOptions);
 
   res.status(202).json({
     message: 'Pipeline reanudado. Los pasos 2-6 están procesando en background.',
@@ -361,9 +437,78 @@ router.get('/providers', (_req: Request, res: Response) => {
     available: {
       llm: ['openai', 'gemini', 'openrouter'],
       tts: ['elevenlabs', 'gemini', 'openai'],
-      image: ['gemini', 'pexels'],
+      image: ['gemini', 'pexels', 'pixabay', 'local'],
     },
   });
+});
+
+// ──────────────────────────────────────────────
+// GET /api/bgm — Listar pistas de música disponibles
+// ──────────────────────────────────────────────
+router.get('/bgm', (_req: Request, res: Response) => {
+  const tracks = listBgmFiles().map((filePath) => ({
+    filename: path.basename(filePath),
+    path: filePath,
+  }));
+  res.json({
+    total: tracks.length,
+    tracks,
+    modes: ['none', 'tone', 'random', 'specific'],
+  });
+});
+
+// ──────────────────────────────────────────────
+// POST /api/tts/preview — Generar preview corto de voz
+// ──────────────────────────────────────────────
+router.post('/tts/preview', async (req: Request, res: Response) => {
+  const {
+    text = 'Hola, este es un preview de voz para Short IA.',
+    tts_provider,
+    gemini_voice,
+    voice_instructions,
+    voice_style,
+  } = req.body as {
+    text?: string;
+    tts_provider?: any;
+    gemini_voice?: string;
+    voice_instructions?: string;
+    voice_style?: string;
+  };
+
+  const previewText = String(text).trim().slice(0, 220);
+  if (previewText.length < 3) {
+    res.status(400).json({ error: 'El texto de preview debe tener al menos 3 caracteres' });
+    return;
+  }
+
+  const jobId = `preview-${Date.now()}`;
+  try {
+    const hasGeminiSpecificOptions = Boolean(gemini_voice || voice_instructions || voice_style);
+    const effectiveProvider = (tts_provider ?? (hasGeminiSpecificOptions ? 'gemini' : undefined)) as
+      | TTSProvider
+      | undefined;
+    const tts = createTTSService(effectiveProvider);
+    const result = await tts.generateAudio(
+      previewText,
+      1,
+      jobId,
+      gemini_voice,
+      voice_instructions,
+      voice_style,
+    );
+    const buffer = await fs.promises.readFile(result.file_path);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Disposition', 'inline; filename="short-ia-voice-preview.mp3"');
+    res.send(buffer);
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al generar preview TTS: ${errMsg}` });
+  } finally {
+    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    await fs.promises
+      .rm(path.resolve(tempDir, jobId), { recursive: true, force: true })
+      .catch(() => {});
+  }
 });
 
 // ──────────────────────────────────────────────────────────────────
@@ -371,11 +516,11 @@ router.get('/providers', (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────────────
 router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { font_name, font_size, position } = req.body as {
-    font_name?: string;
-    font_size?: number;
-    position?: 'top' | 'center' | 'bottom';
-  };
+  const subtitleStyle = normalizeSubtitleStyle({
+    ...req.body,
+    ...(req.body?.subtitle_style ?? {}),
+  });
+  const bgmOptions = normalizeBgmOptions(req.body?.bgm);
 
   const job = jobRepository.findById(id);
   if (!job) {
@@ -400,18 +545,29 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
   try {
     const whisperService = new WhisperService();
     const ffmpegService = new FFMpegService();
+    const runtimeOptions = {
+      ...job.options_json,
+      ...job.script_json.options,
+      subtitle_style: subtitleStyle,
+      bgm: bgmOptions,
+    };
 
     // 1. Generar nuevo contenido ASS
     let consolidatedAssContent = whisperService.getASSHeader(
-      font_name || 'Arial Black',
-      font_size || 150,
-      position || 'bottom',
+      subtitleStyle.font_name,
+      subtitleStyle.font_size,
+      subtitleStyle.position,
+      subtitleStyle,
     );
 
     let timeOffsetSec = 0;
     for (const escena of job.script_json.escenas) {
       const words = escena.timestamps_json ?? [];
-      consolidatedAssContent += whisperService.generateASSEvents(words, timeOffsetSec);
+      consolidatedAssContent += whisperService.generateASSEvents(
+        words,
+        timeOffsetSec,
+        subtitleStyle,
+      );
       timeOffsetSec += (escena.duracion_audio_real_ms ?? 0) / 1000;
     }
 
@@ -424,29 +580,7 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
     const tempAssPath = path.join(tempAssDir, 'consolidado_re-render.ass');
     fs.writeFileSync(tempAssPath, consolidatedAssContent, 'utf-8');
 
-    // 2. Determinar BGM
-    const tono = (job.script_json.meta?.tono ?? 'educativo').toLowerCase();
-    let bgmFilename = 'inspiring.mp3';
-    if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
-      bgmFilename = 'dramatic.mp3';
-    } else if (
-      tono.includes('happy') ||
-      tono.includes('energ') ||
-      tono.includes('divert') ||
-      tono.includes('alegre')
-    ) {
-      bgmFilename = 'happy.mp3';
-    } else if (
-      tono.includes('educ') ||
-      tono.includes('info') ||
-      tono.includes('inspir') ||
-      tono.includes('standard')
-    ) {
-      bgmFilename = 'inspiring.mp3';
-    }
-
-    const bgmPath = path.resolve(process.cwd(), 'resources', 'bgm', bgmFilename);
-    const selectedBgm = fs.existsSync(bgmPath) ? bgmPath : null;
+    const selectedBgm = selectBgmPath(job.script_json.meta?.tono, bgmOptions);
 
     // 3. Quemar subtítulos
     await ffmpegService.burnSubtitles(
@@ -455,7 +589,12 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
       finalVideoPath,
       job.id,
       selectedBgm,
+      bgmOptions.volume,
     );
+
+    const updatedScript = { ...job.script_json, options: runtimeOptions };
+    jobRepository.updateOptions(job.id, runtimeOptions);
+    jobRepository.updateScript(job.id, updatedScript);
 
     // Limpiar el ASS temporal
     try {
@@ -468,6 +607,8 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
       message: 'Subtítulos re-renderizados con éxito',
       job_id: job.id,
       output_path: finalVideoPath,
+      subtitle_style: subtitleStyle,
+      bgm: bgmOptions,
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
@@ -476,7 +617,7 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
 });
 
 // ──────────────────────────────────────────────
-// GET /api/broll/search — Buscar videos en Pexels
+// GET /api/broll/search — Buscar videos en proveedores stock
 // ──────────────────────────────────────────────
 router.get('/broll/search', async (req: Request, res: Response) => {
   const { query } = req.query as { query?: string };
@@ -487,8 +628,14 @@ router.get('/broll/search', async (req: Request, res: Response) => {
 
   try {
     const { PexelsService } = require('../services/pexels.service');
+    const { PixabayService } = require('../services/pixabay.service');
     const pexelsService = new PexelsService();
-    const results = await pexelsService.searchVideosList(query.trim());
+    const pixabayService = new PixabayService();
+    const [pexelsResults, pixabayResults] = await Promise.all([
+      pexelsService.searchVideosList(query.trim()),
+      pixabayService.searchVideosList(query.trim()),
+    ]);
+    const results = [...pexelsResults, ...pixabayResults].slice(0, 30);
     res.json({ results });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
@@ -546,6 +693,8 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
     updatedEscenas[escenaIndex] = {
       ...updatedEscenas[escenaIndex]!,
       broll_path: localBrollPath,
+      broll_type: 'video',
+      broll_source: req.body?.source === 'pixabay' ? 'pixabay' : 'pexels',
       // Forzar que se invalide el clip preprocesado anterior para que FFmpeg lo re-genere
       broll_preprocessed_path: undefined,
     };
@@ -561,10 +710,9 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
     const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
     if (reTrigger) {
       // Poner estado en step1_done para que la orquestación continúe desde el audio/broll
-      // Pero dado que los archivos de audio e imágenes pueden haberse borrado,
-      // se re-ejecutará de manera limpia reconstruyendo lo que falte.
+      // Se usa el guión existente para preservar ediciones y opciones del usuario.
       jobRepository.updateStatus(job.id, 'step1_done');
-      void pipelineOrchestrator.run(job.id, job.topic, {
+      void pipelineOrchestrator.resume(job.id, updatedScript, {
         topic: job.topic,
         auto_mode: true,
       });
@@ -581,5 +729,84 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
   }
 });
 
-export default router;
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/scenes/:sceneId/broll/upload — Asignar material local
+// ──────────────────────────────────────────────
+router.post(
+  '/jobs/:id/scenes/:sceneId/broll/upload',
+  upload.single('file'),
+  async (req: Request, res: Response) => {
+    const { id, sceneId } = req.params;
+    const job = jobRepository.findById(id!);
+    if (!job) {
+      res.status(404).json({ error: 'Job no encontrado' });
+      return;
+    }
+    if (!job.script_json) {
+      res.status(400).json({ error: 'El job no tiene un guión generado' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Sube un archivo en el campo multipart "file"' });
+      return;
+    }
 
+    const targetSceneId = parseInt(sceneId!, 10);
+    const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+    if (escenaIndex === -1) {
+      res.status(404).json({ error: 'Escena no encontrada' });
+      return;
+    }
+
+    const originalExt = path.extname(req.file.originalname).toLowerCase();
+    const isImage = req.file.mimetype.startsWith('image/');
+    const ext = originalExt || (isImage ? '.jpg' : '.mp4');
+    if (!['.mp4', '.mov', '.m4v', '.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+      res.status(400).json({ error: 'Formato no soportado. Usa mp4, mov, jpg, jpeg, png o webp.' });
+      return;
+    }
+
+    try {
+      const tempDir = process.env['TEMP_DIR'] ?? './temp';
+      const brollDir = path.resolve(tempDir, job.id, 'broll');
+      await fs.promises.mkdir(brollDir, { recursive: true });
+      const localBrollPath = path.join(brollDir, `escena_${targetSceneId}_local${ext}`);
+      await fs.promises.writeFile(localBrollPath, req.file.buffer);
+
+      const updatedEscenas = [...job.script_json.escenas];
+      updatedEscenas[escenaIndex] = {
+        ...updatedEscenas[escenaIndex]!,
+        broll_path: localBrollPath,
+        broll_type: isImage ? 'image' : 'video',
+        broll_source: 'local',
+        broll_preprocessed_path: undefined,
+      };
+
+      const updatedScript = {
+        ...job.script_json,
+        escenas: updatedEscenas,
+      };
+      jobRepository.updateScript(job.id, updatedScript);
+
+      const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
+      if (reTrigger) {
+        jobRepository.updateStatus(job.id, 'step1_done');
+        void pipelineOrchestrator.resume(job.id, updatedScript, {
+          topic: job.topic,
+          auto_mode: true,
+        });
+      }
+
+      res.json({
+        message: 'Material local asignado con éxito',
+        re_triggered: reTrigger,
+        broll_path: localBrollPath,
+      });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error al asignar material local: ${errMsg}` });
+    }
+  },
+);
+
+export default router;
