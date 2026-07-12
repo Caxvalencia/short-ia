@@ -8,6 +8,7 @@ import {
   VideoAspectRatio,
   VideoPresetOptions,
 } from '../types/script.types';
+import { FreesoundService } from '../services/freesound.service';
 
 export interface VideoDimensions {
   width: number;
@@ -59,7 +60,9 @@ export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOption
   };
 }
 
-export function normalizeSubtitleStyle(input?: SubtitleStyleOptions): Required<SubtitleStyleOptions> {
+export function normalizeSubtitleStyle(
+  input?: SubtitleStyleOptions,
+): Required<SubtitleStyleOptions> {
   return {
     font_name: cleanString(input?.font_name) || DEFAULT_SUBTITLE_STYLE.font_name,
     font_size: clampInt(input?.font_size, 48, 220, DEFAULT_SUBTITLE_STYLE.font_size),
@@ -72,12 +75,7 @@ export function normalizeSubtitleStyle(input?: SubtitleStyleOptions): Required<S
     outline_color: normalizeHexColor(input?.outline_color, DEFAULT_SUBTITLE_STYLE.outline_color),
     outline_size: clampInt(input?.outline_size, 0, 30, DEFAULT_SUBTITLE_STYLE.outline_size),
     uppercase: input?.uppercase ?? DEFAULT_SUBTITLE_STYLE.uppercase,
-    words_per_block: clampInt(
-      input?.words_per_block,
-      1,
-      6,
-      DEFAULT_SUBTITLE_STYLE.words_per_block,
-    ),
+    words_per_block: clampInt(input?.words_per_block, 1, 6, DEFAULT_SUBTITLE_STYLE.words_per_block),
   };
 }
 
@@ -86,7 +84,8 @@ export function normalizeBgmOptions(input?: BgmOptions): Required<BgmOptions> {
     input?.mode === 'none' ||
     input?.mode === 'random' ||
     input?.mode === 'specific' ||
-    input?.mode === 'tone'
+    input?.mode === 'tone' ||
+    input?.mode === 'freesound'
       ? input.mode
       : DEFAULT_BGM.mode;
 
@@ -95,6 +94,35 @@ export function normalizeBgmOptions(input?: BgmOptions): Required<BgmOptions> {
     filename: cleanString(input?.filename) || DEFAULT_BGM.filename,
     volume: clampNumber(input?.volume, 0, 1, DEFAULT_BGM.volume),
   };
+}
+
+export async function resolveBgmPath(
+  jobId: string,
+  tone: string | undefined,
+  bgm: BgmOptions | undefined,
+  tempDir = process.env['TEMP_DIR'] ?? './temp',
+): Promise<string | null> {
+  const options = normalizeBgmOptions(bgm);
+
+  if (options.mode === 'none') return null;
+
+  if (options.mode === 'freesound') {
+    const freesoundService = new FreesoundService();
+    const outputPath = path.resolve(tempDir, jobId, 'bgm_freesound.mp3');
+
+    if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+      return outputPath;
+    }
+    const downloaded = await freesoundService.downloadBgmByTone(
+      tone ?? 'educativo',
+      outputPath,
+      jobId,
+    );
+
+    return downloaded;
+  }
+
+  return selectBgmPath(tone, options);
 }
 
 export function dimensionsForAspectRatio(aspectRatio?: VideoAspectRatio): VideoDimensions {
@@ -148,7 +176,9 @@ export function selectBgmPath(
   return files.find((file) => path.basename(file) === preferred) ?? files[0] ?? null;
 }
 
-export function listBgmFiles(resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm')): string[] {
+export function listBgmFiles(
+  resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm'),
+): string[] {
   if (!fs.existsSync(resourcesDir)) return [];
   return fs
     .readdirSync(resourcesDir)
@@ -186,7 +216,12 @@ function clampInt(value: number | undefined, min: number, max: number, fallback:
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-function clampNumber(value: number | undefined, min: number, max: number, fallback: number): number {
+function clampNumber(
+  value: number | undefined,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
 }

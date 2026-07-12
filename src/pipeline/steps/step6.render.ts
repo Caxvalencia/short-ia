@@ -6,7 +6,7 @@ import { Guion } from '../../types/script.types';
 import {
   dimensionsForAspectRatio,
   normalizeBgmOptions,
-  selectBgmPath,
+  resolveBgmPath,
 } from '../../utils/render-options';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -93,6 +93,7 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     log.info(
       'Fase 3/3: Quemando subtítulos dinámicos (ASS) y mezclando música de fondo en el video final...',
     );
+
     if (!fs.existsSync(consolidatedAssPath)) {
       throw new Error(
         `No se encontró el archivo de subtítulos consolidados en: ${consolidatedAssPath}`,
@@ -100,7 +101,8 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     }
 
     const bgmOptions = normalizeBgmOptions(guion.options?.bgm);
-    const selectedBgm = selectBgmPath(guion.meta?.tono, bgmOptions);
+    const selectedBgm = await resolveBgmPath(jobId, guion.meta?.tono, bgmOptions);
+
     if (selectedBgm) {
       log.info(
         `BGM seleccionada (${bgmOptions.mode}): "${path.basename(selectedBgm)}" volumen=${bgmOptions.volume}`,

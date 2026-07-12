@@ -67,6 +67,6 @@ El pipeline de **Short-IA** consta de 6 módulos secuenciales que transforman un
 * **Lógica**:
   1. **Assemble**: Mezcla el video preprocesado y el audio de narración de cada escena de forma súper rápida, copiando el flujo de video (`-c:v copy`) y convirtiendo el audio a AAC (`-c:a aac`).
   2. **Concat**: Une todos los clips de escenas ensambladas en una sola pista utilizando el demuxer `concat` de FFmpeg (`-c copy`) de manera instantánea y sin pérdida de calidad.
-  3. **Burn Subtitles + BGM**: Quema el archivo `consolidado.ass` usando el filtro `subtitles` de FFmpeg (requiere `ffmpeg-full` con `libass`) y mezcla BGM con autoducking si el modo no es `none`.
+  3. **BGM Resolving & Burn Subtitles**: Resuelve la música de fondo (BGM) de forma dinámica. Si el modo es `freesound`, busca e introduce pistas instrumentales utilizando la API de Freesound basadas en el tono del video. Si es `tone`, `random` o `specific`, utiliza archivos locales desde `resources/bgm/`. Luego, quema el archivo `consolidado.ass` usando el filtro `subtitles` de FFmpeg y mezcla el BGM.
   4. **Persistencia y Limpieza**: Guarda `output/{job_id}.mp4` y `output/{job_id}_clean.mp4`, actualiza el estado del job a `done` y elimina temporales. El video limpio permite re-renderizar subtítulos/BGM sin rehacer guion/audio/B-roll.
 * **Salida**: Video final listo en `output/{job_id}.mp4`.

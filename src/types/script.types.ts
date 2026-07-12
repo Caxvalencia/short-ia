@@ -63,7 +63,7 @@ export interface VideoPresetOptions {
   clip_duration_seconds?: number;
 }
 
-export type BgmMode = 'none' | 'random' | 'tone' | 'specific';
+export type BgmMode = 'none' | 'random' | 'tone' | 'specific' | 'freesound';
 
 export interface BgmOptions {
   mode?: BgmMode;

@@ -12,6 +12,7 @@ Este proyecto lee las credenciales desde `.env`. No subas `.env` a GitHub ni peg
 | `ELEVENLABS_API_KEY` | TTS ElevenLabs si se implementa/activa ese proveedor. | ElevenLabs |
 | `PEXELS_API_KEY` | Videos/fotos stock desde Pexels. | Pexels API |
 | `PIXABAY_API_KEY` | Fallback de videos stock desde Pixabay. | Pixabay API |
+| `FREESOUND_API_KEY` | Descarga dinámica de música de fondo (BGM) desde Freesound.org según el tono. | Freesound.org API |
 
 ## Gemini / Google AI Studio
 
@@ -81,6 +82,13 @@ Docs: <https://www.pexels.com/api/documentation/>
 
 Referencia oficial: Pixabay documenta su API REST para buscar imágenes y videos.  
 Docs: <https://pixabay.com/api/docs/>
+
+## Freesound
+
+1. Abre <https://freesound.org/apiv2/apply>.
+2. Crea una cuenta en Freesound.org e inicia sesión.
+3. Solicita credenciales para una nueva aplicación API.
+4. Copia el valor de tu Client API Key (o Token) en `FREESOUND_API_KEY`.
 
 ## Recomendaciones de Seguridad
 
