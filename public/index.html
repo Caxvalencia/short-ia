@@ -31,16 +31,35 @@
           <div class="logo-icon">
             <i data-lucide="play" style="width: 18px; height: 18px"></i>
           </div>
+
           <span class="logo-text">Short<span class="logo-accent">IA</span></span>
         </div>
+
         <nav class="nav-pills">
           <span class="nav-pill active" id="nav-create" onclick="showSection('create')">Crear</span>
           <span class="nav-pill" id="nav-gallery" onclick="showSection('gallery')">Galería</span>
           <span class="nav-pill" id="nav-jobs" onclick="showSection('jobs')">Mis Jobs</span>
         </nav>
-        <div class="header-status">
-          <div class="status-dot" id="server-status-dot"></div>
-          <span id="server-status-text" class="status-text">Conectando...</span>
+
+        <div class="header-status-group" style="display: flex; gap: 15px; align-items: center">
+          <div class="header-status">
+            <div class="status-dot" id="server-status-dot"></div>
+            <span id="server-status-text" class="status-text">Conectando...</span>
+          </div>
+          <div
+            class="header-status tooltip-bottom-left"
+            id="youtube-status-container"
+            style="cursor: pointer; display: flex; align-items: center; gap: 6px"
+            onclick="toggleYoutubeAuth()"
+            data-tooltip="Haz clic para conectar tu canal de YouTube"
+          >
+            <div
+              class="status-dot error"
+              id="youtube-status-dot"
+              style="background-color: #ef4444; width: 8px; height: 8px; border-radius: 50%"
+            ></div>
+            <span id="youtube-status-text" class="status-text">YouTube: Desconectado</span>
+          </div>
         </div>
       </div>
     </header>
@@ -188,7 +207,14 @@
                   tabindex="0"
                   >Duración objetivo</label
                 >
-                <input id="target-duration" class="form-input" type="number" min="15" max="180" value="60" />
+                <input
+                  id="target-duration"
+                  class="form-input"
+                  type="number"
+                  min="15"
+                  max="180"
+                  value="60"
+                />
               </div>
               <div class="form-group">
                 <label
@@ -198,7 +224,14 @@
                   tabindex="0"
                   >Escenas</label
                 >
-                <input id="num-scenes" class="form-input" type="number" min="1" max="20" value="6" />
+                <input
+                  id="num-scenes"
+                  class="form-input"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value="6"
+                />
               </div>
               <div class="form-group">
                 <label
@@ -208,7 +241,14 @@
                   tabindex="0"
                   >Duración clip</label
                 >
-                <input id="clip-duration" class="form-input" type="number" min="2" max="30" value="10" />
+                <input
+                  id="clip-duration"
+                  class="form-input"
+                  type="number"
+                  min="2"
+                  max="30"
+                  value="10"
+                />
               </div>
             </div>
             <div class="form-row">
@@ -235,7 +275,14 @@
                   tabindex="0"
                   >Variaciones</label
                 >
-                <input id="batch-variations" class="form-input" type="number" min="1" max="5" value="1" />
+                <input
+                  id="batch-variations"
+                  class="form-input"
+                  type="number"
+                  min="1"
+                  max="5"
+                  value="1"
+                />
                 <small style="color: var(--text-muted); display: block; margin-top: 6px">
                   Usa el tema principal si no escribes temas por lote.
                 </small>
@@ -277,7 +324,15 @@
                   tabindex="0"
                   >Volumen BGM</label
                 >
-                <input id="bgm-volume" class="form-input" type="number" min="0" max="1" step="0.05" value="0.2" />
+                <input
+                  id="bgm-volume"
+                  class="form-input"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="0.2"
+                />
               </div>
             </div>
 
@@ -365,7 +420,12 @@
                 <i data-lucide="volume-2" style="width: 16px; height: 16px"></i>
                 Preview de voz
               </button>
-              <audio id="voice-preview-player" controls class="hidden" style="width: 100%; margin-top: 10px"></audio>
+              <audio
+                id="voice-preview-player"
+                controls
+                class="hidden"
+                style="width: 100%; margin-top: 10px"
+              ></audio>
             </div>
 
             <!-- Opción de Modo Automático / Manual -->
@@ -531,10 +591,58 @@
             </div>
 
             <!-- Contenedor del Reproductor con Preview de Subtítulos -->
-            <div class="preview-player-wrapper" style="position: relative; width: 280px; aspect-ratio: 9/16; margin: 20px auto; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-color); background: #000; box-shadow: 0 10px 25px rgba(0,0,0,0.4);">
-              <video id="preview-video-player" style="width: 100%; height: 100%; object-fit: cover;" controls playsinline></video>
-              <div id="preview-subtitles-overlay" style="position: absolute; left: 0; right: 0; pointer-events: none; text-align: center; display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; transition: all 0.2s;">
-                <span id="preview-subtitles-text" style="color: #ffffff; text-transform: uppercase; font-weight: 900; line-height: 1.2; text-shadow: 2px 2px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000, 0px 0px 6px rgba(0,0,0,0.8);">Texto de Preview</span>
+            <div
+              class="preview-player-wrapper"
+              style="
+                position: relative;
+                width: 280px;
+                aspect-ratio: 9/16;
+                margin: 20px auto;
+                border-radius: var(--radius-md);
+                overflow: hidden;
+                border: 1px solid var(--border-color);
+                background: #000;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+              "
+            >
+              <video
+                id="preview-video-player"
+                style="width: 100%; height: 100%; object-fit: cover"
+                controls
+                playsinline
+              ></video>
+              <div
+                id="preview-subtitles-overlay"
+                style="
+                  position: absolute;
+                  left: 0;
+                  right: 0;
+                  pointer-events: none;
+                  text-align: center;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  padding: 10px;
+                  box-sizing: border-box;
+                  transition: all 0.2s;
+                "
+              >
+                <span
+                  id="preview-subtitles-text"
+                  style="
+                    color: #ffffff;
+                    text-transform: uppercase;
+                    font-weight: 900;
+                    line-height: 1.2;
+                    text-shadow:
+                      2px 2px 0px #000,
+                      -2px -2px 0px #000,
+                      2px -2px 0px #000,
+                      -2px 2px 0px #000,
+                      0px 0px 6px rgba(0, 0, 0, 0.8);
+                  "
+                  >Texto de Preview</span
+                >
               </div>
             </div>
 
@@ -543,6 +651,24 @@
                 <i data-lucide="download" style="width: 18px; height: 18px"></i>
                 Descargar Video
               </a>
+
+              <button
+                id="youtube-publish-btn"
+                class="btn-primary"
+                style="
+                  background: #e50914;
+                  border: none;
+                  box-shadow: 0 4px 12px rgba(229, 9, 20, 0.3);
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                "
+                onclick="publishCurrentVideoToYoutube()"
+              >
+                <i data-lucide="youtube" style="width: 18px; height: 18px"></i>
+                <span class="btn-text">Publicar en YouTube</span>
+              </button>
+
               <button class="btn-secondary" onclick="showSection('gallery')">
                 <i data-lucide="grid" style="width: 16px; height: 16px"></i>
                 Ver Galería
@@ -572,14 +698,14 @@
 
               <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
                 <div class="form-group" style="flex: 1">
-                <label
-                  class="form-label"
-                  style="font-size: 0.8rem; margin-bottom: 4px"
-                  for="sub-font-name"
-                  data-tooltip="Fuente usada para quemar los subtítulos en el video final."
-                  tabindex="0"
-                  >Tipografía</label
-                >
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-font-name"
+                    data-tooltip="Fuente usada para quemar los subtítulos en el video final."
+                    tabindex="0"
+                    >Tipografía</label
+                  >
                   <select
                     class="form-select"
                     id="sub-font-name"
@@ -593,14 +719,14 @@
                 </div>
 
                 <div class="form-group" style="flex: 1">
-                <label
-                  class="form-label"
-                  style="font-size: 0.8rem; margin-bottom: 4px"
-                  for="sub-font-size"
-                  data-tooltip="Tamaño real de la fuente en el render 1080px. El preview lo escala proporcionalmente."
-                  tabindex="0"
-                  >Tamaño</label
-                >
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-font-size"
+                    data-tooltip="Tamaño real de la fuente en el render 1080px. El preview lo escala proporcionalmente."
+                    tabindex="0"
+                    >Tamaño</label
+                  >
                   <select
                     class="form-select"
                     id="sub-font-size"
@@ -613,14 +739,14 @@
                   </select>
                 </div>
                 <div class="form-group" style="flex: 1">
-                <label
-                  class="form-label"
-                  style="font-size: 0.8rem; margin-bottom: 4px"
-                  for="sub-position"
-                  data-tooltip="Ubicación vertical de los subtítulos quemados: arriba, centro o abajo."
-                  tabindex="0"
-                  >Posición</label
-                >
+                  <label
+                    class="form-label"
+                    style="font-size: 0.8rem; margin-bottom: 4px"
+                    for="sub-position"
+                    data-tooltip="Ubicación vertical de los subtítulos quemados: arriba, centro o abajo."
+                    tabindex="0"
+                    >Posición</label
+                  >
                   <select
                     class="form-select"
                     id="sub-position"
@@ -642,7 +768,13 @@
                     tabindex="0"
                     >Color base</label
                   >
-                  <input class="form-input" id="sub-primary-color" type="color" value="#ffffff" style="height: 38px; padding: 4px" />
+                  <input
+                    class="form-input"
+                    id="sub-primary-color"
+                    type="color"
+                    value="#ffffff"
+                    style="height: 38px; padding: 4px"
+                  />
                 </div>
                 <div class="form-group" style="flex: 1">
                   <label
@@ -653,7 +785,13 @@
                     tabindex="0"
                     >Color activo</label
                   >
-                  <input class="form-input" id="sub-active-color" type="color" value="#ffff00" style="height: 38px; padding: 4px" />
+                  <input
+                    class="form-input"
+                    id="sub-active-color"
+                    type="color"
+                    value="#ffff00"
+                    style="height: 38px; padding: 4px"
+                  />
                 </div>
                 <div class="form-group" style="flex: 1">
                   <label
@@ -664,7 +802,15 @@
                     tabindex="0"
                     >Outline</label
                   >
-                  <input class="form-input" id="sub-outline-size" type="number" min="0" max="30" value="14" style="padding: 6px 10px; font-size: 0.85rem" />
+                  <input
+                    class="form-input"
+                    id="sub-outline-size"
+                    type="number"
+                    min="0"
+                    max="30"
+                    value="14"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  />
                 </div>
               </div>
               <div class="form-row" style="display: flex; gap: 10px; margin-bottom: 12px">
@@ -677,7 +823,15 @@
                     tabindex="0"
                     >Palabras por bloque</label
                   >
-                  <input class="form-input" id="sub-words-per-block" type="number" min="1" max="6" value="3" style="padding: 6px 10px; font-size: 0.85rem" />
+                  <input
+                    class="form-input"
+                    id="sub-words-per-block"
+                    type="number"
+                    min="1"
+                    max="6"
+                    value="3"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  />
                 </div>
                 <div class="form-group" style="flex: 1">
                   <label
@@ -688,7 +842,11 @@
                     tabindex="0"
                     >Mayúsculas</label
                   >
-                  <select class="form-select" id="sub-uppercase" style="padding: 6px 10px; font-size: 0.85rem">
+                  <select
+                    class="form-select"
+                    id="sub-uppercase"
+                    style="padding: 6px 10px; font-size: 0.85rem"
+                  >
                     <option value="true" selected>Sí</option>
                     <option value="false">No</option>
                   </select>

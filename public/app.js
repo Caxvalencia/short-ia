@@ -66,6 +66,75 @@ async function checkServerHealth() {
   }
 }
 
+async function checkYoutubeStatus() {
+  const dot = document.getElementById('youtube-status-dot');
+  const text = document.getElementById('youtube-status-text');
+
+  if (!dot || !text) return;
+
+  try {
+    const res = await fetch('/api/publish/youtube/status');
+
+    if (res.ok) {
+      const data = await res.json();
+
+      if (data.authenticated) {
+        dot.className = 'status-dot online';
+        dot.style.backgroundColor = '#22c55e'; // verde
+        text.textContent = `YouTube: ${data.channelName || 'Conectado'}`;
+      } else {
+        dot.className = 'status-dot error';
+        dot.style.backgroundColor = '#ef4444'; // rojo
+        text.textContent = 'YouTube: Desconectado';
+      }
+    }
+  } catch {
+    dot.className = 'status-dot error';
+    dot.style.backgroundColor = '#ef4444'; // rojo
+    text.textContent = 'YouTube: Error';
+  }
+}
+
+function toggleYoutubeAuth() {
+  window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+}
+
+async function publishCurrentVideoToYoutube() {
+  if (!currentJobId) {
+    showToast('No hay ningún video cargado para publicar', 'error');
+    return;
+  }
+  const btn = document.getElementById('youtube-publish-btn');
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.querySelector('.btn-text').textContent = 'Publicando...';
+
+  try {
+    const res = await fetch(`/api/jobs/${currentJobId}/publish/youtube`, {
+      method: 'POST',
+    });
+    if (res.status === 401) {
+      showToast(
+        'Debes iniciar sesión con YouTube primero (clic en el estado de YouTube arriba).',
+        'error',
+      );
+      return;
+    }
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Error al publicar en YouTube');
+    }
+    const data = await res.json();
+    showToast(data.message, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+    lucide.createIcons();
+  }
+}
+
 // ── Crear Job ─────────────────────────────────────────────────────
 
 function getSubtitleStyleFromControls(prefix = 'sub') {
@@ -1297,12 +1366,17 @@ async function previewVoice() {
 
 async function loadBgmTracks() {
   const select = document.getElementById('bgm-track');
+
   if (!select) return;
+
   try {
     const res = await fetch(`${API}/bgm`);
+
     if (!res.ok) return;
+
     const data = await res.json();
     select.innerHTML = '<option value="">Auto</option>';
+
     (data.tracks || []).forEach((track) => {
       const option = document.createElement('option');
       option.value = track.filename;
@@ -1318,8 +1392,14 @@ async function loadBgmTracks() {
 
 document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
+  checkYoutubeStatus();
   loadBgmTracks();
-  setInterval(checkServerHealth, 30000);
+
+  setInterval(() => {
+    checkServerHealth();
+    checkYoutubeStatus();
+  }, 30000);
+
   lucide.createIcons();
 
   document.getElementById('topic-input').addEventListener('keydown', (e) => {
@@ -1346,6 +1426,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (activeColor) activeColor.addEventListener('input', updateLiveSubtitlePreview);
   if (outlineSize) outlineSize.addEventListener('input', updateLiveSubtitlePreview);
   if (uppercase) uppercase.addEventListener('change', updateLiveSubtitlePreview);
+
   if (wordsPerBlock)
     wordsPerBlock.addEventListener('input', () => {
       if (currentJobId) {

@@ -9,7 +9,9 @@ import { FFMpegService } from '../services/ffmpeg.service';
 import { getActiveLLMProvider } from '../services/llm.factory';
 import { createTTSService } from '../services/tts.factory';
 import { WhisperService } from '../services/whisper.service';
+import { YoutubeService } from '../services/youtube.service';
 import { JobCreateInput, TTSProvider } from '../types/script.types';
+import { logger } from '../utils/logger';
 import {
   listBgmFiles,
   normalizeBgmOptions,
@@ -19,6 +21,7 @@ import {
 } from '../utils/render-options';
 
 const router: IRouter = Router();
+const youtubeService = new YoutubeService();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 250 * 1024 * 1024 },
@@ -484,9 +487,8 @@ router.post('/tts/preview', async (req: Request, res: Response) => {
   const jobId = `preview-${Date.now()}`;
   try {
     const hasGeminiSpecificOptions = Boolean(gemini_voice || voice_instructions || voice_style);
-    const effectiveProvider = (tts_provider ?? (hasGeminiSpecificOptions ? 'gemini' : undefined)) as
-      | TTSProvider
-      | undefined;
+    const effectiveProvider = (tts_provider ??
+      (hasGeminiSpecificOptions ? 'gemini' : undefined)) as TTSProvider | undefined;
     const tts = createTTSService(effectiveProvider);
     const result = await tts.generateAudio(
       previewText,
@@ -808,5 +810,123 @@ router.post(
     }
   },
 );
+
+// ──────────────────────────────────────────────
+// GET /api/publish/youtube/status — Consultar estado OAuth de YouTube
+// ──────────────────────────────────────────────
+router.get('/publish/youtube/status', async (_req: Request, res: Response) => {
+  const authenticated = youtubeService.isAuthenticated();
+  let channelName: string | undefined = undefined;
+
+  if (authenticated) {
+    const info = await youtubeService.getChannelInfo();
+
+    if (info) {
+      channelName = info.channelName;
+    }
+  }
+
+  res.json({ authenticated, channelName });
+});
+
+// ──────────────────────────────────────────────
+// GET /api/publish/youtube/auth — Obtener link de OAuth
+// ──────────────────────────────────────────────
+router.get('/publish/youtube/auth', (_req: Request, res: Response) => {
+  const url = youtubeService.getAuthUrl();
+  res.redirect(url);
+});
+
+// ──────────────────────────────────────────────
+// GET /api/publish/youtube/callback — Callback de Google OAuth
+// ──────────────────────────────────────────────
+router.get('/publish/youtube/callback', async (req: Request, res: Response) => {
+  const code = req.query['code'] as string;
+  if (!code) {
+    res.status(400).send('Falta el código de autorización de Google.');
+    return;
+  }
+
+  try {
+    await youtubeService.handleCallback(code);
+    // Redirigir de vuelta a la WebUI
+    res.send(`
+      <html>
+        <body style="font-family: sans-serif; text-align: center; padding-top: 50px; background: #121212; color: #fff;">
+          <h2>¡Autenticación con YouTube Exitosa! 🎉</h2>
+          <p>Las credenciales han sido guardadas. Ya puedes cerrar esta ventana.</p>
+          <script>
+            setTimeout(() => {
+              window.close();
+            }, 3000);
+          </script>
+        </body>
+      </html>
+    `);
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).send(`Error en el intercambio de tokens OAuth: ${errMsg}`);
+  }
+});
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/publish/youtube — Subir video de un Job a YouTube
+// ──────────────────────────────────────────────
+router.post('/jobs/:id/publish/youtube', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  if (!job.output_path || !fs.existsSync(job.output_path)) {
+    res.status(400).json({ error: 'El video no existe o el render no ha finalizado' });
+    return;
+  }
+
+  if (!youtubeService.isAuthenticated()) {
+    res.status(401).json({ error: 'Debes iniciar sesión con YouTube primero.' });
+    return;
+  }
+
+  // Extraer metadatos generados
+  const title = job.script_json?.entregables?.youtube?.titulo || job.topic || 'Video de Short-IA';
+  const description =
+    job.script_json?.entregables?.youtube?.descripcion ||
+    'Video corto creado automáticamente por Short-IA.';
+  const tags = job.script_json?.entregables?.youtube?.tags || [];
+
+  // Iniciar la subida de forma asíncrona (background) para no bloquear la request HTTP
+  void (async () => {
+    try {
+      const result = await youtubeService.uploadVideo(
+        path.resolve(job.output_path!),
+        { title, description, tags },
+        job.id,
+      );
+      if (result.success) {
+        logger.info(
+          `[Job:${job.id.substring(0, 8)}] Publicación en YouTube finalizada con ID: ${result.videoId}`,
+        );
+      } else {
+        logger.error(
+          `[Job:${job.id.substring(0, 8)}] Falló la publicación en YouTube: ${result.error}`,
+        );
+      }
+    } catch (err) {
+      logger.error(
+        `[Job:${job.id.substring(0, 8)}] Error inesperado en el background worker de YouTube: ${err}`,
+      );
+    }
+  })();
+
+  res.status(202).json({
+    message: 'Se ha iniciado la subida del video a YouTube en segundo plano.',
+    job_id: job.id,
+    metadata: { title, description, tags },
+  });
+});
 
 export default router;

@@ -1,0 +1,215 @@
+import { google } from 'googleapis';
+import fs from 'fs';
+import path from 'path';
+import { logger } from '../utils/logger';
+
+export interface YoutubeCredentials {
+  access_token?: string | null;
+  refresh_token?: string | null;
+  scope?: string;
+  token_type?: string | null;
+  expiry_date?: number | null;
+}
+
+export class YoutubeService {
+  private oauth2Client;
+  private credentialsPath: string;
+
+  constructor() {
+    const clientId = process.env['YOUTUBE_CLIENT_ID'];
+    const clientSecret = process.env['YOUTUBE_CLIENT_SECRET'];
+    const redirectUri =
+      process.env['YOUTUBE_REDIRECT_URI'] ?? 'http://localhost:3030/api/publish/youtube/callback';
+
+    this.oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+    this.credentialsPath = path.resolve(process.cwd(), 'data', 'youtube-credentials.json');
+
+    this.loadCredentials();
+  }
+
+  /**
+   * Carga las credenciales guardadas en el archivo local de configuración.
+   */
+  private loadCredentials(): void {
+    if (fs.existsSync(this.credentialsPath)) {
+      try {
+        const fileContent = fs.readFileSync(this.credentialsPath, 'utf8');
+        const creds = JSON.parse(fileContent) as YoutubeCredentials;
+        this.oauth2Client.setCredentials(creds);
+        logger.debug('[YoutubeService] Credenciales OAuth2 cargadas exitosamente.');
+      } catch (error) {
+        logger.error(`[YoutubeService] Error al leer las credenciales OAuth2: ${error}`);
+      }
+    }
+  }
+
+  /**
+   * Guarda las credenciales en el archivo local.
+   */
+  private saveCredentials(creds: YoutubeCredentials): void {
+    const dir = path.dirname(this.credentialsPath);
+
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    fs.writeFileSync(this.credentialsPath, JSON.stringify(creds, null, 2), 'utf8');
+    logger.info('[YoutubeService] Credenciales OAuth2 guardadas con éxito en disco.');
+  }
+
+  /**
+   * Comprueba si el servicio está actualmente autenticado.
+   */
+  isAuthenticated(): boolean {
+    const creds = this.oauth2Client.credentials;
+
+    return !!(creds.refresh_token || creds.access_token);
+  }
+
+  /**
+   * Genera el enlace de autenticación de Google para que el usuario dé su consentimiento.
+   */
+  getAuthUrl(): string {
+    return this.oauth2Client.generateAuthUrl({
+      access_type: 'offline', // Muy importante para recibir el refresh_token
+      scope: [
+        'https://www.googleapis.com/auth/youtube.upload',
+        'https://www.googleapis.com/auth/youtube.readonly',
+      ],
+      prompt: 'consent', // Forzar consentimiento para asegurar el refresh_token en cada login de prueba
+    });
+  }
+
+  /**
+   * Intercambia el código de callback por los tokens definitivos.
+   */
+  async handleCallback(code: string): Promise<void> {
+    const { tokens } = await this.oauth2Client.getToken(code);
+    this.oauth2Client.setCredentials(tokens);
+    this.saveCredentials(tokens);
+  }
+
+  /**
+   * Obtiene la información básica del canal autenticado (título y descripción).
+   */
+  async getChannelInfo(): Promise<{ channelName: string } | null> {
+    if (!this.isAuthenticated()) return null;
+
+    try {
+      const youtube = google.youtube({
+        version: 'v3',
+        auth: this.oauth2Client,
+      });
+
+      const response = await youtube.channels.list({
+        part: ['snippet'],
+        mine: true,
+      });
+
+      const channel = response.data.items?.[0];
+
+      if (channel && channel.snippet) {
+        return {
+          channelName: channel.snippet.title ?? 'Canal de YouTube',
+        };
+      }
+
+      return null;
+    } catch (error) {
+      logger.error(`[YoutubeService] Error al obtener información del canal: ${error}`);
+
+      return null;
+    }
+  }
+
+  /**
+   * Sube un video de forma asíncrona a YouTube.
+   *
+   * @param videoPath Ruta local al archivo de video (.mp4)
+   * @param metadata Título, descripción y tags del video
+   * @param jobId ID del trabajo para trazabilidad de logs
+   */
+  async uploadVideo(
+    videoPath: string,
+    metadata: { title: string; description: string; tags?: string[] },
+    jobId: string,
+  ): Promise<{ success: boolean; videoId?: string; error?: string }> {
+    if (!this.isAuthenticated()) {
+      logger.warn(
+        `[YoutubeService] [Job:${jobId.substring(0, 8)}] Intento de subida sin autenticar.`,
+      );
+
+      return { success: false, error: 'No autenticado. Por favor inicia sesión mediante OAuth2.' };
+    }
+
+    if (!fs.existsSync(videoPath)) {
+      logger.error(
+        `[YoutubeService] [Job:${jobId.substring(0, 8)}] Archivo de video no encontrado en: ${videoPath}`,
+      );
+
+      return { success: false, error: `El archivo de video no existe en: ${videoPath}` };
+    }
+
+    try {
+      logger.info(
+        `[YoutubeService] [Job:${jobId.substring(0, 8)}] Iniciando la subida del video a YouTube: "${metadata.title}"`,
+      );
+
+      const youtube = google.youtube({
+        version: 'v3',
+        auth: this.oauth2Client,
+      });
+
+      const videoSize = fs.statSync(videoPath).size;
+
+      const response = await youtube.videos.insert(
+        {
+          part: ['snippet', 'status'],
+          requestBody: {
+            snippet: {
+              title: metadata.title.slice(0, 100), // Límite de 100 caracteres
+              description: metadata.description,
+              tags: metadata.tags,
+              categoryId: '22', // People & Blogs
+              defaultLanguage: 'es',
+            },
+            status: {
+              privacyStatus: 'private', // Privado por defecto para revisión manual
+              selfDeclaredMadeForKids: false,
+            },
+          },
+          media: {
+            body: fs.createReadStream(videoPath),
+          },
+        },
+        {
+          // Habilitar subidas con reanudación y progreso de red
+          onUploadProgress: (evt) => {
+            const progress = ((evt.bytesRead / videoSize) * 100).toFixed(2);
+            logger.info(
+              `[YoutubeService] [Job:${jobId.substring(0, 8)}] Progreso de subida: ${progress}% (${evt.bytesRead}/${videoSize} bytes)`,
+            );
+          },
+        },
+      );
+
+      const videoId = response.data.id;
+      if (videoId) {
+        logger.info(
+          `[YoutubeService] [Job:${jobId.substring(0, 8)}] ¡Video subido con éxito! YouTube ID: ${videoId}`,
+        );
+
+        return { success: true, videoId };
+      }
+
+      throw new Error('La respuesta de YouTube no devolvió un ID de video válido.');
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      logger.error(
+        `[YoutubeService] [Job:${jobId.substring(0, 8)}] Error al subir el video: ${errMsg}`,
+      );
+
+      return { success: false, error: errMsg };
+    }
+  }
+}

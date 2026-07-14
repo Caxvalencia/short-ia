@@ -388,6 +388,39 @@ body {
   outline-offset: 3px;
 }
 
+/* Tooltip posicionado abajo a la izquierda (se extiende hacia la izquierda, alineado a la derecha del disparador) */
+[data-tooltip].tooltip-bottom-left::after {
+  bottom: auto;
+  top: calc(100% + 10px);
+  left: auto;
+  right: 0;
+  transform: translateY(-4px);
+}
+
+[data-tooltip].tooltip-bottom-left::before {
+  bottom: auto;
+  top: calc(100% + 4px);
+  left: auto;
+  right: 12px;
+  margin-left: 0;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid rgba(168, 85, 247, 0.35);
+  border-top: 1px solid rgba(168, 85, 247, 0.35);
+  transform: translateY(-4px) rotate(45deg);
+}
+
+[data-tooltip].tooltip-bottom-left:hover::after,
+[data-tooltip].tooltip-bottom-left:focus::after {
+  transform: translateY(0);
+}
+
+[data-tooltip].tooltip-bottom-left:hover::before,
+[data-tooltip].tooltip-bottom-left:focus::before {
+  transform: translateY(0) rotate(45deg);
+}
+
+
 .form-textarea,
 .form-select,
 .form-input {

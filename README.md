@@ -23,10 +23,11 @@ El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), 
 
 Hemos desglosado la información técnica y de configuración en secciones dedicadas dentro de la carpeta `docs/`:
 
-* ⚙️ **[Guía de Instalación y Configuración (docs/setup.md)](docs/setup.md)**: Prerrequisitos de sistema, instalación de la dependencia crítica `ffmpeg-full` en macOS, configuración del `.env` y endpoints del API REST.
-* 🔐 **[Guía de API Keys (docs/api-keys.md)](docs/api-keys.md)**: Pasos para conseguir las keys de Gemini, OpenAI, OpenRouter, ElevenLabs, Pexels y Pixabay.
-* 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
-* 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema y concurrencia de la base de datos SQLite y gestión inteligente de espacio en disco (temporales).
+- ⚙️ **[Guía de Instalación y Configuración (docs/setup.md)](docs/setup.md)**: Prerrequisitos de sistema, instalación de la dependencia crítica `ffmpeg-full` en macOS, configuración del `.env` y endpoints del API REST.
+- 🔐 **[Guía de API Keys (docs/api-keys.md)](docs/api-keys.md)**: Pasos para conseguir las keys de Gemini, OpenAI, OpenRouter, ElevenLabs, Pexels y Pixabay.
+- 📺 **[Guía de Publicación en YouTube (docs/youtube-publishing.md)](docs/youtube-publishing.md)**: Pasos detallados para configurar Google Cloud Console, OAuth 2.0 y automatizar la subida de Shorts a tu canal.
+- 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
+- 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema y concurrencia de la base de datos SQLite y gestión inteligente de espacio en disco (temporales).
 
 ---
 
@@ -47,18 +48,20 @@ El pipeline de procesamiento ejecuta de forma secuencial y en segundo plano los 
 
 ## Funciones destacadas
 
-* Generación individual o por lote (`POST /api/jobs/batch`, máximo 5).
-* Panel web con revisión/edición de guion, galería, streaming, búsqueda manual de B-roll, upload local por escena y re-render rápido de subtítulos.
-* Preview corto de voz desde el frontend o `POST /api/tts/preview`.
-* CLI: `pnpm cli --topic "Tema" --auto --variations 3 --language español --tone "educativo"`.
-* Docker: `docker compose up --build`.
+- Generación individual o por lote (`POST /api/jobs/batch`, máximo 5).
+- Panel web con revisión/edición de guion, galería, streaming, búsqueda manual de B-roll, upload local por escena y re-render rápido de subtítulos.
+- Preview corto de voz desde el frontend o `POST /api/tts/preview`.
+- CLI: `pnpm cli --topic "Tema" --auto --variations 3 --language español --tone "educativo"`.
+- Docker: `docker compose up --build`.
 
 ---
 
 ## ⚙️ Configuración Rápida
 
 ### 1. Prerrequisito Crítico: FFmpeg Full
+
 Para inyectar subtítulos quemados en el video final con estilos tipográficos, macOS requiere la versión completa de FFmpeg con `libass`:
+
 ```bash
 brew uninstall ffmpeg
 brew install ffmpeg-full
@@ -66,6 +69,7 @@ brew link --overwrite --force ffmpeg-full
 ```
 
 ### 2. Iniciar el Proyecto
+
 ```bash
 # Instalar dependencias
 pnpm install
@@ -77,15 +81,18 @@ cp .env.example .env
 # Iniciar servidor Express de desarrollo
 pnpm dev
 ```
-El panel web estará accesible inmediatamente en **`http://localhost:3000`**.
+
+El panel web estará accesible inmediatamente en **`http://localhost:3030`**.
 
 ### CLI
+
 ```bash
 pnpm cli --topic "Los 5 errores de emprendedores" --auto --variations 3
 pnpm cli --topic "Mi producto" --auto --local-materials ./clips
 ```
 
 ### Docker
+
 ```bash
 cp .env.example .env
 docker compose up --build
@@ -96,7 +103,8 @@ docker compose up --build
 ## 📍 ¿Dónde quedan los videos finales?
 
 Una vez completado con éxito el pipeline para un Job, el video resultante se deposita en:
-* 📂 **`output/[job_id].mp4`** (en la raíz de este proyecto).
-* También lo puedes descargar desde el frontend web una vez que el estado cambia a `done`, o consumiendo directamente el API mediante:
+
+- 📂 **`output/[job_id].mp4`** (en la raíz de este proyecto).
+- También lo puedes descargar desde el frontend web una vez que el estado cambia a `done`, o consumiendo directamente el API mediante:
   `GET http://localhost:3000/api/output/[job_id]`
-* El render limpio sin subtítulos queda como `output/[job_id]_clean.mp4` para re-renderizar estilos sin rehacer todo el pipeline.
+- El render limpio sin subtítulos queda como `output/[job_id]_clean.mp4` para re-renderizar estilos sin rehacer todo el pipeline.
