@@ -934,4 +934,20 @@ router.post('/jobs/:id/publish/youtube', async (req: Request, res: Response) => 
   });
 });
 
+// ──────────────────────────────────────────────
+// GET /api/jobs/:id/publish/youtube/status — Consultar estado y progreso de subida a YouTube
+// ──────────────────────────────────────────────
+router.get('/jobs/:id/publish/youtube/status', (req: Request, res: Response) => {
+  const { id } = req.params;
+  const status = youtubeService.getUploadStatus(id!);
+
+  if (!status) {
+    res.status(404).json({ error: 'No hay ninguna subida activa o registrada para este video' });
+
+    return;
+  }
+
+  res.json(status);
+});
+
 export default router;

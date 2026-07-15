@@ -5,6 +5,103 @@ const API = '/api';
 let currentJobId = null;
 let pollingInterval = null;
 let currentJobOptions = {}; // Guarda gemini_voice/voice_instructions para usarlos en continue
+let currentScript = null;
+
+// ── Persistencia de Configuración (LocalStorage) ─────────────────────
+const STORAGE_KEY = 'short_ia_settings';
+let isLoadingSettings = false;
+
+const SETTINGS_INPUT_IDS = [
+  'llm-provider',
+  'tts-provider',
+  'image-provider',
+  'tone-input',
+  'language-input',
+  'aspect-ratio',
+  'target-duration',
+  'num-scenes',
+  'clip-duration',
+  'gemini-voice',
+  'voice-instructions',
+  'voice-style',
+  'edit-script-checkbox',
+  'bgm-mode',
+  'bgm-track',
+  'bgm-volume',
+  'sub-font-name',
+  'sub-font-size',
+  'sub-position',
+  'sub-primary-color',
+  'sub-active-color',
+  'sub-outline-size',
+  'sub-uppercase',
+  'sub-words-per-block',
+];
+
+function saveSettingsToLocalStorage() {
+  if (isLoadingSettings) return;
+
+  const settings = {};
+
+  SETTINGS_INPUT_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+
+    if (!el) return;
+
+    if (el.type === 'checkbox') {
+      settings[id] = el.checked;
+    } else {
+      settings[id] = el.value;
+    }
+  });
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+function loadSettingsFromLocalStorage() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+
+    if (!stored) return;
+
+    const settings = JSON.parse(stored);
+
+    isLoadingSettings = true;
+    SETTINGS_INPUT_IDS.forEach((id) => {
+      if (settings[id] === undefined) return;
+
+      const el = document.getElementById(id);
+
+      if (!el) return;
+
+      if (el.type === 'checkbox') {
+        el.checked = settings[id];
+      } else {
+        el.value = settings[id];
+      }
+
+      el.dispatchEvent(new Event('change'));
+      el.dispatchEvent(new Event('input')); // Por si acaso hay listeners en input
+    });
+  } catch (err) {
+    console.warn('Error al cargar configuración de localStorage', err);
+  } finally {
+    isLoadingSettings = false;
+  }
+}
+
+function initSettingsPersistence() {
+  loadSettingsFromLocalStorage();
+
+  SETTINGS_INPUT_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+
+    if (!el) return;
+
+    const eventName = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(eventName, saveSettingsToLocalStorage);
+  });
+}
 
 // ── Utilidades ──────────────────────────────────────────────────────
 
@@ -102,6 +199,19 @@ function toggleYoutubeAuth() {
   window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
 }
 
+let youtubeUploadInterval = null;
+
+function closeYoutubeUploadModal() {
+  const modal = document.getElementById('youtube-upload-modal');
+
+  if (modal) modal.classList.add('hidden');
+
+  if (youtubeUploadInterval) {
+    clearInterval(youtubeUploadInterval);
+    youtubeUploadInterval = null;
+  }
+}
+
 async function publishVideoToYoutube(jobId, btnEl) {
   if (!jobId) {
     showToast('ID de video no válido', 'error');
@@ -116,7 +226,7 @@ async function publishVideoToYoutube(jobId, btnEl) {
   const textEl = btnEl.querySelector('.btn-text');
 
   if (textEl) {
-    textEl.textContent = 'Publicando...';
+    textEl.textContent = 'Iniciando subida...';
   } else {
     // Si es un botón pequeño de icono en la galería
     btnEl.innerHTML =
@@ -134,6 +244,8 @@ async function publishVideoToYoutube(jobId, btnEl) {
         'Debes iniciar sesión con YouTube primero (clic en el estado de YouTube arriba).',
         'error',
       );
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
 
       return;
     }
@@ -145,7 +257,130 @@ async function publishVideoToYoutube(jobId, btnEl) {
     }
 
     const data = await res.json();
-    showToast(data.message, 'success');
+
+    // Configurar y mostrar el modal de progreso
+    const modal = document.getElementById('youtube-upload-modal');
+    const titleEl = document.getElementById('youtube-upload-title');
+    const descEl = document.getElementById('youtube-upload-desc');
+    const statusEl = document.getElementById('youtube-upload-status');
+    const percentEl = document.getElementById('youtube-upload-percent');
+    const progressFill = document.getElementById('youtube-upload-progress-fill');
+    const resultEl = document.getElementById('youtube-upload-result');
+    const closeBtn = document.getElementById('youtube-upload-close-btn');
+
+    if (titleEl) titleEl.textContent = data.metadata?.title || 'Video de Short-IA';
+    if (descEl) descEl.textContent = data.metadata?.description || '';
+    if (statusEl) statusEl.textContent = 'Iniciando conexión con YouTube...';
+    if (percentEl) percentEl.textContent = '0%';
+    if (progressFill) {
+      progressFill.style.width = '0%';
+      progressFill.style.backgroundColor = '#e50914'; // Reset color a rojo YouTube
+    }
+    if (resultEl) {
+      resultEl.classList.add('hidden');
+      resultEl.innerHTML = '';
+    }
+    if (closeBtn) closeBtn.disabled = true;
+
+    if (modal) modal.classList.remove('hidden');
+
+    let errorsCount = 0;
+
+    // Iniciar Polling de progreso
+    youtubeUploadInterval = setInterval(async () => {
+      try {
+        const statusRes = await fetch(`/api/jobs/${jobId}/publish/youtube/status`);
+
+        if (statusRes.status === 404) {
+          errorsCount++;
+          if (errorsCount > 8) {
+            throw new Error('No se recibió respuesta del servidor de subidas de YouTube.');
+          }
+          return;
+        }
+
+        if (!statusRes.ok) {
+          throw new Error('Error al consultar el estado de la subida.');
+        }
+
+        const uploadData = await statusRes.json();
+
+        if (uploadData.status === 'uploading') {
+          const progress = uploadData.progress || 0;
+          if (statusEl) statusEl.textContent = 'Subiendo video a YouTube...';
+          if (percentEl) percentEl.textContent = `${progress}%`;
+          if (progressFill) progressFill.style.width = `${progress}%`;
+        } else if (uploadData.status === 'success') {
+          clearInterval(youtubeUploadInterval);
+          if (statusEl) statusEl.textContent = '¡Subida completada!';
+          if (percentEl) percentEl.textContent = '100%';
+          if (progressFill) progressFill.style.width = '100%';
+
+          if (resultEl) {
+            resultEl.style.background = 'rgba(34, 197, 94, 0.08)';
+            resultEl.style.border = '1px solid rgba(34, 197, 94, 0.25)';
+            resultEl.style.color = '#22c55e';
+            resultEl.style.padding = '10px';
+            resultEl.style.borderRadius = '4px';
+            resultEl.innerHTML = `
+              <div style="font-weight: bold; display: flex; align-items: center; gap: 6px;">
+                <span>✓</span> ¡Publicado exitosamente en YouTube!
+              </div>
+              <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px; margin-bottom: 8px;">
+                ID de Video: <strong>${uploadData.videoId}</strong>
+              </div>
+              <a href="https://youtu.be/${uploadData.videoId}" target="_blank" class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; background: #e50914; border: none; box-shadow: 0 4px 10px rgba(229, 9, 20, 0.25);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" style="display: block;"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                Ver en YouTube
+              </a>
+            `;
+            resultEl.classList.remove('hidden');
+          }
+          if (closeBtn) closeBtn.disabled = false;
+          showToast('¡Video subido a YouTube exitosamente!', 'success');
+        } else if (uploadData.status === 'failed') {
+          clearInterval(youtubeUploadInterval);
+          if (statusEl) statusEl.textContent = 'Subida fallida';
+          if (progressFill) progressFill.style.backgroundColor = '#ef4444';
+
+          if (resultEl) {
+            resultEl.style.background = 'rgba(239, 68, 68, 0.08)';
+            resultEl.style.border = '1px solid rgba(239, 68, 68, 0.25)';
+            resultEl.style.color = '#ef4444';
+            resultEl.style.padding = '10px';
+            resultEl.style.borderRadius = '4px';
+            resultEl.innerHTML = `
+              <div style="font-weight: bold; display: flex; align-items: center; gap: 6px;">
+                <span>✗</span> Error en la subida
+              </div>
+              <div style="font-size: 0.85rem; margin-top: 4px;">
+                ${uploadData.error || 'Error desconocido de la API de YouTube.'}
+              </div>
+            `;
+            resultEl.classList.remove('hidden');
+          }
+          if (closeBtn) closeBtn.disabled = false;
+        }
+      } catch (err) {
+        clearInterval(youtubeUploadInterval);
+        if (statusEl) statusEl.textContent = 'Error';
+        if (progressFill) progressFill.style.backgroundColor = '#ef4444';
+
+        if (resultEl) {
+          resultEl.style.background = 'rgba(239, 68, 68, 0.08)';
+          resultEl.style.border = '1px solid rgba(239, 68, 68, 0.25)';
+          resultEl.style.color = '#ef4444';
+          resultEl.style.padding = '10px';
+          resultEl.style.borderRadius = '4px';
+          resultEl.innerHTML = `
+            <div style="font-weight: bold;">Error al consultar estado</div>
+            <div style="font-size: 0.85rem; margin-top: 4px;">${err.message}</div>
+          `;
+          resultEl.classList.remove('hidden');
+        }
+        if (closeBtn) closeBtn.disabled = false;
+      }
+    }, 1200);
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
@@ -888,9 +1123,14 @@ function buildSubtitlesTimeline(script) {
 
       const start = chunk[0].start + timeOffsetSec;
       const end = chunk[chunk.length - 1].end + timeOffsetSec;
-      const text = chunk.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(' ');
 
-      subtitlesTimeline.push({ start, end, text });
+      const wordsDetails = chunk.map((w) => ({
+        word: uppercase ? w.word.toUpperCase() : w.word,
+        start: w.start + timeOffsetSec,
+        end: w.end + timeOffsetSec,
+      }));
+
+      subtitlesTimeline.push({ start, end, words: wordsDetails });
     }
     timeOffsetSec += (escena.duracion_audio_real_ms || 0) / 1000;
   });
@@ -941,6 +1181,13 @@ function updateLiveSubtitlePreview() {
     // bottom
     overlayEl.style.bottom = '12%';
   }
+
+  // Forzar actualización del texto actual si el reproductor existe
+  const videoEl = document.getElementById('preview-video-player');
+
+  if (videoEl) {
+    updateSubtitleTextForTime(videoEl.currentTime);
+  }
 }
 
 function updateSubtitleTextForTime(currentTime) {
@@ -950,10 +1197,31 @@ function updateSubtitleTextForTime(currentTime) {
   const activeBlock = subtitlesTimeline.find((b) => currentTime >= b.start && currentTime <= b.end);
 
   if (activeBlock) {
-    textEl.textContent = activeBlock.text;
+    const activeColor = document.getElementById('sub-active-color')?.value || '#ffff00';
+
+    const wordsHtml = activeBlock.words.map((w) => {
+      const isActive = currentTime >= w.start && currentTime <= w.end;
+
+      return `<span style="color: ${isActive ? activeColor : 'inherit'}">${w.word}</span>`;
+    });
+
+    // Dividir en dos líneas si hay 4 o más palabras
+    let finalHtml = '';
+
+    if (wordsHtml.length >= 4) {
+      const half = Math.ceil(wordsHtml.length / 2);
+      const firstPart = wordsHtml.slice(0, half).join(' ');
+      const secondPart = wordsHtml.slice(half).join(' ');
+      finalHtml = `${firstPart}<br />${secondPart}`;
+    } else {
+      finalHtml = wordsHtml.join(' ');
+    }
+
+    textEl.innerHTML = finalHtml;
     textEl.style.visibility = 'visible';
   } else {
     const videoEl = document.getElementById('preview-video-player');
+
     if (videoEl && videoEl.paused && videoEl.currentTime < 0.2) {
       textEl.textContent = 'Texto de Preview';
       textEl.style.visibility = 'visible';
@@ -965,11 +1233,13 @@ function updateSubtitleTextForTime(currentTime) {
 
 function initPreviewPlayer(jobId, script) {
   const videoEl = document.getElementById('preview-video-player');
+
   if (!videoEl) return;
 
+  currentScript = script;
   buildSubtitlesTimeline(script);
 
-  videoEl.src = `${API}/output/${jobId}/stream/clean`;
+  videoEl.src = `${API}/output/${jobId}/stream/clean?t=${Date.now()}`;
   videoEl.load();
 
   videoEl.ontimeupdate = () => {
@@ -1007,6 +1277,20 @@ async function applySubtitleStyles() {
     }
 
     showToast('¡Estilo aplicado! Video re-generado con éxito.', 'success');
+
+    // Recargar la preview del video y recalculación de subtítulos
+    if (currentScript) {
+      buildSubtitlesTimeline(currentScript);
+    }
+
+    const videoEl = document.getElementById('preview-video-player');
+
+    if (videoEl) {
+      videoEl.src = `${API}/output/${currentJobId}/stream/clean?t=${Date.now()}`;
+      videoEl.load();
+    }
+
+    updateLiveSubtitlePreview();
 
     // Actualizar enlace de descarga con cache buster
     const downloadBtn = document.getElementById('download-btn');
@@ -1460,10 +1744,13 @@ async function loadBgmTracks() {
 
 // ── Init ──────────────────────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   checkServerHealth();
   checkYoutubeStatus();
-  loadBgmTracks();
+  await loadBgmTracks();
+
+  // Inicializar persistencia de configuración
+  initSettingsPersistence();
 
   setInterval(() => {
     checkServerHealth();
@@ -1507,11 +1794,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (wordsPerBlock)
     wordsPerBlock.addEventListener('input', () => {
-      if (currentJobId) {
-        fetch(`${API}/jobs/${currentJobId}`)
-          .then((res) => res.json())
-          .then((job) => buildSubtitlesTimeline(job.script))
-          .catch(() => {});
+      if (currentScript) {
+        buildSubtitlesTimeline(currentScript);
+        updateLiveSubtitlePreview();
       }
     });
 });

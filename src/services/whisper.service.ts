@@ -228,7 +228,7 @@ export class WhisperService {
     const primaryColor = hexToAssColor(normalizedStyle.primary_color);
     const outlineColor = hexToAssColor(normalizedStyle.outline_color);
 
-return `[Script Info]
+    return `[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -272,22 +272,30 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         const start = activeWord.start + timeOffsetSec;
         const end = activeWord.end + timeOffsetSec;
         const fittedFontSize = this.getFittedFontSize(chunk, normalizedStyle.font_size);
-        const baseOverride = `{\\q2\\fs${fittedFontSize}\\c${primaryColor}}`;
+        const baseOverride = `{\\q0\\fs${fittedFontSize}\\c${primaryColor}}`;
 
         // Construir la frase del bloque coloreando la palabra activa y pasando todo a MAYÚSCULAS
-        const text =
-          baseOverride +
-          chunk
-          .map((w, idx) => {
-            const displayWord = this.escapeAssText(
-              normalizedStyle.uppercase ? w.word.toUpperCase() : w.word,
-            );
-            if (idx === j) {
-              return `{\\c${activeColor}}${displayWord}{\\c${primaryColor}}`;
-            }
-            return displayWord;
-          })
-          .join(' ');
+        const wordsArray = chunk.map((w, idx) => {
+          const displayWord = this.escapeAssText(
+            normalizedStyle.uppercase ? w.word.toUpperCase() : w.word,
+          );
+          if (idx === j) {
+            return `{\\c${activeColor}}${displayWord}{\\c${primaryColor}}`;
+          }
+          return displayWord;
+        });
+
+        // Partir en dos líneas balanceadas si el bloque es largo (4 o más palabras)
+        let text = '';
+
+        if (wordsArray.length >= 4) {
+          const half = Math.ceil(wordsArray.length / 2);
+          const firstPart = wordsArray.slice(0, half).join(' ');
+          const secondPart = wordsArray.slice(half).join(' ');
+          text = baseOverride + firstPart + '\\N' + secondPart;
+        } else {
+          text = baseOverride + wordsArray.join(' ');
+        }
 
         events += `Dialogue: 0,${this.formatASSTime(start)},${this.formatASSTime(end)},Default,,0,0,0,,${text}\n`;
       }

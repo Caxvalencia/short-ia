@@ -920,6 +920,42 @@
       </section>
     </main>
 
+    <!-- Modal de Progreso de Subida a YouTube -->
+    <div id="youtube-upload-modal" class="modal-overlay hidden">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Subiendo video a YouTube</h3>
+          <button id="youtube-modal-close" class="modal-close" onclick="closeYoutubeUploadModal()">&times;</button>
+        </div>
+
+        <div class="modal-body" style="gap: 15px;">
+          <div id="youtube-upload-info" style="display: flex; flex-direction: column; gap: 8px;">
+            <div id="youtube-upload-title" style="font-weight: bold; color: var(--text-primary); font-size: 1rem;">Cargando metadatos...</div>
+            <div id="youtube-upload-desc" style="color: var(--text-secondary); font-size: 0.85rem; max-height: 80px; overflow-y: auto; white-space: pre-wrap; padding: 6px; background: rgba(255,255,255,0.03); border-radius: 4px;"></div>
+          </div>
+
+          <!-- Barra de Progreso -->
+          <div style="margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 5px;">
+              <span id="youtube-upload-status">Iniciando subida...</span>
+              <span id="youtube-upload-percent">0%</span>
+            </div>
+            <div class="progress-bar-container" style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden;">
+              <div id="youtube-upload-progress-fill" style="background: #e50914; width: 0%; height: 100%; transition: width 0.3s ease;"></div>
+            </div>
+          </div>
+
+          <div id="youtube-upload-result" class="hidden" style="margin-top: 15px; padding: 12px; border-radius: 6px; display: flex; flex-direction: column; gap: 10px;">
+            <!-- Contenido dinámico (éxito o error) -->
+          </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; padding-top: 10px; border-top: 1px solid var(--border-color); gap: 10px;">
+          <button id="youtube-upload-close-btn" class="btn-secondary" onclick="closeYoutubeUploadModal()" disabled>Cerrar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal de Entregables de Redes Sociales -->
     <div id="metadata-modal" class="modal-overlay hidden" onclick="closeMetadataModal()">
       <div class="modal-card" onclick="event.stopPropagation()">

@@ -11,9 +11,19 @@ export interface YoutubeCredentials {
   expiry_date?: number | null;
 }
 
+export interface UploadStatus {
+  status: 'uploading' | 'success' | 'failed';
+  progress: number;
+  bytesRead: number;
+  totalBytes: number;
+  videoId?: string;
+  error?: string;
+}
+
 export class YoutubeService {
   private oauth2Client;
   private credentialsPath: string;
+  private uploadsInProgress: Map<string, UploadStatus> = new Map();
 
   constructor() {
     const clientId = process.env['YOUTUBE_CLIENT_ID'];
@@ -25,6 +35,13 @@ export class YoutubeService {
     this.credentialsPath = path.resolve(process.cwd(), 'data', 'youtube-credentials.json');
 
     this.loadCredentials();
+  }
+
+  /**
+   * Obtiene el estado actual de la subida de un job.
+   */
+  getUploadStatus(jobId: string): UploadStatus | null {
+    return this.uploadsInProgress.get(jobId) || null;
   }
 
   /**
@@ -139,7 +156,16 @@ export class YoutubeService {
         `[YoutubeService] [Job:${jobId.substring(0, 8)}] Intento de subida sin autenticar.`,
       );
 
-      return { success: false, error: 'No autenticado. Por favor inicia sesión mediante OAuth2.' };
+      const err = 'No autenticado. Por favor inicia sesión mediante OAuth2.';
+      this.uploadsInProgress.set(jobId, {
+        status: 'failed',
+        progress: 0,
+        bytesRead: 0,
+        totalBytes: 0,
+        error: err,
+      });
+
+      return { success: false, error: err };
     }
 
     if (!fs.existsSync(videoPath)) {
@@ -147,8 +173,25 @@ export class YoutubeService {
         `[YoutubeService] [Job:${jobId.substring(0, 8)}] Archivo de video no encontrado en: ${videoPath}`,
       );
 
-      return { success: false, error: `El archivo de video no existe en: ${videoPath}` };
+      const err = `El archivo de video no existe en: ${videoPath}`;
+      this.uploadsInProgress.set(jobId, {
+        status: 'failed',
+        progress: 0,
+        bytesRead: 0,
+        totalBytes: 0,
+        error: err,
+      });
+
+      return { success: false, error: err };
     }
+
+    const videoSize = fs.statSync(videoPath).size;
+    this.uploadsInProgress.set(jobId, {
+      status: 'uploading',
+      progress: 0,
+      bytesRead: 0,
+      totalBytes: videoSize,
+    });
 
     try {
       logger.info(
@@ -159,8 +202,6 @@ export class YoutubeService {
         version: 'v3',
         auth: this.oauth2Client,
       });
-
-      const videoSize = fs.statSync(videoPath).size;
 
       const response = await youtube.videos.insert(
         {
@@ -185,9 +226,15 @@ export class YoutubeService {
         {
           // Habilitar subidas con reanudación y progreso de red
           onUploadProgress: (evt) => {
-            const progress = ((evt.bytesRead / videoSize) * 100).toFixed(2);
+            const progressVal = Number(((evt.bytesRead / videoSize) * 100).toFixed(2));
+            this.uploadsInProgress.set(jobId, {
+              status: 'uploading',
+              progress: progressVal,
+              bytesRead: evt.bytesRead,
+              totalBytes: videoSize,
+            });
             logger.info(
-              `[YoutubeService] [Job:${jobId.substring(0, 8)}] Progreso de subida: ${progress}% (${evt.bytesRead}/${videoSize} bytes)`,
+              `[YoutubeService] [Job:${jobId.substring(0, 8)}] Progreso de subida: ${progressVal}% (${evt.bytesRead}/${videoSize} bytes)`,
             );
           },
         },
@@ -199,6 +246,14 @@ export class YoutubeService {
           `[YoutubeService] [Job:${jobId.substring(0, 8)}] ¡Video subido con éxito! YouTube ID: ${videoId}`,
         );
 
+        this.uploadsInProgress.set(jobId, {
+          status: 'success',
+          progress: 100,
+          bytesRead: videoSize,
+          totalBytes: videoSize,
+          videoId,
+        });
+
         return { success: true, videoId };
       }
 
@@ -208,6 +263,14 @@ export class YoutubeService {
       logger.error(
         `[YoutubeService] [Job:${jobId.substring(0, 8)}] Error al subir el video: ${errMsg}`,
       );
+
+      this.uploadsInProgress.set(jobId, {
+        status: 'failed',
+        progress: 0,
+        bytesRead: 0,
+        totalBytes: videoSize,
+        error: errMsg,
+      });
 
       return { success: false, error: errMsg };
     }
