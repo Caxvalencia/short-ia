@@ -338,10 +338,17 @@ export class FFMpegService {
 
       if (hasBgm) {
         // Filtro complejo para autoducking
-        // 1. Escalar el volumen de la música (1:a) al 20% (para que sea fondo sutil)
-        // 2. Aplicar sidechaincompress a la música escalada controlada por la voz (0:a)
-        // 3. Mezclar la música comprimida con la voz y limitar a la duración del primer input (video)
+        // 1. Duplicar la pista de voz (0:a) usando asplit para evitar consumirla en un solo filtro
+        // 2. Escalar el volumen de la música (1:a) al volumen configurado (para que sea fondo sutil)
+        // 3. Aplicar sidechaincompress a la música escalada usando la primera copia de la voz (voice1) como control
+        // 4. Mezclar la música comprimida con la segunda copia de la voz (voice2) y limitar a la duración del video (first)
         command.complexFilter([
+          {
+            filter: 'asplit',
+            options: 2,
+            inputs: '0:a',
+            outputs: ['voice1', 'voice2'],
+          },
           {
             filter: 'volume',
             options: { volume: bgmVolume },
@@ -351,13 +358,13 @@ export class FFMpegService {
           {
             filter: 'sidechaincompress',
             options: { threshold: 0.15, ratio: 4, attack: 20, release: 250 },
-            inputs: ['bg_scaled', '0:a'],
+            inputs: ['bg_scaled', 'voice1'],
             outputs: 'bg_compressed',
           },
           {
             filter: 'amix',
-            options: { inputs: 2, duration: 'first', dropout_transition: 2 },
-            inputs: ['bg_compressed', '0:a'],
+            options: { inputs: 2, duration: 'first', dropout_transition: 2, normalize: 0 },
+            inputs: ['bg_compressed', 'voice2'],
             outputs: 'aout',
           },
         ]);
@@ -365,9 +372,11 @@ export class FFMpegService {
         outputOpts.push('-map', '0:v'); // Tomar el video de la entrada principal
         outputOpts.push('-map', '[aout]'); // Tomar el audio mezclado de la salida del filtro
         outputOpts.push('-c:a', 'aac'); // Codificar a AAC
+        outputOpts.push('-ac', '2'); // Forzar audio estéreo (2 canales) para compatibilidad
       } else {
-        // Si no hay música de fondo, se copia la pista de audio sin alterar (ya en AAC)
-        outputOpts.push('-c:a', 'copy');
+        // Si no hay música de fondo, recodificamos el audio original mono a AAC estéreo para máxima compatibilidad
+        outputOpts.push('-c:a', 'aac');
+        outputOpts.push('-ac', '2');
       }
 
       command.outputOptions(outputOpts);

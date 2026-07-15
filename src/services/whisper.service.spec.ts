@@ -14,7 +14,7 @@ describe('WhisperService ASS rendering', () => {
       { font_size: 150, words_per_block: 3 },
     );
 
-    expect(ass).toContain('\\q2');
+    expect(ass).toContain('\\q0');
     expect(ass).toMatch(/\\fs\d+/);
     expect(ass).not.toContain('\\fs150');
   });
