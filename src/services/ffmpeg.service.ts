@@ -315,10 +315,10 @@ export class FFMpegService {
     return new Promise<void>((resolve, reject) => {
       const command = ffmpeg(videoPath);
 
-      // Si hay BGM y existe, se añade como segunda entrada
+      // Si hay BGM y existe, se añade como segunda entrada en loop infinito
       const hasBgm = bgmPath && fs.existsSync(bgmPath);
       if (hasBgm) {
-        command.input(bgmPath!);
+        command.input(bgmPath!).inputOptions(['-stream_loop', '-1']);
       }
 
       // Filtro de video para quemar subtítulos. Si es ASS, se respetan los estilos internos del archivo.
@@ -357,7 +357,7 @@ export class FFMpegService {
           },
           {
             filter: 'sidechaincompress',
-            options: { threshold: 0.15, ratio: 4, attack: 20, release: 250 },
+            options: { threshold: 0.2, ratio: 2.5, attack: 20, release: 250 },
             inputs: ['bg_scaled', 'voice1'],
             outputs: 'bg_compressed',
           },

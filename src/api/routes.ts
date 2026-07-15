@@ -18,6 +18,7 @@ import {
   normalizeRuntimeOptions,
   normalizeSubtitleStyle,
   selectBgmPath,
+  resolveBgmPath,
 } from '../utils/render-options';
 
 const router: IRouter = Router();
@@ -587,7 +588,7 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
     const tempAssPath = path.join(tempAssDir, 'consolidado_re-render.ass');
     fs.writeFileSync(tempAssPath, consolidatedAssContent, 'utf-8');
 
-    const selectedBgm = selectBgmPath(job.script_json.meta?.tono, bgmOptions);
+    const selectedBgm = await resolveBgmPath(job.id, job.script_json.meta?.tono, bgmOptions);
 
     // 3. Quemar subtítulos
     await ffmpegService.burnSubtitles(
