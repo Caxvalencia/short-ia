@@ -35,13 +35,16 @@ export async function runStep3Broll(
   jobRepository.updateStatus(jobId, 'step3_broll');
 
   try {
-    const imageService = createImageService(options?.image_provider ?? guion.options?.image_provider);
     const escenasActualizadas = [...guion.escenas];
 
     // Procesamos secuencialmente para evitar saturar las APIs de stock/red
     for (let i = 0; i < escenasActualizadas.length; i++) {
       const escena = escenasActualizadas[i];
+      const sceneProvider =
+        escena.broll_provider ?? options?.image_provider ?? guion.options?.image_provider;
+      const imageService = createImageService(sceneProvider);
       let result;
+
       if (
         escena.broll_path &&
         fs.existsSync(escena.broll_path) &&
@@ -56,12 +59,8 @@ export async function runStep3Broll(
           type:
             escena.broll_type ||
             ((path) => {
-              const ext = fs.existsSync(path)
-                ? require('path').extname(path).toLowerCase()
-                : '';
-              return ext === '.jpg' || ext === '.jpeg' || ext === '.png'
-                ? 'image'
-                : 'video';
+              const ext = fs.existsSync(path) ? require('path').extname(path).toLowerCase() : '';
+              return ext === '.jpg' || ext === '.jpeg' || ext === '.png' ? 'image' : 'video';
             })(escena.broll_path),
         };
       } else {

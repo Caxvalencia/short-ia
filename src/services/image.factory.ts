@@ -12,6 +12,15 @@ export function createImageService(provider?: ImageProvider): IImageService {
   logger.info(`[ImageFactory] Usando proveedor de B-Roll: ${activeProvider}`);
 
   switch (activeProvider) {
+    case 'hybrid': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { HybridImageService } = require('./hybrid-image.service') as {
+        HybridImageService: new () => IImageService;
+      };
+
+      return new HybridImageService();
+    }
+
     case 'gemini': {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiImageService } = require('./gemini-image.service') as {

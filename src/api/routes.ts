@@ -225,6 +225,7 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
           texto_voz?: string;
           texto_pantalla?: string;
           descripcion_visual_broll?: string;
+          broll_provider?: any;
         }>;
       }
     | undefined;
@@ -234,16 +235,20 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
   if (editedGuion?.escenas) {
     const mergedEscenas = job.script_json.escenas.map((origEscena) => {
       const editedEscena = editedGuion.escenas!.find((e) => e.id === origEscena.id);
+
       if (!editedEscena) return origEscena;
-      // Solo sobreescribimos los campos de texto; el resto (duraciones, paths, timestamps) se preserva
+
+      // Solo sobreescribimos los campos de texto y el proveedor de B-roll; el resto (duraciones, paths, timestamps) se preserva
       return {
         ...origEscena,
         texto_voz: editedEscena.texto_voz?.trim() || origEscena.texto_voz,
         texto_pantalla: editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla,
         descripcion_visual_broll:
           editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll,
+        broll_provider: editedEscena.broll_provider || origEscena.broll_provider,
       };
     });
+
     effectiveGuion = { ...job.script_json, escenas: mergedEscenas };
     // Persistir el guión mergeado en la BD
     jobRepository.updateScript(job.id, effectiveGuion);

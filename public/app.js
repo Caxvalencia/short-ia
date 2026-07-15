@@ -493,7 +493,14 @@ function renderScript(script, status) {
         <div class="scene-editable" data-field="texto_pantalla" contenteditable="true">${escena.texto_pantalla}</div>
         <div class="scene-field-label" style="display: flex; justify-content: space-between; align-items: center;">
           <span>🎬 Descripción visual (B-Roll)</span>
-          <span style="display: flex; gap: 6px;">
+          <span style="display: flex; gap: 6px; align-items: center;">
+            <select class="scene-broll-provider" style="font-size: 0.72rem; padding: 2px 4px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; outline: none; cursor: pointer;">
+              <option value="" ${!escena.broll_provider ? 'selected' : ''}>Auto (Config global)</option>
+              <option value="hybrid" ${escena.broll_provider === 'hybrid' ? 'selected' : ''}>Híbrido (Stock/IA)</option>
+              <option value="pexels" ${escena.broll_provider === 'pexels' ? 'selected' : ''}>Video Stock (Pexels)</option>
+              <option value="gemini" ${escena.broll_provider === 'gemini' ? 'selected' : ''}>Imagen IA (Gemini)</option>
+            </select>
+
             <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" data-tooltip="Busca y asigna un clip stock para esta escena antes de continuar." style="font-size: 0.72rem; padding: 3px 8px; background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); color: #a855f7;">
               <i data-lucide="video" style="width: 11px; height: 11px;"></i> Buscar
             </button>
@@ -582,11 +589,14 @@ async function confirmAndContinue() {
     const sceneId = parseInt(card.dataset.sceneId, 10);
     const getText = (field) =>
       card.querySelector(`[data-field="${field}"]`)?.innerText?.trim() ?? '';
+    const brollProvider = card.querySelector('.scene-broll-provider')?.value || undefined;
+
     return {
       id: sceneId,
       texto_voz: getText('texto_voz'),
       texto_pantalla: getText('texto_pantalla'),
       descripcion_visual_broll: getText('descripcion_visual_broll'),
+      broll_provider: brollProvider,
     };
   });
 

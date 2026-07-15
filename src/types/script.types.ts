@@ -22,6 +22,7 @@ export interface Escena {
   broll_path?: string;
   broll_type?: 'video' | 'image';
   broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
+  broll_provider?: ImageProvider;
   broll_preprocessed_path?: string;
   timestamps_srt?: string;
   timestamps_json?: WordTimestamp[];
@@ -220,7 +221,7 @@ export interface ScriptOptions {
 
 export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
 export type TTSProvider = 'elevenlabs' | 'gemini' | 'openai';
-export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local';
+export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local' | 'hybrid';
 
 export interface ProviderConfig {
   llm: LLMProvider;
