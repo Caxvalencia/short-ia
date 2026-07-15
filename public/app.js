@@ -776,6 +776,20 @@ async function openJobDetail(jobId) {
   }
 }
 
+function updateBgmTrackState() {
+  const bgmMode = document.getElementById('bgm-mode');
+  const bgmTrack = document.getElementById('bgm-track');
+
+  if (!bgmMode || !bgmTrack) return;
+
+  if (bgmMode.value === 'specific') {
+    bgmTrack.removeAttribute('disabled');
+  } else {
+    bgmTrack.setAttribute('disabled', 'true');
+    bgmTrack.value = '';
+  }
+}
+
 function applySavedOptionsToControls(options) {
   if (!options) return;
   const style = options.subtitle_style || {};
@@ -795,6 +809,7 @@ function applySavedOptionsToControls(options) {
   setValue('bgm-mode', bgm.mode);
   setValue('bgm-track', bgm.filename);
   setValue('bgm-volume', bgm.volume);
+  updateBgmTrackState();
   updateLiveSubtitlePreview();
 }
 
@@ -1401,6 +1416,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }, 30000);
 
   lucide.createIcons();
+
+  const bgmMode = document.getElementById('bgm-mode');
+
+  if (bgmMode) {
+    bgmMode.addEventListener('change', updateBgmTrackState);
+  }
+
+  updateBgmTrackState();
 
   document.getElementById('topic-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) createJob();

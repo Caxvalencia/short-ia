@@ -88,7 +88,7 @@ Docs: <https://pixabay.com/api/docs/>
 1. Abre <https://freesound.org/apiv2/apply>.
 2. Crea una cuenta en Freesound.org e inicia sesión.
 3. Solicita credenciales para una nueva aplicación API.
-4. Copia el valor de tu Client API Key (o Token) en `FREESOUND_API_KEY`.
+4. Copia el valor de la columna **Client secret/Api key** en `FREESOUND_API_KEY`.
 
 ## Recomendaciones de Seguridad
 
