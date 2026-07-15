@@ -420,6 +420,16 @@ body {
   transform: translateY(0) rotate(45deg);
 }
 
+[data-tooltip].tooltip-left::after {
+  left: auto;
+  right: 0;
+}
+
+[data-tooltip].tooltip-left::before {
+  left: auto;
+  right: 12px;
+  margin-left: 0;
+}
 
 .form-textarea,
 .form-select,
@@ -1017,12 +1027,15 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow: visible; /* Permitir que los tooltips sobresalgan */
   transition:
     border-color 0.3s,
     box-shadow 0.3s,
     transform 0.25s;
   animation: fadeInUp 0.4s ease backwards;
+  max-width: 320px;
+  width: 100%;
+  margin: 0 auto;
 }
 .video-card:hover {
   border-color: var(--border-hover);
@@ -1037,6 +1050,8 @@ body {
   aspect-ratio: 9 / 16;
   background: #000;
   overflow: hidden;
+  border-top-left-radius: calc(var(--radius) - 1px);
+  border-top-right-radius: calc(var(--radius) - 1px);
 }
 
 .video-player {
@@ -1091,6 +1106,13 @@ body {
   margin-top: 4px;
   flex-wrap: wrap;
   gap: 10px;
+  width: 100%;
+}
+
+.video-card-actions-right {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
 }
 
 .video-id-badge {

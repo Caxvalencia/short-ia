@@ -15,6 +15,7 @@ function showToast(message, type = 'info', duration = 4000) {
   toast.className = `toast ${type}`;
   toast.innerHTML = `<span>${icons[type] ?? 'ℹ'}</span><span>${message}</span>`;
   container.appendChild(toast);
+
   setTimeout(() => {
     toast.style.animation = 'slideIn 0.3s ease reverse';
     setTimeout(() => toast.remove(), 300);
@@ -53,8 +54,10 @@ function toggleAdvanced() {
 async function checkServerHealth() {
   const dot = document.getElementById('server-status-dot');
   const text = document.getElementById('server-status-text');
+
   try {
     const res = await fetch('/health');
+
     if (res.ok) {
       const data = await res.json();
       dot.className = 'status-dot online';
@@ -99,39 +102,70 @@ function toggleYoutubeAuth() {
   window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
 }
 
-async function publishCurrentVideoToYoutube() {
-  if (!currentJobId) {
-    showToast('No hay ningún video cargado para publicar', 'error');
+async function publishVideoToYoutube(jobId, btnEl) {
+  if (!jobId) {
+    showToast('ID de video no válido', 'error');
+
     return;
   }
-  const btn = document.getElementById('youtube-publish-btn');
-  const originalText = btn.innerHTML;
-  btn.disabled = true;
-  btn.querySelector('.btn-text').textContent = 'Publicando...';
+
+  const originalHtml = btnEl.innerHTML;
+  btnEl.disabled = true;
+
+  // Si el botón tiene la clase btn-text (como el botón grande de la barra lateral)
+  const textEl = btnEl.querySelector('.btn-text');
+
+  if (textEl) {
+    textEl.textContent = 'Publicando...';
+  } else {
+    // Si es un botón pequeño de icono en la galería
+    btnEl.innerHTML =
+      '<i data-lucide="loader" class="spin" style="width: 14px; height: 14px;"></i>';
+    lucide.createIcons();
+  }
 
   try {
-    const res = await fetch(`/api/jobs/${currentJobId}/publish/youtube`, {
+    const res = await fetch(`/api/jobs/${jobId}/publish/youtube`, {
       method: 'POST',
     });
+
     if (res.status === 401) {
       showToast(
         'Debes iniciar sesión con YouTube primero (clic en el estado de YouTube arriba).',
         'error',
       );
+
       return;
     }
+
     if (!res.ok) {
       const err = await res.json();
+
       throw new Error(err.error || 'Error al publicar en YouTube');
     }
+
     const data = await res.json();
     showToast(data.message, 'success');
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalText;
+    btnEl.disabled = false;
+    btnEl.innerHTML = originalHtml;
     lucide.createIcons();
+  }
+}
+
+async function publishCurrentVideoToYoutube() {
+  if (!currentJobId) {
+    showToast('No hay ningún video cargado para publicar', 'error');
+
+    return;
+  }
+
+  const btn = document.getElementById('youtube-publish-btn');
+
+  if (btn) {
+    await publishVideoToYoutube(currentJobId, btn);
   }
 }
 
@@ -139,6 +173,7 @@ async function publishCurrentVideoToYoutube() {
 
 function getSubtitleStyleFromControls(prefix = 'sub') {
   const get = (id) => document.getElementById(`${prefix}-${id}`);
+
   return {
     font_name: get('font-name')?.value || 'Arial Black',
     font_size: parseInt(get('font-size')?.value || '150', 10),
@@ -213,8 +248,10 @@ async function createJob() {
       .filter(Boolean)
       .slice(0, 5) || [];
   const variations = parseInt(document.getElementById('batch-variations')?.value || '1', 10);
+
   if (!topic && batchTopics.length === 0) {
     showToast('Escribe un tema o temas por lote', 'error');
+
     return;
   }
 
@@ -229,6 +266,7 @@ async function createJob() {
   const body = getJobPayload(topic || batchTopics[0], autoMode);
   const isBatch = batchTopics.length > 0 || variations > 1;
   const endpoint = isBatch ? `${API}/jobs/batch` : `${API}/jobs`;
+
   if (isBatch) {
     body.topics = batchTopics;
     body.variations = batchTopics.length > 0 ? batchTopics.length : variations;
@@ -244,10 +282,12 @@ async function createJob() {
 
     if (!res.ok) {
       const err = await res.json();
+
       throw new Error(err.error ?? 'Error al crear el job');
     }
 
     const data = await res.json();
+
     if (isBatch) {
       const firstJob = data.jobs?.[0];
       currentJobId = firstJob?.id || null;
@@ -256,6 +296,7 @@ async function createJob() {
       btn.querySelector('.btn-text').textContent = 'Generar Video';
       showSection('jobs');
       loadJobs();
+
       return;
     }
 
@@ -626,19 +667,23 @@ async function loadGallery() {
             <span class="video-id-badge">${video.id.slice(0, 8)}</span>
 
             <div class="video-card-actions-right">
-              <button class="btn-info-sm" onclick="openJobDetail('${video.id}')" title="Personalizar Subtítulos / Editar" data-tooltip="Abre el job para revisar guion, cambiar B-roll y re-renderizar subtítulos." style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);">
+              <button class="btn-info-sm" onclick="openJobDetail('${video.id}')" data-tooltip="Personalizar Subtítulos / Editar" style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);">
                 <i data-lucide="type" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-info-sm" onclick="showVideoDetails('${video.id}')" title="Copys de Redes Sociales" data-tooltip="Muestra títulos, descripciones, tags y hashtags generados para redes.">
+              <button class="btn-info-sm tooltip-left" onclick="showVideoDetails('${video.id}')" data-tooltip="Copys de Redes Sociales">
                 <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-info-sm" onclick="showVideoResources('${video.id}')" title="Recursos Usados" data-tooltip="Lista audios, B-roll, clips procesados y música usados en el render." style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
+              <button class="btn-info-sm tooltip-left" onclick="publishVideoToYoutube('${video.id}', this)" data-tooltip="Publicar en YouTube" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444; display: flex; align-items: center; justify-content: center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-youtube" style="display: block;"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17z"/><path d="m10 15 5-3-5-3z"/></svg>
+              </button>
+
+              <button class="btn-info-sm tooltip-left" onclick="showVideoResources('${video.id}')" data-tooltip="Lista audios, B-roll, clips procesados y música usados en el render." style="background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);">
                 <i data-lucide="folder" style="width: 14px; height: 14px;"></i>
               </button>
 
-              <button class="btn-delete-sm" onclick="deleteJob('${video.id}', this)" title="Eliminar video" data-tooltip="Elimina el job de la base de datos y sus archivos de salida.">
+              <button class="btn-delete-sm tooltip-left" onclick="deleteJob('${video.id}', this)" data-tooltip="Eliminar video">
                 <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
               </button>
             </div>
