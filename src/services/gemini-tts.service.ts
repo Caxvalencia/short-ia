@@ -52,7 +52,26 @@ export class GeminiTTSService implements ITTSService {
     try {
       const model = this.genAI.getGenerativeModel({ model: this.ttsModel });
 
-      const effectiveVoice = voiceName ?? this.voiceName;
+      let finalVoice = voiceName ?? this.voiceName;
+      let finalInstructions = voiceInstructions || "";
+      let styleTag = "";
+
+      // Mapeos especiales de voz según estilo
+      if (voiceStyle === "poetic") {
+        if (!voiceName) finalVoice = "Aoede"; // Aoede es suave y natural, perfecta para poesía
+        finalInstructions = "Perform a beautiful poetry recital. Speak with a melodious, expressive, slow, and solemn tone, making artistic pauses where appropriate. " + finalInstructions;
+      } else if (voiceStyle === "horror") {
+        if (!voiceName) finalVoice = "Orus"; // Orus es grave y firme
+        finalInstructions = "Speak in a very deep, dark, whispering, and mysterious voice suitable for a horror story or terror narration. Maintain a slow, suspenseful, and scary tone. " + finalInstructions;
+        styleTag = "[whispers] "; // Usar tag nativo whispers
+      } else if (voiceStyle === "funny_female") {
+        if (!voiceName) finalVoice = "Leda"; // Leda es juvenil y juguetona
+        finalInstructions = "Speak in a high-pitched, playful, energetic, and funny female voice. Make it sound cute, humorous, and expressive, perfect for comedy or a joke. " + finalInstructions;
+      } else if (voiceStyle) {
+        styleTag = `[${voiceStyle}] `;
+      }
+
+      const effectiveVoice = finalVoice;
 
       // ── Construcción del prompt siguiendo la estructura recomendada por Google:
       // Audio Profile + Scene + Director's Notes + Audio Tags + Transcript
@@ -61,7 +80,7 @@ export class GeminiTTSService implements ITTSService {
 
       // [1] Audio Profile: describe el carácter base del narrador
       parts.push(
-        "Audio Profile: Professional short-form video narrator. Confident, engaging, energetic delivery suited for TikTok and YouTube Shorts.",
+        `Audio Profile: professional narrator with a voice configuration suited for social media. Base voice: ${effectiveVoice}.`,
       );
 
       // [2] Scene: establece el contexto del video
@@ -69,17 +88,16 @@ export class GeminiTTSService implements ITTSService {
         "Scene: Recording a viral short-form social media video narration.",
       );
 
-      // [3] Director\'s Notes: instrucciones de acento, ritmo, emoción específicas del usuario
-      if (voiceInstructions) {
-        parts.push(`Director's Notes: ${voiceInstructions}`);
+      // [3] Director's Notes: instrucciones de acento, ritmo, emoción específicas del usuario
+      if (finalInstructions.trim()) {
+        parts.push(`Director's Notes: ${finalInstructions}`);
       } else {
         parts.push(
           "Director's Notes: Speak naturally and clearly. Maintain a dynamic pace. Keep the listener hooked throughout.",
         );
       }
 
-      // [4] Transcript con Audio Tag opcional al inicio (si se especificó voice_style)
-      const styleTag = voiceStyle ? `[${voiceStyle}] ` : "";
+      // [4] Transcript con Audio Tag opcional al inicio
       parts.push(`Transcript:\n${styleTag}${text}`);
 
       const fullPrompt = parts.join("\n\n");
