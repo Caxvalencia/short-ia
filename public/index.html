@@ -925,33 +925,98 @@
       <div class="modal-card" onclick="event.stopPropagation()">
         <div class="modal-header">
           <h3>Subiendo video a YouTube</h3>
-          <button id="youtube-modal-close" class="modal-close" onclick="closeYoutubeUploadModal()">&times;</button>
+          <button id="youtube-modal-close" class="modal-close" onclick="closeYoutubeUploadModal()">
+            &times;
+          </button>
         </div>
 
-        <div class="modal-body" style="gap: 15px;">
-          <div id="youtube-upload-info" style="display: flex; flex-direction: column; gap: 8px;">
-            <div id="youtube-upload-title" style="font-weight: bold; color: var(--text-primary); font-size: 1rem;">Cargando metadatos...</div>
-            <div id="youtube-upload-desc" style="color: var(--text-secondary); font-size: 0.85rem; max-height: 80px; overflow-y: auto; white-space: pre-wrap; padding: 6px; background: rgba(255,255,255,0.03); border-radius: 4px;"></div>
+        <div class="modal-body" style="gap: 15px">
+          <div id="youtube-upload-info" style="display: flex; flex-direction: column; gap: 8px">
+            <div
+              id="youtube-upload-title"
+              style="font-weight: bold; color: var(--text-primary); font-size: 1rem"
+            >
+              Cargando metadatos...
+            </div>
+            <div
+              id="youtube-upload-desc"
+              style="
+                color: var(--text-secondary);
+                font-size: 0.85rem;
+                max-height: 80px;
+                overflow-y: auto;
+                white-space: pre-wrap;
+                padding: 6px;
+                background: rgba(255, 255, 255, 0.03);
+                border-radius: 4px;
+              "
+            ></div>
           </div>
 
           <!-- Barra de Progreso -->
-          <div style="margin-top: 10px;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 5px;">
+          <div style="margin-top: 10px">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.85rem;
+                color: var(--text-secondary);
+                margin-bottom: 5px;
+              "
+            >
               <span id="youtube-upload-status">Iniciando subida...</span>
               <span id="youtube-upload-percent">0%</span>
             </div>
-            <div class="progress-bar-container" style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden;">
-              <div id="youtube-upload-progress-fill" style="background: #e50914; width: 0%; height: 100%; transition: width 0.3s ease;"></div>
+            <div
+              class="progress-bar-container"
+              style="
+                background: rgba(255, 255, 255, 0.1);
+                height: 8px;
+                border-radius: 4px;
+                overflow: hidden;
+              "
+            >
+              <div
+                id="youtube-upload-progress-fill"
+                style="background: #e50914; width: 0%; height: 100%; transition: width 0.3s ease"
+              ></div>
             </div>
           </div>
 
-          <div id="youtube-upload-result" class="hidden" style="margin-top: 15px; padding: 12px; border-radius: 6px; display: flex; flex-direction: column; gap: 10px;">
+          <div
+            id="youtube-upload-result"
+            class="hidden"
+            style="
+              margin-top: 15px;
+              padding: 12px;
+              border-radius: 6px;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+            "
+          >
             <!-- Contenido dinámico (éxito o error) -->
           </div>
         </div>
 
-        <div class="modal-footer" style="display: flex; justify-content: flex-end; padding-top: 10px; border-top: 1px solid var(--border-color); gap: 10px;">
-          <button id="youtube-upload-close-btn" class="btn-secondary" onclick="closeYoutubeUploadModal()" disabled>Cerrar</button>
+        <div
+          class="modal-footer"
+          style="
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+            gap: 10px;
+          "
+        >
+          <button
+            id="youtube-upload-close-btn"
+            class="btn-secondary"
+            onclick="closeYoutubeUploadModal()"
+            disabled
+          >
+            Cerrar
+          </button>
         </div>
       </div>
     </div>
@@ -1072,7 +1137,217 @@
       </div>
     </div>
 
+    <!-- Modal de Re-render (BGM + Subtítulos) -->
+    <div id="rerender-modal" class="modal-overlay hidden" onclick="closeRerenderModal()">
+      <div
+        class="modal-card"
+        onclick="event.stopPropagation()"
+        style="width: 600px; max-width: 95vw"
+      >
+        <div class="modal-header">
+          <h3
+            style="
+              background: linear-gradient(135deg, #a855f7, #ec4899);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+            "
+          >
+            🎬 Re-render del Video
+          </h3>
+          <button class="modal-close" onclick="closeRerenderModal()">&times;</button>
+        </div>
+
+        <div class="modal-body" style="gap: 20px">
+          <p
+            style="
+              color: var(--text-secondary);
+              font-size: 0.875rem;
+              margin: 0;
+              padding: 10px 12px;
+              background: rgba(168, 85, 247, 0.08);
+              border: 1px solid rgba(168, 85, 247, 0.2);
+              border-radius: 8px;
+            "
+          >
+            Vuelve a generar el video final aplicando nuevas opciones de música de fondo y
+            subtítulos, sin necesidad de regenerar el audio ni el B-roll.
+          </p>
+
+          <!-- Música de fondo -->
+          <div>
+            <div
+              style="
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                margin-bottom: 10px;
+              "
+            >
+              🎵 Música de Fondo
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Modo</label>
+                <select id="rr-bgm-mode" class="form-select" onchange="updateRerenderBgmState()">
+                  <option value="none">Sin música</option>
+                  <option value="tone" selected>Por tono automático</option>
+                  <option value="freesound">Freesound API</option>
+                  <option value="random">Aleatoria (local)</option>
+                  <option value="specific">Pista específica</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Pista / Búsqueda</label>
+                <select id="rr-bgm-track" class="form-select" disabled>
+                  <option value="auto">Auto</option>
+                  <option value="Chill Lofi">Chill Lofi</option>
+                  <option value="Dark Ambient">Dark Ambient</option>
+                  <option value="Upbeat Pop">Upbeat Pop</option>
+                  <option value="Epic Cinematic">Epic Cinematic</option>
+                  <option value="Acoustic Folk">Acoustic Folk</option>
+                  <option value="inspiring cinematic">Inspiring Cinematic</option>
+                  <option value="custom">-- Búsqueda personalizada --</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 10px">
+              <label class="form-label" style="font-size: 0.78rem"
+                >Volumen de música <span id="rr-bgm-volume-display">0.45</span></label
+              >
+              <input
+                type="range"
+                id="rr-bgm-volume"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0.45"
+                style="width: 100%; accent-color: var(--accent-1)"
+                oninput="
+                  document.getElementById('rr-bgm-volume-display').textContent = parseFloat(
+                    this.value,
+                  ).toFixed(2)
+                "
+              />
+            </div>
+          </div>
+
+          <!-- Separador -->
+          <div style="border-top: 1px solid var(--border-color)"></div>
+
+          <!-- Subtítulos -->
+          <div>
+            <div
+              style="
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                margin-bottom: 10px;
+              "
+            >
+              📝 Subtítulos
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px">
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Fuente</label>
+                <select id="rr-sub-font" class="form-select">
+                  <option value="Montserrat-Bold">Montserrat Bold</option>
+                  <option value="Arial-Bold">Arial Bold</option>
+                  <option value="Impact">Impact</option>
+                  <option value="Bebas Neue">Bebas Neue</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Tamaño</label>
+                <select id="rr-sub-size" class="form-select">
+                  <option value="100">Pequeño</option>
+                  <option value="150" selected>Mediano</option>
+                  <option value="180">Grande</option>
+                  <option value="220">Muy Grande</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Posición</label>
+                <select id="rr-sub-position" class="form-select">
+                  <option value="bottom" selected>Abajo</option>
+                  <option value="center">Centro</option>
+                  <option value="top">Arriba</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Color texto</label>
+                <input
+                  type="color"
+                  id="rr-sub-color"
+                  value="#ffffff"
+                  class="form-input"
+                  style="height: 36px; padding: 2px 4px; cursor: pointer"
+                />
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Color activo</label>
+                <input
+                  type="color"
+                  id="rr-sub-active-color"
+                  value="#ffff00"
+                  class="form-input"
+                  style="height: 36px; padding: 2px 4px; cursor: pointer"
+                />
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Palabras/bloque</label>
+                <input
+                  type="number"
+                  id="rr-sub-words"
+                  class="form-input"
+                  value="3"
+                  min="1"
+                  max="6"
+                  style="margin: 0"
+                />
+              </div>
+            </div>
+            <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px">
+              <input type="checkbox" id="rr-sub-uppercase" checked style="width: auto; margin: 0" />
+              <label
+                for="rr-sub-uppercase"
+                style="font-size: 0.82rem; color: var(--text-secondary); margin: 0; cursor: pointer"
+                >Texto en mayúsculas</label
+              >
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="modal-footer"
+          style="
+            display: flex;
+            justify-content: flex-end;
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            gap: 10px;
+          "
+        >
+          <button class="btn-secondary" onclick="closeRerenderModal()">Cancelar</button>
+
+          <button
+            id="rr-submit-btn"
+            class="btn-primary"
+            onclick="submitRerender()"
+            style="width: auto; margin: 0"
+          >
+            <i data-lucide="film" style="width: 16px; height: 16px"></i>
+            <span class="btn-text">Re-renderizar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div id="toast-container" class="toast-container"></div>
+
     <script src="app.js"></script>
   </body>
 </html>

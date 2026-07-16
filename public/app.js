@@ -916,6 +916,10 @@ async function loadGallery() {
                 <i data-lucide="type" style="width: 14px; height: 14px;"></i>
               </button>
 
+              <button class="btn-info-sm tooltip-left" onclick="openRerenderModal('${video.id}')" data-tooltip="Re-renderizar: cambiar música o subtítulos sin regenerar audio/B-roll" style="background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;">
+                <i data-lucide="film" style="width: 14px; height: 14px;"></i>
+              </button>
+
               <button class="btn-info-sm tooltip-left" onclick="showVideoDetails('${video.id}')" data-tooltip="Copys de Redes Sociales">
                 <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
               </button>
@@ -1477,31 +1481,36 @@ async function showVideoResources(jobId) {
     if (job.script && job.script.escenas) {
       let html = '';
 
-      // Intentar obtener el tono y BGM
-      const tono = (job.script.meta?.tono ?? 'educativo').toLowerCase();
-      let bgmFilename = 'inspiring.mp3';
-      if (tono.includes('dram') || tono.includes('serio') || tono.includes('tension')) {
-        bgmFilename = 'dramatic.mp3';
-      } else if (
-        tono.includes('happy') ||
-        tono.includes('energ') ||
-        tono.includes('divert') ||
-        tono.includes('alegre')
-      ) {
-        bgmFilename = 'happy.mp3';
-      } else if (
-        tono.includes('educ') ||
-        tono.includes('info') ||
-        tono.includes('inspir') ||
-        tono.includes('standard')
-      ) {
-        bgmFilename = 'inspiring.mp3';
+      // Intentar obtener la configuración real de BGM
+      const opts = job.options || job.script?.options;
+      const bgmOpts = opts?.bgm || { mode: 'tone', volume: 0.2 };
+      const tono = job.script.meta?.tono || 'N/A';
+      
+      let bgmDisplayTitle = '';
+      let bgmDisplayDetail = '';
+
+      if (bgmOpts.mode === 'none') {
+        bgmDisplayTitle = 'Sin Música';
+        bgmDisplayDetail = 'El video fue generado sin música de fondo.';
+      } else if (bgmOpts.mode === 'freesound') {
+        bgmDisplayTitle = 'Freesound API';
+        bgmDisplayDetail = `Búsqueda: "${bgmOpts.filename}" (Volumen: ${bgmOpts.volume})`;
+      } else if (bgmOpts.mode === 'specific') {
+        bgmDisplayTitle = 'Pista Local Específica';
+        bgmDisplayDetail = `Archivo: ${bgmOpts.filename} (Volumen: ${bgmOpts.volume})`;
+      } else if (bgmOpts.mode === 'random') {
+        bgmDisplayTitle = 'Pista Local Aleatoria';
+        bgmDisplayDetail = `Volumen: ${bgmOpts.volume}`;
+      } else {
+        bgmDisplayTitle = 'Automático por Tono';
+        bgmDisplayDetail = `Tono detectado: "${tono}" (Volumen: ${bgmOpts.volume})`;
       }
 
       html += `
         <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;">
           <h4 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; margin-top: 0;">Música de Fondo General (BGM)</h4>
-          <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">resources/bgm/${bgmFilename} <span style="color: var(--text-muted); font-size:0.75rem;">(basado en tono: ${job.script.meta?.tono})</span></div>
+          <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">${bgmDisplayTitle}</div>
+          <div style="color: var(--text-muted); font-size: 0.75rem; margin-top: 4px;">${bgmDisplayDetail}</div>
         </div>
       `;
 
@@ -1775,6 +1784,167 @@ async function loadBgmTracks() {
     updateBgmTrackState();
   } catch (err) {
     console.warn('No se pudieron cargar pistas BGM', err);
+  }
+}
+
+// ── Re-render Modal ───────────────────────────────────────────────
+
+let rerenderJobId = null;
+
+function openRerenderModal(jobId) {
+  rerenderJobId = jobId;
+  const modal = document.getElementById('rerender-modal');
+  modal.classList.remove('hidden');
+
+  // Pre-cargar opciones actuales del job si están disponibles
+  fetch(`${API}/jobs/${jobId}`)
+    .then((r) => r.json())
+    .then((job) => {
+      const opts = job.options || job.script?.options;
+      if (!opts) return;
+      // BGM
+      const bgm = opts.bgm;
+      if (bgm) {
+        const modeEl = document.getElementById('rr-bgm-mode');
+        const trackEl = document.getElementById('rr-bgm-track');
+        const volEl = document.getElementById('rr-bgm-volume');
+        const volDisplay = document.getElementById('rr-bgm-volume-display');
+        if (bgm.mode && modeEl) modeEl.value = bgm.mode;
+        if (bgm.filename && trackEl) {
+          // Intentar seleccionar la opción, si no existe se queda en auto
+          const opt = Array.from(trackEl.options).find((o) => o.value === bgm.filename);
+          if (opt) trackEl.value = bgm.filename;
+        }
+        if (bgm.volume !== undefined && volEl) {
+          volEl.value = bgm.volume;
+          if (volDisplay) volDisplay.textContent = parseFloat(bgm.volume).toFixed(2);
+        }
+        updateRerenderBgmState();
+      }
+      // Subtítulos
+      const sub = opts.subtitle_style;
+
+      if (sub) {
+        const fontEl = document.getElementById('rr-sub-font');
+        const sizeEl = document.getElementById('rr-sub-size');
+        const posEl = document.getElementById('rr-sub-position');
+        const colorEl = document.getElementById('rr-sub-color');
+        const activeEl = document.getElementById('rr-sub-active-color');
+        const wordsEl = document.getElementById('rr-sub-words');
+        const uppercaseEl = document.getElementById('rr-sub-uppercase');
+
+        if (sub.font_name && fontEl) fontEl.value = sub.font_name;
+        if (sub.font_size && sizeEl) sizeEl.value = sub.font_size;
+        if (sub.position && posEl) posEl.value = sub.position;
+        if (sub.primary_color && colorEl) colorEl.value = sub.primary_color;
+        if (sub.active_color && activeEl) activeEl.value = sub.active_color;
+        if (sub.words_per_block && wordsEl) wordsEl.value = sub.words_per_block;
+
+        if (typeof sub.uppercase === 'boolean' && uppercaseEl) uppercaseEl.checked = sub.uppercase;
+      }
+    })
+    .catch(() => {});
+
+  lucide.createIcons();
+}
+
+function closeRerenderModal() {
+  document.getElementById('rerender-modal').classList.add('hidden');
+  rerenderJobId = null;
+}
+
+function updateRerenderBgmState() {
+  const mode = document.getElementById('rr-bgm-mode')?.value;
+  const trackEl = document.getElementById('rr-bgm-track');
+
+  if (!trackEl) return;
+
+  const needsTrack = mode === 'freesound' || mode === 'specific';
+  trackEl.disabled = !needsTrack;
+}
+
+async function submitRerender() {
+  if (!rerenderJobId) return;
+
+  const btn = document.getElementById('rr-submit-btn');
+  const btnText = btn.querySelector('.btn-text');
+  btn.disabled = true;
+  btnText.textContent = 'Re-renderizando...';
+
+  // Construir opciones de BGM
+  const bgmMode = document.getElementById('rr-bgm-mode').value;
+  const bgmTrackValue = document.getElementById('rr-bgm-track').value;
+  const bgmVolume = parseFloat(document.getElementById('rr-bgm-volume').value);
+
+  // Manejar búsqueda personalizada de Freesound
+  let bgmFilename = bgmTrackValue;
+
+  if (bgmTrackValue === 'custom') {
+    const term = prompt('Escribe el término de búsqueda para la música en Freesound (en inglés):');
+
+    if (term && term.trim() !== '') {
+      bgmFilename = term.trim();
+    } else {
+      bgmFilename = 'auto';
+    }
+  }
+
+  const bgm = { mode: bgmMode, filename: bgmFilename, volume: bgmVolume };
+
+  // Construir opciones de subtítulos
+  const subtitle_style = {
+    font_name: document.getElementById('rr-sub-font').value,
+    font_size: parseInt(document.getElementById('rr-sub-size').value, 10),
+    position: document.getElementById('rr-sub-position').value,
+    primary_color: document.getElementById('rr-sub-color').value,
+    active_color: document.getElementById('rr-sub-active-color').value,
+    words_per_block: parseInt(document.getElementById('rr-sub-words').value, 10),
+    uppercase: document.getElementById('rr-sub-uppercase').checked,
+  };
+
+  try {
+    const res = await fetch(`${API}/jobs/${rerenderJobId}/subtitles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subtitle_style, bgm }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+
+      throw new Error(err.error ?? 'Error al re-renderizar');
+    }
+
+    showToast('¡Video re-renderizado con éxito! 🎬', 'success');
+    closeRerenderModal();
+
+    // Si hay galería visible, recargarla
+    const gallerySection = document.getElementById('section-gallery');
+
+    if (gallerySection && gallerySection.classList.contains('active')) {
+      loadGallery();
+    }
+
+    // Si el job abierto en el editor es el mismo, refrescar el preview
+    if (currentJobId === rerenderJobId) {
+      const videoEl = document.getElementById('preview-video-player');
+
+      if (videoEl) {
+        videoEl.src = `${API}/output/${rerenderJobId}/stream?t=${Date.now()}`;
+        videoEl.load();
+      }
+
+      const downloadBtn = document.getElementById('download-btn');
+
+      if (downloadBtn) {
+        downloadBtn.href = `${API}/output/${rerenderJobId}?t=${Date.now()}`;
+      }
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = 'Re-renderizar';
   }
 }
 
