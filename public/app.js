@@ -1066,16 +1066,58 @@ async function openJobDetail(jobId) {
   }
 }
 
+let localTracksCached = [];
+
 function updateBgmTrackState() {
   const bgmMode = document.getElementById('bgm-mode');
   const bgmTrack = document.getElementById('bgm-track');
 
   if (!bgmMode || !bgmTrack) return;
 
+  const currentVal = bgmTrack.value;
+
   if (bgmMode.value === 'specific') {
     bgmTrack.removeAttribute('disabled');
+    bgmTrack.innerHTML = '<option value="">Auto</option>';
+    localTracksCached.forEach((track) => {
+      const option = document.createElement('option');
+      option.value = track.filename;
+      option.textContent = track.filename;
+      bgmTrack.appendChild(option);
+    });
+    bgmTrack.value = currentVal;
+  } else if (bgmMode.value === 'freesound') {
+    bgmTrack.removeAttribute('disabled');
+    bgmTrack.innerHTML = `
+      <option value="auto">Auto (Buscar según tono)</option>
+      <option value="chill lofi">Chill Lofi</option>
+      <option value="inspiring cinematic">Inspiring Cinematic</option>
+      <option value="upbeat corporate">Upbeat Corporate</option>
+      <option value="dark ambient">Dark Ambient</option>
+      <option value="cyberpunk synthwave">Cyberpunk Synthwave</option>
+      <option value="custom">-- Escribir búsqueda personalizada --</option>
+    `;
+    if (
+      currentVal &&
+      currentVal !== 'auto' &&
+      ![
+        'chill lofi',
+        'inspiring cinematic',
+        'upbeat corporate',
+        'dark ambient',
+        'cyberpunk synthwave',
+        'custom',
+      ].includes(currentVal)
+    ) {
+      const option = document.createElement('option');
+      option.value = currentVal;
+      option.textContent = currentVal;
+      bgmTrack.insertBefore(option, bgmTrack.lastElementChild);
+    }
+    bgmTrack.value = currentVal || 'auto';
   } else {
     bgmTrack.setAttribute('disabled', 'true');
+    bgmTrack.innerHTML = '<option value="">Auto</option>';
     bgmTrack.value = '';
   }
 }
@@ -1729,14 +1771,8 @@ async function loadBgmTracks() {
     if (!res.ok) return;
 
     const data = await res.json();
-    select.innerHTML = '<option value="">Auto</option>';
-
-    (data.tracks || []).forEach((track) => {
-      const option = document.createElement('option');
-      option.value = track.filename;
-      option.textContent = track.filename;
-      select.appendChild(option);
-    });
+    localTracksCached = data.tracks || [];
+    updateBgmTrackState();
   } catch (err) {
     console.warn('No se pudieron cargar pistas BGM', err);
   }
@@ -1760,9 +1796,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   lucide.createIcons();
 
   const bgmMode = document.getElementById('bgm-mode');
+  const bgmTrack = document.getElementById('bgm-track');
 
   if (bgmMode) {
     bgmMode.addEventListener('change', updateBgmTrackState);
+  }
+
+  if (bgmTrack) {
+    bgmTrack.addEventListener('change', () => {
+      if (bgmTrack.value === 'custom') {
+        const term = prompt(
+          'Escribe el término de búsqueda para la música en Freesound (en inglés):',
+        );
+
+        if (term && term.trim() !== '') {
+          const option = document.createElement('option');
+          option.value = term.trim();
+          option.textContent = term.trim();
+          bgmTrack.insertBefore(option, bgmTrack.lastElementChild);
+          bgmTrack.value = term.trim();
+        } else {
+          bgmTrack.value = 'auto';
+        }
+      }
+    });
   }
 
   updateBgmTrackState();

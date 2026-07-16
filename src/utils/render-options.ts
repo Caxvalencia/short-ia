@@ -113,10 +113,16 @@ export async function resolveBgmPath(
     if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
       return outputPath;
     }
+
+    const customQuery = options.filename && options.filename.trim() !== '' && options.filename.toLowerCase() !== 'auto'
+      ? options.filename
+      : undefined;
+
     const downloaded = await freesoundService.downloadBgmByTone(
       tone ?? 'educativo',
       outputPath,
       jobId,
+      customQuery,
     );
 
     return downloaded;

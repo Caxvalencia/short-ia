@@ -13,6 +13,38 @@ export class HybridImageService implements IImageService {
     this.geminiImageService = new GeminiImageService();
   }
 
+  private async shouldGenerateAI(description: string, jobId: string): Promise<boolean> {
+    const apiKey = process.env['GEMINI_API_KEY'];
+
+    if (!apiKey) return false;
+
+    try {
+      const { GoogleGenerativeAI } = require('@google/generative-ai');
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({
+        model: process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash',
+        systemInstruction:
+          'Eres un clasificador inteligente de recursos visuales para videos. Tu tarea es analizar la descripción visual de una escena y decidir si es más adecuado representarla usando un Video de Stock Real del mundo físico (responde "STOCK") o usando una Imagen Generada por IA por tratarse de un concepto abstracto, fantasía, partículas subatómicas/cuánticas, ciencia ficción, diagramas teóricos, recreaciones históricas no grabables, o algo extremadamente específico y ficticio que no existe en stock real (responde "AI"). Responde ÚNICAMENTE con la palabra "STOCK" o "AI". No añadas explicaciones ni puntuación.',
+      });
+
+      const result = await model.generateContent(
+        `Descripción de la escena: "${description}"\nDecisión:`,
+      );
+      const responseText = result.response.text()?.trim().toUpperCase();
+
+      logger.info(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Clasificación de escena: "${responseText}" para la descripción: "${description}"`,
+      );
+
+      return responseText === 'AI';
+    } catch (err) {
+      logger.warn(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Error en clasificación inteligente: ${err}. Usando stock por defecto.`,
+      );
+      return false;
+    }
+  }
+
   async getBroll(
     description: string,
     sceneId: number,
@@ -20,8 +52,25 @@ export class HybridImageService implements IImageService {
     durationSeconds: number,
     aspectRatio?: VideoAspectRatio,
   ): Promise<BrollResult> {
+    // 1. Determinar si se prefiere generar con IA por tratarse de un concepto conceptual o ficticio
+    const preferAI = await this.shouldGenerateAI(description, jobId);
+
+    if (preferAI) {
+      logger.info(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena clasificada como conceptual/fantasía. Generando imagen IA con Gemini directamente para escena ${sceneId}...`,
+      );
+
+      return this.geminiImageService.getBroll(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        aspectRatio,
+      );
+    }
+
     logger.info(
-      `[HybridImageService] [Job:${jobId.substring(0, 8)}] Intentando obtener clip de video real de stock para escena ${sceneId}...`,
+      `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena física. Intentando obtener clip de video real de stock para escena ${sceneId}...`,
     );
 
     try {

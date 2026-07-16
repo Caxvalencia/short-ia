@@ -20,9 +20,15 @@ export class FreesoundService {
    * @param tone Tono o estilo de música a buscar
    * @param outputPath Ruta de destino del archivo descargado
    * @param jobId Identificador del Job para logs
+   * @param customQuery Término de búsqueda personalizado directo (opcional)
    * @returns Ruta final del archivo descargado, o null si no se pudo obtener
    */
-  async downloadBgmByTone(tone: string, outputPath: string, jobId: string): Promise<string | null> {
+  async downloadBgmByTone(
+    tone: string,
+    outputPath: string,
+    jobId: string,
+    customQuery?: string,
+  ): Promise<string | null> {
     if (!this.apiKey) {
       logger.warn(
         `[FreesoundService] [Job:${jobId.substring(0, 8)}] FREESOUND_API_KEY no está configurada.`,
@@ -32,7 +38,7 @@ export class FreesoundService {
     }
 
     // Traducir o mapear tono a términos de búsqueda efectivos en inglés
-    const query = this.getQueryForTone(tone);
+    const query = customQuery && customQuery.trim() !== '' ? customQuery : this.getQueryForTone(tone);
     logger.info(
       `[FreesoundService] [Job:${jobId.substring(0, 8)}] Buscando música en Freesound para tono "${tone}" con query "${query}"...`,
     );
@@ -77,7 +83,34 @@ export class FreesoundService {
         fs.mkdirSync(dir, { recursive: true });
       }
 
-      await this.downloadFile(downloadUrl, outputPath, jobId);
+      const tempRawPath = outputPath.replace('.mp3', '_raw.mp3');
+      await this.downloadFile(downloadUrl, tempRawPath, jobId);
+
+      logger.info(
+        `[FreesoundService] [Job:${jobId.substring(0, 8)}] Re-codificando audio de Freesound para corregir timestamps y permitir loop...`,
+      );
+
+      await new Promise<void>((resolve, reject) => {
+        const ffmpeg = require('fluent-ffmpeg');
+        ffmpeg(tempRawPath)
+          .audioCodec('libmp3lame')
+          .audioBitrate('192k')
+          .on('end', () => {
+            resolve();
+          })
+          .on('error', (err: any) => {
+            logger.error(`[FreesoundService] [Job:${jobId.substring(0, 8)}] Error al re-codificar MP3:`, err);
+            reject(err);
+          })
+          .save(outputPath);
+      });
+
+      // Eliminar el archivo raw temporal
+      try {
+        if (fs.existsSync(tempRawPath)) {
+          fs.unlinkSync(tempRawPath);
+        }
+      } catch {}
 
       return outputPath;
     } catch (error) {
