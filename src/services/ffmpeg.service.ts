@@ -294,7 +294,7 @@ export class FFMpegService {
     outputPath: string,
     jobId: string,
     bgmPath: string | null = null,
-    bgmVolume = 0.2,
+    bgmVolume = 0.45,
   ): Promise<void> {
     logger.info(
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Quemando subtítulos consolidados en el video final...`,
@@ -339,8 +339,12 @@ export class FFMpegService {
       if (hasBgm) {
         // Filtro complejo para autoducking
         // 1. Duplicar la pista de voz (0:a) usando asplit para evitar consumirla en un solo filtro
-        // 2. Escalar el volumen de la música (1:a) al volumen configurado (para que sea fondo sutil)
+        // 2. Escalar el volumen de la música (1:a) al volumen configurado (para que sea fondo sutil pero audible)
         // 3. Aplicar sidechaincompress a la música escalada usando la primera copia de la voz (voice1) como control
+        //    - threshold=0.3: comienza a comprimir solo cuando la voz supera el 30% de amplitud
+        //    - ratio=2: compresión suave 2:1 (no aplasta la BGM)
+        //    - attack=50ms: la reducción no es instantánea, preserva transientes musicales
+        //    - release=400ms: recupera el volumen de forma gradual tras cada frase hablada
         // 4. Mezclar la música comprimida con la segunda copia de la voz (voice2) y limitar a la duración del video (first)
         command.complexFilter([
           {
@@ -357,7 +361,7 @@ export class FFMpegService {
           },
           {
             filter: 'sidechaincompress',
-            options: { threshold: 0.2, ratio: 2.5, attack: 20, release: 250 },
+            options: { threshold: 0.3, ratio: 2, attack: 50, release: 400 },
             inputs: ['bg_scaled', 'voice1'],
             outputs: 'bg_compressed',
           },
