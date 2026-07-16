@@ -204,15 +204,20 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     return;
   }
 
-  if (job.status !== 'step1_done' && job.status !== 'failed') {
+  if (job.status !== 'step1_done' && job.status !== 'failed' && job.status !== 'done') {
     res.status(400).json({
       error: `El job no se puede reanudar. Estado actual: ${job.status}`,
     });
     return;
   }
 
+  if (job.status === 'done') {
+    jobRepository.updateStatus(job.id, 'step1_done');
+  }
+
   if (!job.script_json) {
     res.status(400).json({ error: 'No hay guión disponible para continuar el pipeline' });
+
     return;
   }
 
@@ -240,17 +245,26 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
       if (!editedEscena) return origEscena;
 
       // Solo sobreescribimos los campos de texto y el proveedor de B-roll; el resto (duraciones, paths, timestamps) se preserva
+      // Si el frontend envía explícitamente campos de broll como undefined, permitimos limpiarlos para re-generación
       return {
         ...origEscena,
-        texto_voz: editedEscena.texto_voz?.trim() || origEscena.texto_voz,
-        texto_pantalla: editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla,
+        texto_voz: editedEscena.texto_voz !== undefined ? (editedEscena.texto_voz?.trim() || origEscena.texto_voz) : origEscena.texto_voz,
+        texto_pantalla: editedEscena.texto_pantalla !== undefined ? (editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla) : origEscena.texto_pantalla,
         descripcion_visual_broll:
-          editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll,
+          editedEscena.descripcion_visual_broll !== undefined ? (editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll) : origEscena.descripcion_visual_broll,
         broll_provider: editedEscena.broll_provider || origEscena.broll_provider,
+        broll_path: ('broll_path' in editedEscena ? editedEscena.broll_path : origEscena.broll_path) as string | undefined,
+        broll_preprocessed_path: ('broll_preprocessed_path' in editedEscena ? editedEscena.broll_preprocessed_path : origEscena.broll_preprocessed_path) as string | undefined,
+        broll_source: ('broll_source' in editedEscena ? editedEscena.broll_source : origEscena.broll_source) as any,
+        broll_type: ('broll_type' in editedEscena ? editedEscena.broll_type : origEscena.broll_type) as any,
       };
     });
 
-    effectiveGuion = { ...job.script_json, escenas: mergedEscenas };
+    effectiveGuion = {
+      ...job.script_json,
+      escenas: mergedEscenas,
+      entregables: job.script_json.entregables, // Asegurar explícitamente entregables
+    };
     // Persistir el guión mergeado en la BD
     jobRepository.updateScript(job.id, effectiveGuion);
   }
@@ -600,7 +614,11 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
       bgmOptions.volume,
     );
 
-    const updatedScript = { ...job.script_json, options: runtimeOptions };
+    const updatedScript = {
+      ...job.script_json,
+      options: runtimeOptions,
+      entregables: job.script_json.entregables, // Asegurar explícitamente que no se pierdan los entregables
+    };
     jobRepository.updateOptions(job.id, runtimeOptions);
     jobRepository.updateScript(job.id, updatedScript);
 
@@ -949,6 +967,46 @@ router.get('/jobs/:id/publish/youtube/status', (req: Request, res: Response) => 
   }
 
   res.json(status);
+});
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/regenerate-metadata — Regenerar metadatos para redes sociales
+// ──────────────────────────────────────────────
+router.post('/jobs/:id/regenerate-metadata', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+
+    return;
+  }
+
+  if (!job.script_json) {
+    res.status(400).json({ error: 'El job no tiene un guión generado' });
+
+    return;
+  }
+
+  try {
+    const { metadataService } = require('../services/metadata.service');
+    const entregables = await metadataService.generateDeliverables(job.script_json);
+
+    const updatedScript = {
+      ...job.script_json,
+      entregables,
+    };
+
+    jobRepository.updateScript(job.id, updatedScript);
+
+    res.json({
+      message: 'Metadatos regenerados con éxito',
+      entregables,
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al regenerar metadatos: ${errMsg}` });
+  }
 });
 
 export default router;

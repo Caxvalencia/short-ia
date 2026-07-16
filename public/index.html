@@ -393,8 +393,12 @@
                     <option value="happy">Alegre / Feliz (happy)</option>
                     <option value="sad">Triste / Melancólico (sad)</option>
                     <option value="poetic">Poético / Recital de Poemas (pausado, melodioso)</option>
-                    <option value="horror">Voz Grave de Terror (oscuro, susurrado, misterioso)</option>
-                    <option value="funny_female">Voz Graciosa Femenina (divertido, agudo, dinámico)</option>
+                    <option value="horror">
+                      Voz Grave de Terror (oscuro, susurrado, misterioso)
+                    </option>
+                    <option value="funny_female">
+                      Voz Graciosa Femenina (divertido, agudo, dinámico)
+                    </option>
                   </select>
                 </div>
               </div>
@@ -729,7 +733,7 @@
                     <option value="Helvetica">Helvetica</option>
                   </select>
                 </div>
- 
+
                 <div class="form-group" style="flex: 1">
                   <label
                     class="form-label"
@@ -1017,7 +1021,7 @@
           style="
             display: flex;
             justify-content: flex-end;
-            padding-top: 10px;
+            padding: 12px;
             border-top: 1px solid var(--border-color);
             gap: 10px;
           "
@@ -1065,6 +1069,39 @@
           <div id="meta-tab-content" class="meta-tab-content">
             <!-- Contenido del entregable -->
           </div>
+        </div>
+
+        <div
+          class="modal-footer"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-top: 1px solid var(--border-color);
+            gap: 10px;
+            margin-top: 15px;
+          "
+        >
+          <button
+            id="btn-regenerate-metadata"
+            class="btn-secondary"
+            style="
+              background: rgba(168, 85, 247, 0.08);
+              border-color: rgba(168, 85, 247, 0.25);
+              color: var(--accent-1);
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              font-size: 0.85rem;
+            "
+            onclick="regenerateDeliverables()"
+          >
+            <i data-lucide="sparkles" style="width: 14px; height: 14px"></i>
+            Regenerar con IA
+          </button>
+
+          <button class="btn-secondary" onclick="closeMetadataModal()">Cerrar</button>
         </div>
       </div>
     </div>
@@ -1340,6 +1377,164 @@
                 style="font-size: 0.82rem; color: var(--text-secondary); margin: 0; cursor: pointer"
                 >Texto en mayúsculas</label
               >
+            </div>
+          </div>
+
+          <!-- Separador -->
+          <div style="border-top: 1px solid var(--border-color)"></div>
+
+          <!-- Voz y Narración -->
+          <div>
+            <div
+              style="
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                margin-bottom: 10px;
+              "
+            >
+              🎙️ Voz y Narración
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Voz</label>
+                <select id="rr-voice-name" class="form-select">
+                  <option value="">Auto (config .env)</option>
+                  <option value="Zephyr">Zephyr — Bright</option>
+                  <option value="Kore">Kore — Firm</option>
+                  <option value="Aoede">Aoede — Breezy</option>
+                  <option value="Leda">Leda — Youthful</option>
+                  <option value="Pulcherrima">Pulcherrima — Forward</option>
+                  <option value="Puck">Puck — Upbeat</option>
+                  <option value="Charon">Charon — Informative</option>
+                  <option value="Fenrir">Fenrir — Excitable</option>
+                  <option value="Orus">Orus — Firm/Grave</option>
+                  <option value="Schedar">Schedar — Even</option>
+                  <option value="Gacrux">Gacrux — Mature</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 0.78rem">Estilo Emocional</label>
+                <select id="rr-voice-style" class="form-select">
+                  <option value="">Normal</option>
+                  <option value="excited">Entusiasmado (excited)</option>
+                  <option value="whispers">Susurrado (whispers)</option>
+                  <option value="shouting">Gritado (shouting)</option>
+                  <option value="very fast">Muy Rápido (very fast)</option>
+                  <option value="slow">Lento y pausado (slow)</option>
+                  <option value="serious">Serio y solemne (serious)</option>
+                  <option value="happy">Alegre / Feliz (happy)</option>
+                  <option value="sad">Triste / Melancólico (sad)</option>
+                  <option value="poetic">Poético / Recital de Poemas</option>
+                  <option value="horror">Voz Grave de Terror</option>
+                  <option value="funny_female">Voz Graciosa Femenina</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 10px">
+              <label class="form-label" style="font-size: 0.78rem"
+                >Instrucciones de Entonación / Acento</label
+              >
+              <input
+                type="text"
+                id="rr-voice-instructions"
+                class="form-input"
+                placeholder="Ej: tono misterioso, acento español..."
+                style="margin: 0"
+              />
+            </div>
+
+            <!-- Preview y Checkbox Regenerar -->
+            <div
+              style="
+                margin-top: 15px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                background: rgba(255, 255, 255, 0.02);
+                padding: 8px 12px;
+                border-radius: var(--radius-sm);
+                border: 1px dashed var(--border-color);
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <input
+                    type="checkbox"
+                    id="rr-regenerate-audio"
+                    style="width: auto; margin: 0; cursor: pointer"
+                    onchange="
+                      if (this.checked) document.getElementById('rr-rebuild-video').checked = false;
+                    "
+                  />
+                  <label
+                    for="rr-regenerate-audio"
+                    style="
+                      font-size: 0.8rem;
+                      color: var(--text-primary);
+                      margin: 0;
+                      cursor: pointer;
+                      font-weight: 500;
+                    "
+                  >
+                    Regenerar voz (conservando material visual actual)
+                  </label>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <input
+                    type="checkbox"
+                    id="rr-rebuild-video"
+                    style="width: auto; margin: 0; cursor: pointer"
+                    onchange="
+                      if (this.checked)
+                        document.getElementById('rr-regenerate-audio').checked = false;
+                    "
+                  />
+
+                  <label
+                    for="rr-rebuild-video"
+                    style="
+                      font-size: 0.8rem;
+                      color: var(--text-primary);
+                      margin: 0;
+                      cursor: pointer;
+                      font-weight: 500;
+                    "
+                  >
+                    Reconstruir video completo (nueva voz + nuevos visuales)
+                  </label>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 6px">
+                <button
+                  class="btn-secondary"
+                  style="
+                    padding: 6px 12px;
+                    font-size: 0.75rem;
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    border-color: rgba(6, 182, 212, 0.3);
+                    background: rgba(6, 182, 212, 0.05);
+                    color: #06b6d4;
+                  "
+                  onclick="previewRerenderVoice(event)"
+                >
+                  <i data-lucide="play" style="width: 12px; height: 12px"></i>
+                  Probar Voz
+                </button>
+                <audio
+                  id="rr-voice-preview-player"
+                  class="hidden"
+                  controls
+                  style="display: none"
+                ></audio>
+              </div>
             </div>
           </div>
         </div>

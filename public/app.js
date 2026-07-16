@@ -3,6 +3,7 @@
 
 const API = '/api';
 let currentJobId = null;
+let metadataJobId = null;
 let pollingInterval = null;
 let currentJobOptions = {}; // Guarda gemini_voice/voice_instructions para usarlos en continue
 let currentScript = null;
@@ -1062,6 +1063,8 @@ async function openJobDetail(jobId) {
     downloadBtn.setAttribute('download', `short-ia-${jobId.slice(0, 8)}.mp4`);
     downloadArea.classList.remove('hidden');
     initPreviewPlayer(jobId, job.script);
+  } else if (job.status !== 'failed') {
+    startPolling(jobId);
   }
 
   // Si está esperando confirmación, iniciar polling para detectar cambios
@@ -1352,6 +1355,7 @@ async function applySubtitleStyles() {
 let loadedVideoEntregables = null;
 
 async function showVideoDetails(jobId) {
+  metadataJobId = jobId;
   const modal = document.getElementById('metadata-modal');
   const contentArea = document.getElementById('meta-tab-content');
 
@@ -1485,7 +1489,7 @@ async function showVideoResources(jobId) {
       const opts = job.options || job.script?.options;
       const bgmOpts = opts?.bgm || { mode: 'tone', volume: 0.2 };
       const tono = job.script.meta?.tono || 'N/A';
-      
+
       let bgmDisplayTitle = '';
       let bgmDisplayDetail = '';
 
@@ -1573,6 +1577,50 @@ function closeResourcesModal() {
 
 function closeMetadataModal() {
   document.getElementById('metadata-modal').classList.add('hidden');
+  metadataJobId = null;
+}
+
+async function regenerateDeliverables() {
+  if (!metadataJobId) return;
+
+  const btn = document.getElementById('btn-regenerate-metadata');
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML =
+    '<i data-lucide="loader" class="spin" style="width: 14px; height: 14px"></i> Regenerando...';
+  lucide.createIcons();
+
+  const contentArea = document.getElementById('meta-tab-content');
+  contentArea.innerHTML = '<div class="empty-state">⏳ Regenerando entregables con IA...</div>';
+
+  try {
+    const res = await fetch(`${API}/jobs/${metadataJobId}/regenerate-metadata`, {
+      method: 'POST',
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+
+      throw new Error(err.error || 'No se pudo regenerar la metadata');
+    }
+
+    const data = await res.json();
+    showToast('¡Textos de redes regenerados con éxito!', 'success');
+
+    loadedVideoEntregables = data.entregables;
+    switchMetaTab('youtube');
+  } catch (err) {
+    showToast(err.message, 'error');
+    contentArea.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <p>Error al regenerar: ${err.message}</p>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+    lucide.createIcons();
+  }
 }
 
 let currentBrollJobId = null;
@@ -1796,6 +1844,14 @@ function openRerenderModal(jobId) {
   const modal = document.getElementById('rerender-modal');
   modal.classList.remove('hidden');
 
+  // Resetear checkbox de regenerar
+  const regCheck = document.getElementById('rr-regenerate-audio');
+  if (regCheck) regCheck.checked = false;
+
+  // Ocultar preview player de la modal
+  const previewPlayer = document.getElementById('rr-voice-preview-player');
+  if (previewPlayer) previewPlayer.classList.add('hidden');
+
   // Pre-cargar opciones actuales del job si están disponibles
   fetch(`${API}/jobs/${jobId}`)
     .then((r) => r.json())
@@ -1811,7 +1867,6 @@ function openRerenderModal(jobId) {
         const volDisplay = document.getElementById('rr-bgm-volume-display');
         if (bgm.mode && modeEl) modeEl.value = bgm.mode;
         if (bgm.filename && trackEl) {
-          // Intentar seleccionar la opción, si no existe se queda en auto
           const opt = Array.from(trackEl.options).find((o) => o.value === bgm.filename);
           if (opt) trackEl.value = bgm.filename;
         }
@@ -1823,7 +1878,6 @@ function openRerenderModal(jobId) {
       }
       // Subtítulos
       const sub = opts.subtitle_style;
-
       if (sub) {
         const fontEl = document.getElementById('rr-sub-font');
         const sizeEl = document.getElementById('rr-sub-size');
@@ -1842,6 +1896,16 @@ function openRerenderModal(jobId) {
 
         if (typeof sub.uppercase === 'boolean' && uppercaseEl) uppercaseEl.checked = sub.uppercase;
       }
+      // Voz
+      const voiceName = opts.gemini_voice || '';
+      const voiceInstructions = opts.voice_instructions || '';
+      const voiceStyle = opts.voice_style || '';
+      const nameEl = document.getElementById('rr-voice-name');
+      const instEl = document.getElementById('rr-voice-instructions');
+      const styleEl = document.getElementById('rr-voice-style');
+      if (nameEl) nameEl.value = voiceName;
+      if (instEl) instEl.value = voiceInstructions;
+      if (styleEl) styleEl.value = voiceStyle;
     })
     .catch(() => {});
 
@@ -1863,20 +1927,58 @@ function updateRerenderBgmState() {
   trackEl.disabled = !needsTrack;
 }
 
+async function previewRerenderVoice(event) {
+  event.preventDefault();
+  const audioEl = document.getElementById('rr-voice-preview-player');
+  const geminiVoice = document.getElementById('rr-voice-name').value || undefined;
+  const voiceInstructions =
+    document.getElementById('rr-voice-instructions').value.trim() || undefined;
+  const voiceStyle = document.getElementById('rr-voice-style').value || undefined;
+
+  const payload = {
+    text: 'Hola, este es un preview de la nueva voz seleccionada para el re-renderizado.',
+    tts_provider: 'gemini',
+    gemini_voice: geminiVoice,
+    voice_instructions: voiceInstructions,
+    voice_style: voiceStyle,
+  };
+
+  showToast('Generando preview de la nueva voz...', 'info');
+  try {
+    const res = await fetch(`${API}/tts/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'No se pudo generar el preview');
+    }
+
+    const blob = await res.blob();
+    audioEl.src = URL.createObjectURL(blob);
+    audioEl.classList.remove('hidden');
+
+    await audioEl.play().catch(() => {});
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 async function submitRerender() {
   if (!rerenderJobId) return;
 
   const btn = document.getElementById('rr-submit-btn');
   const btnText = btn.querySelector('.btn-text');
   btn.disabled = true;
-  btnText.textContent = 'Re-renderizando...';
+  btnText.textContent = 'Procesando...';
 
-  // Construir opciones de BGM
+  // Opciones de BGM
   const bgmMode = document.getElementById('rr-bgm-mode').value;
   const bgmTrackValue = document.getElementById('rr-bgm-track').value;
   const bgmVolume = parseFloat(document.getElementById('rr-bgm-volume').value);
 
-  // Manejar búsqueda personalizada de Freesound
   let bgmFilename = bgmTrackValue;
 
   if (bgmTrackValue === 'custom') {
@@ -1891,7 +1993,7 @@ async function submitRerender() {
 
   const bgm = { mode: bgmMode, filename: bgmFilename, volume: bgmVolume };
 
-  // Construir opciones de subtítulos
+  // Opciones de subtítulos
   const subtitle_style = {
     font_name: document.getElementById('rr-sub-font').value,
     font_size: parseInt(document.getElementById('rr-sub-size').value, 10),
@@ -1902,42 +2004,105 @@ async function submitRerender() {
     uppercase: document.getElementById('rr-sub-uppercase').checked,
   };
 
+  // Opciones de Voz
+  const geminiVoice = document.getElementById('rr-voice-name').value || undefined;
+  const voiceInstructions =
+    document.getElementById('rr-voice-instructions').value.trim() || undefined;
+  const voiceStyle = document.getElementById('rr-voice-style').value || undefined;
+
+  const regenerateAudio = document.getElementById('rr-regenerate-audio')?.checked;
+  const rebuildVideo = document.getElementById('rr-rebuild-video')?.checked;
+
   try {
-    const res = await fetch(`${API}/jobs/${rerenderJobId}/subtitles`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subtitle_style, bgm }),
-    });
+    if (regenerateAudio || rebuildVideo) {
+      let guionPayload = undefined;
 
-    if (!res.ok) {
-      const err = await res.json();
-
-      throw new Error(err.error ?? 'Error al re-renderizar');
-    }
-
-    showToast('¡Video re-renderizado con éxito! 🎬', 'success');
-    closeRerenderModal();
-
-    // Si hay galería visible, recargarla
-    const gallerySection = document.getElementById('section-gallery');
-
-    if (gallerySection && gallerySection.classList.contains('active')) {
-      loadGallery();
-    }
-
-    // Si el job abierto en el editor es el mismo, refrescar el preview
-    if (currentJobId === rerenderJobId) {
-      const videoEl = document.getElementById('preview-video-player');
-
-      if (videoEl) {
-        videoEl.src = `${API}/output/${rerenderJobId}/stream?t=${Date.now()}`;
-        videoEl.load();
+      if (rebuildVideo) {
+        // Obtener el script actual para limpiar los brolls no manuales
+        const jobRes = await fetch(`${API}/jobs/${rerenderJobId}`);
+        const job = await jobRes.json();
+        
+        if (job.script?.escenas) {
+          const cleanedEscenas = job.script.escenas.map((escena) => {
+            if (escena.broll_source === 'local') return escena;
+            return {
+              ...escena,
+              broll_path: undefined,
+              broll_preprocessed_path: undefined,
+              broll_source: undefined,
+              broll_type: undefined,
+            };
+          });
+          guionPayload = { escenas: cleanedEscenas };
+        }
       }
 
-      const downloadBtn = document.getElementById('download-btn');
+      // Relanzar el pipeline en background
+      const res = await fetch(`${API}/jobs/${rerenderJobId}/continue`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gemini_voice: geminiVoice,
+          voice_instructions: voiceInstructions,
+          voice_style: voiceStyle,
+          subtitle_style,
+          bgm,
+          guion: guionPayload,
+        }),
+      });
 
-      if (downloadBtn) {
-        downloadBtn.href = `${API}/output/${rerenderJobId}?t=${Date.now()}`;
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? 'Error al relanzar pipeline');
+      }
+
+      showToast(
+        rebuildVideo
+          ? '¡Reconstrucción completa del video iniciada! 🎬'
+          : '¡Relanzada la generación de voz conservando visuales! 🎙️',
+        'success'
+      );
+      closeRerenderModal();
+
+      // Abrir detalles e iniciar polling de progreso en la UI
+      openJobDetail(rerenderJobId);
+    } else {
+      // Flujo de re-render rápido (Subtítulos + BGM sobre video limpio existente)
+      const res = await fetch(`${API}/jobs/${rerenderJobId}/subtitles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subtitle_style, bgm }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? 'Error al re-renderizar');
+      }
+
+      showToast('¡Video re-renderizado con éxito! 🎬', 'success');
+      closeRerenderModal();
+
+      // Abrir automáticamente el detalle del job para que el usuario reproduzca el video finalizado
+      openJobDetail(rerenderJobId);
+
+      const gallerySection = document.getElementById('section-gallery');
+      if (gallerySection && gallerySection.classList.contains('active')) {
+        loadGallery();
+      }
+
+      if (currentJobId === rerenderJobId) {
+        const videoEl = document.getElementById('preview-video-player');
+
+        if (videoEl) {
+          videoEl.src = `${API}/output/${rerenderJobId}/stream?t=${Date.now()}`;
+          videoEl.load();
+        }
+
+        const downloadBtn = document.getElementById('download-btn');
+
+        if (downloadBtn) {
+          downloadBtn.href = `${API}/output/${rerenderJobId}?t=${Date.now()}`;
+        }
       }
     }
   } catch (err) {
