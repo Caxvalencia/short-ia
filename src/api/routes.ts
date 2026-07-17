@@ -369,6 +369,7 @@ router.get('/output', (_req: Request, res: Response) => {
     .map((j) => ({
       id: j.id,
       topic: j.topic,
+      title: j.script_json?.entregables?.youtube?.titulo || j.topic || 'Video de Short-IA',
       status: j.status,
       created_at: j.created_at,
       updated_at: j.updated_at,

@@ -901,7 +901,8 @@ async function loadGallery() {
           </div>
         </div>
         <div class="video-card-info">
-          <div class="video-title">${video.topic}</div>
+          <div class="video-title" title="${video.title || video.topic}">${video.title || video.topic}</div>
+          <div class="video-topic" title="${video.topic}">${video.topic}</div>
           <div class="video-date">${formatDate(video.created_at)}</div>
           
           <div class="video-card-actions">
