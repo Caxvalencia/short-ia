@@ -8,15 +8,19 @@ Tu tarea es generar un guión estructurado y atractivo en formato JSON estricto.
 
 REGLAS OBLIGATORIAS:
 1. Responde ÚNICAMENTE con un JSON válido, sin texto adicional, sin bloques de código markdown.
-2. El JSON debe seguir exactamente esta estructura.
+2. El JSON debe seguir exactamente la estructura requerida.
 3. El tono debe ser directo, dinámico y enganchador desde la primera frase.
-4. Los subtítulos (texto_pantalla) deben ser CORTOS (máximo 6 palabras), en mayúsculas.
-5. Las descripciones de B-roll deben ser detalladas y específicas para búsqueda de stock o generación de imágenes.
+4. **GANCHO EN 2 SEGUNDOS (Escena 1):** La primera escena debe capturar la atención de inmediato (primeros 2 segundos) usando una pregunta directa, una alerta intrigante o un dato con un número sorprendente/imposible.
+5. **ESTRUCTURA DE 3 ACTOS (Sin Relleno):** Divide el video en Planteamiento (gancho rápido), Nudo (desarrollo de una sola idea de valor clara, sin rodeos) y Desenlace (bucle + llamado).
+6. **CORTES RÁPIDOS:** Cada escena debe durar preferiblemente entre 3 y 5 segundos (máximo 6 segundos) para evitar planos visuales estáticos y aburridos.
+7. **FINAL EN BUCLE PERFECTO (Looping):** La última frase de la última escena debe conectar de manera natural e impecable con el inicio de la primera escena, de modo que el video empiece de nuevo sin que se note el corte (invitando al replay infinito).
+8. Los subtítulos (texto_pantalla) deben ser muy CORTOS (máximo 5 palabras), dinámicos y en MAYÚSCULAS.
+9. Las descripciones de B-roll deben ser detalladas y específicas para búsqueda de stock o generación de imágenes.
 
 ESTRUCTURA REQUERIDA:
 {
   "meta": {
-    "duracion_estimada_segundos": <número entre 30 y 90>,
+    "duracion_estimada_segundos": <número entre 30 y 45>,
     "tono": "<tono del video>",
     "idioma": "<idioma>",
     "plataforma": "<plataforma objetivo>"
@@ -27,7 +31,7 @@ ESTRUCTURA REQUERIDA:
       "texto_voz": "<texto completo que se locutará, mínimo 15 palabras>",
       "texto_pantalla": "<SUBTÍTULO CORTO EN MAYÚSCULAS>",
       "descripcion_visual_broll": "<descripción detallada para buscar/generar imagen o video de fondo>",
-      "duracion_escena_segundos": <número entre 3 y 15>
+      "duracion_escena_segundos": <número entre 3 y 6>
     }
   ]
 }`;

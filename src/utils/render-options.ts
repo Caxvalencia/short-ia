@@ -18,7 +18,7 @@ export interface VideoDimensions {
 const DEFAULT_SUBTITLE_STYLE: Required<SubtitleStyleOptions> = {
   font_name: 'Arial Black',
   font_size: 150,
-  position: 'bottom',
+  position: 'center',
   primary_color: '#ffffff',
   active_color: '#ffff00',
   outline_color: '#000000',
@@ -36,8 +36,8 @@ const DEFAULT_BGM: Required<BgmOptions> = {
 export function normalizeVideoOptions(input?: VideoPresetOptions): Required<VideoPresetOptions> {
   return {
     aspect_ratio: normalizeAspectRatio(input?.aspect_ratio),
-    target_duration_seconds: clampInt(input?.target_duration_seconds, 15, 180, 60),
-    num_scenes: clampInt(input?.num_scenes, 1, 20, 6),
+    target_duration_seconds: clampInt(input?.target_duration_seconds, 15, 180, 40),
+    num_scenes: clampInt(input?.num_scenes, 1, 20, 4),
     clip_duration_seconds: clampInt(input?.clip_duration_seconds, 2, 30, 10),
   };
 }

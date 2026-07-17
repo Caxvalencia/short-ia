@@ -20,23 +20,23 @@ ${guion.escenas.map((e) => `- Escena ${e.id}: [Voz: ${e.texto_voz}] [Texto Panta
 Debes responder ÚNICAMENTE con un objeto JSON válido que siga exactamente este formato:
 {
   "youtube": {
-    "titulo": "Título llamativo para YouTube Shorts con gancho",
-    "descripcion": "Descripción del video Shorts, que incluya un breve resumen y llamados a la acción, emojis y 3-5 tags/hashtags relevantes.",
+    "titulo": "Título buscable (ej. estructurado como la pregunta real que responde el video, de alta intención de búsqueda)",
+    "descripcion": "Descripción del video Shorts. Debe incluir un breve resumen, emojis, 3-5 hashtags relevantes, y un llamado a la acción (CTA) concreto en forma de pregunta de debate específica sobre el tema para motivar a comentar (evita el clásico 'suscríbete').",
     "tags": ["tag1", "tag2", "tag3"]
   },
   "tiktok": {
-    "titulo": "Título de video para TikTok (corto)",
-    "descripcion": "Copy descriptivo para TikTok con tono informal, emojis y hashtags populares sobre el tema.",
+    "titulo": "Título buscable para TikTok (corto y con gancho)",
+    "descripcion": "Copy descriptivo para TikTok con tono informal, emojis, hashtags populares y una pregunta final de debate específica para disparar los comentarios en la sección de interacción.",
     "hashtags": ["hashtag1", "hashtag2", "hashtag3"]
   },
   "instagram": {
-    "titulo": "Título para Instagram Reel",
-    "descripcion": "Copy completo e inspirador para la descripción de Instagram, estructurado con saltos de línea, emojis y una lista de hashtags al final.",
+    "titulo": "Título buscable para Instagram Reel",
+    "descripcion": "Copy completo para la descripción de Instagram con saltos de línea, emojis, una lista de hashtags y un llamado a la acción enfocado en iniciar conversación en comentarios con una pregunta clave.",
     "hashtags": ["hashtag1", "hashtag2", "hashtag3"]
   },
   "facebook": {
     "titulo": "Título de publicación para Facebook Video",
-    "descripcion": "Descripción amigable y descriptiva para invitar a comentar o compartir en Facebook.",
+    "descripcion": "Descripción amigable con una pregunta abierta e interactiva que invite a debatir en los comentarios de Facebook.",
     "tags": ["tag1", "tag2"]
   }
 }
