@@ -359,20 +359,43 @@
                     tabindex="0"
                     >Voz</label
                   >
-                  <select class="form-select" id="gemini-voice">
-                    <option value="">Auto (config .env)</option>
-                    <option value="Zephyr">Zephyr — Bright / clara y ligera</option>
-                    <option value="Kore">Kore — Firm / firme y directa</option>
-                    <option value="Aoede">Aoede — Breezy / suave y natural</option>
-                    <option value="Leda">Leda — Youthful / juvenil</option>
-                    <option value="Pulcherrima">Pulcherrima — Forward / enérgica</option>
-                    <option value="Puck">Puck — Upbeat / dinámica</option>
-                    <option value="Charon">Charon — Informative / informativa</option>
-                    <option value="Fenrir">Fenrir — Excitable / intensa</option>
-                    <option value="Orus">Orus — Firm / grave y firme</option>
-                    <option value="Schedar">Schedar — Even / neutra y pareja</option>
-                    <option value="Gacrux">Gacrux — Mature / madura</option>
-                  </select>
+                  <div style="display: flex; gap: 8px; align-items: center">
+                    <select class="form-select" id="gemini-voice" style="flex: 1">
+                      <option value="">Auto (config .env)</option>
+                      <option value="Zephyr">Zephyr — Bright / clara y ligera</option>
+                      <option value="Kore">Kore — Firm / firme y directa</option>
+                      <option value="Aoede">Aoede — Breezy / suave y natural</option>
+                      <option value="Leda">Leda — Youthful / juvenil</option>
+                      <option value="Pulcherrima">Pulcherrima — Forward / enérgica</option>
+                      <option value="Puck">Puck — Upbeat / dinámica</option>
+                      <option value="Charon">Charon — Informative / informativa</option>
+                      <option value="Fenrir">Fenrir — Excitable / intensa</option>
+                      <option value="Orus">Orus — Firm / grave y firme</option>
+                      <option value="Schedar">Schedar — Even / neutra y pareja</option>
+                      <option value="Sadaltager">
+                        Sadaltager — Knowledgeable / informada y clara
+                      </option>
+                      <option value="Gacrux">Gacrux — Mature / madura</option>
+                    </select>
+
+                    <button
+                      id="play-voice-preview-btn"
+                      class="btn-secondary"
+                      type="button"
+                      style="
+                        padding: 8px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        height: 38px;
+                        width: 38px;
+                      "
+                      onclick="playStaticVoicePreview('gemini-voice')"
+                      title="Escuchar preview de esta voz"
+                    >
+                      <i data-lucide="play" style="width: 16px; height: 16px"></i>
+                    </button>
+                  </div>
                 </div>
                 <div class="form-group">
                   <label
@@ -1398,22 +1421,42 @@
               🎙️ Voz y Narración
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
-              <div>
-                <label class="form-label" style="font-size: 0.78rem">Voz</label>
-                <select id="rr-voice-name" class="form-select">
-                  <option value="">Auto (config .env)</option>
-                  <option value="Zephyr">Zephyr — Bright</option>
-                  <option value="Kore">Kore — Firm</option>
-                  <option value="Aoede">Aoede — Breezy</option>
-                  <option value="Leda">Leda — Youthful</option>
-                  <option value="Pulcherrima">Pulcherrima — Forward</option>
-                  <option value="Puck">Puck — Upbeat</option>
-                  <option value="Charon">Charon — Informative</option>
-                  <option value="Fenrir">Fenrir — Excitable</option>
-                  <option value="Orus">Orus — Firm/Grave</option>
-                  <option value="Schedar">Schedar — Even</option>
-                  <option value="Gacrux">Gacrux — Mature</option>
-                </select>
+              <div style="display: flex; gap: 6px; align-items: flex-end">
+                <div style="flex: 1">
+                  <label class="form-label" style="font-size: 0.78rem">Voz</label>
+                  <select id="rr-voice-name" class="form-select">
+                    <option value="">Auto (config .env)</option>
+                    <option value="Zephyr">Zephyr — Bright</option>
+                    <option value="Kore">Kore — Firm</option>
+                    <option value="Aoede">Aoede — Breezy</option>
+                    <option value="Leda">Leda — Youthful</option>
+                    <option value="Pulcherrima">Pulcherrima — Forward</option>
+                    <option value="Puck">Puck — Upbeat</option>
+                    <option value="Charon">Charon — Informative</option>
+                    <option value="Fenrir">Fenrir — Excitable</option>
+                    <option value="Orus">Orus — Firm/Grave</option>
+                    <option value="Schedar">Schedar — Even</option>
+                    <option value="Sadaltager">Sadaltager — Knowledgeable</option>
+                    <option value="Gacrux">Gacrux — Mature</option>
+                  </select>
+                </div>
+
+                <button
+                  class="btn-secondary"
+                  type="button"
+                  style="
+                    padding: 8px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 38px;
+                    width: 38px;
+                  "
+                  onclick="playStaticVoicePreview('rr-voice-name', 'rr-voice-preview-player')"
+                  title="Escuchar preview de esta voz"
+                >
+                  <i data-lucide="play" style="width: 16px; height: 16px"></i>
+                </button>
               </div>
               <div>
                 <label class="form-label" style="font-size: 0.78rem">Estilo Emocional</label>

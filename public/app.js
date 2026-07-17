@@ -1780,16 +1780,60 @@ async function uploadLocalBroll(jobId, sceneId, file) {
   }
 }
 
+function playStaticVoicePreview(selectId, audioPlayerId = 'voice-preview-player') {
+  const selectEl = document.getElementById(selectId);
+
+  if (!selectEl) return;
+
+  let voiceName = selectEl.value;
+
+  if (!voiceName) {
+    voiceName = 'Puck'; // default voice name
+  }
+
+  const audioEl = document.getElementById(audioPlayerId);
+
+  if (!audioEl) return;
+
+  showToast(`Reproduciendo preview estático de ${voiceName}...`, 'info');
+  audioEl.src = `/audio/voices/${voiceName.toLowerCase()}.mp3`;
+  audioEl.classList.remove('hidden');
+  audioEl.style.display = 'block';
+  audioEl.play().catch((err) => {
+    console.warn('No se pudo reproducir el preview estático:', err);
+    showToast('No se pudo cargar el audio estático de esta voz.', 'warning');
+  });
+}
+
 async function previewVoice() {
   const audioEl = document.getElementById('voice-preview-player');
   const geminiVoice = document.getElementById('gemini-voice').value || undefined;
   const voiceInstructions = document.getElementById('voice-instructions').value.trim() || undefined;
   const voiceStyle = document.getElementById('voice-style').value || undefined;
   const selectedTTSProvider = document.getElementById('tts-provider').value || undefined;
+
+  const previewText = document.getElementById('topic-input').value.trim();
+  const isDefaultText =
+    !previewText || previewText === 'Hola, este es un preview de voz para Short IA.';
+
+  // Si no hay personalizaciones de entonación o estilo, reproducimos el audio estático para ahorrar tokens
+  if (
+    isDefaultText &&
+    !voiceInstructions &&
+    !voiceStyle &&
+    (!selectedTTSProvider || selectedTTSProvider === 'gemini')
+  ) {
+    const voiceName = geminiVoice || 'Puck';
+    showToast(`Reproduciendo preview estático de ${voiceName} (ahorrando tokens)...`, 'success');
+    audioEl.src = `/audio/voices/${voiceName.toLowerCase()}.mp3`;
+    audioEl.classList.remove('hidden');
+    audioEl.style.display = 'block';
+    await audioEl.play().catch(() => {});
+    return;
+  }
+
   const payload = {
-    text:
-      document.getElementById('topic-input').value.trim() ||
-      'Hola, este es un preview de voz para Short IA.',
+    text: previewText || 'Hola, este es un preview de voz para Short IA.',
     tts_provider:
       selectedTTSProvider ||
       (shouldForceGeminiTTS(geminiVoice, voiceInstructions, voiceStyle) ? 'gemini' : undefined),
@@ -1812,6 +1856,7 @@ async function previewVoice() {
     const blob = await res.blob();
     audioEl.src = URL.createObjectURL(blob);
     audioEl.classList.remove('hidden');
+    audioEl.style.display = 'block';
     await audioEl.play().catch(() => {});
   } catch (err) {
     showToast(err.message, 'error');
@@ -1936,6 +1981,17 @@ async function previewRerenderVoice(event) {
     document.getElementById('rr-voice-instructions').value.trim() || undefined;
   const voiceStyle = document.getElementById('rr-voice-style').value || undefined;
 
+  // Si no hay instrucciones ni estilos especiales, reproducimos el audio estático para ahorrar tokens
+  if (!voiceInstructions && !voiceStyle) {
+    const voiceName = geminiVoice || 'Puck';
+    showToast(`Reproduciendo preview estático de ${voiceName} (ahorrando tokens)...`, 'success');
+    audioEl.src = `/audio/voices/${voiceName.toLowerCase()}.mp3`;
+    audioEl.classList.remove('hidden');
+    audioEl.style.display = 'block';
+    await audioEl.play().catch(() => {});
+    return;
+  }
+
   const payload = {
     text: 'Hola, este es un preview de la nueva voz seleccionada para el re-renderizado.',
     tts_provider: 'gemini',
@@ -1960,6 +2016,7 @@ async function previewRerenderVoice(event) {
     const blob = await res.blob();
     audioEl.src = URL.createObjectURL(blob);
     audioEl.classList.remove('hidden');
+    audioEl.style.display = 'block';
 
     await audioEl.play().catch(() => {});
   } catch (err) {
@@ -2022,7 +2079,7 @@ async function submitRerender() {
         // Obtener el script actual para limpiar los brolls no manuales
         const jobRes = await fetch(`${API}/jobs/${rerenderJobId}`);
         const job = await jobRes.json();
-        
+
         if (job.script?.escenas) {
           const cleanedEscenas = job.script.escenas.map((escena) => {
             if (escena.broll_source === 'local') return escena;
@@ -2061,7 +2118,7 @@ async function submitRerender() {
         rebuildVideo
           ? '¡Reconstrucción completa del video iniciada! 🎬'
           : '¡Relanzada la generación de voz conservando visuales! 🎙️',
-        'success'
+        'success',
       );
       closeRerenderModal();
 
