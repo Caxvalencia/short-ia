@@ -39,8 +39,18 @@ function initSchema(db: DatabaseSync): void {
       updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS media_library (
+      id          TEXT PRIMARY KEY,
+      type        TEXT NOT NULL,
+      text_key    TEXT NOT NULL,
+      provider    TEXT NOT NULL,
+      file_path   TEXT NOT NULL,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_jobs_status  ON jobs(status);
     CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
+    CREATE INDEX IF NOT EXISTS idx_media_library_broll ON media_library(text_key);
   `);
 
   const columns = db

@@ -1,9 +1,11 @@
 import { createImageService } from '../../services/image.factory';
 import { jobRepository } from '../../db/repository';
+import { libraryRepository } from '../../db/library.repository';
 import { createJobLogger } from '../../utils/logger';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion, ImageProvider } from '../../types/script.types';
 import * as fs from 'fs';
+import * as path from 'path';
 
 export interface Step3Result {
   guion: Guion;
@@ -58,22 +60,81 @@ export async function runStep3Broll(
           file_path: escena.broll_path,
           type:
             escena.broll_type ||
-            ((path) => {
-              const ext = fs.existsSync(path) ? require('path').extname(path).toLowerCase() : '';
+            ((filePath) => {
+              const ext = fs.existsSync(filePath) ? path.extname(filePath).toLowerCase() : '';
               return ext === '.jpg' || ext === '.jpeg' || ext === '.png' ? 'image' : 'video';
             })(escena.broll_path),
         };
       } else {
-        log.info(
-          `[Escena ${escena.id}] Buscando B-Roll para: "${escena.descripcion_visual_broll.substring(0, 50)}..."`,
-        );
-        result = await imageService.getBroll(
-          escena.descripcion_visual_broll,
-          escena.id,
-          jobId,
-          escena.duracion_escena_segundos,
-          guion.options?.video?.aspect_ratio,
-        );
+        // 1. Buscar en la biblioteca de B-Roll reutilizable
+        const cachedItem = libraryRepository.findBroll(escena.descripcion_visual_broll);
+        if (
+          cachedItem &&
+          fs.existsSync(cachedItem.file_path) &&
+          fs.statSync(cachedItem.file_path).size > 0
+        ) {
+          log.info(
+            `[Escena ${escena.id}] [Librería] Encontrado recurso B-Roll coincidente en librería: ${cachedItem.file_path}.`,
+          );
+
+          const baseTemp = process.env['TEMP_DIR'] ?? './temp';
+          const jobBrollDir = path.resolve(baseTemp, jobId, 'broll');
+          if (!fs.existsSync(jobBrollDir)) {
+            fs.mkdirSync(jobBrollDir, { recursive: true });
+          }
+
+          const fileExt = path.extname(cachedItem.file_path);
+          const localBrollPath = path.join(jobBrollDir, `escena_${escena.id}${fileExt}`);
+
+          fs.copyFileSync(cachedItem.file_path, localBrollPath);
+          log.info(
+            `[Escena ${escena.id}] [Librería] Copiado clip de librería a: ${localBrollPath}`,
+          );
+
+          result = {
+            scene_id: escena.id,
+            file_path: localBrollPath,
+            type: cachedItem.type,
+            source: cachedItem.provider as any,
+          };
+        } else {
+          log.info(
+            `[Escena ${escena.id}] Buscando B-Roll para: "${escena.descripcion_visual_broll.substring(0, 50)}..."`,
+          );
+          result = await imageService.getBroll(
+            escena.descripcion_visual_broll,
+            escena.id,
+            jobId,
+            escena.duracion_escena_segundos,
+            guion.options?.video?.aspect_ratio,
+          );
+
+          // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro
+          try {
+            const libraryDir = path.resolve('./resources/library');
+            if (!fs.existsSync(libraryDir)) {
+              fs.mkdirSync(libraryDir, { recursive: true });
+            }
+
+            const fileExt = path.extname(result.file_path);
+            const { v4: uuidv4 } = require('uuid');
+            const cachedFilename = `broll_${uuidv4()}${fileExt}`;
+            const cachedFilePath = path.join(libraryDir, cachedFilename);
+
+            fs.copyFileSync(result.file_path, cachedFilePath);
+            libraryRepository.save({
+              type: result.type,
+              text_key: escena.descripcion_visual_broll,
+              provider: (result as any).source ?? sceneProvider,
+              file_path: cachedFilePath,
+            });
+            log.info(`[Escena ${escena.id}] [Librería] Registrado nuevo B-Roll en la biblioteca.`);
+          } catch (libErr) {
+            log.warn(
+              `[Escena ${escena.id}] [Librería] No se pudo guardar el B-Roll en la biblioteca: ${libErr}`,
+            );
+          }
+        }
       }
 
       log.info(
