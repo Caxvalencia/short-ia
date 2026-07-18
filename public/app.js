@@ -664,6 +664,42 @@ const STATUS_LABELS = {
   failed: '❌ El pipeline falló',
 };
 
+function playSuccessNotificationSound() {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    // Tono 1 (C5)
+    const osc1 = audioCtx.createOscillator();
+    const gain1 = audioCtx.createGain();
+    osc1.connect(gain1);
+    gain1.connect(audioCtx.destination);
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+    gain1.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+
+    osc1.start(audioCtx.currentTime);
+    osc1.stop(audioCtx.currentTime + 0.35);
+
+    // Tono 2 (E5)
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.connect(gain2);
+    gain2.connect(audioCtx.destination);
+
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.12);
+    gain2.gain.setValueAtTime(0.12, audioCtx.currentTime + 0.12);
+    gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+
+    osc2.start(audioCtx.currentTime + 0.12);
+    osc2.stop(audioCtx.currentTime + 0.45);
+  } catch (err) {
+    console.warn('No se pudo reproducir el sonido de notificación:', err);
+  }
+}
+
 async function pollJobStatus(jobId) {
   try {
     // Obtener logs actuales en background
@@ -700,6 +736,10 @@ async function pollJobStatus(jobId) {
       btn.querySelector('.btn-text').textContent = 'Generar Otro Video';
 
       if (job.status === 'done') {
+        if (oldStatus !== 'done') {
+          playSuccessNotificationSound();
+        }
+
         const downloadArea = document.getElementById('download-area');
         const downloadBtn = document.getElementById('download-btn');
         downloadBtn.href = `${API}/output/${jobId}`;
