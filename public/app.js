@@ -27,6 +27,7 @@ const SETTINGS_INPUT_IDS = [
   'voice-instructions',
   'voice-style',
   'edit-script-checkbox',
+  'web-search-checkbox',
   'bgm-mode',
   'bgm-track',
   'bgm-volume',

@@ -165,8 +165,8 @@ export class GeminiService implements ILLMService {
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: GUION_RESPONSE_SCHEMA,
-        temperature: 0.8,
-        maxOutputTokens: 4000,
+        temperature: 0.3,
+        maxOutputTokens: 8192,
       },
     });
 
