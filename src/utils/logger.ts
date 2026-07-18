@@ -8,6 +8,46 @@ if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }
 
+// Búfer en memoria para los logs en tiempo real por jobId
+export interface LogEntry {
+  timestamp: string;
+  level: string;
+  message: string;
+  step?: string;
+}
+export const jobLogsMemory = new Map<string, LogEntry[]>();
+
+// Formato personalizado para interceptar y guardar logs de jobs en memoria
+const memoryFormat = winston.format((info: any) => {
+  const jobId = info.jobId;
+  const timestamp = info.timestamp;
+  const level = info.level;
+  const message = info.message;
+  const step = info.step;
+
+  if (jobId && typeof jobId === 'string') {
+    if (!jobLogsMemory.has(jobId)) {
+      jobLogsMemory.set(jobId, []);
+    }
+
+    const logs = jobLogsMemory.get(jobId)!;
+
+    logs.push({
+      timestamp: typeof timestamp === 'string' ? timestamp : new Date().toISOString(),
+      level: typeof level === 'string' ? level : 'info',
+      message: typeof message === 'string' ? message : String(message ?? ''),
+      step: typeof step === 'string' ? step : undefined,
+    });
+
+    // Limitar a los últimos 500 logs para evitar fugas de memoria
+    if (logs.length > 500) {
+      logs.shift();
+    }
+  }
+
+  return info;
+});
+
 const { combine, timestamp, printf, colorize, errors } = winston.format;
 
 // Formato para la consola (con colores)
@@ -15,19 +55,20 @@ const consoleFormat = printf(({ level, message, timestamp: ts, jobId, step, ...m
   const jobTag = jobId ? ` [Job:${String(jobId).slice(0, 8)}]` : '';
   const stepTag = step ? ` [${step}]` : '';
   const metaStr = Object.keys(meta).length ? `\n  ${JSON.stringify(meta, null, 2)}` : '';
+
   return `${ts as string} ${level}${jobTag}${stepTag}: ${message as string}${metaStr}`;
 });
 
 // Formato para archivos (JSON estructurado)
-const fileFormat = combine(
-  timestamp(),
-  errors({ stack: true }),
-  winston.format.json()
-);
+const fileFormat = combine(timestamp(), errors({ stack: true }), winston.format.json());
 
 export const logger = winston.createLogger({
   level: process.env['NODE_ENV'] === 'production' ? 'info' : 'debug',
-  format: combine(timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), errors({ stack: true })),
+  format: combine(
+    memoryFormat(), // Interceptar logs primero para guardarlos en memoria
+    timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+    errors({ stack: true }),
+  ),
   transports: [
     // Consola con colores
     new winston.transports.Console({

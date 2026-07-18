@@ -563,7 +563,62 @@ function showProgressPanel(jobId) {
   panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+let lastLogCount = 0;
+
+async function pollJobLogs(jobId) {
+  try {
+    const res = await fetch(`${API}/jobs/${jobId}/logs`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const logs = data.logs || [];
+
+    if (logs.length === lastLogCount) return; // Sin cambios
+
+    const container = document.getElementById('job-logs-content');
+    if (!container) return;
+
+    container.innerHTML = '';
+    logs.forEach((log) => {
+      const lineDiv = document.createElement('div');
+      lineDiv.className = `log-line ${log.level || 'info'}`;
+      
+      const stepStr = log.step ? `[${log.step}] ` : '';
+      // Formatear timestamp para mostrar solo la hora
+      let timeStr = '';
+      if (log.timestamp) {
+        const parts = log.timestamp.split(' ');
+        timeStr = `[${parts[1] || parts[0]}] `;
+      }
+      
+      lineDiv.textContent = `${timeStr}${stepStr}${log.message}`;
+      container.appendChild(lineDiv);
+    });
+
+    lastLogCount = logs.length;
+    // Auto scroll al final de la terminal
+    container.scrollTop = container.scrollHeight;
+  } catch (err) {
+    console.error('Error al obtener logs:', err);
+  }
+}
+
+function clearLogsConsole() {
+  const container = document.getElementById('job-logs-content');
+  if (container) {
+    container.innerHTML = '<div class="log-line system">Consola limpia. Esperando nuevos eventos...</div>';
+  }
+  lastLogCount = 0;
+}
+
+// Hacer la función accesible globalmente
+window.clearLogsConsole = clearLogsConsole;
+
 function startPolling(jobId) {
+  lastLogCount = 0;
+  const container = document.getElementById('job-logs-content');
+  if (container) {
+    container.innerHTML = '<div class="log-line system">Consola lista. Conectando al pipeline del job...</div>';
+  }
   if (pollingInterval) clearInterval(pollingInterval);
   pollingInterval = setInterval(() => pollJobStatus(jobId), 2000);
   pollJobStatus(jobId);
@@ -605,6 +660,9 @@ const STATUS_LABELS = {
 
 async function pollJobStatus(jobId) {
   try {
+    // Obtener logs actuales en background
+    void pollJobLogs(jobId);
+
     const res = await fetch(`${API}/jobs/${jobId}`);
     if (!res.ok) return;
     const job = await res.json();
@@ -618,6 +676,10 @@ async function pollJobStatus(jobId) {
 
     if (job.status === 'done' || job.status === 'failed') {
       clearInterval(pollingInterval);
+      
+      // Consultar logs una última vez
+      void pollJobLogs(jobId);
+
       const btn = document.getElementById('generate-btn');
       btn.disabled = false;
       btn.querySelector('.btn-text').textContent = 'Generar Otro Video';

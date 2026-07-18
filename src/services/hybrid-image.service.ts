@@ -7,6 +7,7 @@ import { GeminiImageService } from './gemini-image.service';
 export class HybridImageService implements IImageService {
   private pexelsService: PexelsService;
   private geminiImageService: GeminiImageService;
+  private jobHistory = new Map<string, ('video' | 'image')[]>();
 
   constructor() {
     this.pexelsService = new PexelsService();
@@ -24,7 +25,7 @@ export class HybridImageService implements IImageService {
       const model = genAI.getGenerativeModel({
         model: process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash',
         systemInstruction:
-          'Eres un clasificador inteligente de recursos visuales para videos. Tu tarea es analizar la descripción visual de una escena y decidir si es más adecuado representarla usando un Video de Stock Real del mundo físico (responde "STOCK") o usando una Imagen Generada por IA por tratarse de un concepto abstracto, fantasía, partículas subatómicas/cuánticas, ciencia ficción, diagramas teóricos, recreaciones históricas no grabables, o algo extremadamente específico y ficticio que no existe en stock real (responde "AI"). Responde ÚNICAMENTE con la palabra "STOCK" o "AI". No añadas explicaciones ni puntuación.',
+          'Eres un clasificador inteligente de recursos visuales para videos. Tu tarea es analizar la descripción visual de una escena y decidir si es más adecuado representarla usando un Video de Stock Real del mundo físico (responde "STOCK") o usando una Imagen Generada por IA por tratarse de un concept abstracto, fantasía, partículas subatómicas/cuánticas, ciencia ficción, diagramas teóricos, recreaciones históricas no grabables, o algo extremadamente específico y ficticio que no existe en stock real (responde "AI"). Responde ÚNICAMENTE con la palabra "STOCK" o "AI". No añadas explicaciones ni puntuación.',
       });
 
       const result = await model.generateContent(
@@ -52,75 +53,108 @@ export class HybridImageService implements IImageService {
     durationSeconds: number,
     aspectRatio?: VideoAspectRatio,
   ): Promise<BrollResult> {
-    // 1. Determinar si se prefiere generar con IA por tratarse de un concepto conceptual o ficticio
-    const preferAI = await this.shouldGenerateAI(description, jobId);
+    // Inicializar o recuperar historial de tipos de B-Roll elegidos para este Job
+    if (sceneId === 1) {
+      this.jobHistory.set(jobId, []);
+    }
+    const history = this.jobHistory.get(jobId) || [];
+
+    // Contar imágenes consecutivas al final del historial actual
+    let consecutiveImages = 0;
+    for (let k = history.length - 1; k >= 0; k--) {
+      if (history[k] === 'image') {
+        consecutiveImages++;
+      } else {
+        break;
+      }
+    }
+
+    // 1. Determinar si se prefiere generar con IA
+    let preferAI = false;
+    if (consecutiveImages >= 2) {
+      logger.info(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Detectadas ${consecutiveImages} imágenes consecutivas. Forzando intento de video de stock para escena ${sceneId} para mantener el dinamismo.`,
+      );
+      preferAI = false;
+    } else {
+      preferAI = await this.shouldGenerateAI(description, jobId);
+    }
+
+    let finalResult: BrollResult;
 
     if (preferAI) {
       logger.info(
         `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena clasificada como conceptual/fantasía. Generando imagen IA con Gemini directamente para escena ${sceneId}...`,
       );
 
-      return this.geminiImageService.getBroll(
+      finalResult = await this.geminiImageService.getBroll(
         description,
         sceneId,
         jobId,
         durationSeconds,
         aspectRatio,
       );
-    }
-
-    logger.info(
-      `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena física. Intentando obtener clip de video real de stock para escena ${sceneId}...`,
-    );
-
-    try {
-      // 1. Intentar obtener un clip de stock (video) usando Pexels (que a su vez cae a Pixabay si falla)
-      const pexelsResult = await this.pexelsService.getBroll(
-        description,
-        sceneId,
-        jobId,
-        durationSeconds,
+    } else {
+      logger.info(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena física o forzada a video. Intentando obtener clip de video real de stock para escena ${sceneId}...`,
       );
 
-      // Si el recurso es de tipo video, lo usamos de inmediato
-      if (pexelsResult && pexelsResult.type === 'video') {
-        logger.info(
-          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Video de stock encontrado para escena ${sceneId}. Fuente: ${pexelsResult.source}`,
+      try {
+        // Intentar obtener un clip de stock (video) usando Pexels (que a su vez cae a Pixabay si falla)
+        const pexelsResult = await this.pexelsService.getBroll(
+          description,
+          sceneId,
+          jobId,
+          durationSeconds,
         );
-        return pexelsResult;
-      }
 
-      // Si el resultado no es un video (sino una imagen estática de fallback o Picsum),
-      // eliminamos el archivo temporal que PexelsService descargó para no desperdiciar espacio
-      if (pexelsResult && pexelsResult.file_path && fs.existsSync(pexelsResult.file_path)) {
-        try {
-          fs.unlinkSync(pexelsResult.file_path);
-          logger.debug(
-            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Eliminado fallback de imagen estática de stock: ${pexelsResult.file_path}`,
+        // Si el recurso es de tipo video, lo usamos de inmediato
+        if (pexelsResult && pexelsResult.type === 'video') {
+          logger.info(
+            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Video de stock encontrado para escena ${sceneId}. Fuente: ${pexelsResult.source}`,
           );
-        } catch (err) {
-          logger.warn(
-            `[HybridImageService] [Job:${jobId.substring(0, 8)}] No se pudo eliminar el archivo temporal de stock: ${err}`,
-          );
+          finalResult = pexelsResult;
+        } else {
+          // Si el resultado no es un video (sino una imagen estática de fallback o Picsum),
+          // eliminamos el archivo temporal que PexelsService descargó para no desperdiciar espacio
+          if (pexelsResult && pexelsResult.file_path && fs.existsSync(pexelsResult.file_path)) {
+            try {
+              fs.unlinkSync(pexelsResult.file_path);
+              logger.debug(
+                `[HybridImageService] [Job:${jobId.substring(0, 8)}] Eliminado fallback de imagen estática de stock: ${pexelsResult.file_path}`,
+              );
+            } catch (err) {
+              logger.warn(
+                `[HybridImageService] [Job:${jobId.substring(0, 8)}] No se pudo eliminar el archivo temporal de stock: ${err}`,
+              );
+            }
+          }
+          throw new Error('No se encontró un video de stock (solo imágenes de fallback).');
         }
+      } catch (err: any) {
+        logger.warn(
+          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Error al intentar buscar video de stock: ${err.message ?? err}. Rebotando a generación de imagen IA.`,
+        );
+
+        logger.info(
+          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Generando imagen IA con Gemini para escena ${sceneId}...`,
+        );
+
+        finalResult = await this.geminiImageService.getBroll(
+          description,
+          sceneId,
+          jobId,
+          durationSeconds,
+          aspectRatio,
+        );
       }
-    } catch (err: any) {
-      logger.warn(
-        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Error al intentar buscar video de stock: ${err.message ?? err}. Rebotando a generación de imagen IA.`,
-      );
     }
 
-    // 2. Si no se encontró un video de stock o falló la búsqueda, recurrir a generar una imagen por IA con Gemini
-    logger.info(
-      `[HybridImageService] [Job:${jobId.substring(0, 8)}] No se halló clip de video. Generando imagen IA con Gemini para escena ${sceneId}...`,
-    );
+    // Registrar tipo en el historial y retornar
+    history.push(finalResult.type);
+    this.jobHistory.set(jobId, history);
 
-    return this.geminiImageService.getBroll(
-      description,
-      sceneId,
-      jobId,
-      durationSeconds,
-      aspectRatio,
-    );
+    return finalResult;
   }
 }
+

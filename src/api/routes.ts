@@ -11,7 +11,7 @@ import { createTTSService } from '../services/tts.factory';
 import { WhisperService } from '../services/whisper.service';
 import { YoutubeService } from '../services/youtube.service';
 import { JobCreateInput, TTSProvider } from '../types/script.types';
-import { logger } from '../utils/logger';
+import { logger, jobLogsMemory } from '../utils/logger';
 import {
   listBgmFiles,
   normalizeBgmOptions,
@@ -193,6 +193,65 @@ router.get('/jobs/:id', (req: Request, res: Response) => {
   });
 });
 
+// ──────────────────────────────────────────────
+// GET /api/jobs/:id/logs — Obtener logs de un job en tiempo real o históricos
+// ──────────────────────────────────────────────
+router.get('/jobs/:id/logs', (req: Request, res: Response) => {
+  const jobId = req.params['id']!;
+  const job = jobRepository.findById(jobId);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+
+    return;
+  }
+
+  // Primero buscar en el búfer en memoria
+  if (jobLogsMemory.has(jobId)) {
+    res.json({ logs: jobLogsMemory.get(jobId) });
+
+    return;
+  }
+
+  // De respaldo, leer el archivo app.log
+  try {
+    const logFilePath = path.join(process.cwd(), 'logs', 'app.log');
+
+    if (fs.existsSync(logFilePath)) {
+      const fileContent = fs.readFileSync(logFilePath, 'utf8');
+      const lines = fileContent.split('\n');
+      const filteredLogs = [];
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+
+        try {
+          const logObj = JSON.parse(line);
+
+          if (logObj.jobId === jobId) {
+            filteredLogs.push({
+              timestamp: logObj.timestamp,
+              level: logObj.level,
+              message: logObj.message,
+              step: logObj.step,
+            });
+          }
+        } catch {
+          // Ignorar líneas corruptas o texto no JSON
+        }
+      }
+
+      res.json({ logs: filteredLogs });
+
+      return;
+    }
+  } catch (err: any) {
+    logger.error('Error leyendo app.log de respaldo:', err);
+  }
+
+  res.json({ logs: [] });
+});
+
 // ──────────────────────────────────────────────────────────────────
 // POST /api/jobs/:id/continue — Confirmar guión y reanudar pipeline
 // ──────────────────────────────────────────────────────────────────
@@ -201,6 +260,7 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
 
   if (!job) {
     res.status(404).json({ error: 'Job no encontrado' });
+
     return;
   }
 
@@ -208,6 +268,7 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     res.status(400).json({
       error: `El job no se puede reanudar. Estado actual: ${job.status}`,
     });
+
     return;
   }
 
@@ -248,15 +309,31 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
       // Si el frontend envía explícitamente campos de broll como undefined, permitimos limpiarlos para re-generación
       return {
         ...origEscena,
-        texto_voz: editedEscena.texto_voz !== undefined ? (editedEscena.texto_voz?.trim() || origEscena.texto_voz) : origEscena.texto_voz,
-        texto_pantalla: editedEscena.texto_pantalla !== undefined ? (editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla) : origEscena.texto_pantalla,
+        texto_voz:
+          editedEscena.texto_voz !== undefined
+            ? editedEscena.texto_voz?.trim() || origEscena.texto_voz
+            : origEscena.texto_voz,
+        texto_pantalla:
+          editedEscena.texto_pantalla !== undefined
+            ? editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla
+            : origEscena.texto_pantalla,
         descripcion_visual_broll:
-          editedEscena.descripcion_visual_broll !== undefined ? (editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll) : origEscena.descripcion_visual_broll,
+          editedEscena.descripcion_visual_broll !== undefined
+            ? editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll
+            : origEscena.descripcion_visual_broll,
         broll_provider: editedEscena.broll_provider || origEscena.broll_provider,
-        broll_path: ('broll_path' in editedEscena ? editedEscena.broll_path : origEscena.broll_path) as string | undefined,
-        broll_preprocessed_path: ('broll_preprocessed_path' in editedEscena ? editedEscena.broll_preprocessed_path : origEscena.broll_preprocessed_path) as string | undefined,
-        broll_source: ('broll_source' in editedEscena ? editedEscena.broll_source : origEscena.broll_source) as any,
-        broll_type: ('broll_type' in editedEscena ? editedEscena.broll_type : origEscena.broll_type) as any,
+        broll_path: ('broll_path' in editedEscena
+          ? editedEscena.broll_path
+          : origEscena.broll_path) as string | undefined,
+        broll_preprocessed_path: ('broll_preprocessed_path' in editedEscena
+          ? editedEscena.broll_preprocessed_path
+          : origEscena.broll_preprocessed_path) as string | undefined,
+        broll_source: ('broll_source' in editedEscena
+          ? editedEscena.broll_source
+          : origEscena.broll_source) as any,
+        broll_type: ('broll_type' in editedEscena
+          ? editedEscena.broll_type
+          : origEscena.broll_type) as any,
       };
     });
 
