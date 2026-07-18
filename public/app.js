@@ -3,6 +3,7 @@
 
 const API = '/api';
 let currentJobId = null;
+let currentJobStatus = null;
 let metadataJobId = null;
 let pollingInterval = null;
 let currentJobOptions = {}; // Guarda gemini_voice/voice_instructions para usarlos en continue
@@ -442,6 +443,7 @@ function getJobPayload(topic, autoMode) {
   const effectiveTTSProvider =
     selectedTTSProvider ||
     (shouldForceGeminiTTS(geminiVoice, voiceInstructions, voiceStyle) ? 'gemini' : undefined);
+  const webSearch = document.getElementById('web-search-checkbox')?.checked || false;
 
   currentJobOptions = {
     gemini_voice: geminiVoice,
@@ -471,6 +473,7 @@ function getJobPayload(topic, autoMode) {
     voice_instructions: voiceInstructions,
     voice_style: voiceStyle,
     auto_mode: autoMode,
+    web_search: webSearch,
   };
 }
 
@@ -667,6 +670,13 @@ async function pollJobStatus(jobId) {
     if (!res.ok) return;
     const job = await res.json();
 
+    const oldStatus = currentJobStatus;
+    currentJobStatus = job.status;
+
+    if (oldStatus !== currentJobStatus) {
+      scriptRendered = false; // Forzar repintado del guión al cambiar de estado
+    }
+
     updateStepsUI(job.status);
     updateStatusText(job.status, job.error);
 
@@ -767,7 +777,7 @@ function renderScript(script, status) {
   metaEl.textContent = `${escenas.length} escenas · ~${meta.duracion_estimada_segundos}s · ${meta.tono}`;
   container.innerHTML = '';
 
-  const isEditable = status === 'step1_done' || status === 'failed';
+  const isEditable = status === 'step1_done' || status === 'failed' || status === 'done';
 
   escenas.forEach((escena, idx) => {
     const card = document.createElement('div');
@@ -776,6 +786,10 @@ function renderScript(script, status) {
     card.dataset.sceneId = escena.id;
 
     if (isEditable) {
+      const badgeHtml = status === 'done'
+        ? `<span class="scene-edit-badge" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); color: #10b981;">✏️ Editar y Regenerar</span>`
+        : `<span class="scene-edit-badge">✏️ Editable</span>`;
+
       card.innerHTML = `
         <div class="scene-card-header">
           <span class="scene-id">Escena ${escena.id}</span>
@@ -783,7 +797,7 @@ function renderScript(script, status) {
             <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
             ${escena.duracion_escena_segundos}s
           </span>
-          <span class="scene-edit-badge">✏️ Editable</span>
+          ${badgeHtml}
         </div>
         <div class="scene-field-label">🎙 Texto de voz (narración)</div>
         <div class="scene-editable" data-field="texto_voz" contenteditable="true" spellcheck="true">${escena.texto_voz}</div>
@@ -855,6 +869,17 @@ function renderScript(script, status) {
         <i data-lucide="loader" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;" class="animate-spin"></i>
         Reintentar Generación de Video
       `;
+    } else if (status === 'done') {
+      msgEl.innerHTML = `
+        <i data-lucide="check-circle-2" style="width: 18px; height: 18px; color: #10b981; display: inline-block; vertical-align: middle;"></i>
+        <strong>Video Terminado.</strong> Puedes editar los textos de voz, pantalla o descripción de B-Roll y regenerar el video.
+      `;
+      hintEl.textContent =
+        'Solo las escenas modificadas regenerarán su audio y timestamps, acelerando el proceso.';
+      btnEl.innerHTML = `
+        <i data-lucide="refresh-cw" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;"></i>
+        Guardar Cambios y Regenerar Video
+      `;
     } else {
       msgEl.innerHTML = `
         <i data-lucide="edit" style="width: 18px; height: 18px; color: #a855f7; display: inline-block; vertical-align: middle;"></i>
@@ -916,14 +941,32 @@ async function confirmAndContinue() {
       throw new Error(err.error ?? 'Error al continuar el pipeline');
     }
 
-    showToast('¡Guión confirmado! Generando audio y video...', 'success', 5000);
+    showToast(
+      currentJobStatus === 'done'
+        ? '¡Cambios guardados! Regenerando audio y video... 🔄'
+        : '¡Guión confirmado! Generando audio y video... 🚀',
+      'success',
+      5000,
+    );
     document.getElementById('editor-confirm-area').classList.add('hidden');
     scriptRendered = false; // Permitir re-render cuando llegue el script actualizado
     startPolling(currentJobId);
   } catch (err) {
     showToast(err.message, 'error');
+  } finally {
     confirmBtn.disabled = false;
-    confirmBtn.textContent = '✓ Confirmar Guión y Generar Video';
+    if (currentJobStatus === 'done') {
+      confirmBtn.innerHTML = `
+        <i data-lucide="refresh-cw" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;"></i>
+        Guardar Cambios y Regenerar Video
+      `;
+    } else {
+      confirmBtn.innerHTML = `
+        <i data-lucide="zap" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;"></i>
+        Confirmar Guión y Generar Video
+      `;
+    }
+    lucide.createIcons();
   }
 }
 
@@ -1113,6 +1156,8 @@ async function openJobDetail(jobId) {
 
   const res = await fetch(`${API}/jobs/${jobId}`);
   const job = await res.json();
+
+  currentJobStatus = job.status;
 
   updateStepsUI(job.status);
   updateStatusText(job.status, job.error);

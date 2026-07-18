@@ -127,8 +127,13 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     log.info(`¡RENDER FINALIZADO EXITOSAMENTE! Video guardado en: ${finalVideoPath}`);
 
     // Limpiar archivos temporales del Job de forma segura
-    log.info('Limpiando archivos temporales del Job...');
-    await cleanupJobTemp(jobId);
+    const cleanupOnComplete = process.env['CLEANUP_ON_COMPLETE'] !== 'false';
+    if (cleanupOnComplete) {
+      log.info('Limpiando archivos temporales del Job...');
+      await cleanupJobTemp(jobId);
+    } else {
+      log.info('Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura.');
+    }
 
     return {
       guion,

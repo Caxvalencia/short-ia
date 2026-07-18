@@ -56,6 +56,7 @@ export class PipelineOrchestrator {
             : 'YouTube Shorts / TikTok',
         target_duration_seconds: runtimeOptions.video?.target_duration_seconds,
         num_scenes: runtimeOptions.video?.num_scenes,
+        web_search: options?.web_search,
       }, runtimeOptions);
       log.info(
         `✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`,

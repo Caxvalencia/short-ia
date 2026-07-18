@@ -46,6 +46,7 @@ function parseJobCreateInput(body: any, fallbackTopic?: string): JobCreateInput 
     voice_instructions: body.voice_instructions,
     voice_style: body.voice_style,
     auto_mode: Boolean(body.auto_mode),
+    web_search: body.web_search !== undefined ? Boolean(body.web_search) : undefined,
   } as JobCreateInput;
 }
 
@@ -305,8 +306,84 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
 
       if (!editedEscena) return origEscena;
 
-      // Solo sobreescribimos los campos de texto y el proveedor de B-roll; el resto (duraciones, paths, timestamps) se preserva
-      // Si el frontend envía explícitamente campos de broll como undefined, permitimos limpiarlos para re-generación
+      const origTextoVoz = (origEscena.texto_voz || '').trim();
+      const nuevoTextoVoz = (editedEscena.texto_voz || '').trim();
+      const textoVozCambio = origTextoVoz !== nuevoTextoVoz;
+
+      let brollPath = origEscena.broll_path;
+      let brollPreprocessedPath = origEscena.broll_preprocessed_path;
+      let brollSource = origEscena.broll_source;
+      let brollType = origEscena.broll_type;
+
+      if ('broll_path' in editedEscena) {
+        brollPath = editedEscena.broll_path as string | undefined;
+      }
+      if ('broll_preprocessed_path' in editedEscena) {
+        brollPreprocessedPath = editedEscena.broll_preprocessed_path as string | undefined;
+      }
+      if ('broll_source' in editedEscena) {
+        brollSource = editedEscena.broll_source as any;
+      }
+      if ('broll_type' in editedEscena) {
+        brollType = editedEscena.broll_type as any;
+      }
+
+      let audioPath = origEscena.audio_path;
+      let duracionAudioRealMs = origEscena.duracion_audio_real_ms;
+      let timestampsSrt = origEscena.timestamps_srt;
+      let timestampsJson = origEscena.timestamps_json;
+
+      if (textoVozCambio) {
+        logger.info(
+          `[Job ${job.id}] El texto de voz de la escena ${origEscena.id} cambió. Limpiando archivos de audio y subtítulos anteriores.`,
+        );
+
+        // 1. Borrar archivo de audio previo si existe
+        if (origEscena.audio_path && fs.existsSync(origEscena.audio_path)) {
+          try {
+            fs.unlinkSync(origEscena.audio_path);
+            logger.info(`Archivo de audio eliminado: ${origEscena.audio_path}`);
+          } catch (err) {
+            logger.error(`Error al eliminar archivo de audio: ${origEscena.audio_path}`, err);
+          }
+        }
+
+        // 2. Borrar subtítulo previo si existe
+        if (origEscena.timestamps_srt && fs.existsSync(origEscena.timestamps_srt)) {
+          try {
+            fs.unlinkSync(origEscena.timestamps_srt);
+            logger.info(`Archivo de subtítulos eliminado: ${origEscena.timestamps_srt}`);
+          } catch (err) {
+            logger.error(
+              `Error al eliminar archivo de subtítulos: ${origEscena.timestamps_srt}`,
+              err,
+            );
+          }
+        }
+
+        // 3. Borrar broll preprocesado previo si existe
+        if (
+          origEscena.broll_preprocessed_path &&
+          fs.existsSync(origEscena.broll_preprocessed_path)
+        ) {
+          try {
+            fs.unlinkSync(origEscena.broll_preprocessed_path);
+            logger.info(`Clip preprocesado eliminado: ${origEscena.broll_preprocessed_path}`);
+          } catch (err) {
+            logger.error(
+              `Error al eliminar clip preprocesado: ${origEscena.broll_preprocessed_path}`,
+              err,
+            );
+          }
+        }
+
+        audioPath = undefined;
+        duracionAudioRealMs = undefined;
+        timestampsSrt = undefined;
+        timestampsJson = undefined;
+        brollPreprocessedPath = undefined;
+      }
+
       return {
         ...origEscena,
         texto_voz:
@@ -322,18 +399,14 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
             ? editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll
             : origEscena.descripcion_visual_broll,
         broll_provider: editedEscena.broll_provider || origEscena.broll_provider,
-        broll_path: ('broll_path' in editedEscena
-          ? editedEscena.broll_path
-          : origEscena.broll_path) as string | undefined,
-        broll_preprocessed_path: ('broll_preprocessed_path' in editedEscena
-          ? editedEscena.broll_preprocessed_path
-          : origEscena.broll_preprocessed_path) as string | undefined,
-        broll_source: ('broll_source' in editedEscena
-          ? editedEscena.broll_source
-          : origEscena.broll_source) as any,
-        broll_type: ('broll_type' in editedEscena
-          ? editedEscena.broll_type
-          : origEscena.broll_type) as any,
+        broll_path: brollPath,
+        broll_preprocessed_path: brollPreprocessedPath,
+        broll_source: brollSource,
+        broll_type: brollType,
+        audio_path: audioPath,
+        duracion_audio_real_ms: duracionAudioRealMs,
+        timestamps_srt: timestampsSrt,
+        timestamps_json: timestampsJson,
       };
     });
 

@@ -153,6 +153,7 @@ export interface JobCreateInput {
   clip_duration_seconds?: number;
   subtitle_style?: SubtitleStyleOptions;
   bgm?: BgmOptions;
+  web_search?: boolean;
 }
 
 // -------------------------
@@ -213,6 +214,7 @@ export interface ScriptOptions {
   platform?: string;
   target_duration_seconds?: number;
   num_scenes?: number;
+  web_search?: boolean;
 }
 
 // -------------------------

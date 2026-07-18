@@ -128,7 +128,7 @@ export class GeminiService implements ILLMService {
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     logger.info(`[Gemini] Generando guión para: "${topic}"`, { model: this.textModel });
 
-    const model = this.genAI.getGenerativeModel({
+    const modelOptions: any = {
       model: this.textModel,
       systemInstruction: OPENAI_SYSTEM_PROMPT,
       generationConfig: {
@@ -137,7 +137,14 @@ export class GeminiService implements ILLMService {
         temperature: 0.8,
         maxOutputTokens: 4000,
       },
-    });
+    };
+
+    if (options?.web_search) {
+      logger.info(`[Gemini] Activando Google Search Grounding para búsqueda en internet.`);
+      modelOptions.tools = [{ googleSearch: {} }];
+    }
+
+    const model = this.genAI.getGenerativeModel(modelOptions);
 
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
