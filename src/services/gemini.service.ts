@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
 import { validateGuion, safeParseJSON } from '../utils/validator';
-import { logger } from '../utils/logger';
+import { logger, createJobLogger } from '../utils/logger';
 import { OPENAI_SYSTEM_PROMPT } from './openai.service';
 
 const GUION_RESPONSE_SCHEMA = {
@@ -126,9 +126,40 @@ export class GeminiService implements ILLMService {
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
-    logger.info(`[Gemini] Generando guión para: "${topic}"`, { model: this.textModel });
+    const log = options?.jobId ? createJobLogger(options.jobId, 'PASO-1') : logger;
+    
+    log.info(`[Gemini] Iniciando generación de guión para el tema: "${topic}" usando modelo ${this.textModel}`);
 
-    const modelOptions: any = {
+    let factsContext = '';
+
+    if (options?.web_search) {
+      log.info(`[Búsqueda Web] 🌐 La opción de búsqueda en internet (Google Search Grounding) está ACTIVADA.`);
+      try {
+        log.info(`[Búsqueda Web] 🔎 Fase 1: Realizando búsqueda en Google para verificar información sobre: "${topic}"...`);
+        const researchModel = this.genAI.getGenerativeModel({
+          model: this.textModel,
+          systemInstruction:
+            'Eres un investigador experto. Busca información verídica, actual e histórica en internet sobre el tema y devuelve un informe conciso con hechos clave y fechas verificadas que respalden el tema.',
+          tools: [{ googleSearch: {} }] as any,
+        });
+        const researchResult = await researchModel.generateContent(
+          `Investiga en internet sobre el tema: "${topic}". Obtén hechos clave, cifras y fechas importantes.`,
+        );
+        factsContext = researchResult.response.text() || '';
+        log.info(
+          `[Búsqueda Web] ✅ Búsqueda completada. Hechos recopilados de internet (primeros 200 caracteres):\n"${factsContext.substring(0, 200)}..."`,
+        );
+        log.info(`[Búsqueda Web] 🧠 Fase 2: Redactando guión estructurado final inyectando datos verificados.`);
+      } catch (researchErr) {
+        log.error(
+          `[Búsqueda Web] ❌ Error durante la fase de investigación en internet: ${researchErr}. Continuando generación con conocimiento interno.`,
+        );
+      }
+    } else {
+      log.info(`[Búsqueda Web] 💤 Búsqueda en internet desactivada. Generando guión directamente con conocimiento base.`);
+    }
+
+    const model = this.genAI.getGenerativeModel({
       model: this.textModel,
       systemInstruction: OPENAI_SYSTEM_PROMPT,
       generationConfig: {
@@ -137,19 +168,12 @@ export class GeminiService implements ILLMService {
         temperature: 0.8,
         maxOutputTokens: 4000,
       },
-    };
-
-    if (options?.web_search) {
-      logger.info(`[Gemini] Activando Google Search Grounding para búsqueda en internet.`);
-      modelOptions.tools = [{ googleSearch: {} }];
-    }
-
-    const model = this.genAI.getGenerativeModel(modelOptions);
+    });
 
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
-
+${factsContext ? `\nDATOS DE INVESTIGACIÓN RESPALDADOS (Verificados por internet):\n${factsContext}\n` : ''}
 CONFIGURACIÓN:
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}

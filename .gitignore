@@ -8,3 +8,4 @@ output/
 *.log
 *.db
 .DS_Store
+resources/library/*

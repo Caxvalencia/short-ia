@@ -33,7 +33,7 @@ export async function runStep1Script(
 
   try {
     const llmService = createLLMService(runtimeOptions?.llm_provider);
-    const guion = await llmService.generateScript(topic, options);
+    const guion = await llmService.generateScript(topic, { ...options, jobId });
     guion.options = runtimeOptions;
 
     // Validaciones adicionales de coherencia

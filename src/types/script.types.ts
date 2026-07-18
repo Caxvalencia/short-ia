@@ -215,6 +215,7 @@ export interface ScriptOptions {
   target_duration_seconds?: number;
   num_scenes?: number;
   web_search?: boolean;
+  jobId?: string;
 }
 
 // -------------------------
