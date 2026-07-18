@@ -278,6 +278,19 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
   }
 
   if (!job.script_json) {
+    if (job.status === 'failed') {
+      const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
+      jobRepository.updateStatus(job.id, 'pending');
+      void pipelineOrchestrator.run(job.id, job.topic, continueOptions);
+
+      res.status(202).json({
+        message: 'Pipeline reiniciado desde Paso 1. Procesando en background.',
+        job_id: job.id,
+        _links: { status: `/api/jobs/${job.id}` },
+      });
+      return;
+    }
+
     res.status(400).json({ error: 'No hay guión disponible para continuar el pipeline' });
 
     return;

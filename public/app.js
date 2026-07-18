@@ -585,7 +585,7 @@ async function pollJobLogs(jobId) {
     logs.forEach((log) => {
       const lineDiv = document.createElement('div');
       lineDiv.className = `log-line ${log.level || 'info'}`;
-      
+
       const stepStr = log.step ? `[${log.step}] ` : '';
       // Formatear timestamp para mostrar solo la hora
       let timeStr = '';
@@ -593,7 +593,7 @@ async function pollJobLogs(jobId) {
         const parts = log.timestamp.split(' ');
         timeStr = `[${parts[1] || parts[0]}] `;
       }
-      
+
       lineDiv.textContent = `${timeStr}${stepStr}${log.message}`;
       container.appendChild(lineDiv);
     });
@@ -609,7 +609,8 @@ async function pollJobLogs(jobId) {
 function clearLogsConsole() {
   const container = document.getElementById('job-logs-content');
   if (container) {
-    container.innerHTML = '<div class="log-line system">Consola limpia. Esperando nuevos eventos...</div>';
+    container.innerHTML =
+      '<div class="log-line system">Consola limpia. Esperando nuevos eventos...</div>';
   }
   lastLogCount = 0;
 }
@@ -621,7 +622,8 @@ function startPolling(jobId) {
   lastLogCount = 0;
   const container = document.getElementById('job-logs-content');
   if (container) {
-    container.innerHTML = '<div class="log-line system">Consola lista. Conectando al pipeline del job...</div>';
+    container.innerHTML =
+      '<div class="log-line system">Consola lista. Conectando al pipeline del job...</div>';
   }
   if (pollingInterval) clearInterval(pollingInterval);
   pollingInterval = setInterval(() => pollJobStatus(jobId), 2000);
@@ -683,11 +685,13 @@ async function pollJobStatus(jobId) {
 
     if (job.script && job.script.escenas) {
       renderScript(job.script, job.status);
+    } else if (job.status === 'failed') {
+      showRetryForStep1();
     }
 
     if (job.status === 'done' || job.status === 'failed') {
       clearInterval(pollingInterval);
-      
+
       // Consultar logs una última vez
       void pollJobLogs(jobId);
 
@@ -787,9 +791,10 @@ function renderScript(script, status) {
     card.dataset.sceneId = escena.id;
 
     if (isEditable) {
-      const badgeHtml = status === 'done'
-        ? `<span class="scene-edit-badge" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); color: #10b981;">✏️ Editar y Regenerar</span>`
-        : `<span class="scene-edit-badge">✏️ Editable</span>`;
+      const badgeHtml =
+        status === 'done'
+          ? `<span class="scene-edit-badge" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); color: #10b981;">✏️ Editar y Regenerar</span>`
+          : `<span class="scene-edit-badge">✏️ Editable</span>`;
 
       card.innerHTML = `
         <div class="scene-card-header">
@@ -1144,6 +1149,39 @@ async function loadJobs() {
   }
 }
 
+function showRetryForStep1() {
+  const resultEl = document.getElementById('script-result');
+  const metaEl = document.getElementById('script-meta-info');
+  const container = document.getElementById('scenes-container');
+  const editorConfirmArea = document.getElementById('editor-confirm-area');
+  const msgEl = editorConfirmArea.querySelector('.editor-confirm-msg');
+  const hintEl = editorConfirmArea.querySelector('.editor-confirm-hint');
+  const btnEl = document.getElementById('confirm-script-btn');
+
+  metaEl.textContent = 'Sin guión disponible (Fallo en generación)';
+  container.innerHTML = `
+    <div class="empty-state" style="grid-column: 1/-1;">
+      <div class="empty-icon" style="color: #ef4444; font-size: 2.5rem; margin-bottom: 10px;">⚠️</div>
+      <p style="color: var(--text-primary); font-weight: 600; font-size: 1.1rem; margin-bottom: 5px;">El Paso 1 falló</p>
+      <p style="color: var(--text-muted); font-size: 0.88rem; max-width: 400px; margin: 0 auto; line-height: 1.5;">La llamada al modelo de lenguaje falló antes de poder redactar y estructurar el guión.</p>
+    </div>
+  `;
+
+  resultEl.classList.remove('hidden');
+  editorConfirmArea.classList.remove('hidden');
+
+  msgEl.innerHTML = `
+    <i data-lucide="alert-circle" style="width: 18px; height: 18px; color: #ef4444; display: inline-block; vertical-align: middle;"></i>
+    <strong>El Paso 1 falló.</strong> Puedes cambiar la configuración del modelo de texto arriba y volver a intentar.
+  `;
+  hintEl.textContent = 'Al reintentar, se volverá a solicitar la redacción del guión.';
+  btnEl.innerHTML = `
+    <i data-lucide="refresh-cw" style="width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: middle;"></i>
+    Reintentar Generar Guión (Paso 1)
+  `;
+  lucide.createIcons();
+}
+
 async function openJobDetail(jobId) {
   scriptRendered = false;
   currentJobId = jobId;
@@ -1163,7 +1201,12 @@ async function openJobDetail(jobId) {
   updateStepsUI(job.status);
   updateStatusText(job.status, job.error);
   applySavedOptionsToControls(job.options || job.script?.options);
-  if (job.script?.escenas) renderScript(job.script, job.status);
+
+  if (job.script?.escenas) {
+    renderScript(job.script, job.status);
+  } else if (job.status === 'failed') {
+    showRetryForStep1();
+  }
 
   if (job.status === 'done') {
     const downloadArea = document.getElementById('download-area');
