@@ -10,11 +10,7 @@ import { ToastService } from '../../services/toast.service';
   imports: [CommonModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div
-        class="modal-overlay"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1050; padding: 20px;"
-        (click)="close()"
-      >
+      <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
           style="width: 100%; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
@@ -45,7 +41,7 @@ import { ToastService } from '../../services/toast.service';
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
                 ⏳ Cargando recursos de las escenas...
               </div>
-            } @else if (job && job.script_json?.escenas) {
+            } @else if (job && escenas.length > 0) {
               <!-- BGM General Header -->
               <div
                 style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px;"
@@ -64,18 +60,20 @@ import { ToastService } from '../../services/toast.service';
               </div>
 
               <!-- Lista de Escenas -->
-              @for (escena of job.script_json?.escenas; track escena.id) {
+              @for (escena of escenas; track escena.id) {
                 <div
                   style="border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius); padding: 16px; background: rgba(18, 18, 30, 0.95); box-shadow: 0 4px 16px rgba(0,0,0,0.4);"
                 >
                   <div
                     style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 12px;"
                   >
-                    <span style="font-size: 0.9rem; font-weight: 700; color: var(--accent-1);">
-                      Escena {{ escena.id }}
+                    <span
+                      style="font-size: 0.78rem; font-weight: 700; color: var(--accent-1); background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 999px; padding: 2px 10px; text-transform: uppercase;"
+                    >
+                      ESCENA {{ escena.id }}
                     </span>
                     <span style="font-size: 0.8rem; color: var(--text-secondary);">
-                      {{ escena.duracion_escena_segundos }}s planificados
+                      {{ escena.duracion_escena_segundos }} segs planificados
                       {{
                         escena.duracion_audio_real_ms
                           ? '(' + (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real)'
@@ -93,28 +91,26 @@ import { ToastService } from '../../services/toast.service';
                         <strong
                           style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
                         >
-                          Locución (Voz):
+                          LOCUCIÓN (VOZ):
                         </strong>
                         <div
                           style="font-size: 0.88rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);"
                         >
                           "{{ escena.texto_voz }}"
                         </div>
-                        @if (escena.audio_path) {
-                          <audio
-                            controls
-                            [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/audio'"
-                            style="width: 100%; height: 32px; margin-top: 6px;"
-                            preload="none"
-                          ></audio>
-                        }
+                        <audio
+                          controls
+                          [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/audio'"
+                          style="width: 100%; height: 36px; margin-top: 6px;"
+                          preload="metadata"
+                        ></audio>
                       </div>
 
                       <div>
                         <strong
                           style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
                         >
-                          Texto en pantalla:
+                          TEXTO EN PANTALLA (SUBTÍTULO):
                         </strong>
                         <div
                           style="font-size: 0.82rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.2);"
@@ -127,7 +123,7 @@ import { ToastService } from '../../services/toast.service';
                         <strong
                           style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
                         >
-                          Prompt B-Roll:
+                          DESCRIPCIÓN VISUAL / PROMPT B-ROLL:
                         </strong>
                         <div
                           style="font-size: 0.8rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.2);"
@@ -182,7 +178,7 @@ import { ToastService } from '../../services/toast.service';
                           style="justify-content: center; font-size: 0.75rem; padding: 6px 10px; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600; gap: 4px;"
                         >
                           <lucide-icon [img]="SparklesIcon" size="12"></lucide-icon>
-                          🤖 Generar IA
+                          Generar IA
                         </button>
                         <div style="display: flex; gap: 6px;">
                           <button
@@ -255,6 +251,11 @@ export class ResourcesModalComponent {
     private toast: ToastService,
   ) {}
 
+  get escenas(): any[] {
+    if (!this.job) return [];
+    return this.job.script?.escenas || this.job.script_json?.escenas || [];
+  }
+
   ngOnChanges() {
     if (this.isOpen && this.jobId) {
       this.loadJobDetails();
@@ -269,7 +270,7 @@ export class ResourcesModalComponent {
         this.job = j;
         this.loading = false;
       },
-      error: (err) => {
+      error: () => {
         this.toast.error('No se pudieron cargar los recursos del video');
         this.loading = false;
       },
@@ -287,7 +288,12 @@ export class ResourcesModalComponent {
 
   getBgmTitle(): string {
     if (!this.job) return '';
-    const opts = this.job.options_json || this.job.script_json?.options || {};
+    const opts =
+      this.job.options ||
+      this.job.options_json ||
+      this.job.script?.options ||
+      this.job.script_json?.options ||
+      {};
     const bgm = opts.bgm || { mode: 'tone' };
 
     switch (bgm.mode) {
@@ -306,9 +312,14 @@ export class ResourcesModalComponent {
 
   getBgmDetail(): string {
     if (!this.job) return '';
-    const opts = this.job.options_json || this.job.script_json?.options || {};
+    const opts =
+      this.job.options ||
+      this.job.options_json ||
+      this.job.script?.options ||
+      this.job.script_json?.options ||
+      {};
     const bgm = opts.bgm || { mode: 'tone', volume: 0.2 };
-    const tono = this.job.script_json?.meta?.tono || 'N/A';
+    const tono = this.job.script?.meta?.tono || this.job.script_json?.meta?.tono || 'N/A';
 
     if (bgm.mode === 'none') return 'El video se generó sin música.';
     if (bgm.mode === 'freesound')

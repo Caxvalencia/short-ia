@@ -9,16 +9,27 @@ import { JobService } from '../../services/job.service';
   imports: [CommonModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;">
-        <div class="modal-card card" style="width: 100%; max-width: 500px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-          
+      <div class="modal-overlay" (click)="close()">
+        <div
+          class="modal-card card"
+          style="width: 100%; max-width: 500px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+        >
           <!-- Header -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
-            <h3 style="font-family: var(--font-display); font-size: 1.2rem; display: flex; align-items: center; gap: 8px; color: #ef4444; margin: 0;">
+          <div
+            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+          >
+            <h3
+              style="font-family: var(--font-display); font-size: 1.2rem; display: flex; align-items: center; gap: 8px; color: #ef4444; margin: 0;"
+            >
               <lucide-icon [img]="YoutubeIcon" size="20"></lucide-icon>
               Publicar Video en YouTube
             </h3>
-            <button (click)="close()" class="btn-secondary" [disabled]="status === 'uploading'" style="padding: 6px; border-radius: 50%;">
+            <button
+              (click)="close()"
+              class="btn-secondary"
+              [disabled]="status === 'uploading'"
+              style="padding: 6px; border-radius: 50%;"
+            >
               <lucide-icon [img]="XIcon" size="18"></lucide-icon>
             </button>
           </div>
@@ -26,11 +37,14 @@ import { JobService } from '../../services/job.service';
           <!-- Body -->
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <div style="font-size: 0.9rem; color: var(--text-secondary);">
-              Estado actual: <strong style="color: var(--text-primary);">{{ statusMessage }}</strong>
+              Estado actual:
+              <strong style="color: var(--text-primary);">{{ statusMessage }}</strong>
             </div>
 
             <!-- Barra de Progreso -->
-            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+            <div
+              style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;"
+            >
               <div
                 [style.width.%]="progress"
                 [style.background]="status === 'failed' ? '#ef4444' : '#e50914'"
@@ -38,14 +52,20 @@ import { JobService } from '../../services/job.service';
               ></div>
             </div>
 
-            <div style="text-align: right; font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">
+            <div
+              style="text-align: right; font-size: 0.8rem; font-weight: 700; color: var(--text-muted);"
+            >
               {{ progress }}%
             </div>
 
             <!-- Resultado final -->
             @if (status === 'success') {
-              <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: var(--radius-sm); padding: 14px; color: #22c55e;">
-                <div style="font-weight: 700; margin-bottom: 4px;">¡Video publicado exitosamente!</div>
+              <div
+                style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: var(--radius-sm); padding: 14px; color: #22c55e;"
+              >
+                <div style="font-weight: 700; margin-bottom: 4px;">
+                  ¡Video publicado exitosamente!
+                </div>
                 <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">
                   Tu Short ya está disponible públicamente en YouTube.
                 </div>
@@ -62,9 +82,13 @@ import { JobService } from '../../services/job.service';
             }
 
             @if (status === 'failed') {
-              <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-sm); padding: 14px; color: #ef4444;">
+              <div
+                style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-sm); padding: 14px; color: #ef4444;"
+              >
                 <div style="font-weight: 700; margin-bottom: 4px;">Error en la publicación</div>
-                <div style="font-size: 0.85rem;">{{ errorMessage || 'No se pudo subir el video a YouTube.' }}</div>
+                <div style="font-size: 0.85rem;">
+                  {{ errorMessage || 'No se pudo subir el video a YouTube.' }}
+                </div>
               </div>
             }
           </div>
@@ -75,7 +99,6 @@ import { JobService } from '../../services/job.service';
               Cerrar
             </button>
           </div>
-
         </div>
       </div>
     }

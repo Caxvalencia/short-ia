@@ -11,11 +11,7 @@ import { ToastService } from '../../services/toast.service';
   imports: [CommonModule, FormsModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div
-        class="modal-overlay"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1100; padding: 20px;"
-        (click)="close()"
-      >
+      <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
           style="width: 100%; max-width: 750px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"

@@ -31,7 +31,8 @@ import { ToastService } from './services/toast.service';
 
     <main
       class="main"
-      style="position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 48px 24px 80px;"
+      [style.max-width]="activeTab() === 'gallery' ? '1080px' : '900px'"
+      style="position: relative; z-index: 1; margin: 0 auto; padding: 48px 24px 80px; transition: max-width 0.3s ease;"
     >
       @if (activeTab() === 'create') {
         <app-create-job (generate)="handleCreateJob($event)"></app-create-job>
@@ -47,7 +48,9 @@ import { ToastService } from './services/toast.service';
         }
 
         <!-- Editor de Guión (Paso 1 completado) -->
-        @if (currentJob() && (currentJobStatus() === 'step1_done' || currentJobStatus() === 'done')) {
+        @if (
+          currentJob() && (currentJobStatus() === 'step1_done' || currentJobStatus() === 'done')
+        ) {
           <app-script-editor
             [job]="currentJob()"
             (continue)="handleContinue($event)"
@@ -94,7 +97,10 @@ import { ToastService } from './services/toast.service';
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="4" style="padding: 24px; text-align: center; color: var(--text-secondary);">
+                    <td
+                      colspan="4"
+                      style="padding: 24px; text-align: center; color: var(--text-secondary);"
+                    >
                       No hay trabajos registrados todavía.
                     </td>
                   </tr>
@@ -114,14 +120,21 @@ import { ToastService } from './services/toast.service';
     ></app-youtube-modal>
 
     <!-- Toast Notifications global container -->
-    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; max-width: 360px;">
+    <div
+      style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; max-width: 360px;"
+    >
       @for (toast of toastService.toasts(); track toast.id) {
         <div
           [style.border-color]="getToastBorder(toast.type)"
           style="background: rgba(18, 18, 30, 0.95); backdrop-filter: blur(10px); border: 1px solid; border-radius: var(--radius-sm); padding: 12px 16px; color: var(--text-primary); font-size: 0.88rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: flex; justify-content: space-between; align-items: center; gap: 10px; animation: slideIn 0.2s ease-out;"
         >
           <span>{{ toast.message }}</span>
-          <button (click)="toastService.remove(toast.id)" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0;">&times;</button>
+          <button
+            (click)="toastService.remove(toast.id)"
+            style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0;"
+          >
+            &times;
+          </button>
         </div>
       }
     </div>

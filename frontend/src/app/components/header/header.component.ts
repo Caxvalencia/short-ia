@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
-import { Image, List, LucideAngularModule, Sparkles, Video, Youtube } from 'lucide-angular';
+import { Image, List, LucideAngularModule, Play, Sparkles, Video, Youtube } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -12,9 +12,10 @@ import { JobService } from '../../services/job.service';
       <div class="header-inner">
         <a href="#" class="logo">
           <div class="logo-icon">
-            <lucide-icon [img]="SparklesIcon" size="20"></lucide-icon>
+            <lucide-icon [img]="PlayIcon" size="18"></lucide-icon>
           </div>
-          <div class="logo-text">Short<span class="logo-accent">-IA</span></div>
+
+          <div class="logo-text">Short<span class="logo-accent">IA</span></div>
         </a>
 
         <nav class="nav-pills">
@@ -28,7 +29,7 @@ import { JobService } from '../../services/job.service';
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
-            Crear Video
+            Crear
           </button>
 
           <button
@@ -122,6 +123,13 @@ import { JobService } from '../../services/job.service';
         color: white;
         box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
       }
+      .logo-icon lucide-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: 2px;
+        fill: white;
+      }
       .logo-text {
         font-family: var(--font-display);
         font-size: 1.2rem;
@@ -181,7 +189,7 @@ import { JobService } from '../../services/job.service';
   ],
 })
 export class HeaderComponent implements OnInit, OnDestroy {
-  SparklesIcon = Sparkles;
+  PlayIcon = Play;
   VideoIcon = Video;
   ImageIcon = Image;
   ListIcon = List;

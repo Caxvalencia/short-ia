@@ -13,7 +13,6 @@ import { ToastService } from '../../services/toast.service';
     @if (isOpen) {
       <div
         class="modal-overlay"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1100; padding: 20px;"
         (click)="close()"
       >
         <div

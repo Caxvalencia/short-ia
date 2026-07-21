@@ -8,7 +8,7 @@
   --accent-2: #06b6d4;
   --accent-3: #f59e0b;
   --bg-base: #171727;
-  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg-card: rgba(255, 255, 255, 0.1);
   --bg-card-hover: rgba(255, 255, 255, 0.07);
   --border: rgba(255, 255, 255, 0.08);
   --border-hover: rgba(168, 85, 247, 0.4);
@@ -209,16 +209,15 @@ body {
 /* Modales */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  background: rgba(18, 12, 32, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 1050;
+  padding: 20px;
 }
 
 .modal-card {
@@ -227,4 +226,32 @@ body {
   border-radius: var(--radius);
   padding: 24px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+/* Galería Flexbox de 3 Columnas */
+.gallery-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+
+.gallery-grid > * {
+  flex: 0 0 calc(33.333% - 14px) !important;
+  max-width: calc(33.333% - 14px) !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  .gallery-grid > * {
+    flex: 0 0 calc(50% - 10px) !important;
+    max-width: calc(50% - 10px) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .gallery-grid > * {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
 }

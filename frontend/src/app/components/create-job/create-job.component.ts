@@ -6,10 +6,24 @@ import {
   OnInit,
   Output,
   ViewChild,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Rocket, Settings, Zap } from 'lucide-angular';
+import {
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Lightbulb,
+  LucideAngularModule,
+  Mic,
+  Play,
+  Rocket,
+  Settings,
+  Volume2,
+  Zap,
+} from 'lucide-angular';
+import { JobService } from '../../services/job.service';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
@@ -21,63 +35,79 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
     <section class="hero">
       <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px;">
         <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
-        Generador IA Autónomo
+        IMPULSADO POR IA
       </div>
 
       <h1 class="hero-title">
-        Crea Videos Virales Cortos<br />
-        con <span class="gradient-text">Inteligencia Artificial</span>
+        Genera Videos Virales<br />
+        <span class="gradient-text">en Segundos</span>
       </h1>
 
       <p class="hero-subtitle">
-        Genera guiones, voz en off (TTS), selección de B-roll y subtítulos animados en un solo clic.
+        Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el video automáticamente.
       </p>
     </section>
 
     <div class="card form-card">
       <form (ngSubmit)="onSubmit()">
+        <!-- Tema del Video -->
         <div class="form-group" style="margin-bottom: 20px">
-          <label class="form-label" for="topic-input">Tema principal del video</label>
-          <input
-            type="text"
+          <label
+            class="form-label"
+            for="topic-input"
+            style="font-weight: 600; display: flex; align-items: center; gap: 6px;"
+          >
+            <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
+            Tema del Video
+          </label>
+
+          <textarea
             id="topic-input"
-            class="form-input"
-            placeholder="Ej. '3 curiosidades del pez piedra' o 'Historia de la misión Artemis II'"
+            class="form-textarea"
+            rows="3"
+            placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
             [(ngModel)]="topic"
             name="topic"
             [required]="batchTopics.trim() === ''"
-          />
+            style="width: 100%; min-height: 80px; padding: 12px; font-size: 0.95rem;"
+          ></textarea>
         </div>
 
+        <!-- Checkbox Search Grounding -->
         <div class="form-group" style="margin-bottom: 20px">
           <label
             class="form-checkbox-label"
-            style="display: flex; align-items: center; gap: 10px; cursor: pointer;"
+            style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;"
           >
             <input
               type="checkbox"
               [(ngModel)]="webSearch"
               (ngModelChange)="saveSettings()"
               name="webSearch"
-              style="width: 18px; height: 18px; accent-color: #a855f7;"
+              style="width: 18px; height: 18px; margin-top: 2px; accent-color: #a855f7;"
             />
 
-            <span style="font-size: 0.9rem; color: var(--text-secondary);">
+            <span style="font-size: 0.9rem; color: var(--text-primary); font-weight: 500;">
               Investigar en Internet (Google Search Grounding)
-              <small style="color: var(--text-muted); display: block;"
-                >Permite a Gemini realizar búsquedas web en tiempo real para respaldar los
-                datos.</small
+              <small
+                style="color: var(--text-muted); display: block; margin-top: 2px; font-weight: 400;"
+                >Permite a Gemini realizar búsquedas web en tiempo real para respaldar y validar la
+                información del guión.</small
               >
             </span>
           </label>
         </div>
 
+        <!-- Toggle Opciones Avanzadas -->
         <div
           class="advanced-toggle"
           (click)="toggleAdvanced()"
-          style="cursor: pointer; color: var(--accent-1); margin-bottom: 15px; display: flex; align-items: center; gap: 6px;"
+          style="cursor: pointer; color: var(--text-secondary); margin-bottom: 15px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 500;"
         >
-          <lucide-icon [img]="SettingsIcon" size="16"></lucide-icon>
+          <lucide-icon
+            [img]="showAdvanced() ? ChevronUpIcon : ChevronDownIcon"
+            size="14"
+          ></lucide-icon>
           {{ showAdvanced() ? 'Ocultar Opciones Avanzadas' : 'Opciones Avanzadas' }}
         </div>
 
@@ -87,6 +117,23 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
             style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Modelo de Texto -->
+              <div class="form-group">
+                <label class="form-label">Modelo de Texto</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="llmProvider"
+                  (ngModelChange)="saveSettings()"
+                  name="llmProvider"
+                >
+                  <option value="">Auto (config .env)</option>
+                  <option value="gemini">Gemini 2.5 Flash</option>
+                  <option value="openai">OpenAI GPT-4o Mini</option>
+                  <option value="openrouter">OpenRouter</option>
+                </select>
+              </div>
+
+              <!-- Tono -->
               <div class="form-group">
                 <label class="form-label">Tono</label>
                 <select
@@ -95,14 +142,19 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   (ngModelChange)="saveSettings()"
                   name="tone"
                 >
+                  <option value="entretenido">Entretenido</option>
                   <option value="educativo y dinámico">Educativo y dinámico</option>
-                  <option value="entretenido y viral">Entretenido y viral</option>
                   <option value="motivacional">Motivacional</option>
-                  <option value="informativo">Informativo</option>
+                  <option value="dramático">Dramático</option>
                   <option value="humorístico">Humorístico</option>
+                  <option value="misterioso">Misterioso</option>
+                  <option value="informativo">Informativo</option>
                 </select>
               </div>
+            </div>
 
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Idioma -->
               <div class="form-group">
                 <label class="form-label">Idioma</label>
                 <select
@@ -114,13 +166,15 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   <option value="español">Español</option>
                   <option value="ingles">Inglés</option>
                   <option value="portugués">Portugués</option>
+                  <option value="francés">Francés</option>
+                  <option value="italiano">Italiano</option>
+                  <option value="alemán">Alemán</option>
                 </select>
               </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Voz TTS Provider -->
               <div class="form-group">
-                <label class="form-label">Voz (TTS Provider)</label>
+                <label class="form-label">Voz (TTS)</label>
                 <select
                   class="form-select"
                   [(ngModel)]="ttsProvider"
@@ -133,86 +187,12 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   <option value="openai">OpenAI TTS</option>
                 </select>
               </div>
-
-              <div class="form-group">
-                <label class="form-label">Voz Gemini Específica</label>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <select
-                    class="form-select"
-                    [(ngModel)]="geminiVoice"
-                    (ngModelChange)="saveSettings()"
-                    name="geminiVoice"
-                    style="flex: 1;"
-                  >
-                    <option value="">Auto (config .env)</option>
-                    <option value="Zephyr">Zephyr — Bright / clara</option>
-                    <option value="Kore">Kore — Firm / firme</option>
-                    <option value="Aoede">Aoede — Breezy / suave</option>
-                    <option value="Leda">Leda — Youthful / juvenil</option>
-                    <option value="Pulcherrima">Pulcherrima — Enérgica</option>
-                    <option value="Puck">Puck — Upbeat / dinámica</option>
-                    <option value="Charon">Charon — Informative</option>
-                    <option value="Fenrir">Fenrir — Excitable / intensa</option>
-                    <option value="Orus">Orus — Firm / grave</option>
-                    <option value="Schedar">Schedar — Neutra</option>
-                    <option value="Sadaltager">Sadaltager — Informada</option>
-                    <option value="Gacrux">Gacrux — Mature / madura</option>
-                  </select>
-                  <button
-                    type="button"
-                    class="btn-secondary"
-                    (click)="playVoicePreview()"
-                    style="padding: 8px 12px; height: 38px; display: flex; align-items: center; justify-content: center;"
-                    title="Escuchar muestra de esta voz"
-                  >
-                    🔊
-                  </button>
-                </div>
-                <audio #voiceAudioPlayer style="display: none;"></audio>
-              </div>
-            </div>
-
-            <!-- Ajustes emocionales e instrucciones Gemini -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div class="form-group">
-                <label class="form-label">Estilo Emocional (Audio Tag)</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="voiceStyle"
-                  (ngModelChange)="saveSettings()"
-                  name="voiceStyle"
-                >
-                  <option value="">Normal</option>
-                  <option value="excited">Entusiasmado (excited)</option>
-                  <option value="whispers">Susurrado (whispers)</option>
-                  <option value="shouting">Gritado (shouting)</option>
-                  <option value="very fast">Muy Rápido (very fast)</option>
-                  <option value="slow">Lento y pausado (slow)</option>
-                  <option value="serious">Serio y solemne (serious)</option>
-                  <option value="happy">Alegre / Feliz (happy)</option>
-                  <option value="sad">Triste / Melancólico (sad)</option>
-                  <option value="poetic">Poético / Recital</option>
-                  <option value="horror">Voz Grave de Terror</option>
-                  <option value="funny_female">Voz Graciosa Femenina</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Instrucciones de Voz (Director's Notes)</label>
-                <input
-                  type="text"
-                  class="form-input"
-                  placeholder="Ej: Tono dramático, acento español..."
-                  [(ngModel)]="voiceInstructions"
-                  (ngModelChange)="saveSettings()"
-                  name="voiceInstructions"
-                />
-              </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- B-Roll -->
               <div class="form-group">
-                <label class="form-label">B-Roll (Proveedor de Visuales)</label>
+                <label class="form-label">B-Roll</label>
                 <select
                   class="form-select"
                   [(ngModel)]="imageProvider"
@@ -222,30 +202,32 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   <option value="">Auto (config .env)</option>
                   <option value="hybrid">Híbrido (Stock video, fallback IA imágenes)</option>
                   <option value="gemini">Gemini IA — generar imágenes</option>
-                  <option value="pexels">Pexels + Pixabay</option>
-                  <option value="pixabay">Pixabay</option>
-                  <option value="local">Local manual</option>
+                  <option value="pexels">Pexels + Pixabay + Picsum</option>
+                  <option value="pixabay">Pixabay + Picsum</option>
+                  <option value="local">Local manual + fallback stock</option>
                 </select>
               </div>
 
+              <!-- Formato -->
               <div class="form-group">
-                <label class="form-label">Formato (Aspect Ratio)</label>
+                <label class="form-label">Formato</label>
                 <select
                   class="form-select"
                   [(ngModel)]="aspectRatio"
                   (ngModelChange)="saveSettings()"
                   name="aspectRatio"
                 >
-                  <option value="9:16">Vertical 9:16 (Shorts/Reels/TikTok)</option>
-                  <option value="16:9">Horizontal 16:9 (YouTube)</option>
+                  <option value="9:16">Vertical 9:16</option>
+                  <option value="16:9">Horizontal 16:9</option>
                   <option value="1:1">Cuadrado 1:1</option>
                 </select>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Duración objetivo -->
               <div class="form-group">
-                <label class="form-label">Duración segs</label>
+                <label class="form-label">Duración objetivo</label>
                 <input
                   class="form-input"
                   type="number"
@@ -256,8 +238,10 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   name="targetDuration"
                 />
               </div>
+
+              <!-- Escenas -->
               <div class="form-group">
-                <label class="form-label">Nº Escenas</label>
+                <label class="form-label">Escenas</label>
                 <input
                   class="form-input"
                   type="number"
@@ -268,8 +252,12 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   name="numScenes"
                 />
               </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Duración clip -->
               <div class="form-group">
-                <label class="form-label">Duración clip segs</label>
+                <label class="form-label">Duración clip</label>
                 <input
                   class="form-input"
                   type="number"
@@ -280,9 +268,205 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   name="clipDuration"
                 />
               </div>
+
+              <!-- Variaciones -->
+              <div class="form-group">
+                <label class="form-label">Variaciones</label>
+                <input
+                  class="form-input"
+                  type="number"
+                  min="1"
+                  max="5"
+                  [(ngModel)]="batchVariations"
+                  name="batchVariations"
+                />
+                <small
+                  style="color: var(--text-muted); display: block; margin-top: 4px; font-size: 0.75rem;"
+                >
+                  Usa el tema principal si no escribes temas por lote.
+                </small>
+              </div>
             </div>
 
-            <!-- Personalización Inicial de Subtítulos -->
+            <!-- Temas por lote -->
+            <div class="form-group">
+              <label class="form-label">Temas por lote</label>
+              <textarea
+                class="form-textarea"
+                rows="2"
+                placeholder="Opcional: un tema por línea, máximo 5"
+                [(ngModel)]="batchTopics"
+                name="batchTopics"
+              ></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <!-- Música -->
+              <div class="form-group">
+                <label class="form-label">Música</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="bgmMode"
+                  (ngModelChange)="saveSettings()"
+                  name="bgmMode"
+                >
+                  <option value="freesound">Freesound (Descarga dinámica IA)</option>
+                  <option value="tone">Según tono (Local)</option>
+                  <option value="none">Sin música</option>
+                  <option value="random">Aleatoria (Local)</option>
+                  <option value="specific">Elegir pista (Local)</option>
+                </select>
+              </div>
+
+              <!-- Pista -->
+              <div class="form-group">
+                <label class="form-label">Pista</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="bgmTrack"
+                  (ngModelChange)="saveSettings()"
+                  name="bgmTrack"
+                >
+                  <option value="">Auto (Buscar según tono)</option>
+                  @for (track of bgmTracks; track track) {
+                    <option [value]="track">{{ track }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Volumen BGM</label>
+              <input
+                class="form-input"
+                type="number"
+                min="0"
+                max="1"
+                step="0.05"
+                [(ngModel)]="bgmVolume"
+                (ngModelChange)="saveSettings()"
+                name="bgmVolume"
+              />
+            </div>
+
+            <!-- SECCIÓN: CONFIGURACIÓN DE VOZ GEMINI TTS -->
+            <div
+              class="voice-section"
+              style="background: rgba(168,85,247,0.04); border: 1px solid rgba(168,85,247,0.18); border-radius: var(--radius-sm); padding: 16px; margin-top: 8px; display: flex; flex-direction: column; gap: 14px;"
+            >
+              <div
+                style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
+              >
+                <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+                CONFIGURACIÓN DE VOZ GEMINI TTS
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group" style="margin: 0;">
+                  <label class="form-label" style="font-size: 0.78rem;">Voz</label>
+                  <div style="display: flex; gap: 6px; align-items: center;">
+                    <select
+                      class="form-select"
+                      [(ngModel)]="geminiVoice"
+                      (ngModelChange)="saveSettings()"
+                      name="geminiVoice"
+                      style="flex: 1;"
+                    >
+                      <option value="">Auto (config .env)</option>
+                      <option value="Sadaltager">Sadaltager — Knowledgeable / inform</option>
+                      <option value="Zephyr">Zephyr — Bright / clara</option>
+                      <option value="Kore">Kore — Firm / firme</option>
+                      <option value="Aoede">Aoede — Breezy / suave</option>
+                      <option value="Leda">Leda — Youthful / juvenil</option>
+                      <option value="Pulcherrima">Pulcherrima — Forward / enérgica</option>
+                      <option value="Puck">Puck — Upbeat / dinámica</option>
+                      <option value="Charon">Charon — Informative</option>
+                      <option value="Fenrir">Fenrir — Excitable / intensa</option>
+                      <option value="Orus">Orus — Firm / grave</option>
+                      <option value="Schedar">Schedar — Neutra</option>
+                      <option value="Gacrux">Gacrux — Mature / madura</option>
+                    </select>
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      (click)="playVoicePreview()"
+                      style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center;"
+                      title="Escuchar preview"
+                    >
+                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin: 0;">
+                  <label class="form-label" style="font-size: 0.78rem;"
+                    >Estilo Emocional (Audio Tag)</label
+                  >
+                  <select
+                    class="form-select"
+                    [(ngModel)]="voiceStyle"
+                    (ngModelChange)="saveSettings()"
+                    name="voiceStyle"
+                  >
+                    <option value="">Normal</option>
+                    <option value="happy">Alegre / Feliz (happy)</option>
+                    <option value="excited">Entusiasmado (excited)</option>
+                    <option value="whispers">Susurrado (whispers)</option>
+                    <option value="shouting">Gritado (shouting)</option>
+                    <option value="very fast">Muy Rápido (very fast)</option>
+                    <option value="slow">Lento y pausado (slow)</option>
+                    <option value="serious">Serio y solemne (serious)</option>
+                    <option value="sad">Triste / Melancólico (sad)</option>
+                    <option value="poetic">Poético / Recital de Poemas</option>
+                    <option value="horror">Voz Grave de Terror</option>
+                    <option value="funny_female">Voz Graciosa Femenina</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;"
+                  >Instrucciones de Entonación y Acento (Director's Notes)</label
+                >
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="acento colombiano paisa"
+                  [(ngModel)]="voiceInstructions"
+                  (ngModelChange)="saveSettings()"
+                  name="voiceInstructions"
+                  style="margin: 0;"
+                />
+              </div>
+
+              <div
+                style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: flex-start; gap: 8px;"
+              >
+                <lucide-icon
+                  [img]="LightbulbIcon"
+                  size="14"
+                  style="color: #eab308; flex-shrink: 0; margin-top: 2px;"
+                ></lucide-icon>
+                <span>
+                  Las voces y estilos emocionales utilizan los Audio Tags y el Director's Notes
+                  nativos de la API de Gemini TTS para un control acústico avanzado.
+                </span>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  (click)="playVoicePreview()"
+                  style="width: 100%; padding: 8px 12px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255,255,255,0.04);"
+                >
+                  <lucide-icon [img]="Volume2Icon" size="14"></lucide-icon> Preview de voz
+                </button>
+                <audio #voiceAudioPlayer style="display: none;"></audio>
+              </div>
+            </div>
+
+            <!-- Estilo Predeterminado de Subtítulos -->
             <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px;">
               <label
                 class="form-label"
@@ -394,92 +578,42 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                 </div>
               </div>
             </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div class="form-group">
-                <label class="form-label">Temas por lote (lote secuencial)</label>
-                <textarea
-                  class="form-textarea"
-                  rows="2"
-                  placeholder="Un tema por línea (máx 5)"
-                  [(ngModel)]="batchTopics"
-                  name="batchTopics"
-                ></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Variaciones del tema principal</label>
-                <input
-                  class="form-input"
-                  type="number"
-                  min="1"
-                  max="5"
-                  [(ngModel)]="batchVariations"
-                  name="batchVariations"
-                />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div class="form-group">
-                <label class="form-label">Música de fondo (BGM)</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bgmMode"
-                  (ngModelChange)="saveSettings()"
-                  name="bgmMode"
-                >
-                  <option value="tone">Según tono (Local)</option>
-                  <option value="freesound">Freesound (Descarga dinámica IA)</option>
-                  <option value="none">Sin música</option>
-                  <option value="random">Aleatoria (Local)</option>
-                  <option value="specific">Pista específica</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Volumen BGM (0 a 1)</label>
-                <input
-                  class="form-input"
-                  type="number"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  [(ngModel)]="bgmVolume"
-                  (ngModelChange)="saveSettings()"
-                  name="bgmVolume"
-                />
-              </div>
-            </div>
-
-            <!-- Modo Manual / Editar Guion -->
-            <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 6px;">
-              <label
-                style="display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;"
-              >
-                <input
-                  type="checkbox"
-                  [(ngModel)]="editScript"
-                  (ngModelChange)="saveSettings()"
-                  name="editScript"
-                  style="width: 18px; height: 18px; accent-color: #a855f7;"
-                />
-                <span style="font-size: 0.9rem; color: var(--text-secondary);">
-                  Pausar en el Paso 1 para revisar y editar el guión antes de generar el video (Modo
-                  Manual).
-                </span>
-              </label>
-            </div>
           </div>
         }
 
+        <!-- Modo Manual / Checkbox de pausa (Pantallazo 3) -->
+        <div style="margin-top: 16px; margin-bottom: 20px;">
+          <label
+            style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none;"
+          >
+            <input
+              type="checkbox"
+              [(ngModel)]="editScript"
+              (ngModelChange)="saveSettings()"
+              name="editScript"
+              style="width: 18px; height: 18px; margin-top: 2px; accent-color: #a855f7;"
+            />
+            <span style="font-size: 0.88rem; color: var(--text-primary); font-weight: 500;">
+              Pausar en el Paso 1 para revisar y editar el guión antes de generar el video (Modo
+              Manual).
+              <small
+                style="color: var(--text-muted); display: block; margin-top: 2px; font-weight: 400;"
+                >Si lo desmarcas, el video se generará completo automáticamente sin
+                interrupciones.</small
+              >
+            </span>
+          </label>
+        </div>
+
+        <!-- Botón Generar Video -->
         <button
           type="submit"
           class="btn-primary"
-          style="width: 100%; padding: 14px; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 8px;"
+          style="width: 100%; padding: 14px; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #a855f7, #8b5cf6); box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);"
           [disabled]="loading()"
         >
-          <lucide-icon [img]="RocketIcon" size="18"></lucide-icon>
-          {{ loading() ? 'Generando Guión...' : 'Generar Video Corto' }}
+          <lucide-icon [img]="ZapIcon" size="18"></lucide-icon>
+          {{ loading() ? 'Generando Guión...' : 'Generar Video' }}
         </button>
       </form>
     </div>
@@ -509,14 +643,14 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
         margin-bottom: 16px;
       }
       .gradient-text {
-        background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+        background: linear-gradient(135deg, #38bdf8 0%, #a855f7 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
       .hero-subtitle {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         color: var(--text-secondary);
-        max-width: 500px;
+        max-width: 540px;
         margin: 0 auto;
       }
     `,
@@ -525,18 +659,28 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
 export class CreateJobComponent implements OnInit {
   @ViewChild('voiceAudioPlayer') voiceAudioPlayer!: ElementRef<HTMLAudioElement>;
 
+  jobService = inject(JobService);
+
   ZapIcon = Zap;
   SettingsIcon = Settings;
   RocketIcon = Rocket;
+  LayersIcon = Layers;
+  MicIcon = Mic;
+  PlayIcon = Play;
+  LightbulbIcon = Lightbulb;
+  Volume2Icon = Volume2;
+  ChevronDownIcon = ChevronDown;
+  ChevronUpIcon = ChevronUp;
 
   topic = '';
-  webSearch = false;
-  tone = 'educativo y dinámico';
+  webSearch = true;
+  llmProvider = '';
+  tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
-  geminiVoice = '';
-  voiceStyle = '';
-  voiceInstructions = '';
+  geminiVoice = 'Sadaltager';
+  voiceStyle = 'happy';
+  voiceInstructions = 'acento colombiano paisa';
   imageProvider = '';
   aspectRatio = '9:16';
   targetDuration = 60;
@@ -554,8 +698,10 @@ export class CreateJobComponent implements OnInit {
 
   batchTopics = '';
   batchVariations = 1;
-  bgmMode = 'tone';
-  bgmVolume = 0.2;
+  bgmMode = 'freesound';
+  bgmTrack = '';
+  bgmVolume = 0.3;
+  bgmTracks: string[] = [];
   editScript = true;
 
   showAdvanced = signal(false);
@@ -565,6 +711,11 @@ export class CreateJobComponent implements OnInit {
 
   ngOnInit() {
     this.loadSettings();
+    this.jobService.getBgmTracks().subscribe({
+      next: (res) => {
+        this.bgmTracks = res.tracks || [];
+      },
+    });
   }
 
   toggleAdvanced() {
@@ -572,7 +723,7 @@ export class CreateJobComponent implements OnInit {
   }
 
   playVoicePreview() {
-    const voice = this.geminiVoice || 'Puck';
+    const voice = this.geminiVoice || 'Sadaltager';
 
     if (this.voiceAudioPlayer && this.voiceAudioPlayer.nativeElement) {
       const audio = this.voiceAudioPlayer.nativeElement;
@@ -585,6 +736,7 @@ export class CreateJobComponent implements OnInit {
     try {
       const settings = {
         webSearch: this.webSearch,
+        llmProvider: this.llmProvider,
         tone: this.tone,
         language: this.language,
         ttsProvider: this.ttsProvider,
@@ -604,6 +756,7 @@ export class CreateJobComponent implements OnInit {
         subWords: this.subWords,
         subUppercase: this.subUppercase,
         bgmMode: this.bgmMode,
+        bgmTrack: this.bgmTrack,
         bgmVolume: this.bgmVolume,
         editScript: this.editScript,
       };
@@ -619,6 +772,7 @@ export class CreateJobComponent implements OnInit {
       if (!saved) return;
       const s = JSON.parse(saved);
       if (s.webSearch !== undefined) this.webSearch = s.webSearch;
+      if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
       if (s.tone) this.tone = s.tone;
       if (s.language) this.language = s.language;
       if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
@@ -638,6 +792,7 @@ export class CreateJobComponent implements OnInit {
       if (s.subWords) this.subWords = s.subWords;
       if (s.subUppercase !== undefined) this.subUppercase = s.subUppercase;
       if (s.bgmMode) this.bgmMode = s.bgmMode;
+      if (s.bgmTrack !== undefined) this.bgmTrack = s.bgmTrack;
       if (s.bgmVolume !== undefined) this.bgmVolume = s.bgmVolume;
       if (s.editScript !== undefined) this.editScript = s.editScript;
     } catch (e) {
@@ -662,6 +817,7 @@ export class CreateJobComponent implements OnInit {
     const payload: any = {
       topic: this.topic || parsedBatchTopics[0],
       web_search: this.webSearch,
+      llm_provider: this.llmProvider || undefined,
       tone: this.tone,
       language: this.language,
       tts_provider: this.ttsProvider || undefined,
@@ -684,6 +840,7 @@ export class CreateJobComponent implements OnInit {
       },
       bgm: {
         mode: this.bgmMode,
+        filename: this.bgmTrack || undefined,
         volume: this.bgmVolume,
       },
       auto_mode: isBatch ? true : !this.editScript,

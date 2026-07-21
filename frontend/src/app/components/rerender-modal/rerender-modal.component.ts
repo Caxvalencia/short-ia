@@ -9,7 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Film, LucideAngularModule, Play, RefreshCw, X } from 'lucide-angular';
+import { Film, LucideAngularModule, Mic, Music, Play, RefreshCw, Type, X } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -19,11 +19,7 @@ import { ToastService } from '../../services/toast.service';
   imports: [CommonModule, FormsModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div
-        class="modal-overlay"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;"
-        (click)="close()"
-      >
+      <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
           style="width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
@@ -58,9 +54,9 @@ import { ToastService } from '../../services/toast.service';
           <!-- Música de fondo -->
           <div style="margin-bottom: 20px;">
             <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;"
+              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
             >
-              🎵 Música de Fondo
+              <lucide-icon [img]="MusicIcon" size="14"></lucide-icon> Música de Fondo
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
               <div>
@@ -122,9 +118,9 @@ import { ToastService } from '../../services/toast.service';
           <!-- Subtítulos -->
           <div style="margin-bottom: 20px;">
             <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;"
+              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
             >
-              📝 Subtítulos
+              <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos
             </div>
             <div
               style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
@@ -220,9 +216,9 @@ import { ToastService } from '../../services/toast.service';
           <!-- Voz y Narración -->
           <div style="margin-bottom: 20px;">
             <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;"
+              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
             >
-              🎙️ Voz y Narración
+              <lucide-icon [img]="MicIcon" size="14"></lucide-icon> Voz y Narración
             </div>
             <div
               style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;"
@@ -347,6 +343,9 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   XIcon = X;
   PlayIcon = Play;
   RefreshIcon = RefreshCw;
+  MusicIcon = Music;
+  TypeIcon = Type;
+  MicIcon = Mic;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;

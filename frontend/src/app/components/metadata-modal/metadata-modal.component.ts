@@ -9,10 +9,7 @@ import { JobService } from '../../services/job.service';
   imports: [CommonModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div
-        class="modal-overlay"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;"
-      >
+      <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
           style="width: 100%; max-width: 650px; max-height: 85vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"

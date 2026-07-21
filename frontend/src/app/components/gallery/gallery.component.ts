@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Share2,
   Trash2,
+  Type,
   Youtube,
 } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
@@ -36,14 +37,14 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
   template: `
     <div style="margin-top: 24px;">
       <div
-        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;"
       >
         <h2
           style="font-family: var(--font-display); font-size: 1.5rem; display: flex; align-items: center; gap: 8px; margin: 0;"
         >
-          <lucide-icon [img]="ImageIcon" size="24" style="color: var(--accent-1);"></lucide-icon>
           Galería de Videos
         </h2>
+
         <button
           class="btn-secondary"
           (click)="loadGallery()"
@@ -54,14 +55,17 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
         </button>
       </div>
 
+      <p style="color: var(--text-secondary); font-size: 0.88rem; margin: 0 0 20px;">
+        Todos tus videos generados, listos para reproducir y descargar.
+      </p>
+
       @if (loading()) {
         <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-          ⏳ Cargando videos de la galería...
+          <lucide-icon [img]="RefreshCwIcon" size="14"></lucide-icon>
+          Cargando videos de la galería...
         </div>
       } @else {
-        <div
-          style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;"
-        >
+        <div class="gallery-grid">
           @for (video of galleryVideos(); track video.id) {
             <div
               class="card"
@@ -81,7 +85,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 <div
                   style="position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 700; color: white; display: flex; align-items: center; gap: 4px;"
                 >
-                  SHORT
+                  ▶ SHORT
                 </div>
               </div>
 
@@ -92,13 +96,19 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 >
                   {{ video.title || video.topic }}
                 </h4>
-                <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0;">
-                  {{ video.created_at | date: 'mediumDate' }}
+                <p
+                  style="font-size: 0.78rem; color: var(--text-secondary); margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                  [title]="video.topic"
+                >
+                  {{ video.topic }}
+                </p>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">
+                  {{ video.created_at | date: 'd-MMM, hh:mm a' }}
                 </p>
               </div>
 
-              <!-- Barra de Acciones Completa (Paridad con app.js) -->
-              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <!-- Descargar + ID Badge -->
+              <div style="display: flex; gap: 8px; align-items: center;">
                 <a
                   [href]="video.download_url"
                   download
@@ -106,14 +116,33 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   style="flex: 1; min-width: 90px; text-decoration: none; text-align: center; font-size: 0.78rem; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 4px;"
                   title="Descargar MP4"
                 >
-                  <lucide-icon [img]="DownloadIcon" size="13"></lucide-icon>
+                  <lucide-icon [img]="DownloadIcon" size="14"></lucide-icon>
                   Descargar
                 </a>
+                <span
+                  style="font-size: 0.72rem; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);"
+                >
+                  {{ video.id.slice(0, 8) }}
+                </span>
+              </div>
+
+              <!-- Barra de 6 Botones de Acciones (Paridad con app.js y Pantallazo 5) -->
+              <div
+                style="display: flex; gap: 6px; align-items: center; justify-content: space-between;"
+              >
+                <button
+                  class="btn-secondary"
+                  (click)="openJobDetail(video.id)"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);"
+                  title="Personalizar Subtítulos / Editar Guión"
+                >
+                  <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
+                </button>
 
                 <button
                   class="btn-secondary"
                   (click)="openRerenderModal(video.id)"
-                  style="padding: 6px; background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;"
                   title="Re-renderizar: cambiar música o subtítulos"
                 >
                   <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
@@ -122,7 +151,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 <button
                   class="btn-secondary"
                   (click)="openMetadataModal(video.id)"
-                  style="padding: 6px;"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center;"
                   title="Copys de Redes Sociales"
                 >
                   <lucide-icon [img]="Share2Icon" size="14"></lucide-icon>
@@ -131,7 +160,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 <button
                   class="btn-secondary"
                   (click)="openYoutubeModal(video.id)"
-                  style="padding: 6px; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444;"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444;"
                   title="Publicar en YouTube"
                 >
                   <lucide-icon [img]="YoutubeIcon" size="14"></lucide-icon>
@@ -140,7 +169,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 <button
                   class="btn-secondary"
                   (click)="openResourcesModal(video.id)"
-                  style="padding: 6px; background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);"
                   title="Ver y editar recursos (audios, B-roll)"
                 >
                   <lucide-icon [img]="FolderIcon" size="14"></lucide-icon>
@@ -149,7 +178,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 <button
                   class="btn-secondary"
                   (click)="deleteJob(video.id)"
-                  style="padding: 6px; color: #ef4444;"
+                  style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; color: #ef4444;"
                   title="Eliminar Video"
                 >
                   <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
@@ -228,6 +257,7 @@ export class GalleryComponent implements OnInit {
   FilmIcon = Film;
   FolderIcon = Folder;
   RefreshCwIcon = RefreshCw;
+  TypeIcon = Type;
 
   jobService = inject(JobService);
   toast = inject(ToastService);
@@ -280,6 +310,10 @@ export class GalleryComponent implements OnInit {
         this.isMetadataOpen = true;
       },
     });
+  }
+
+  openJobDetail(jobId: string) {
+    this.jobSelected.emit(jobId);
   }
 
   openYoutubeModal(jobId: string) {
