@@ -704,10 +704,78 @@
               Haz clic en cualquier texto de las escenas para editarlo directamente.
             </div>
 
-            <button id="confirm-script-btn" class="btn-confirm" onclick="confirmAndContinue()">
-              <i data-lucide="zap" style="width: 18px; height: 18px"></i>
-              Confirmar Guión y Generar Video
-            </button>
+            <!-- Feedback de Ajustes por IA -->
+            <div
+              class="feedback-ia-container"
+              style="
+                margin-top: 15px;
+                margin-bottom: 15px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                width: 100%;
+              "
+            >
+              <label
+                for="script-feedback-input"
+                style="
+                  font-size: 0.85rem;
+                  color: var(--text-secondary);
+                  font-weight: 600;
+                  text-align: left;
+                "
+              >
+                🤖 Indicar error o ajuste a la IA para corregir el guión:
+              </label>
+              <textarea
+                id="script-feedback-input"
+                placeholder="Ej. 'se ha equivocado y puso harán para un evento que ya es pasado, cámbialo por hicieron' o 'el tono debe ser más gracioso'"
+                style="
+                  width: 100%;
+                  min-height: 60px;
+                  padding: 10px;
+                  background: rgba(0, 0, 0, 0.2);
+                  border: 1px solid var(--border);
+                  border-radius: var(--radius-sm);
+                  color: var(--text-primary);
+                  font-size: 0.9rem;
+                  resize: vertical;
+                  outline: none;
+                  transition: border-color 0.2s;
+                "
+                onfocus="this.style.borderColor = 'var(--border-hover)'"
+                onblur="this.style.borderColor = 'var(--border)'"
+              ></textarea>
+            </div>
+
+            <div style="display: flex; gap: 12px; width: 100%; flex-wrap: wrap">
+              <button
+                id="confirm-script-btn"
+                class="btn-confirm"
+                onclick="confirmAndContinue()"
+                style="flex: 1; min-width: 200px"
+              >
+                <i data-lucide="zap" style="width: 18px; height: 18px"></i>
+                Confirmar Guión y Generar Video
+              </button>
+
+              <button
+                id="regenerate-script-btn"
+                class="btn-secondary"
+                onclick="regenerateScriptWithFeedback()"
+                style="
+                  padding: 14px 24px;
+                  font-weight: 700;
+                  border-radius: var(--radius-sm);
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                "
+              >
+                <i data-lucide="refresh-cw" style="width: 18px; height: 18px"></i>
+                Regenerar Guión con IA
+              </button>
+            </div>
           </div>
 
           <!-- Área de descarga (oculta hasta que done) -->

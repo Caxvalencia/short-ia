@@ -31,10 +31,17 @@ export class OpenRouterService implements ILLMService {
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: this.model });
 
+    const feedbackSection = options?.feedback
+      ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
+El usuario ha detectado un error en el guión anterior y ha dado el siguiente feedback: "${options.feedback}"
+Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la estructura y los demás elementos que estaban bien.
+`
+      : '';
+
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
-
+${feedbackSection}
 CONFIGURACIÓN:
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}

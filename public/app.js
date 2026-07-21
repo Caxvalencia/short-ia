@@ -1016,6 +1016,65 @@ async function confirmAndContinue() {
   }
 }
 
+/**
+ * Llama al endpoint de regeneración de guión usando feedback de la IA.
+ */
+async function regenerateScriptWithFeedback() {
+  if (!currentJobId) {
+    return;
+  }
+
+  const feedbackInput = document.getElementById('script-feedback-input');
+  const feedback = feedbackInput?.value?.trim();
+
+  if (!feedback || feedback.length < 3) {
+    showToast('Indica el error o instrucción para la IA (mínimo 3 caracteres)', 'error');
+
+    return;
+  }
+
+  const regenBtn = document.getElementById('regenerate-script-btn');
+  regenBtn.disabled = true;
+  const originalText = regenBtn.innerHTML;
+  regenBtn.innerHTML =
+    '<i data-lucide="loader" class="animate-spin" style="width: 18px; height: 18px; margin-right: 6px;"></i> Regenerando...';
+  lucide.createIcons();
+
+  try {
+    const payload = getJobPayload(document.getElementById('topic-input').value.trim(), false);
+    payload.feedback = feedback;
+
+    const res = await fetch(`${API}/jobs/${currentJobId}/regenerate-script`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error ?? 'Error al regenerar guión');
+    }
+
+    showToast('¡Enviando feedback al modelo! Regenerando guión... 🧠', 'success', 5000);
+
+    // Limpiar input de feedback
+    if (feedbackInput) feedbackInput.value = '';
+
+    // Ocultar área de confirmación temporalmente y actualizar estado
+    document.getElementById('editor-confirm-area').classList.add('hidden');
+    scriptRendered = false;
+
+    // Iniciar polling
+    startPolling(currentJobId);
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    regenBtn.disabled = false;
+    regenBtn.innerHTML = originalText;
+    lucide.createIcons();
+  }
+}
+
 // ── Galería de Videos ─────────────────────────────────────────────
 
 async function loadGallery() {

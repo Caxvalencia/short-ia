@@ -47,6 +47,7 @@ function parseJobCreateInput(body: any, fallbackTopic?: string): JobCreateInput 
     voice_style: body.voice_style,
     auto_mode: Boolean(body.auto_mode),
     web_search: body.web_search !== undefined ? Boolean(body.web_search) : undefined,
+    feedback: body.feedback || undefined,
   } as JobCreateInput;
 }
 
@@ -1170,6 +1171,47 @@ router.post('/jobs/:id/regenerate-metadata', async (req: Request, res: Response)
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
     res.status(500).json({ error: `Error al regenerar metadatos: ${errMsg}` });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/jobs/:id/regenerate-script — Regenerar guión usando feedback de la IA
+// ──────────────────────────────────────────────────────────────────
+router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { feedback } = req.body as { feedback?: string };
+
+  if (!feedback || feedback.trim().length < 3) {
+    res.status(400).json({ error: 'El feedback es requerido y debe tener al menos 3 caracteres' });
+
+    return;
+  }
+
+  const job = jobRepository.findById(id!);
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+
+    return;
+  }
+
+  try {
+    const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
+    continueOptions.feedback = feedback;
+
+    // Actualizar estado para reflejar la regeneración
+    jobRepository.updateStatus(job.id, 'pending');
+
+    // Lanzar pipeline de regeneración en background
+    void pipelineOrchestrator.run(job.id, job.topic, continueOptions);
+
+    res.status(202).json({
+      message: 'Regeneración de guión iniciada con éxito. Procesando en background.',
+      job_id: job.id,
+      _links: { status: `/api/jobs/${job.id}` },
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al regenerar guión: ${errMsg}` });
   }
 });
 

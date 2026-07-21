@@ -154,6 +154,7 @@ export interface JobCreateInput {
   subtitle_style?: SubtitleStyleOptions;
   bgm?: BgmOptions;
   web_search?: boolean;
+  feedback?: string;
 }
 
 // -------------------------
@@ -216,6 +217,7 @@ export interface ScriptOptions {
   num_scenes?: number;
   web_search?: boolean;
   jobId?: string;
+  feedback?: string;
 }
 
 // -------------------------
