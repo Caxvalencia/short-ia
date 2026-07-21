@@ -828,70 +828,113 @@ function renderScript(script, status) {
     const card = document.createElement('div');
     card.className = `scene-card${isEditable ? ' scene-card--editable' : ''}`;
     card.style.animationDelay = `${idx * 0.06}s`;
+    card.style.background = 'rgba(18, 18, 30, 0.95)';
+    card.style.border = '1px solid rgba(255, 255, 255, 0.15)';
+    card.style.borderRadius = 'var(--radius)';
+    card.style.padding = '18px';
+    card.style.boxShadow = '0 4px 20px rgba(0,0,0,0.5)';
     card.dataset.sceneId = escena.id;
 
-    if (isEditable) {
-      const badgeHtml =
-        status === 'done'
-          ? `<span class="scene-edit-badge" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); color: #10b981;">✏️ Editar y Regenerar</span>`
-          : `<span class="scene-edit-badge">✏️ Editable</span>`;
+    const badgeHtml =
+      status === 'done'
+        ? `<span class="scene-edit-badge" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); color: #10b981;">✏️ Listo (Edición activa)</span>`
+        : `<span class="scene-edit-badge">✏️ Editable</span>`;
 
-      card.innerHTML = `
-        <div class="scene-card-header">
-          <span class="scene-id">Escena ${escena.id}</span>
-          <span class="scene-duration">
-            <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
-            ${escena.duracion_escena_segundos}s
-          </span>
-          ${badgeHtml}
-        </div>
-        <div class="scene-field-label">🎙 Texto de voz (narración)</div>
-        <div class="scene-editable" data-field="texto_voz" contenteditable="true" spellcheck="true">${escena.texto_voz}</div>
-        <div class="scene-field-label">📱 Texto en pantalla</div>
-        <div class="scene-editable" data-field="texto_pantalla" contenteditable="true">${escena.texto_pantalla}</div>
-        <div class="scene-field-label" style="display: flex; justify-content: space-between; align-items: center;">
-          <span>🎬 Descripción visual (B-Roll)</span>
-          <span style="display: flex; gap: 6px; align-items: center;">
-            <select class="scene-broll-provider" style="font-size: 0.72rem; padding: 2px 4px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; outline: none; cursor: pointer;">
-              <option value="" ${!escena.broll_provider ? 'selected' : ''}>Auto (Config global)</option>
-              <option value="hybrid" ${escena.broll_provider === 'hybrid' ? 'selected' : ''}>Híbrido (Stock/IA)</option>
-              <option value="pexels" ${escena.broll_provider === 'pexels' ? 'selected' : ''}>Video Stock (Pexels)</option>
-              <option value="gemini" ${escena.broll_provider === 'gemini' ? 'selected' : ''}>Imagen IA (Gemini)</option>
-            </select>
+    const hasMedia = Boolean(escena.broll_preprocessed_path || escena.broll_path);
+    const isImage = escena.broll_type === 'image' || (escena.broll_path && /\.(jpg|jpeg|png|webp)$/i.test(escena.broll_path));
+    const mediaUrl = currentJobId ? `${API}/jobs/${currentJobId}/scenes/${escena.id}/media` : null;
+    const audioUrl = currentJobId && escena.audio_path ? `${API}/jobs/${currentJobId}/scenes/${escena.id}/audio` : null;
 
-            <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" data-tooltip="Busca y asigna un clip stock para esta escena antes de continuar." style="font-size: 0.72rem; padding: 3px 8px; background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); color: #a855f7;">
-              <i data-lucide="video" style="width: 11px; height: 11px;"></i> Buscar
-            </button>
-            
-            <button class="btn-copy" onclick="triggerBrollUpload('${currentJobId}', ${escena.id})" data-tooltip="Sube un video o imagen local para usar como B-roll de esta escena." style="font-size: 0.72rem; padding: 3px 8px;">
-              <i data-lucide="upload" style="width: 11px; height: 11px;"></i> Local
-            </button>
-          </span>
-        </div>
-        <div class="scene-editable scene-broll-edit" data-field="descripcion_visual_broll" contenteditable="true">${escena.descripcion_visual_broll}</div>
-      `;
-    } else {
-      card.innerHTML = `
-        <div class="scene-card-header">
-          <span class="scene-id">Escena ${escena.id}</span>
-          <span class="scene-duration">
+    const mediaPreviewHtml = hasMedia && mediaUrl
+      ? isImage
+        ? `<img src="${mediaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm);" />`
+        : `<video src="${mediaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm);" controls preload="metadata" playsinline></video>`
+      : `<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); font-size: 0.8rem;"><i data-lucide="image-off" style="width: 24px; height: 24px; margin-bottom: 6px;"></i>Sin preview de asset</div>`;
+
+    const escName = (escena.descripcion_visual_broll || '').replace(/'/g, "\\'");
+
+    card.innerHTML = `
+      <div class="scene-card-header" style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="scene-id" style="font-size: 0.85rem; font-weight: 700;">Escena ${escena.id}</span>
+          <span class="scene-duration" style="font-size: 0.8rem; color: var(--text-secondary);">
             <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
-            ${escena.duracion_escena_segundos}s
+            ${escena.duracion_escena_segundos}s planificados ${escena.duracion_audio_real_ms ? `(${(escena.duracion_audio_real_ms / 1000).toFixed(2)}s real)` : ''}
           </span>
         </div>
-        <div class="scene-voz">${escena.texto_voz}</div>
-        <div class="scene-subtitle">▶ ${escena.texto_pantalla}</div>
-        <div class="scene-broll" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-          <span>🎬 ${escena.descripcion_visual_broll}</span>
-          <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escena.descripcion_visual_broll.replace(/'/g, "\\'")}')" data-tooltip="Cambia el clip visual de esta escena y re-renderiza si el video ya existe." style="font-size: 0.72rem; padding: 3px 8px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; flex-shrink: 0; margin-left: 10px;">
-            <i data-lucide="video" style="width: 11px; height: 11px;"></i> Cambiar Video
-          </button>
-          <button class="btn-copy" onclick="triggerBrollUpload('${currentJobId}', ${escena.id})" data-tooltip="Reemplaza esta escena con un archivo local compatible: mp4, mov, jpg, png o webp." style="font-size: 0.72rem; padding: 3px 8px; flex-shrink: 0; margin-left: 6px;">
-            <i data-lucide="upload" style="width: 11px; height: 11px;"></i> Local
-          </button>
+        ${badgeHtml}
+      </div>
+
+      <div class="scene-resource-grid" style="display: grid; grid-template-columns: 1fr 240px; gap: 16px; align-items: start;">
+        <!-- Columna Izquierda: Textos editables y Locución -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <div class="scene-field-label" style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">🎙 Texto de voz (narración)</div>
+            ${
+              isEditable
+                ? `<div class="scene-editable" data-field="texto_voz" contenteditable="true" spellcheck="true" style="font-size: 0.9rem; color: var(--text-primary); line-height: 1.4; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);">${escena.texto_voz}</div>`
+                : `<div class="scene-voz" style="font-size: 0.9rem; color: var(--text-primary); line-height: 1.4; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 6px;">${escena.texto_voz}</div>`
+            }
+            ${
+              audioUrl
+                ? `<audio controls src="${audioUrl}" style="width: 100%; height: 32px; margin-top: 6px;" preload="none"></audio>`
+                : ''
+            }
+          </div>
+
+          <div>
+            <div class="scene-field-label" style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">📱 Texto en pantalla (subtítulo)</div>
+            ${
+              isEditable
+                ? `<div class="scene-editable" data-field="texto_pantalla" contenteditable="true" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.25);">${escena.texto_pantalla}</div>`
+                : `<div class="scene-subtitle" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px;">▶ ${escena.texto_pantalla}</div>`
+            }
+          </div>
+
+          <div>
+            <div class="scene-field-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">
+              <span>🎬 Descripción visual (Prompt B-Roll)</span>
+              ${
+                isEditable
+                  ? `<select class="scene-broll-provider" style="font-size: 0.72rem; padding: 2px 4px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; outline: none; cursor: pointer;">
+                      <option value="" ${!escena.broll_provider ? 'selected' : ''}>Auto (Config global)</option>
+                      <option value="hybrid" ${escena.broll_provider === 'hybrid' ? 'selected' : ''}>Híbrido (Stock/IA)</option>
+                      <option value="pexels" ${escena.broll_provider === 'pexels' ? 'selected' : ''}>Video Stock (Pexels)</option>
+                      <option value="gemini" ${escena.broll_provider === 'gemini' ? 'selected' : ''}>Imagen IA (Gemini)</option>
+                    </select>`
+                  : ''
+              }
+            </div>
+            ${
+              isEditable
+                ? `<div class="scene-editable scene-broll-edit" data-field="descripcion_visual_broll" contenteditable="true" style="font-size: 0.82rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.25);">${escena.descripcion_visual_broll}</div>`
+                : `<div class="scene-broll" style="font-size: 0.82rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px;">🎬 ${escena.descripcion_visual_broll}</div>`
+            }
+          </div>
         </div>
-      `;
-    }
+
+        <!-- Columna Derecha: Preview multimedia real y Acciones -->
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+            ${mediaPreviewHtml}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+            <button class="btn-copy" onclick="openIaBrollModal('${currentJobId}', ${escena.id}, '${escName}')" data-tooltip="Generar una nueva imagen con IA (Gemini) usando un prompt personalizado." style="width: 100%; justify-content: center; font-size: 0.78rem; padding: 6px 10px; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600;">
+              <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> 🤖 Generar IA
+            </button>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn-copy" onclick="openBrollSearchModal('${currentJobId}', ${escena.id}, '${escName}')" data-tooltip="Buscar y asignar un video de stock para esta escena." style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 5px 6px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4;">
+                <i data-lucide="video" style="width: 12px; height: 12px;"></i> Stock
+              </button>
+              <button class="btn-copy" onclick="triggerBrollUpload('${currentJobId}', ${escena.id})" data-tooltip="Subir video o imagen local para esta escena." style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 5px 6px;">
+                <i data-lucide="upload" style="width: 12px; height: 12px;"></i> Local
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
     container.appendChild(card);
   });
 
@@ -1770,35 +1813,81 @@ async function showVideoResources(jobId) {
       `;
 
       job.script.escenas.forEach((escena) => {
+        const hasMedia = Boolean(escena.broll_preprocessed_path || escena.broll_path);
+        const isImage =
+          escena.broll_type === 'image' ||
+          (escena.broll_path && /\.(jpg|jpeg|png|webp)$/i.test(escena.broll_path));
+        const mediaUrl = `${API}/jobs/${job.id}/scenes/${escena.id}/media`;
+        const audioUrl = escena.audio_path
+          ? `${API}/jobs/${job.id}/scenes/${escena.id}/audio`
+          : null;
+
+        const mediaPreviewHtml = hasMedia
+          ? isImage
+            ? `<img src="${mediaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm);" />`
+            : `<video src="${mediaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm);" controls preload="metadata" playsinline></video>`
+          : `<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); font-size: 0.8rem;"><i data-lucide="image-off" style="width: 24px; height: 24px; margin-bottom: 6px;"></i>Sin preview de asset</div>`;
+
         html += `
-          <div class="scene-resource-card" style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; background: rgba(255,255,255,0.01);">
-            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; margin-bottom: 12px;">
-              <span class="scene-id">Escena ${escena.id}</span>
-              <span style="font-size: 0.8rem; color: var(--text-muted);">${escena.duracion_escena_segundos} segs planificados</span>
+          <div class="scene-resource-card" style="border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; background: rgba(18, 18, 30, 0.95); box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; margin-bottom: 14px;">
+              <span class="scene-id" style="font-size: 0.9rem; font-weight: 700;">Escena ${escena.id}</span>
+              <span style="font-size: 0.8rem; color: var(--text-secondary);">${escena.duracion_escena_segundos} segs planificados ${escena.duracion_audio_real_ms ? `(${(escena.duracion_audio_real_ms / 1000).toFixed(2)}s real)` : ''}</span>
             </div>
             
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-              <div>
-                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Textos:</strong>
-                <div style="font-size: 0.88rem; margin-bottom: 4px; color: var(--text-primary);"><strong>Voz:</strong> "${escena.texto_voz}"</div>
-                <div style="font-size: 0.88rem; color: var(--accent-3);"><strong>Pantalla (Subtítulo):</strong> "${escena.texto_pantalla}"</div>
-              </div>
-              
-              <div>
-                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Audio Generado (TTS):</strong>
-                <div style="font-family: monospace; font-size: 0.82rem; color: #a855f7; word-break: break-all;">
-                  ${escena.audio_path || 'No disponible'} 
-                  <span style="color: var(--text-muted); font-size: 0.75rem;">(${escena.duracion_audio_real_ms ? (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real' : 'N/A'})</span>
+            <div class="scene-resource-grid" style="display: grid; grid-template-columns: 1fr 240px; gap: 16px; align-items: start;">
+              <!-- Columna Izquierda: Información de textos y audios -->
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                  <strong style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 4px;">Locución (Voz):</strong>
+                  <div style="font-size: 0.9rem; color: var(--text-primary); line-height: 1.4; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+                    "${escena.texto_voz}"
+                  </div>
+                  ${
+                    audioUrl
+                      ? `<audio controls src="${audioUrl}" style="width: 100%; height: 32px; margin-top: 6px;" preload="none"></audio>`
+                      : ''
+                  }
+                </div>
+                
+                <div>
+                  <strong style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 4px;">Texto en pantalla (Subtítulo):</strong>
+                  <div style="font-size: 0.85rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                    "${escena.texto_pantalla}"
+                  </div>
+                </div>
+
+                <div>
+                  <strong style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 4px;">Descripción Visual / Prompt B-Roll:</strong>
+                  <div style="font-size: 0.82rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.2);">
+                    "${escena.descripcion_visual_broll}"
+                  </div>
+                </div>
+
+                <div style="font-family: monospace; font-size: 0.75rem; color: var(--text-muted); word-break: break-all;">
+                  <strong>Original:</strong> ${escena.broll_path || 'N/A'}<br/>
+                  <strong>Procesado:</strong> ${escena.broll_preprocessed_path || 'N/A'}
                 </div>
               </div>
-              
-              <div>
-                <strong style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;">Video B-Roll de stock:</strong>
-                <div style="font-family: monospace; font-size: 0.82rem; color: #06b6d4; word-break: break-all; margin-bottom: 4px;">
-                  <strong>Original:</strong> ${escena.broll_path || 'No disponible'}
+
+              <!-- Columna Derecha: Preview multimedia y Acciones -->
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+                  ${mediaPreviewHtml}
                 </div>
-                <div style="font-family: monospace; font-size: 0.82rem; color: #3b82f6; word-break: break-all;">
-                  <strong>Procesado:</strong> ${escena.broll_preprocessed_path || 'No disponible'}
+
+                <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                  <button class="btn-copy" onclick="closeResourcesModal(); openIaBrollModal('${job.id}', ${escena.id}, '${(escena.descripcion_visual_broll || '').replace(/'/g, "\\'")}')" data-tooltip="Generar una nueva imagen con IA (Gemini) usando un prompt personalizado." style="width: 100%; justify-content: center; font-size: 0.78rem; padding: 6px 10px; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600;">
+                    <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> 🤖 Generar IA
+                  </button>
+                  <div style="display: flex; gap: 6px;">
+                    <button class="btn-copy" onclick="closeResourcesModal(); openBrollSearchModal('${job.id}', ${escena.id}, '${(escena.descripcion_visual_broll || '').replace(/'/g, "\\'")}')" data-tooltip="Buscar y asignar un video de stock para esta escena." style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 5px 6px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4;">
+                      <i data-lucide="video" style="width: 12px; height: 12px;"></i> Stock
+                    </button>
+                    <button class="btn-copy" onclick="closeResourcesModal(); triggerBrollUpload('${job.id}', ${escena.id})" data-tooltip="Subir video o imagen local para esta escena." style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 5px 6px;">
+                      <i data-lucide="upload" style="width: 12px; height: 12px;"></i> Local
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1806,6 +1895,7 @@ async function showVideoResources(jobId) {
         `;
       });
       contentArea.innerHTML = html;
+      lucide.createIcons();
     } else {
       contentArea.innerHTML = `
         <div class="empty-state">
@@ -1876,6 +1966,79 @@ async function regenerateDeliverables() {
 
 let currentBrollJobId = null;
 let currentBrollSceneId = null;
+
+function openIaBrollModal(jobId, sceneId, defaultPrompt) {
+  currentBrollJobId = jobId;
+  currentBrollSceneId = sceneId;
+
+  const modal = document.getElementById('ia-broll-modal');
+  const input = document.getElementById('ia-broll-prompt-input');
+
+  if (input) input.value = defaultPrompt || '';
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeIaBrollModal() {
+  const modal = document.getElementById('ia-broll-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function submitIaBrollGeneration() {
+  if (!currentBrollJobId || !currentBrollSceneId) return;
+
+  const promptInput = document.getElementById('ia-broll-prompt-input');
+  const prompt = promptInput?.value?.trim();
+
+  if (!prompt || prompt.length < 3) {
+    showToast(
+      'Ingresa un prompt o descripción para generar la imagen (mínimo 3 caracteres)',
+      'error',
+    );
+    return;
+  }
+
+  const btn = document.getElementById('btn-submit-ia-broll');
+  btn.disabled = true;
+  const origHtml = btn.innerHTML;
+  btn.innerHTML =
+    '<i data-lucide="loader" class="animate-spin" style="width: 14px; height: 14px;"></i> Generando...';
+  lucide.createIcons();
+
+  showToast('Generando nueva imagen con IA (Gemini)... 🎨', 'info');
+
+  try {
+    const res = await fetch(
+      `${API}/jobs/${currentBrollJobId}/scenes/${currentBrollSceneId}/broll/generate-ia`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      },
+    );
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Error al generar la imagen con IA');
+    }
+
+    const data = await res.json();
+    showToast('¡Imagen generada por IA aplicada con éxito!', 'success');
+
+    closeIaBrollModal();
+    openJobDetail(currentBrollJobId);
+
+    if (data.re_triggered) {
+      showToast('Re-generando video completo con la nueva imagen...', 'info');
+      startPolling(currentBrollJobId);
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+    lucide.createIcons();
+  }
+}
 
 function openBrollSearchModal(jobId, sceneId, defaultQuery) {
   currentBrollJobId = jobId;

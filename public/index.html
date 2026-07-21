@@ -1292,7 +1292,11 @@
 
     <!-- Modal de Recursos Usados -->
     <div id="resources-modal" class="modal-overlay hidden" onclick="closeResourcesModal()">
-      <div class="modal-card" onclick="event.stopPropagation()" style="width: 700px">
+      <div
+        class="modal-card"
+        onclick="event.stopPropagation()"
+        style="width: 900px; max-width: 94vw"
+      >
         <div class="modal-header">
           <h3
             style="
@@ -1309,6 +1313,70 @@
           <div id="resources-content">
             <!-- Contenido de los recursos -->
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Generación por IA de B-Roll -->
+    <div id="ia-broll-modal" class="modal-overlay hidden" onclick="closeIaBrollModal()">
+      <div
+        class="modal-card"
+        onclick="event.stopPropagation()"
+        style="width: 550px; max-width: 90vw"
+      >
+        <div class="modal-header">
+          <h3
+            style="
+              background: linear-gradient(135deg, #a855f7, #ec4899);
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+            "
+          >
+            🤖 Generar Imagen de Fondo con IA
+          </h3>
+
+          <button class="modal-close" onclick="closeIaBrollModal()">&times;</button>
+        </div>
+
+        <div class="modal-body" style="gap: 15px">
+          <label
+            for="ia-broll-prompt-input"
+            style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600"
+          >
+            Prompt / Descripción para la imagen (Gemini):
+          </label>
+
+          <textarea
+            id="ia-broll-prompt-input"
+            rows="4"
+            style="
+              width: 100%;
+              padding: 10px;
+              background: rgba(0, 0, 0, 0.3);
+              border: 1px solid var(--border);
+              border-radius: var(--radius-sm);
+              color: var(--text-primary);
+              font-size: 0.9rem;
+              resize: vertical;
+              outline: none;
+            "
+          ></textarea>
+        </div>
+
+        <div
+          class="modal-footer"
+          style="display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0 0"
+        >
+          <button class="btn-secondary" onclick="closeIaBrollModal()">Cancelar</button>
+
+          <button
+            id="btn-submit-ia-broll"
+            class="btn-primary"
+            onclick="submitIaBrollGeneration()"
+            style="padding: 8px 18px"
+          >
+            <i data-lucide="sparkles" style="width: 14px; height: 14px"></i> Generar Imagen
+          </button>
         </div>
       </div>
     </div>

@@ -613,6 +613,167 @@ router.get('/output/:id/stream/clean', (req: Request, res: Response) => {
 });
 
 // ──────────────────────────────────────────────
+// GET /api/jobs/:id/scenes/:sceneId/media — Servir video/imagen B-Roll de una escena
+// ──────────────────────────────────────────────
+router.get('/jobs/:id/scenes/:sceneId/media', (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job || !job.script_json) {
+    res.status(404).json({ error: 'Job o guión no encontrado' });
+
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escena = job.script_json.escenas.find((e) => e.id === targetSceneId);
+
+  if (!escena) {
+    res.status(404).json({ error: 'Escena no encontrada' });
+
+    return;
+  }
+
+  const mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+
+  if (!mediaPath || !fs.existsSync(mediaPath)) {
+    res.status(404).json({ error: 'Archivo media no disponible' });
+
+    return;
+  }
+
+  const resolvedPath = path.resolve(mediaPath);
+  const ext = path.extname(resolvedPath).toLowerCase();
+
+  if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+    const mimeMap: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+    };
+    res.setHeader('Content-Type', mimeMap[ext] || 'image/jpeg');
+    fs.createReadStream(resolvedPath).pipe(res);
+  } else {
+    serveStream(req, res, resolvedPath);
+  }
+});
+
+// ──────────────────────────────────────────────
+// GET /api/jobs/:id/scenes/:sceneId/audio — Servir audio TTS de una escena
+// ──────────────────────────────────────────────
+router.get('/jobs/:id/scenes/:sceneId/audio', (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job || !job.script_json) {
+    res.status(404).json({ error: 'Job o guión no encontrado' });
+
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escena = job.script_json.escenas.find((e) => e.id === targetSceneId);
+
+  if (!escena || !escena.audio_path || !fs.existsSync(escena.audio_path)) {
+    res.status(404).json({ error: 'Audio de escena no disponible' });
+
+    return;
+  }
+
+  const resolvedPath = path.resolve(escena.audio_path);
+  res.setHeader('Content-Type', 'audio/mpeg');
+  fs.createReadStream(resolvedPath).pipe(res);
+});
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/scenes/:sceneId/broll/generate-ia — Generar B-roll con IA de Gemini
+// ──────────────────────────────────────────────
+router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const { prompt } = req.body as { prompt?: string };
+
+  const job = jobRepository.findById(id!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+
+    return;
+  }
+
+  if (!job.script_json) {
+    res.status(400).json({ error: 'El job no tiene un guión generado' });
+
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+
+  if (escenaIndex === -1) {
+    res.status(404).json({ error: 'Escena no encontrada' });
+
+    return;
+  }
+
+  const targetEscena = job.script_json.escenas[escenaIndex]!;
+  const promptToUse =
+    prompt && prompt.trim() !== '' ? prompt.trim() : targetEscena.descripcion_visual_broll;
+
+  try {
+    const { GeminiImageService } = require('../services/gemini-image.service');
+    const geminiImageService = new GeminiImageService();
+
+    const aspectRatio = job.options_json?.video?.aspect_ratio || '9:16';
+    const brollResult = await geminiImageService.getBroll(
+      promptToUse,
+      targetSceneId,
+      job.id,
+      targetEscena.duracion_escena_segundos,
+      aspectRatio,
+    );
+
+    // Actualizar la escena en el guión
+    const updatedEscenas = [...job.script_json.escenas];
+    updatedEscenas[escenaIndex] = {
+      ...updatedEscenas[escenaIndex]!,
+      descripcion_visual_broll: promptToUse,
+      broll_path: brollResult.file_path,
+      broll_type: brollResult.type,
+      broll_source: 'gemini',
+      broll_provider: 'gemini',
+      broll_preprocessed_path: undefined, // forzar re-procesamiento
+    };
+
+    const updatedScript = {
+      ...job.script_json,
+      escenas: updatedEscenas,
+    };
+
+    jobRepository.updateScript(job.id, updatedScript);
+
+    // Re-disparar renderizado si el video ya está finalizado o listo
+    const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
+    if (reTrigger) {
+      jobRepository.updateStatus(job.id, 'step1_done');
+      void pipelineOrchestrator.resume(job.id, updatedScript, {
+        topic: job.topic,
+        auto_mode: true,
+      });
+    }
+
+    res.json({
+      message: 'Imagen generada por IA asignada con éxito',
+      re_triggered: reTrigger,
+      broll_path: brollResult.file_path,
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error generando imagen con IA: ${errMsg}` });
+  }
+});
+
+// ──────────────────────────────────────────────
 // GET /api/providers — Proveedores disponibles
 // ──────────────────────────────────────────────
 router.get('/providers', (_req: Request, res: Response) => {
