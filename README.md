@@ -4,6 +4,7 @@
   <p><b>Generador Automático de Videos Cortos Verticales (9:16) con Inteligencia Artificial</b></p>
   
   <p>
+    <img src="https://img.shields.io/badge/Angular-v22--Standalone-red?style=flat-square&logo=angular" alt="Angular Standalone" />
     <img src="https://img.shields.io/badge/Node.js-v22%2B-blue?style=flat-square&logo=node.js" alt="Node.js" />
     <img src="https://img.shields.io/badge/pnpm-v9%2B-orange?style=flat-square&logo=pnpm" alt="pnpm" />
     <img src="https://img.shields.io/badge/FFmpeg-Full-brightgreen?style=flat-square&logo=ffmpeg" alt="FFmpeg Full" />
@@ -13,9 +14,9 @@
 
 ---
 
-**Short-IA** es un pipeline modular automatizado desarrollado en Node.js (TypeScript) + Express y SQLite nativo, diseñado para construir videos de formato corto a partir de una idea, un lote de temas o materiales visuales locales.
+**Short-IA** es un sistema modular automatizado desarrollado en Node.js (TypeScript) + Express, SQLite nativo y un **Frontend moderno en Angular 22 (Standalone + Signals)**, diseñado para construir videos de formato corto a partir de una idea, un lote de temas o materiales visuales locales.
 
-El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), la descarga o carga local de clips de apoyo (B-Roll), la alineación inteligente de subtítulos, música de fondo configurable y el renderizado final con FFmpeg.
+El sistema orquesta la generación del guión (LLM), la locución de voz (TTS), la generación o descarga de clips/imágenes de apoyo (B-Roll con Gemini IA / Pexels), la alineación inteligente de subtítulos, música de fondo configurable y el renderizado final con FFmpeg.
 
 ---
 
@@ -27,7 +28,7 @@ Hemos desglosado la información técnica y de configuración en secciones dedic
 - 🔐 **[Guía de API Keys (docs/api-keys.md)](docs/api-keys.md)**: Pasos para conseguir las keys de Gemini, OpenAI, OpenRouter, ElevenLabs, Pexels y Pixabay.
 - 📺 **[Guía de Publicación en YouTube (docs/youtube-publishing.md)](docs/youtube-publishing.md)**: Pasos detallados para configurar Google Cloud Console, OAuth 2.0 y automatizar la subida de Shorts a tu canal.
 - 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
-- 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema y concurrencia de la base de datos SQLite y gestión inteligente de espacio en disco (temporales).
+- 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema de la app Angular en `/frontend`, base de datos SQLite y gestión inteligente de espacio en disco.
 
 ---
 
@@ -36,27 +37,27 @@ Hemos desglosado la información técnica y de configuración en secciones dedic
 El pipeline de procesamiento ejecuta de forma secuencial y en segundo plano los siguientes pasos:
 
 ```
-[Guión] ──> [Audio TTS] ──> [B-Roll Stock] ──> [Subtítulos] ──> [Preprocesado] ──> [Render Final]
+[Guión] ──> [Audio TTS] ──> [B-Roll Stock / IA] ──> [Subtítulos] ──> [Preprocesado] ──> [Render Final]
 ```
 
 1. **Guión (Paso 1):** El LLM configurado genera un guión interactivo en formato JSON con duración, escenas y formato configurable (`9:16`, `16:9`, `1:1`).
-2. **Audio (Paso 2):** Generación de locución mediante Gemini TTS. Incluye una validación de tolerancia del 15% para reajustar los tiempos de las escenas según la velocidad real del habla.
-3. **B-Roll (Paso 3):** Descarga recursos desde Pexels, intenta Pixabay como segundo proveedor, puede generar imágenes con Gemini IA y cae a Picsum si hace falta. También permite reemplazar una escena con material local.
-4. **Subtítulos (Paso 4):** Sincronización palabra por palabra con estilo configurable: tipografía, tamaño, posición, colores, outline, mayúsculas y palabras por bloque.
-5. **Preprocesado (Paso 5):** FFmpeg formatea todos los clips multimedia al formato elegido, remueve audio original y ajusta la duración exacta.
-6. **Render Final (Paso 6):** Ensambla cada escena, concatena, mezcla BGM (`none`, `tone`, `random`, `specific`) y quema subtítulos, depositando el video final en `output/`.
-
-## Funciones destacadas
-
-- Generación individual o por lote (`POST /api/jobs/batch`, máximo 5).
-- Panel web con revisión/edición de guion, galería, streaming, búsqueda manual de B-roll, upload local por escena y re-render rápido de subtítulos.
-- Preview corto de voz desde el frontend o `POST /api/tts/preview`.
-- CLI: `pnpm cli --topic "Tema" --auto --variations 3 --language español --tone "educativo"`.
-- Docker: `docker compose up --build`.
+2. **Audio (Paso 2):** Generación de locución mediante Gemini TTS con validación de tolerancia del 15% para ajustar los tiempos reales del habla.
+3. **B-Roll (Paso 3):** Descarga recursos desde Pexels/Pixabay, genera imágenes con Gemini IA o permite subir archivos locales por escena.
+4. **Subtítulos (Paso 4):** Sincronización palabra por palabra (karaoke) con estilo configurable: tipografía, tamaño, posición, colores, outline y mayúsculas.
+5. **Preprocesado (Paso 5):** FFmpeg formatea todos los clips multimedia al formato vertical elegido.
+6. **Render Final (Paso 6):** Ensambla las escenas, mezcla la música de fondo (BGM) y quema subtítulos, depositando el video final en `output/`.
 
 ---
 
-## ⚙️ Configuración Rápida
+## ✨ Funciones Destacadas del Frontend (Angular 22)
+
+- **Hub Central de Edición (2 Columnas)**: Edición inline de voz y subtítulos con reproductor `<audio>` nativo para la locución generada, previews multimedia de video/imagen de B-roll y botón **🤖 Generar IA**.
+- **Fuente de Iconos Vectoriales (`Lucide Angular`)**: Integración limpia de iconos vectoriales SVG en componentes Standalone.
+- **Manejo de Estado Reactivo (`Signals`)**: Gestión del pipeline y notificaciones en tiempo real sin overhead de subscripciones manuales.
+
+---
+
+## ⚙️ Configuración e Inicio Rápido (Un Solo Comando)
 
 ### 1. Prerrequisito Crítico: FFmpeg Full
 
@@ -68,21 +69,33 @@ brew install ffmpeg-full
 brew link --overwrite --force ffmpeg-full
 ```
 
-### 2. Iniciar el Proyecto
+### 2. Iniciar el Proyecto (Backend API + Frontend Angular)
+
+Ejecuta el servidor de desarrollo de la API Express y la aplicación Angular simultáneamente con **un único comando**:
 
 ```bash
-# Instalar dependencias
-pnpm install
+# 1. Instalar dependencias del proyecto raíz y frontend
+pnpm install && pnpm --prefix frontend install
 
-# Copiar configuración de variables de entorno (.env)
+# 2. Copiar configuración de variables de entorno (.env)
 cp .env.example .env
 # (Edita el .env con tus API Keys correspondientes)
 
-# Iniciar servidor Express de desarrollo
+# 3. Iniciar el entorno completo en desarrollo (API en :3030 + Angular en :4200)
 pnpm dev
 ```
 
-El panel web estará accesible inmediatamente en **`http://localhost:3030`**.
+La aplicación Angular estará disponible en **`http://localhost:4200`** (con proxy automático hacia el API backend en `http://localhost:3030`).
+
+### 3. Compilación para Producción
+
+```bash
+# Compila Angular hacia dist/frontend/browser y el backend TypeScript hacia dist/
+pnpm build
+
+# Inicia el servidor de producción en el puerto 3030 (Express sirve el bundle compilado de Angular)
+pnpm start
+```
 
 ### CLI
 
@@ -104,7 +117,6 @@ docker compose up --build
 
 Una vez completado con éxito el pipeline para un Job, el video resultante se deposita en:
 
-- 📂 **`output/[job_id].mp4`** (en la raíz de este proyecto).
-- También lo puedes descargar desde el frontend web una vez que el estado cambia a `done`, o consumiendo directamente el API mediante:
-  `GET http://localhost:3000/api/output/[job_id]`
-- El render limpio sin subtítulos queda como `output/[job_id]_clean.mp4` para re-renderizar estilos sin rehacer todo el pipeline.
+- 📂 **`output/[job_id].mp4`** (en la raíz del proyecto).
+- También lo puedes descargar o reproducir desde la **Galería del Frontend Angular**.
+- O consumiendo directamente el API mediante: `GET http://localhost:3030/api/output/[job_id]`

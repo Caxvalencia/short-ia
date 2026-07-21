@@ -1,0 +1,350 @@
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Folder, ImageOff, LucideAngularModule, Sparkles, Upload, Video, X } from 'lucide-angular';
+import { JobService } from '../../services/job.service';
+import { ToastService } from '../../services/toast.service';
+
+@Component({
+  selector: 'app-resources-modal',
+  standalone: true,
+  imports: [CommonModule, LucideAngularModule],
+  template: `
+    @if (isOpen) {
+      <div
+        class="modal-overlay"
+        style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1050; padding: 20px;"
+        (click)="close()"
+      >
+        <div
+          class="modal-card card"
+          style="width: 100%; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+          (click)="$event.stopPropagation()"
+        >
+          <!-- Header -->
+          <div
+            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+          >
+            <h3
+              style="font-family: var(--font-display); font-size: 1.2rem; background: linear-gradient(135deg, #06b6d4, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; display: flex; align-items: center; gap: 8px;"
+            >
+              <lucide-icon [img]="FolderIcon" size="20" style="color: #06b6d4;"></lucide-icon>
+              Recursos del Video (Assets por Escena)
+            </h3>
+            <button
+              (click)="close()"
+              class="btn-secondary"
+              style="padding: 6px; border-radius: 50%;"
+            >
+              <lucide-icon [img]="XIcon" size="18"></lucide-icon>
+            </button>
+          </div>
+
+          <!-- Body -->
+          <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
+            @if (loading) {
+              <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                ⏳ Cargando recursos de las escenas...
+              </div>
+            } @else if (job && job.script_json?.escenas) {
+              <!-- BGM General Header -->
+              <div
+                style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px;"
+              >
+                <h4
+                  style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 6px;"
+                >
+                  Música de Fondo General (BGM)
+                </h4>
+                <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">
+                  {{ getBgmTitle() }}
+                </div>
+                <div style="color: var(--text-muted); font-size: 0.75rem; margin-top: 4px;">
+                  {{ getBgmDetail() }}
+                </div>
+              </div>
+
+              <!-- Lista de Escenas -->
+              @for (escena of job.script_json?.escenas; track escena.id) {
+                <div
+                  style="border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius); padding: 16px; background: rgba(18, 18, 30, 0.95); box-shadow: 0 4px 16px rgba(0,0,0,0.4);"
+                >
+                  <div
+                    style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 12px;"
+                  >
+                    <span style="font-size: 0.9rem; font-weight: 700; color: var(--accent-1);">
+                      Escena {{ escena.id }}
+                    </span>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                      {{ escena.duracion_escena_segundos }}s planificados
+                      {{
+                        escena.duracion_audio_real_ms
+                          ? '(' + (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real)'
+                          : ''
+                      }}
+                    </span>
+                  </div>
+
+                  <div
+                    style="display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: start;"
+                  >
+                    <!-- Columna Izquierda: Información de textos y audios -->
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                      <div>
+                        <strong
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                        >
+                          Locución (Voz):
+                        </strong>
+                        <div
+                          style="font-size: 0.88rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);"
+                        >
+                          "{{ escena.texto_voz }}"
+                        </div>
+                        @if (escena.audio_path) {
+                          <audio
+                            controls
+                            [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/audio'"
+                            style="width: 100%; height: 32px; margin-top: 6px;"
+                            preload="none"
+                          ></audio>
+                        }
+                      </div>
+
+                      <div>
+                        <strong
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                        >
+                          Texto en pantalla:
+                        </strong>
+                        <div
+                          style="font-size: 0.82rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.2);"
+                        >
+                          "{{ escena.texto_pantalla }}"
+                        </div>
+                      </div>
+
+                      <div>
+                        <strong
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                        >
+                          Prompt B-Roll:
+                        </strong>
+                        <div
+                          style="font-size: 0.8rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.2);"
+                        >
+                          "{{ escena.descripcion_visual_broll }}"
+                        </div>
+                      </div>
+
+                      <div
+                        style="font-family: monospace; font-size: 0.72rem; color: var(--text-muted); word-break: break-all;"
+                      >
+                        <strong>Original:</strong> {{ escena.broll_path || 'N/A' }}<br />
+                        <strong>Procesado:</strong> {{ escena.broll_preprocessed_path || 'N/A' }}
+                      </div>
+                    </div>
+
+                    <!-- Columna Derecha: Preview multimedia y Acciones -->
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                      <div
+                        style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(255,255,255,0.15);"
+                      >
+                        @if (escena.broll_preprocessed_path || escena.broll_path) {
+                          @if (escena.broll_type === 'image' || isImageFile(escena.broll_path)) {
+                            <img
+                              [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                              style="width: 100%; height: 100%; object-fit: cover;"
+                            />
+                          } @else {
+                            <video
+                              [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                              style="width: 100%; height: 100%; object-fit: cover;"
+                              controls
+                              playsinline
+                              preload="metadata"
+                            ></video>
+                          }
+                        } @else {
+                          <div
+                            style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); font-size: 0.75rem;"
+                          >
+                            <lucide-icon [img]="ImageOffIcon" size="20"></lucide-icon>
+                            Sin asset asignado
+                          </div>
+                        }
+                      </div>
+
+                      <!-- Acciones de B-Roll por Escena -->
+                      <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <button
+                          class="btn-copy"
+                          (click)="triggerIaBroll(escena)"
+                          style="justify-content: center; font-size: 0.75rem; padding: 6px 10px; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600; gap: 4px;"
+                        >
+                          <lucide-icon [img]="SparklesIcon" size="12"></lucide-icon>
+                          🤖 Generar IA
+                        </button>
+                        <div style="display: flex; gap: 6px;">
+                          <button
+                            class="btn-copy"
+                            (click)="triggerStockSearch(escena)"
+                            style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; gap: 4px;"
+                          >
+                            <lucide-icon [img]="VideoIcon" size="12"></lucide-icon>
+                            Stock
+                          </button>
+                          <button
+                            class="btn-copy"
+                            (click)="fileInput.click()"
+                            style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; gap: 4px;"
+                          >
+                            <lucide-icon [img]="UploadIcon" size="12"></lucide-icon>
+                            Local
+                          </button>
+                          <input
+                            #fileInput
+                            type="file"
+                            accept="video/*,image/*"
+                            style="display: none;"
+                            (change)="onLocalFileUpload($event, escena.id)"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            } @else {
+              <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                No se encontraron datos de escenas para este video.
+              </div>
+            }
+          </div>
+
+          <!-- Footer -->
+          <div
+            style="display: flex; justify-content: flex-end; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;"
+          >
+            <button class="btn-secondary" (click)="close()">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    }
+  `,
+})
+export class ResourcesModalComponent {
+  FolderIcon = Folder;
+  XIcon = X;
+  SparklesIcon = Sparkles;
+  VideoIcon = Video;
+  UploadIcon = Upload;
+  ImageOffIcon = ImageOff;
+
+  @Input() isOpen = false;
+  @Input() jobId: string | null = null;
+  @Output() closeEvent = new EventEmitter<void>();
+  @Output() openIaBroll = new EventEmitter<{ sceneId: number; prompt: string }>();
+  @Output() openBrollSearch = new EventEmitter<{ sceneId: number; query: string }>();
+  @Output() resourceUpdated = new EventEmitter<void>();
+
+  job: any = null;
+  loading = false;
+
+  constructor(
+    private jobService: JobService,
+    private toast: ToastService,
+  ) {}
+
+  ngOnChanges() {
+    if (this.isOpen && this.jobId) {
+      this.loadJobDetails();
+    }
+  }
+
+  loadJobDetails() {
+    if (!this.jobId) return;
+    this.loading = true;
+    this.jobService.getJob(this.jobId).subscribe({
+      next: (j) => {
+        this.job = j;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.toast.error('No se pudieron cargar los recursos del video');
+        this.loading = false;
+      },
+    });
+  }
+
+  close() {
+    this.closeEvent.emit();
+  }
+
+  isImageFile(path?: string): boolean {
+    if (!path) return false;
+    return /\.(jpg|jpeg|png|webp)$/i.test(path);
+  }
+
+  getBgmTitle(): string {
+    if (!this.job) return '';
+    const opts = this.job.options_json || this.job.script_json?.options || {};
+    const bgm = opts.bgm || { mode: 'tone' };
+
+    switch (bgm.mode) {
+      case 'none':
+        return 'Sin Música';
+      case 'freesound':
+        return 'Freesound API';
+      case 'specific':
+        return 'Pista Local Específica';
+      case 'random':
+        return 'Pista Local Aleatoria';
+      default:
+        return 'Automático por Tono';
+    }
+  }
+
+  getBgmDetail(): string {
+    if (!this.job) return '';
+    const opts = this.job.options_json || this.job.script_json?.options || {};
+    const bgm = opts.bgm || { mode: 'tone', volume: 0.2 };
+    const tono = this.job.script_json?.meta?.tono || 'N/A';
+
+    if (bgm.mode === 'none') return 'El video se generó sin música.';
+    if (bgm.mode === 'freesound')
+      return `Búsqueda: "${bgm.filename || 'auto'}" (Volumen: ${bgm.volume})`;
+    if (bgm.mode === 'specific') return `Archivo: ${bgm.filename} (Volumen: ${bgm.volume})`;
+    return `Tono detectado: "${tono}" (Volumen: ${bgm.volume})`;
+  }
+
+  triggerIaBroll(escena: any) {
+    this.openIaBroll.emit({
+      sceneId: escena.id,
+      prompt: escena.descripcion_visual_broll || '',
+    });
+  }
+
+  triggerStockSearch(escena: any) {
+    this.openBrollSearch.emit({
+      sceneId: escena.id,
+      query: escena.descripcion_visual_broll || '',
+    });
+  }
+
+  onLocalFileUpload(event: Event, sceneId: number) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0 || !this.jobId) return;
+
+    const file = input.files[0];
+    this.jobService.uploadBrollLocal(this.jobId, sceneId, file).subscribe({
+      next: () => {
+        this.toast.success(`Archivo "${file.name}" asignado a la escena ${sceneId}`);
+        this.loadJobDetails();
+        this.resourceUpdated.emit();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.error || 'Error al subir el archivo local');
+      },
+    });
+  }
+}

@@ -1,0 +1,327 @@
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
+import {
+  Download,
+  Film,
+  Folder,
+  Image,
+  LucideAngularModule,
+  RefreshCw,
+  Share2,
+  Trash2,
+  Youtube,
+} from 'lucide-angular';
+import { JobService } from '../../services/job.service';
+import { ToastService } from '../../services/toast.service';
+import { BrollSearchModalComponent } from '../broll-search-modal/broll-search-modal.component';
+import { IaBrollModalComponent } from '../ia-broll-modal/ia-broll-modal.component';
+import { MetadataModalComponent } from '../metadata-modal/metadata-modal.component';
+import { RerenderModalComponent } from '../rerender-modal/rerender-modal.component';
+import { ResourcesModalComponent } from '../resources-modal/resources-modal.component';
+import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component';
+
+@Component({
+  selector: 'app-gallery',
+  standalone: true,
+  imports: [
+    CommonModule,
+    LucideAngularModule,
+    MetadataModalComponent,
+    YoutubeModalComponent,
+    RerenderModalComponent,
+    ResourcesModalComponent,
+    IaBrollModalComponent,
+    BrollSearchModalComponent,
+  ],
+  template: `
+    <div style="margin-top: 24px;">
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"
+      >
+        <h2
+          style="font-family: var(--font-display); font-size: 1.5rem; display: flex; align-items: center; gap: 8px; margin: 0;"
+        >
+          <lucide-icon [img]="ImageIcon" size="24" style="color: var(--accent-1);"></lucide-icon>
+          Galería de Videos
+        </h2>
+        <button
+          class="btn-secondary"
+          (click)="loadGallery()"
+          style="display: flex; align-items: center; gap: 6px;"
+        >
+          <lucide-icon [img]="RefreshCwIcon" size="14"></lucide-icon>
+          Actualizar
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+          ⏳ Cargando videos de la galería...
+        </div>
+      } @else {
+        <div
+          style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;"
+        >
+          @for (video of galleryVideos(); track video.id) {
+            <div
+              class="card"
+              style="padding: 16px; display: flex; flex-direction: column; gap: 12px;"
+            >
+              <!-- Video Reproductor -->
+              <div
+                style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border);"
+              >
+                <video
+                  [src]="video.stream_url"
+                  controls
+                  preload="metadata"
+                  playsinline
+                  style="width: 100%; height: 100%; object-fit: cover;"
+                ></video>
+                <div
+                  style="position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 700; color: white; display: flex; align-items: center; gap: 4px;"
+                >
+                  SHORT
+                </div>
+              </div>
+
+              <div>
+                <h4
+                  style="font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 4px;"
+                  [title]="video.title || video.topic"
+                >
+                  {{ video.title || video.topic }}
+                </h4>
+                <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0;">
+                  {{ video.created_at | date: 'mediumDate' }}
+                </p>
+              </div>
+
+              <!-- Barra de Acciones Completa (Paridad con app.js) -->
+              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <a
+                  [href]="video.download_url"
+                  download
+                  class="btn-primary"
+                  style="flex: 1; min-width: 90px; text-decoration: none; text-align: center; font-size: 0.78rem; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 4px;"
+                  title="Descargar MP4"
+                >
+                  <lucide-icon [img]="DownloadIcon" size="13"></lucide-icon>
+                  Descargar
+                </a>
+
+                <button
+                  class="btn-secondary"
+                  (click)="openRerenderModal(video.id)"
+                  style="padding: 6px; background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;"
+                  title="Re-renderizar: cambiar música o subtítulos"
+                >
+                  <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
+                </button>
+
+                <button
+                  class="btn-secondary"
+                  (click)="openMetadataModal(video.id)"
+                  style="padding: 6px;"
+                  title="Copys de Redes Sociales"
+                >
+                  <lucide-icon [img]="Share2Icon" size="14"></lucide-icon>
+                </button>
+
+                <button
+                  class="btn-secondary"
+                  (click)="openYoutubeModal(video.id)"
+                  style="padding: 6px; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444;"
+                  title="Publicar en YouTube"
+                >
+                  <lucide-icon [img]="YoutubeIcon" size="14"></lucide-icon>
+                </button>
+
+                <button
+                  class="btn-secondary"
+                  (click)="openResourcesModal(video.id)"
+                  style="padding: 6px; background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);"
+                  title="Ver y editar recursos (audios, B-roll)"
+                >
+                  <lucide-icon [img]="FolderIcon" size="14"></lucide-icon>
+                </button>
+
+                <button
+                  class="btn-secondary"
+                  (click)="deleteJob(video.id)"
+                  style="padding: 6px; color: #ef4444;"
+                  title="Eliminar Video"
+                >
+                  <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div
+              class="card"
+              style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);"
+            >
+              <div style="font-size: 2rem; margin-bottom: 8px;">🎬</div>
+              Aún no tienes videos generados en la galería.<br />
+              ¡Crea tu primer video en la pestaña principal!
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Modales -->
+    <app-metadata-modal
+      [isOpen]="isMetadataOpen"
+      [jobId]="selectedJobId"
+      [entregables]="selectedEntregables"
+      (closeEvent)="isMetadataOpen = false"
+    ></app-metadata-modal>
+
+    <app-youtube-modal
+      [isOpen]="isYoutubeOpen"
+      [jobId]="selectedJobId"
+      (closeEvent)="isYoutubeOpen = false"
+    ></app-youtube-modal>
+
+    <app-rerender-modal
+      [isOpen]="isRerenderOpen"
+      [jobId]="selectedJobId"
+      (closeEvent)="isRerenderOpen = false"
+      (rerenderStarted)="onRerenderStarted($event)"
+    ></app-rerender-modal>
+
+    <app-resources-modal
+      [isOpen]="isResourcesOpen"
+      [jobId]="selectedJobId"
+      (closeEvent)="isResourcesOpen = false"
+      (openIaBroll)="onOpenIaBrollFromResources($event)"
+      (openBrollSearch)="onOpenBrollSearchFromResources($event)"
+      (resourceUpdated)="loadGallery()"
+    ></app-resources-modal>
+
+    <app-ia-broll-modal
+      [isOpen]="isIaBrollOpen"
+      [jobId]="selectedJobId"
+      [sceneId]="selectedSceneId"
+      [defaultPrompt]="selectedPrompt"
+      (closeEvent)="isIaBrollOpen = false"
+      (generated)="loadGallery()"
+    ></app-ia-broll-modal>
+
+    <app-broll-search-modal
+      [isOpen]="isBrollSearchOpen"
+      [jobId]="selectedJobId"
+      [sceneId]="selectedSceneId"
+      [defaultQuery]="selectedQuery"
+      (closeEvent)="isBrollSearchOpen = false"
+      (selected)="loadGallery()"
+    ></app-broll-search-modal>
+  `,
+})
+export class GalleryComponent implements OnInit {
+  ImageIcon = Image;
+  DownloadIcon = Download;
+  Share2Icon = Share2;
+  YoutubeIcon = Youtube;
+  Trash2Icon = Trash2;
+  FilmIcon = Film;
+  FolderIcon = Folder;
+  RefreshCwIcon = RefreshCw;
+
+  jobService = inject(JobService);
+  toast = inject(ToastService);
+
+  galleryVideos = signal<any[]>([]);
+  loading = signal<boolean>(false);
+
+  // Modal States
+  isMetadataOpen = false;
+  isYoutubeOpen = false;
+  isRerenderOpen = false;
+  isResourcesOpen = false;
+  isIaBrollOpen = false;
+  isBrollSearchOpen = false;
+
+  selectedJobId: string | null = null;
+  selectedEntregables: any = null;
+  selectedSceneId: number | null = null;
+  selectedPrompt = '';
+  selectedQuery = '';
+
+  @Output() jobSelected = new EventEmitter<string>();
+
+  ngOnInit() {
+    this.loadGallery();
+  }
+
+  loadGallery() {
+    this.loading.set(true);
+    this.jobService.getGalleryVideos().subscribe({
+      next: (res) => {
+        const sorted = (res.videos || []).sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        );
+        this.galleryVideos.set(sorted);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.toast.error('Error al cargar la galería');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  openMetadataModal(jobId: string) {
+    this.selectedJobId = jobId;
+    this.jobService.getJob(jobId).subscribe({
+      next: (job) => {
+        this.selectedEntregables = job.script_json?.entregables || job.script?.entregables || null;
+        this.isMetadataOpen = true;
+      },
+    });
+  }
+
+  openYoutubeModal(jobId: string) {
+    this.selectedJobId = jobId;
+    this.isYoutubeOpen = true;
+  }
+
+  openRerenderModal(jobId: string) {
+    this.selectedJobId = jobId;
+    this.isRerenderOpen = true;
+  }
+
+  openResourcesModal(jobId: string) {
+    this.selectedJobId = jobId;
+    this.isResourcesOpen = true;
+  }
+
+  onOpenIaBrollFromResources(evt: { sceneId: number; prompt: string }) {
+    this.selectedSceneId = evt.sceneId;
+    this.selectedPrompt = evt.prompt;
+    this.isIaBrollOpen = true;
+  }
+
+  onOpenBrollSearchFromResources(evt: { sceneId: number; query: string }) {
+    this.selectedSceneId = evt.sceneId;
+    this.selectedQuery = evt.query;
+    this.isBrollSearchOpen = true;
+  }
+
+  onRerenderStarted(jobId: string) {
+    this.jobSelected.emit(jobId);
+  }
+
+  deleteJob(jobId: string) {
+    if (confirm('¿Estás seguro de eliminar este video? Esta acción no se puede deshacer.')) {
+      this.jobService.deleteJob(jobId).subscribe({
+        next: () => {
+          this.toast.info('Video eliminado');
+          this.loadGallery();
+        },
+        error: (err) => this.toast.error(err.error?.error || 'Error al eliminar el video'),
+      });
+    }
+  }
+}

@@ -1,0 +1,56 @@
+export interface EscenaMeta {
+  duracion_estimada_segundos: number;
+  tono: string;
+  idioma?: string;
+  plataforma?: string;
+}
+
+export interface Escena {
+  id: number;
+  texto_voz: string;
+  texto_pantalla: string;
+  descripcion_visual_broll: string;
+  duracion_escena_segundos: number;
+  duracion_audio_real_ms?: number;
+  audio_path?: string;
+  broll_path?: string;
+  broll_type?: 'video' | 'image';
+  broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
+  broll_provider?: string;
+  broll_preprocessed_path?: string;
+  timestamps_srt?: string;
+}
+
+export interface EntregablePlataforma {
+  titulo: string;
+  descripcion: string;
+  tags?: string[];
+  hashtags?: string[];
+}
+
+export interface EntregablesRedes {
+  youtube?: EntregablePlataforma;
+  tiktok?: EntregablePlataforma;
+  instagram?: EntregablePlataforma;
+  facebook?: EntregablePlataforma;
+}
+
+export interface Guion {
+  meta: EscenaMeta;
+  escenas: Escena[];
+  entregables?: EntregablesRedes;
+  options?: any;
+}
+
+export interface Job {
+  id: string;
+  topic: string;
+  status: string;
+  error?: string | null;
+  created_at: string;
+  updated_at: string;
+  script?: Guion | null;
+  script_json?: Guion | null;
+  output_path?: string | null;
+  options_json?: any;
+}

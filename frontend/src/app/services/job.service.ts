@@ -1,0 +1,141 @@
+import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Job } from '../models/script.models';
+import { Observable, tap } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class JobService {
+  private apiUrl = '/api';
+
+  currentJob = signal<Job | null>(null);
+  jobsList = signal<Job[]>([]);
+  jobLogs = signal<any[]>([]);
+
+  constructor(private http: HttpClient) {}
+
+  // ── Jobs ──────────────────────────────────────────────────────────
+  createJob(payload: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs`, payload);
+  }
+
+  createBatchJob(payload: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/batch`, payload);
+  }
+
+  getJobs(): Observable<{ total: number; jobs: Job[] }> {
+    return this.http
+      .get<{ total: number; jobs: Job[] }>(`${this.apiUrl}/jobs`)
+      .pipe(tap((res) => this.jobsList.set(res.jobs)));
+  }
+
+  getJob(id: string): Observable<Job> {
+    return this.http
+      .get<Job>(`${this.apiUrl}/jobs/${id}`)
+      .pipe(tap((job) => this.currentJob.set(job)));
+  }
+
+  getLogs(id: string): Observable<{ logs: any[] }> {
+    return this.http
+      .get<{ logs: any[] }>(`${this.apiUrl}/jobs/${id}/logs`)
+      .pipe(tap((res) => this.jobLogs.set(res.logs)));
+  }
+
+  continuePipeline(id: string, payload: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/continue`, payload);
+  }
+
+  regenerateScript(id: string, feedback: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/regenerate-script`, { feedback });
+  }
+
+  deleteJob(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/jobs/${id}`).pipe(
+      tap(() => {
+        this.jobsList.set(this.jobsList().filter((j) => j.id !== id));
+      }),
+    );
+  }
+
+  // ── YouTube ────────────────────────────────────────────────────────
+  publishYoutube(id: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/publish/youtube`, {});
+  }
+
+  getYoutubeUploadStatus(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/jobs/${id}/publish/youtube/status`);
+  }
+
+  getYoutubeAuthStatus(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/publish/youtube/status`);
+  }
+
+  // ── B-Roll ─────────────────────────────────────────────────────────
+  regenerateBrollIa(id: string, sceneId: number, prompt: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/scenes/${sceneId}/broll/generate-ia`, {
+      prompt,
+    });
+  }
+
+  searchBroll(query: string, jobId: string, sceneId: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/broll/search`, {
+      query,
+      job_id: jobId,
+      scene_id: sceneId,
+    });
+  }
+
+  selectBrollVideo(
+    jobId: string,
+    sceneId: number,
+    downloadUrl: string,
+    source: string = 'pexels',
+  ): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/select`, {
+      download_url: downloadUrl,
+      source,
+    });
+  }
+
+  uploadBrollLocal(jobId: string, sceneId: number, file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/upload`, formData);
+  }
+
+  // ── Metadata ────────────────────────────────────────────────────────
+  regenerateMetadata(id: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/regenerate-metadata`, {});
+  }
+
+  // ── Re-Render ──────────────────────────────────────────────────────
+  reRenderSubtitles(id: string, subtitle_style: any, bgm: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${id}/subtitles`, { subtitle_style, bgm });
+  }
+
+  // ── Galería ────────────────────────────────────────────────────────
+  getGalleryVideos(): Observable<{ videos: any[] }> {
+    return this.http.get<{ videos: any[] }>(`${this.apiUrl}/output`);
+  }
+
+  // ── BGM Tracks ─────────────────────────────────────────────────────
+  getBgmTracks(): Observable<{ tracks: string[] }> {
+    return this.http.get<{ tracks: string[] }>(`${this.apiUrl}/resources/bgm/tracks`);
+  }
+
+  // ── Voice Preview ──────────────────────────────────────────────────
+  previewVoice(voice: string, style?: string, instructions?: string): Observable<Blob> {
+    return this.http.post(
+      `${this.apiUrl}/voice/preview`,
+      { voice, style, instructions },
+      { responseType: 'blob' },
+    );
+  }
+
+  // ── Health ─────────────────────────────────────────────────────────
+  checkHealth(): Observable<any> {
+    return this.http.get('/health');
+  }
+}

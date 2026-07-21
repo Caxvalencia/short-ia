@@ -11,7 +11,7 @@ import { logger } from './utils/logger';
 import { jobRepository } from './db/repository';
 
 const app: Application = express();
-const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
+const PORT = parseInt(process.env['PORT'] ?? '3030', 10);
 
 // ── Middlewares ──────────────────────────────────────────────
 app.use(cors());
@@ -36,9 +36,17 @@ for (const dir of requiredDirs) {
 // Resetear jobs huérfanos que hayan quedado en ejecución
 jobRepository.resetRunningJobsOnStartup();
 
-// ── Frontend estático ────────────────────────────────────────
+// ── Frontend estático (Angular ó Vanilla fallback) ────────────
+const angularDistDir = path.join(__dirname, '..', 'frontend', 'dist', 'frontend', 'browser');
 const publicDir = path.join(__dirname, '..', 'public');
-app.use(express.static(publicDir));
+
+if (fs.existsSync(angularDistDir)) {
+  app.use(express.static(angularDistDir));
+  logger.info(`Servidor Express listo: sirviendo aplicación Angular 22 desde ${angularDistDir}`);
+} else {
+  app.use(express.static(publicDir));
+  logger.info(`Servidor Express listo: sirviendo frontend estático fallback desde ${publicDir}`);
+}
 
 // ── API Routes ───────────────────────────────────────────────
 app.use('/api', apiRouter);
