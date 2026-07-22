@@ -369,13 +369,20 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
         this.errorMsg = job.error || '';
         this.statusChange.emit(job.status);
 
-        if (job.status === 'done' || job.status === 'failed' || job.status === 'step1_done') {
+        if (job.status === 'done' || job.status === 'failed') {
           clearInterval(this.pollInterval);
           this.pollInterval = null;
+          clearInterval(this.logInterval);
+          this.logInterval = null;
 
           if (job.status === 'done' && oldStatus !== 'done') {
             this.playSuccessNotificationSound();
           }
+        } else if (job.status === 'step1_done') {
+          clearInterval(this.pollInterval);
+          this.pollInterval = null;
+          // Keep logInterval running in case there are final step 1 logs, or just to be ready.
+          // The parent will restart polling by calling startPolling() when continuing.
         }
       },
     });

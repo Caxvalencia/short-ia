@@ -119,8 +119,8 @@ export class JobService {
   }
 
   // ── BGM Tracks ─────────────────────────────────────────────────────
-  getBgmTracks(): Observable<{ tracks: string[] }> {
-    return this.http.get<{ tracks: string[] }>(`${this.apiUrl}/resources/bgm/tracks`);
+  getBgmTracks(): Observable<{ tracks: any[] }> {
+    return this.http.get<{ tracks: any[] }>(`${this.apiUrl}/bgm`);
   }
 
   // ── Voice Preview ──────────────────────────────────────────────────

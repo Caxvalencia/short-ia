@@ -24,6 +24,13 @@ import {
   Volume2,
   Zap,
 } from 'lucide-angular';
+import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
+import {
+  SUBTITLE_FONTS,
+  SUBTITLE_POSITIONS,
+  SUBTITLE_SIZES,
+} from '../../models/subtitle-constants';
+import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
 import { JobService } from '../../services/job.service';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
@@ -103,11 +110,11 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
         <div
           class="advanced-toggle"
           (click)="toggleAdvanced()"
-          style="cursor: pointer; color: var(--text-secondary); margin-bottom: 15px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 500;"
+          style="cursor: pointer; color: var(--accent-1); margin-bottom: 15px; display: flex; align-items: center; gap: 6px; font-size: 1.05rem; font-weight: 600;"
         >
           <lucide-icon
             [img]="showAdvanced() ? ChevronUpIcon : ChevronDownIcon"
-            size="14"
+            size="16"
           ></lucide-icon>
           {{ showAdvanced() ? 'Ocultar Opciones Avanzadas' : 'Opciones Avanzadas' }}
         </div>
@@ -311,11 +318,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   (ngModelChange)="saveSettings()"
                   name="bgmMode"
                 >
-                  <option value="freesound">Freesound (Descarga dinámica IA)</option>
-                  <option value="tone">Según tono (Local)</option>
-                  <option value="none">Sin música</option>
-                  <option value="random">Aleatoria (Local)</option>
-                  <option value="specific">Elegir pista (Local)</option>
+                  @for (mode of bgmModes; track mode.value) {
+                    <option [value]="mode.value">{{ mode.label }}</option>
+                  }
                 </select>
               </div>
 
@@ -327,10 +332,19 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   [(ngModel)]="bgmTrack"
                   (ngModelChange)="saveSettings()"
                   name="bgmTrack"
+                  [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
                 >
                   <option value="">Auto (Buscar según tono)</option>
-                  @for (track of bgmTracks; track track) {
-                    <option [value]="track">{{ track }}</option>
+
+                  @if (bgmMode === 'specific') {
+                    @for (track of bgmTracks; track track) {
+                      <option [value]="track">{{ track }}</option>
+                    }
+                  }
+                  @if (bgmMode === 'freesound') {
+                    @for (preset of freesoundPresets; track preset) {
+                      <option [value]="preset">{{ preset }}</option>
+                    }
                   }
                 </select>
               </div>
@@ -374,18 +388,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                       style="flex: 1;"
                     >
                       <option value="">Auto (config .env)</option>
-                      <option value="Sadaltager">Sadaltager — Knowledgeable / inform</option>
-                      <option value="Zephyr">Zephyr — Bright / clara</option>
-                      <option value="Kore">Kore — Firm / firme</option>
-                      <option value="Aoede">Aoede — Breezy / suave</option>
-                      <option value="Leda">Leda — Youthful / juvenil</option>
-                      <option value="Pulcherrima">Pulcherrima — Forward / enérgica</option>
-                      <option value="Puck">Puck — Upbeat / dinámica</option>
-                      <option value="Charon">Charon — Informative</option>
-                      <option value="Fenrir">Fenrir — Excitable / intensa</option>
-                      <option value="Orus">Orus — Firm / grave</option>
-                      <option value="Schedar">Schedar — Neutra</option>
-                      <option value="Gacrux">Gacrux — Mature / madura</option>
+                      @for (voice of ttsVoices; track voice.value) {
+                        <option [value]="voice.value">{{ voice.label }}</option>
+                      }
                     </select>
                     <button
                       type="button"
@@ -410,17 +415,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     name="voiceStyle"
                   >
                     <option value="">Normal</option>
-                    <option value="happy">Alegre / Feliz (happy)</option>
-                    <option value="excited">Entusiasmado (excited)</option>
-                    <option value="whispers">Susurrado (whispers)</option>
-                    <option value="shouting">Gritado (shouting)</option>
-                    <option value="very fast">Muy Rápido (very fast)</option>
-                    <option value="slow">Lento y pausado (slow)</option>
-                    <option value="serious">Serio y solemne (serious)</option>
-                    <option value="sad">Triste / Melancólico (sad)</option>
-                    <option value="poetic">Poético / Recital de Poemas</option>
-                    <option value="horror">Voz Grave de Terror</option>
-                    <option value="funny_female">Voz Graciosa Femenina</option>
+                    @for (style of ttsStyles; track style.value) {
+                      <option [value]="style.value">{{ style.label }}</option>
+                    }
                   </select>
                 </div>
               </div>
@@ -488,13 +485,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     (ngModelChange)="saveSettings()"
                     name="subFont"
                   >
-                    <option value="Arial Black">Arial Black</option>
-                    <option value="Impact">Impact</option>
-                    <option value="Courier New">Courier New</option>
-                    <option value="Trebuchet MS">Trebuchet MS</option>
-                    <option value="Georgia">Georgia</option>
-                    <option value="Verdana">Verdana</option>
-                    <option value="Helvetica">Helvetica</option>
+                    @for (font of subtitleFonts; track font.value) {
+                      <option [value]="font.value">{{ font.label }}</option>
+                    }
                   </select>
                 </div>
                 <div class="form-group" style="margin: 0;">
@@ -505,14 +498,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     (ngModelChange)="saveSettings()"
                     name="subSize"
                   >
-                    <option value="60">60 (Muy Pequeño)</option>
-                    <option value="80">80 (Pequeño)</option>
-                    <option value="100">100 (Normal)</option>
-                    <option value="120">120 (Mediano)</option>
-                    <option value="150">150 (Grande)</option>
-                    <option value="180">180 (Extra Grande)</option>
-                    <option value="200">200 (Muy Grande)</option>
-                    <option value="240">240 (Gigante)</option>
+                    @for (size of subtitleSizes; track size.value) {
+                      <option [value]="size.value">{{ size.label }}</option>
+                    }
                   </select>
                 </div>
                 <div class="form-group" style="margin: 0;">
@@ -523,9 +511,9 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     (ngModelChange)="saveSettings()"
                     name="subPosition"
                   >
-                    <option value="bottom">Abajo</option>
-                    <option value="center">Centro</option>
-                    <option value="top">Arriba</option>
+                    @for (pos of subtitlePositions; track pos.value) {
+                      <option [value]="pos.value">{{ pos.label }}</option>
+                    }
                   </select>
                 </div>
               </div>
@@ -714,6 +702,14 @@ export class CreateJobComponent implements OnInit {
   bgmTracks: string[] = [];
   editScript = true;
 
+  subtitleFonts = SUBTITLE_FONTS;
+  subtitleSizes = SUBTITLE_SIZES;
+  subtitlePositions = SUBTITLE_POSITIONS;
+  ttsVoices = TTS_VOICES;
+  ttsStyles = TTS_STYLES;
+  bgmModes = BGM_MODES;
+  freesoundPresets = FREESOUND_PRESETS;
+
   showAdvanced = signal(false);
   loading = signal(false);
 
@@ -723,7 +719,7 @@ export class CreateJobComponent implements OnInit {
     this.loadSettings();
     this.jobService.getBgmTracks().subscribe({
       next: (res) => {
-        this.bgmTracks = res.tracks || [];
+        this.bgmTracks = (res.tracks || []).map((t: any) => t.filename || t);
       },
     });
   }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ViewChild } from '@angular/core';
 import { CreateJobComponent } from './components/create-job/create-job.component';
 import { GalleryComponent } from './components/gallery/gallery.component';
 import { HeaderComponent } from './components/header/header.component';
@@ -47,6 +47,7 @@ import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-moda
         <!-- Panel de Progreso en Tiempo Real -->
         @if (currentJobId()) {
           <app-progress-panel
+            #progressPanel
             [jobId]="currentJobId()"
             (statusChange)="onJobStatusChange($event)"
             (goToGallery)="activeTab.set('gallery')"
@@ -228,6 +229,8 @@ export class AppComponent {
   currentJobId = signal<string | null>(null);
   currentJobStatus = signal<string>('');
 
+  @ViewChild('progressPanel') progressPanel?: ProgressPanelComponent;
+
   currentJob = this.jobService.currentJob;
   jobsList = this.jobService.jobsList;
 
@@ -352,7 +355,11 @@ export class AppComponent {
     this.jobService.continuePipeline(job.id, { script: job.script || job.script_json }).subscribe({
       next: () => {
         this.toastService.success('¡Generación de video continuada!');
-        this.currentJobId.set(job.id);
+        this.currentJobStatus.set('step2_audio');
+
+        if (this.progressPanel) {
+          this.progressPanel.startPolling();
+        }
       },
       error: (err) => this.toastService.error(err.error?.error || 'Error al continuar'),
     });

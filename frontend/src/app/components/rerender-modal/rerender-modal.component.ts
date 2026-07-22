@@ -10,6 +10,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Film, LucideAngularModule, Mic, Music, Play, RefreshCw, Type, X } from 'lucide-angular';
+import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
+import {
+  SUBTITLE_FONTS,
+  SUBTITLE_POSITIONS,
+  SUBTITLE_SIZES,
+} from '../../models/subtitle-constants';
+import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -67,11 +74,9 @@ import { ToastService } from '../../services/toast.service';
                   name="bgmMode"
                   (change)="onBgmModeChange()"
                 >
-                  <option value="none">Sin música</option>
-                  <option value="tone">Por tono automático</option>
-                  <option value="freesound">Freesound API</option>
-                  <option value="random">Aleatoria (local)</option>
-                  <option value="specific">Pista específica</option>
+                  @for (mode of bgmModes; track mode.value) {
+                    <option [value]="mode.value">{{ mode.label }}</option>
+                  }
                 </select>
               </div>
               <div>
@@ -83,16 +88,15 @@ import { ToastService } from '../../services/toast.service';
                   [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
                 >
                   <option value="">Auto</option>
-                  @for (track of bgmTracks; track track) {
-                    <option [value]="track">{{ track }}</option>
+                  @if (bgmMode === 'specific') {
+                    @for (track of bgmTracks; track track) {
+                      <option [value]="track">{{ track }}</option>
+                    }
                   }
                   @if (bgmMode === 'freesound') {
-                    <option value="Chill Lofi">Chill Lofi</option>
-                    <option value="Dark Ambient">Dark Ambient</option>
-                    <option value="Upbeat Pop">Upbeat Pop</option>
-                    <option value="Epic Cinematic">Epic Cinematic</option>
-                    <option value="Acoustic Folk">Acoustic Folk</option>
-                    <option value="inspiring cinematic">Inspiring Cinematic</option>
+                    @for (preset of freesoundPresets; track preset) {
+                      <option [value]="preset">{{ preset }}</option>
+                    }
                   }
                 </select>
               </div>
@@ -197,36 +201,25 @@ import { ToastService } from '../../services/toast.service';
               <div>
                 <label class="form-label" style="font-size: 0.78rem;">Fuente</label>
                 <select class="form-select" [(ngModel)]="subFont" name="subFont">
-                  <option value="Arial Black">Arial Black</option>
-                  <option value="Impact">Impact</option>
-                  <option value="Courier New">Courier New</option>
-                  <option value="Trebuchet MS">Trebuchet MS</option>
-                  <option value="Georgia">Georgia</option>
-                  <option value="Verdana">Verdana</option>
-                  <option value="Helvetica">Helvetica</option>
-                  <option value="Comic Sans MS">Comic Sans MS</option>
+                  @for (font of subtitleFonts; track font.value) {
+                    <option [value]="font.value">{{ font.label }}</option>
+                  }
                 </select>
               </div>
               <div>
                 <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
                 <select class="form-select" [(ngModel)]="subSize" name="subSize">
-                  <option value="60">Muy Pequeño (60)</option>
-                  <option value="80">Pequeño (80)</option>
-                  <option value="100">Normal (100)</option>
-                  <option value="120">Mediano (120)</option>
-                  <option value="150">Grande (150)</option>
-                  <option value="180">Extra Grande (180)</option>
-                  <option value="200">Muy Grande (200)</option>
-                  <option value="240">Gigante (240)</option>
-                  <option value="280">Súper Gigante (280)</option>
+                  @for (size of subtitleSizes; track size.value) {
+                    <option [value]="size.value">{{ size.label }}</option>
+                  }
                 </select>
               </div>
               <div>
                 <label class="form-label" style="font-size: 0.78rem;">Posición</label>
                 <select class="form-select" [(ngModel)]="subPosition" name="subPosition">
-                  <option value="bottom">Abajo</option>
-                  <option value="center">Centro</option>
-                  <option value="top">Arriba</option>
+                  @for (pos of subtitlePositions; track pos.value) {
+                    <option [value]="pos.value">{{ pos.label }}</option>
+                  }
                 </select>
               </div>
             </div>
@@ -314,18 +307,9 @@ import { ToastService } from '../../services/toast.service';
                 <div style="display: flex; gap: 6px; align-items: flex-end;">
                   <select class="form-select" [(ngModel)]="rrVoice" name="rrVoice" style="flex: 1;">
                     <option value="">Auto (config .env)</option>
-                    <option value="Zephyr">Zephyr — Bright</option>
-                    <option value="Kore">Kore — Firm</option>
-                    <option value="Aoede">Aoede — Breezy</option>
-                    <option value="Leda">Leda — Youthful</option>
-                    <option value="Pulcherrima">Pulcherrima — Forward</option>
-                    <option value="Puck">Puck — Upbeat</option>
-                    <option value="Charon">Charon — Informative</option>
-                    <option value="Fenrir">Fenrir — Excitable</option>
-                    <option value="Orus">Orus — Firm/Grave</option>
-                    <option value="Schedar">Schedar — Even</option>
-                    <option value="Sadaltager">Sadaltager — Knowledgeable</option>
-                    <option value="Gacrux">Gacrux — Mature</option>
+                    @for (voice of ttsVoices; track voice.value) {
+                      <option [value]="voice.value">{{ voice.label }}</option>
+                    }
                   </select>
                   <button
                     class="btn-secondary"
@@ -343,17 +327,9 @@ import { ToastService } from '../../services/toast.service';
                 <label class="form-label" style="font-size: 0.78rem;">Estilo Emocional</label>
                 <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
                   <option value="">Normal</option>
-                  <option value="excited">Entusiasmado (excited)</option>
-                  <option value="whispers">Susurrado (whispers)</option>
-                  <option value="shouting">Gritado (shouting)</option>
-                  <option value="very fast">Muy Rápido (very fast)</option>
-                  <option value="slow">Lento y pausado (slow)</option>
-                  <option value="serious">Serio y solemne (serious)</option>
-                  <option value="happy">Alegre / Feliz (happy)</option>
-                  <option value="sad">Triste / Melancólico (sad)</option>
-                  <option value="poetic">Poético / Recital de Poemas</option>
-                  <option value="horror">Voz Grave de Terror</option>
-                  <option value="funny_female">Voz Graciosa Femenina</option>
+                  @for (style of ttsStyles; track style.value) {
+                    <option [value]="style.value">{{ style.label }}</option>
+                  }
                 </select>
               </div>
             </div>
@@ -448,6 +424,13 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   subFont = 'Arial Black';
   subSize = '150';
   subPosition = 'bottom';
+  subtitleFonts = SUBTITLE_FONTS;
+  subtitleSizes = SUBTITLE_SIZES;
+  subtitlePositions = SUBTITLE_POSITIONS;
+  ttsVoices = TTS_VOICES;
+  ttsStyles = TTS_STYLES;
+  bgmModes = BGM_MODES;
+  freesoundPresets = FREESOUND_PRESETS;
   subPrimaryColor = '#ffffff';
   subActiveColor = '#ffff00';
   subOutlineSize = 14;
@@ -476,7 +459,7 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   ngOnInit() {
     this.jobService.getBgmTracks().subscribe({
       next: (res) => {
-        this.bgmTracks = res.tracks || [];
+        this.bgmTracks = (res.tracks || []).map((t: any) => t.filename || t);
       },
     });
   }
