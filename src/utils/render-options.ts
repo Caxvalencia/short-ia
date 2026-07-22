@@ -57,6 +57,9 @@ export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOption
     }),
     subtitle_style: normalizeSubtitleStyle(input.subtitle_style),
     bgm: normalizeBgmOptions(input.bgm),
+    gemini_voice: input.gemini_voice,
+    voice_instructions: input.voice_instructions,
+    voice_style: input.voice_style,
   };
 }
 

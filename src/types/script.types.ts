@@ -95,6 +95,9 @@ export interface JobRuntimeOptions {
   video?: VideoPresetOptions;
   subtitle_style?: SubtitleStyleOptions;
   bgm?: BgmOptions;
+  gemini_voice?: string;
+  voice_instructions?: string;
+  voice_style?: string;
 }
 
 // -------------------------

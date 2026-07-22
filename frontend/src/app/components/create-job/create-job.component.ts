@@ -20,6 +20,7 @@ import {
   Play,
   Rocket,
   Settings,
+  Type,
   Volume2,
   Zap,
 } from 'lucide-angular';
@@ -466,18 +467,20 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
               </div>
             </div>
 
-            <!-- Estilo Predeterminado de Subtítulos -->
-            <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px;">
-              <label
-                class="form-label"
-                style="font-weight: 700; color: var(--accent-1); margin-bottom: 8px;"
-              >
-                Estilo Predeterminado de Subtítulos
-              </label>
+            <!-- SECCIÓN: ESTILO PREDETERMINADO DE SUBTÍTULOS -->
+            <div
+              class="subtitles-section"
+              style="background: rgba(168,85,247,0.04); border: 1px solid rgba(168,85,247,0.18); border-radius: var(--radius-sm); padding: 16px; margin-top: 12px; display: flex; flex-direction: column; gap: 14px;"
+            >
               <div
-                style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
+                style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
               >
-                <div>
+                <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
+                ESTILO PREDETERMINADO DE SUBTÍTULOS
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Tipografía</label>
                   <select
                     class="form-select"
@@ -494,7 +497,7 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     <option value="Helvetica">Helvetica</option>
                   </select>
                 </div>
-                <div>
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
                   <select
                     class="form-select"
@@ -512,7 +515,7 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     <option value="240">240 (Gigante)</option>
                   </select>
                 </div>
-                <div>
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Posición</label>
                   <select
                     class="form-select"
@@ -526,8 +529,11 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                   </select>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px;">
-                <div>
+
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: flex-end;"
+              >
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Color Base</label>
                   <input
                     type="color"
@@ -535,10 +541,10 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     [(ngModel)]="subPrimaryColor"
                     (ngModelChange)="saveSettings()"
                     name="subPrimaryColor"
-                    style="height: 36px; padding: 2px 4px;"
+                    style="height: 36px; padding: 2px 4px; margin: 0;"
                   />
                 </div>
-                <div>
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Color Activo</label>
                   <input
                     type="color"
@@ -546,10 +552,10 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     [(ngModel)]="subActiveColor"
                     (ngModelChange)="saveSettings()"
                     name="subActiveColor"
-                    style="height: 36px; padding: 2px 4px;"
+                    style="height: 36px; padding: 2px 4px; margin: 0;"
                   />
                 </div>
-                <div>
+                <div class="form-group" style="margin: 0;">
                   <label class="form-label" style="font-size: 0.78rem;">Palabras/Bloque</label>
                   <input
                     type="number"
@@ -562,16 +568,19 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                     style="margin: 0;"
                   />
                 </div>
-                <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+                <div
+                  class="form-group"
+                  style="margin: 0; display: flex; align-items: center; height: 36px;"
+                >
                   <label
-                    style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
+                    style="font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 0;"
                   >
                     <input
                       type="checkbox"
                       [(ngModel)]="subUppercase"
                       (ngModelChange)="saveSettings()"
                       name="subUppercase"
-                      style="width: auto; margin: 0;"
+                      style="width: 16px; height: 16px; accent-color: #a855f7; margin: 0;"
                     />
                     Mayúsculas
                   </label>
@@ -669,6 +678,7 @@ export class CreateJobComponent implements OnInit {
   PlayIcon = Play;
   LightbulbIcon = Lightbulb;
   Volume2Icon = Volume2;
+  TypeIcon = Type;
   ChevronDownIcon = ChevronDown;
   ChevronUpIcon = ChevronUp;
 

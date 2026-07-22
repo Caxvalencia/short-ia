@@ -482,7 +482,10 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['isOpen'] && this.isOpen) {
+    const shouldReload =
+      (changes['isOpen'] && this.isOpen) || (changes['jobId'] && this.jobId && this.isOpen);
+
+    if (shouldReload) {
       this.submitting = false;
       this.rrRegenerateAudio = false;
       this.rrRebuildVideo = false;
@@ -513,6 +516,20 @@ export class RerenderModalComponent implements OnChanges, OnInit {
               this.bgmMode = bgm.mode || this.bgmMode;
               this.bgmTrack = bgm.filename || this.bgmTrack;
               this.bgmVolume = bgm.volume !== undefined ? bgm.volume : this.bgmVolume;
+            }
+
+            // Precargar opciones de Voz
+            const voice = job.options?.gemini_voice || job.options_json?.gemini_voice;
+            if (voice !== undefined) {
+              this.rrVoice = voice;
+            }
+            const vStyle = job.options?.voice_style || job.options_json?.voice_style;
+            if (vStyle !== undefined) {
+              this.rrVoiceStyle = vStyle;
+            }
+            const vInstr = job.options?.voice_instructions || job.options_json?.voice_instructions;
+            if (vInstr !== undefined) {
+              this.rrVoiceInstructions = vInstr;
             }
 
             const script = job.script_json || job.script;
