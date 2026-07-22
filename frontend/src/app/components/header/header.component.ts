@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
-import { Image, List, LucideAngularModule, Play, Sparkles, Video, Youtube } from 'lucide-angular';
+import { Image, List, LucideAngularModule, Play, Video, Youtube } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -72,10 +72,10 @@ import { JobService } from '../../services/job.service';
 
           <!-- YouTube Status -->
           <div
-            class="header-status"
+            class="header-status tooltip-bottom-left"
             style="cursor: pointer;"
             (click)="toggleYoutubeAuth()"
-            title="Haz clic para conectar tu canal de YouTube"
+            data-tooltip="Haz clic para conectar tu canal de YouTube"
           >
             <span
               class="status-dot"
@@ -252,6 +252,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   toggleYoutubeAuth() {
-    window.open('/auth/youtube', '_blank');
+    window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
   }
 }

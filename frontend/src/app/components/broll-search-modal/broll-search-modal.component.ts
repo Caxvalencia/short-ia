@@ -59,8 +59,18 @@ import { ToastService } from '../../services/toast.service';
           <!-- Resultados -->
           <div style="flex: 1; overflow-y: auto;">
             @if (results.length === 0 && !searching && searched) {
-              <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                No se encontraron resultados. Intenta con otras palabras.
+              <div
+                style="text-align: center; padding: 40px 20px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;"
+              >
+                <span>No se encontraron resultados.</span>
+
+                <span
+                  style="font-size: 0.82rem; opacity: 0.75; max-width: 480px; margin: 0 auto; line-height: 1.4;"
+                >
+                  <strong>Consejo:</strong> Pexels y Pixabay funcionan mejor con palabras clave
+                  cortas e inglés. Intenta buscar términos simples como <em>"stonefish"</em> o
+                  <em>"underwater fish"</em> en lugar de la descripción visual completa.
+                </span>
               </div>
             }
             @if (searching) {
@@ -76,25 +86,58 @@ import { ToastService } from '../../services/toast.service';
                   class="broll-result-card"
                   style="cursor: pointer; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; transition: border-color 0.2s, transform 0.2s; background: rgba(0,0,0,0.3);"
                   (click)="selectVideo(result)"
+                  (mouseenter)="hoveredResult = result.url"
+                  (mouseleave)="hoveredResult = null"
                 >
                   <div style="position: relative; aspect-ratio: 9/16; overflow: hidden;">
-                    @if (result.thumbnail) {
+                    <!-- Miniatura -->
+                    @if (result.image && hoveredResult !== result.url) {
                       <img
-                        [src]="result.thumbnail"
+                        [src]="result.image"
                         style="width: 100%; height: 100%; object-fit: cover;"
                         loading="lazy"
                       />
                     }
+                    <!-- Video al hacer hover -->
+                    @if (hoveredResult === result.url && result.download_url) {
+                      <video
+                        [src]="result.download_url"
+                        style="width: 100%; height: 100%; object-fit: cover;"
+                        autoplay
+                        muted
+                        loop
+                        playsinline
+                      ></video>
+                    }
+                    <!-- Badges inferior -->
                     <div
-                      style="position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.7); padding: 2px 5px; border-radius: 3px; font-size: 0.65rem; color: white;"
+                      style="position: absolute; bottom: 4px; left: 4px; right: 4px; display: flex; justify-content: space-between; align-items: flex-end;"
                     >
-                      {{ result.source }}
+                      @if (result.duration) {
+                        <span
+                          style="background: rgba(0,0,0,0.7); padding: 1px 5px; border-radius: 3px; font-size: 0.6rem; color: white;"
+                        >
+                          {{ result.duration }}s
+                        </span>
+                      }
+                      <span
+                        style="background: rgba(0,0,0,0.7); padding: 2px 5px; border-radius: 3px; font-size: 0.65rem; color: white; margin-left: auto;"
+                      >
+                        {{ result.source }}
+                      </span>
                     </div>
+                    <!-- Overlay de selección al hover -->
+                    @if (hoveredResult === result.url) {
+                      <div
+                        style="position: absolute; inset: 0; border: 2px solid rgba(168,85,247,0.8); border-radius: var(--radius-sm); pointer-events: none;"
+                      ></div>
+                    }
                   </div>
                   <div
-                    style="padding: 6px; font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                    style="padding: 6px 8px; font-size: 0.7rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                    [title]="result.user || result.photographer || ''"
                   >
-                    {{ result.title || 'Sin título' }}
+                    {{ result.user || result.photographer || 'Stock video' }}
                   </div>
                 </div>
               }
@@ -126,6 +169,7 @@ export class BrollSearchModalComponent {
   results: any[] = [];
   searching = false;
   searched = false;
+  hoveredResult: string | null = null;
 
   constructor(
     private jobService: JobService,
@@ -165,7 +209,7 @@ export class BrollSearchModalComponent {
   selectVideo(result: any) {
     if (!this.jobId || this.sceneId === null) return;
     this.jobService
-      .selectBrollVideo(this.jobId, this.sceneId, result.url, result.source)
+      .selectBrollVideo(this.jobId, this.sceneId, result.download_url, result.source)
       .subscribe({
         next: () => {
           this.toast.success('¡B-Roll asignado a la escena!');

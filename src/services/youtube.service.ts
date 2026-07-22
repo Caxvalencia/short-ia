@@ -107,6 +107,22 @@ export class YoutubeService {
   }
 
   /**
+   * Limpia las credenciales guardadas en caso de error invalid_grant.
+   */
+  clearCredentials(): void {
+    this.oauth2Client.setCredentials({});
+
+    if (fs.existsSync(this.credentialsPath)) {
+      try {
+        fs.unlinkSync(this.credentialsPath);
+        logger.info('[YoutubeService] Credenciales OAuth2 locales eliminadas por token inválido.');
+      } catch (error) {
+        logger.error(`[YoutubeService] Error al eliminar el archivo de credenciales: ${error}`);
+      }
+    }
+  }
+
+  /**
    * Obtiene la información básica del canal autenticado (título y descripción).
    */
   async getChannelInfo(): Promise<{ channelName: string } | null> {
@@ -134,6 +150,10 @@ export class YoutubeService {
       return null;
     } catch (error) {
       logger.error(`[YoutubeService] Error al obtener información del canal: ${error}`);
+
+      if (String(error).includes('invalid_grant')) {
+        this.clearCredentials();
+      }
 
       return null;
     }
@@ -263,6 +283,10 @@ export class YoutubeService {
       logger.error(
         `[YoutubeService] [Job:${jobId.substring(0, 8)}] Error al subir el video: ${errMsg}`,
       );
+
+      if (errMsg.includes('invalid_grant')) {
+        this.clearCredentials();
+      }
 
       this.uploadsInProgress.set(jobId, {
         status: 'failed',

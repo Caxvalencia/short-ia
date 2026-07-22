@@ -11,8 +11,12 @@ import {
   Save,
   Smartphone,
   Sparkles,
+  Upload,
+  Video,
 } from 'lucide-angular';
-import { Job } from '../../models/script.models';
+import { Guion, Job } from '../../models/script.models';
+import { JobService } from '../../services/job.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-script-editor',
@@ -35,14 +39,14 @@ import { Job } from '../../models/script.models';
             Guión y Hub de Edición de Escenas
           </h2>
           <span style="font-size: 0.85rem; color: var(--text-secondary);">
-            {{ job.script_json?.escenas?.length || 0 }} escenas · ~{{
-              job.script_json?.meta?.duracion_estimada_segundos
+            {{ script?.escenas?.length || 0 }} escenas · ~{{
+              script?.meta?.duracion_estimada_segundos
             }}s
           </span>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 16px;">
-          @for (escena of job.script_json?.escenas; track escena.id) {
+          @for (escena of script?.escenas; track escena.id) {
             <div
               class="scene-card"
               style="background: rgba(18, 18, 30, 0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius); padding: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);"
@@ -129,14 +133,14 @@ import { Job } from '../../models/script.models';
                     style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(255,255,255,0.15);"
                   >
                     @if (escena.broll_preprocessed_path || escena.broll_path) {
-                      @if (escena.broll_type === 'image' || isImageFile(escena.broll_path)) {
+                      @if (isImagePreview(escena)) {
                         <img
-                          [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                          [src]="getMediaUrl(escena.id)"
                           style="width: 100%; height: 100%; object-fit: cover;"
                         />
                       } @else {
                         <video
-                          [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                          [src]="getMediaUrl(escena.id)"
                           style="width: 100%; height: 100%; object-fit: cover;"
                           controls
                           playsinline
@@ -154,11 +158,38 @@ import { Job } from '../../models/script.models';
                   <button
                     class="btn-copy"
                     (click)="onIaGenerate(escena)"
-                    style="width: 100%; justify-content: center; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600; gap: 6px;"
+                    style="width: 100%; justify-content: center; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600; gap: 6px; margin-bottom: 6px;"
                   >
                     <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
                     Generar IA
                   </button>
+                  <div style="display: flex; gap: 6px;">
+                    <button
+                      class="btn-copy"
+                      (click)="onStockSearch(escena)"
+                      style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; gap: 4px;"
+                    >
+                      <lucide-icon [img]="VideoIcon" size="12"></lucide-icon>
+                      Stock
+                    </button>
+
+                    <button
+                      class="btn-copy"
+                      (click)="fileInput.click()"
+                      style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; gap: 4px;"
+                    >
+                      <lucide-icon [img]="UploadIcon" size="12"></lucide-icon>
+                      Local
+                    </button>
+
+                    <input
+                      #fileInput
+                      type="file"
+                      accept="video/*,image/*"
+                      style="display: none;"
+                      (change)="onLocalFileUpload($event, escena.id)"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -213,12 +244,25 @@ export class ScriptEditorComponent {
   SaveIcon = Save;
   RotateCwIcon = RotateCw;
   BotIcon = Bot;
+  VideoIcon = Video;
+  UploadIcon = Upload;
+
   @Input() job: Job | null = null;
   @Output() continue = new EventEmitter<any>();
   @Output() regenerateScript = new EventEmitter<string>();
   @Output() generateIaBroll = new EventEmitter<{ sceneId: number; prompt: string }>();
+  @Output() openBrollSearch = new EventEmitter<{ sceneId: number; query: string }>();
+
+  get script(): Guion | null {
+    return this.job?.script || this.job?.script_json || null;
+  }
 
   feedback = '';
+
+  constructor(
+    private jobService: JobService,
+    private toast: ToastService,
+  ) {}
 
   isImageFile(path?: string): boolean {
     if (!path) return false;
@@ -240,5 +284,41 @@ export class ScriptEditorComponent {
       sceneId: escena.id,
       prompt: escena.descripcion_visual_broll,
     });
+  }
+
+  onStockSearch(escena: any) {
+    this.openBrollSearch.emit({
+      sceneId: escena.id,
+      query: escena.descripcion_visual_broll || '',
+    });
+  }
+
+  onLocalFileUpload(event: Event, sceneId: number) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0 || !this.job) return;
+
+    const file = input.files[0];
+    this.jobService.uploadBrollLocal(this.job.id, sceneId, file).subscribe({
+      next: () => {
+        this.toast.success(`Archivo "${file.name}" asignado a la escena ${sceneId}`);
+        // Recargar el job en el servicio
+        this.jobService.getJob(this.job!.id).subscribe();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.error || 'Error al subir el archivo local');
+      },
+    });
+  }
+
+  getMediaUrl(escenaId: number): string {
+    if (!this.job) {
+      return '';
+    }
+
+    return this.jobService.getMediaUrl(this.job.id, escenaId, this.job.updated_at);
+  }
+
+  isImagePreview(escena: any): boolean {
+    return this.jobService.isImagePreview(escena);
   }
 }

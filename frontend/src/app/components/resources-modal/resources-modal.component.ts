@@ -1,6 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { Folder, ImageOff, LucideAngularModule, Sparkles, Upload, Video, X } from 'lucide-angular';
+import {
+  Clapperboard,
+  Folder,
+  ImageOff,
+  LucideAngularModule,
+  Mic,
+  Smartphone,
+  Sparkles,
+  Upload,
+  Video,
+  X,
+} from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -89,9 +100,10 @@ import { ToastService } from '../../services/toast.service';
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                       <div>
                         <strong
-                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                         >
-                          LOCUCIÓN (VOZ):
+                          <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+                          Texto de voz (narración)
                         </strong>
                         <div
                           style="font-size: 0.88rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);"
@@ -108,9 +120,10 @@ import { ToastService } from '../../services/toast.service';
 
                       <div>
                         <strong
-                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                         >
-                          TEXTO EN PANTALLA (SUBTÍTULO):
+                          <lucide-icon [img]="SmartphoneIcon" size="14"></lucide-icon>
+                          Texto en pantalla (subtítulo)
                         </strong>
                         <div
                           style="font-size: 0.82rem; font-weight: 600; color: var(--accent-3); background: rgba(245, 158, 11, 0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.2);"
@@ -121,9 +134,10 @@ import { ToastService } from '../../services/toast.service';
 
                       <div>
                         <strong
-                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 4px;"
+                          style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                         >
-                          DESCRIPCIÓN VISUAL / PROMPT B-ROLL:
+                          <lucide-icon [img]="ClapperboardIcon" size="14"></lucide-icon>
+                          Prompt B-Roll
                         </strong>
                         <div
                           style="font-size: 0.8rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.2);"
@@ -146,14 +160,14 @@ import { ToastService } from '../../services/toast.service';
                         style="position: relative; width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(255,255,255,0.15);"
                       >
                         @if (escena.broll_preprocessed_path || escena.broll_path) {
-                          @if (escena.broll_type === 'image' || isImageFile(escena.broll_path)) {
+                          @if (isImagePreview(escena)) {
                             <img
-                              [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                              [src]="getMediaUrl(escena.id)"
                               style="width: 100%; height: 100%; object-fit: cover;"
                             />
                           } @else {
                             <video
-                              [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/media'"
+                              [src]="getMediaUrl(escena.id)"
                               style="width: 100%; height: 100%; object-fit: cover;"
                               controls
                               playsinline
@@ -235,9 +249,13 @@ export class ResourcesModalComponent {
   VideoIcon = Video;
   UploadIcon = Upload;
   ImageOffIcon = ImageOff;
+  MicIcon = Mic;
+  SmartphoneIcon = Smartphone;
+  ClapperboardIcon = Clapperboard;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;
+  @Input() reloadTrigger = 0;
   @Output() closeEvent = new EventEmitter<void>();
   @Output() openIaBroll = new EventEmitter<{ sceneId: number; prompt: string }>();
   @Output() openBrollSearch = new EventEmitter<{ sceneId: number; query: string }>();
@@ -257,6 +275,8 @@ export class ResourcesModalComponent {
   }
 
   ngOnChanges() {
+    // Recargar siempre que la modal esté abierta y tengamos jobId
+    // (cubre apertura inicial y cuando reloadTrigger cambia tras asignar B-roll)
     if (this.isOpen && this.jobId) {
       this.loadJobDetails();
     }
@@ -357,5 +377,17 @@ export class ResourcesModalComponent {
         this.toast.error(err.error?.error || 'Error al subir el archivo local');
       },
     });
+  }
+
+  getMediaUrl(escenaId: number): string {
+    if (!this.job) {
+      return '';
+    }
+
+    return this.jobService.getMediaUrl(this.job.id, escenaId, this.job.updated_at);
+  }
+
+  isImagePreview(escena: any): boolean {
+    return this.jobService.isImagePreview(escena);
   }
 }

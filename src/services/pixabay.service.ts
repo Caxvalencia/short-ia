@@ -27,7 +27,9 @@ export class PixabayService implements IImageService {
     }
 
     if (!this.apiKey) {
-      logger.warn(`[PixabayService] [Job:${jobId.substring(0, 8)}] PIXABAY_API_KEY no configurada.`);
+      logger.warn(
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] PIXABAY_API_KEY no configurada.`,
+      );
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
 
@@ -46,10 +48,14 @@ export class PixabayService implements IImageService {
         };
       }
 
-      logger.warn(`[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados para "${query}".`);
+      logger.warn(
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados para "${query}".`,
+      );
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     } catch (error) {
-      logger.warn(`[PixabayService] [Job:${jobId.substring(0, 8)}] Error: ${error}. Usando Picsum.`);
+      logger.warn(
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] Error: ${error}. Usando Picsum.`,
+      );
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
   }
@@ -78,13 +84,12 @@ export class PixabayService implements IImageService {
         return {
           id: hit.id,
           url: hit.pageURL,
-          image: hit.picture_id
-            ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg`
-            : '',
+          image: hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : '',
           duration: hit.duration,
           width: chosen.width,
           height: chosen.height,
           download_url: chosen.url,
+          user: hit.user ?? '',
           source: 'pixabay',
         };
       })

@@ -120,8 +120,77 @@ import { ToastService } from '../../services/toast.service';
             <div
               style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
             >
-              <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos
+              <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos (Re-renderizado
+              Rápido)
             </div>
+
+            <!-- Visualizador de Subtítulos en Tiempo Real -->
+            <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+              <div
+                style="position: relative; width: 280px; height: 498px; background: #07070c; border: 1px solid rgba(168, 85, 247, 0.25); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 16px 16px;"
+              >
+                <!-- Video real limpio (sin subtítulos) para preview -->
+                @if (jobId) {
+                  <video
+                    #previewVideo
+                    [src]="'/api/output/' + jobId + '/stream/clean'"
+                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
+                    autoplay
+                    [muted]="true"
+                    muted="true"
+                    loop
+                    playsinline
+                    (timeupdate)="onTimeUpdate(previewVideo.currentTime)"
+                  ></video>
+                  <!-- Overlay oscuro sutil para mejorar legibilidad -->
+                  <div
+                    style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25); pointer-events: none;"
+                  ></div>
+                } @else {
+                  <div
+                    style="position: absolute; inset: 0; opacity: 0.2; background: linear-gradient(135deg, #a855f7, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 2.2rem;"
+                  >
+                    🎬
+                  </div>
+                }
+
+                <!-- Contenedor del subtítulo (Karaoke reactivo en tiempo real) -->
+                <div
+                  [style.top]="subPosition === 'top' ? '12%' : 'auto'"
+                  [style.bottom]="subPosition === 'bottom' ? '12%' : 'auto'"
+                  style="position: absolute; left: 0; right: 0; padding: 10px; text-align: center; pointer-events: none; display: flex; justify-content: center; z-index: 10;"
+                >
+                  <div
+                    [style.font-family]="subFont"
+                    [style.font-size.px]="getScaledFontSize()"
+                    [style.text-shadow]="getPreviewTextShadow()"
+                    style="font-weight: 900; line-height: 1.2; word-wrap: break-word; text-align: center; max-width: 90%; display: flex; flex-direction: column; align-items: center;"
+                  >
+                    <!-- Línea 1 -->
+                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
+                      @for (w of activeLine1; track $index) {
+                        <span [style.color]="w.isActive ? subActiveColor : subPrimaryColor">{{
+                          w.text
+                        }}</span>
+                      }
+                    </div>
+                    <!-- Línea 2 -->
+                    @if (activeLine2.length > 0) {
+                      <div
+                        style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 2px;"
+                      >
+                        @for (w of activeLine2; track $index) {
+                          <span [style.color]="w.isActive ? subActiveColor : subPrimaryColor">{{
+                            w.text
+                          }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div
               style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
             >
@@ -135,6 +204,7 @@ import { ToastService } from '../../services/toast.service';
                   <option value="Georgia">Georgia</option>
                   <option value="Verdana">Verdana</option>
                   <option value="Helvetica">Helvetica</option>
+                  <option value="Comic Sans MS">Comic Sans MS</option>
                 </select>
               </div>
               <div>
@@ -183,6 +253,20 @@ import { ToastService } from '../../services/toast.service';
                   style="height: 36px; padding: 2px 4px;"
                 />
               </div>
+
+              <div>
+                <label class="form-label" style="font-size: 0.78rem;">Outline</label>
+                <input
+                  type="number"
+                  class="form-input"
+                  [(ngModel)]="subOutlineSize"
+                  name="subOutlineSize"
+                  min="0"
+                  max="30"
+                  style="margin: 0;"
+                />
+              </div>
+
               <div>
                 <label class="form-label" style="font-size: 0.78rem;">Palabras/bloque</label>
                 <input
@@ -193,21 +277,23 @@ import { ToastService } from '../../services/toast.service';
                   min="1"
                   max="6"
                   style="margin: 0;"
+                  (ngModelChange)="onSubtitleConfigChange()"
                 />
               </div>
-              <div style="display: flex; flex-direction: column; justify-content: flex-end;">
-                <label
-                  style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
-                >
-                  <input
-                    type="checkbox"
-                    [(ngModel)]="subUppercase"
-                    name="subUppercase"
-                    style="width: auto; margin: 0;"
-                  />
-                  Mayúsculas
-                </label>
-              </div>
+            </div>
+            <div style="margin-bottom: 10px;">
+              <label
+                style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
+              >
+                <input
+                  type="checkbox"
+                  [(ngModel)]="subUppercase"
+                  name="subUppercase"
+                  style="width: auto; margin: 0;"
+                  (ngModelChange)="onSubtitleConfigChange()"
+                />
+                Mayúsculas
+              </label>
             </div>
           </div>
 
@@ -246,7 +332,7 @@ import { ToastService } from '../../services/toast.service';
                     type="button"
                     (click)="previewRerenderVoice()"
                     style="padding: 8px; display: flex; align-items: center; height: 38px; width: 38px; justify-content: center;"
-                    title="Probar voz"
+                    data-tooltip="Probar voz"
                   >
                     <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
                   </button>
@@ -364,8 +450,14 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   subPosition = 'bottom';
   subPrimaryColor = '#ffffff';
   subActiveColor = '#ffff00';
+  subOutlineSize = 14;
   subWords = 3;
   subUppercase = true;
+
+  activeLine1: { text: string; isActive: boolean }[] = [];
+  activeLine2: { text: string; isActive: boolean }[] = [];
+  private subtitlesTimeline: any[] = [];
+  private rawScript: any = null;
 
   // Voz re-render
   rrVoice = '';
@@ -394,6 +486,121 @@ export class RerenderModalComponent implements OnChanges, OnInit {
       this.submitting = false;
       this.rrRegenerateAudio = false;
       this.rrRebuildVideo = false;
+      this.activeLine1 = [{ text: 'Texto de Preview', isActive: false }];
+      this.activeLine2 = [];
+      this.subtitlesTimeline = [];
+      this.rawScript = null;
+
+      if (this.jobId) {
+        this.jobService.getJob(this.jobId).subscribe({
+          next: (job) => {
+            const style = job.options?.subtitle_style || job.options_json?.subtitle_style;
+            if (style) {
+              this.subFont = style.font_name || this.subFont;
+              this.subSize = String(style.font_size) || this.subSize;
+              this.subPosition = style.position || this.subPosition;
+              this.subPrimaryColor = style.primary_color || this.subPrimaryColor;
+              this.subActiveColor = style.active_color || this.subActiveColor;
+              this.subOutlineSize =
+                style.outline_size !== undefined ? style.outline_size : this.subOutlineSize;
+              this.subWords =
+                style.words_per_block !== undefined ? style.words_per_block : this.subWords;
+              this.subUppercase =
+                style.uppercase !== undefined ? style.uppercase : this.subUppercase;
+            }
+            const bgm = job.options?.bgm || job.options_json?.bgm;
+            if (bgm) {
+              this.bgmMode = bgm.mode || this.bgmMode;
+              this.bgmTrack = bgm.filename || this.bgmTrack;
+              this.bgmVolume = bgm.volume !== undefined ? bgm.volume : this.bgmVolume;
+            }
+
+            const script = job.script_json || job.script;
+            if (script) {
+              this.rawScript = script;
+              this.buildSubtitlesTimeline(script);
+            }
+          },
+        });
+      }
+    }
+  }
+
+  buildSubtitlesTimeline(script: any) {
+    this.subtitlesTimeline = [];
+    if (!script || !script.escenas) return;
+
+    let timeOffsetSec = 0;
+    script.escenas.forEach((escena: any) => {
+      const words = escena.timestamps_json || [];
+      const wordsPerBlock = Math.min(6, Math.max(1, this.subWords || 3));
+      const uppercase = this.subUppercase;
+
+      for (let i = 0; i < words.length; i += wordsPerBlock) {
+        const chunk = words.slice(i, i + wordsPerBlock);
+        if (chunk.length === 0) continue;
+
+        const start = chunk[0].start + timeOffsetSec;
+        const end = chunk[chunk.length - 1].end + timeOffsetSec;
+
+        const wordsDetails = chunk.map((w: any) => ({
+          word: uppercase ? w.word.toUpperCase() : w.word,
+          start: w.start + timeOffsetSec,
+          end: w.end + timeOffsetSec,
+        }));
+
+        this.subtitlesTimeline.push({ start, end, words: wordsDetails });
+      }
+      timeOffsetSec += (escena.duracion_audio_real_ms || 0) / 1000;
+    });
+  }
+
+  onSubtitleConfigChange() {
+    if (this.rawScript) {
+      this.buildSubtitlesTimeline(this.rawScript);
+    }
+  }
+
+  onTimeUpdate(currentTime: number) {
+    if (this.subtitlesTimeline.length === 0) {
+      this.activeLine1 = [
+        { text: this.subUppercase ? 'TEXTO DE PREVIEW' : 'Texto de Preview', isActive: false },
+      ];
+      this.activeLine2 = [];
+      return;
+    }
+
+    const activeBlock = this.subtitlesTimeline.find(
+      (b) => currentTime >= b.start && currentTime <= b.end,
+    );
+
+    if (activeBlock) {
+      const wordsDetails = activeBlock.words.map((w: any) => {
+        const isActive = currentTime >= w.start && currentTime <= w.end;
+        return {
+          text: w.word,
+          isActive,
+        };
+      });
+
+      if (wordsDetails.length >= 4) {
+        const half = Math.ceil(wordsDetails.length / 2);
+        this.activeLine1 = wordsDetails.slice(0, half);
+        this.activeLine2 = wordsDetails.slice(half);
+      } else {
+        this.activeLine1 = wordsDetails;
+        this.activeLine2 = [];
+      }
+    } else {
+      if (currentTime < 0.2) {
+        this.activeLine1 = [
+          { text: this.subUppercase ? 'TEXTO DE PREVIEW' : 'Texto de Preview', isActive: false },
+        ];
+        this.activeLine2 = [];
+      } else {
+        this.activeLine1 = [];
+        this.activeLine2 = [];
+      }
     }
   }
 
@@ -410,6 +617,20 @@ export class RerenderModalComponent implements OnChanges, OnInit {
     audio.play().catch(() => {});
   }
 
+  getScaledFontSize(): number {
+    const size = parseInt(this.subSize, 10) || 150;
+
+    return Math.round(size * (280 / 1080));
+  }
+
+  getPreviewTextShadow(): string {
+    const outline = this.subOutlineSize || 14;
+    const ratio = 280 / 1080;
+    const outlinePx = Math.max(1, Math.round(outline * ratio));
+
+    return `${outlinePx}px ${outlinePx}px 0 #000, -${outlinePx}px -${outlinePx}px 0 #000, ${outlinePx}px -${outlinePx}px 0 #000, -${outlinePx}px ${outlinePx}px 0 #000, 0 0 4px rgba(0,0,0,0.8)`;
+  }
+
   submit() {
     if (!this.jobId) return;
     this.submitting = true;
@@ -420,6 +641,7 @@ export class RerenderModalComponent implements OnChanges, OnInit {
       position: this.subPosition,
       primary_color: this.subPrimaryColor,
       active_color: this.subActiveColor,
+      outline_size: this.subOutlineSize,
       words_per_block: this.subWords,
       uppercase: this.subUppercase,
     };

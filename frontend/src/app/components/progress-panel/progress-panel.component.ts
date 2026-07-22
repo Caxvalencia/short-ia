@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  CheckCircle,
+  Check,
   Download,
   Film,
   LucideAngularModule,
@@ -48,38 +48,48 @@ import { JobService } from '../../services/job.service';
           @for (step of steps; track step.key; let last = $last) {
             <div style="display: flex; align-items: center; flex: 1; min-width: 0;">
               <div
-                style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 60px;"
+                style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 70px;"
               >
                 <div
                   [style.background]="getStepBg(step.key)"
                   [style.border-color]="getStepBorder(step.key)"
-                  style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; transition: all 0.3s; font-size: 0.75rem; font-weight: 700;"
+                  style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; transition: all 0.3s; font-size: 0.8rem; font-weight: 700; box-shadow: 0 0 10px rgba(0,0,0,0.2);"
                 >
                   @if (getStepStatus(step.key) === 'done') {
-                    <lucide-icon [img]="CheckIcon" size="14" style="color: #22c55e;"></lucide-icon>
+                    <lucide-icon
+                      [img]="CheckIcon"
+                      size="14"
+                      style="color: #22c55e; stroke-width: 3;"
+                    ></lucide-icon>
                   } @else if (getStepStatus(step.key) === 'active') {
                     <div
-                      style="width: 10px; height: 10px; border-radius: 50%; background: var(--accent-1); animation: pulse 1.5s infinite;"
+                      style="width: 12px; height: 12px; border-radius: 50%; background: var(--accent-1); animation: pulse 1.5s infinite;"
                     ></div>
                   } @else {
                     <span style="color: var(--text-muted);">{{ step.num }}</span>
                   }
                 </div>
+
                 <div style="text-align: center;">
-                  <div style="font-size: 0.65rem; color: var(--text-muted); font-weight: 600;">
-                    P{{ step.num }}
+                  <div
+                    style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;"
+                  >
+                    PASO {{ step.num }}
                   </div>
                   <div
-                    style="font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap;"
+                    [style.color]="getStepTextColor(step.key)"
+                    [style.font-weight]="getStepTextWeight(step.key)"
+                    style="font-size: 0.78rem; white-space: nowrap; margin-top: 1px; transition: color 0.3s;"
                   >
                     {{ step.name }}
                   </div>
                 </div>
               </div>
+
               @if (!last) {
                 <div
                   [style.background]="getConnectorBg(step.key)"
-                  style="flex: 1; height: 2px; margin: 0 4px; transition: background 0.3s; margin-bottom: 26px;"
+                  style="flex: 1; height: 3px; margin: 0 6px; transition: background 0.3s; margin-bottom: 26px; border-radius: 99px;"
                 ></div>
               }
             </div>
@@ -102,7 +112,7 @@ import { JobService } from '../../services/job.service';
             <button
               (click)="clearLogs()"
               style="background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; padding: 2px;"
-              title="Limpiar consola"
+              data-tooltip="Limpiar consola"
             >
               <lucide-icon [img]="TrashIcon" size="13"></lucide-icon>
             </button>
@@ -234,7 +244,7 @@ import { JobService } from '../../services/job.service';
   ],
 })
 export class ProgressPanelComponent implements OnChanges, OnDestroy {
-  CheckIcon = CheckCircle;
+  CheckIcon = Check;
   TerminalIcon = Terminal;
   TrashIcon = Trash2;
   ZapIcon = Zap;
@@ -370,15 +380,29 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   getStepBorder(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    if (s === 'done') return 'rgba(34,197,94,0.5)';
+    if (s === 'done') return '#22c55e';
     if (s === 'active') return 'var(--accent-1)';
     return 'rgba(255,255,255,0.1)';
   }
 
   getConnectorBg(stepKey: string): string {
-    return this.getStepStatus(stepKey) === 'done'
-      ? 'rgba(34,197,94,0.4)'
-      : 'rgba(255,255,255,0.08)';
+    const s = this.getStepStatus(stepKey);
+    if (s === 'done') {
+      return 'linear-gradient(90deg, #22c55e 0%, var(--accent-1) 100%)';
+    }
+    return 'rgba(255,255,255,0.08)';
+  }
+
+  getStepTextColor(stepKey: string): string {
+    const s = this.getStepStatus(stepKey);
+    if (s === 'done') return '#22c55e';
+    if (s === 'active') return 'var(--accent-1)';
+    return 'var(--text-secondary)';
+  }
+
+  getStepTextWeight(stepKey: string): string {
+    const s = this.getStepStatus(stepKey);
+    return s === 'pending' ? '500' : '700';
   }
 
   getStatusText(status: string): string {

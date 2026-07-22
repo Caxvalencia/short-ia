@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { ExternalLink, LucideAngularModule, X, Youtube } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 
@@ -13,6 +21,7 @@ import { JobService } from '../../services/job.service';
         <div
           class="modal-card card"
           style="width: 100%; max-width: 500px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+          (click)="$event.stopPropagation()"
         >
           <!-- Header -->
           <div
@@ -104,7 +113,7 @@ import { JobService } from '../../services/job.service';
     }
   `,
 })
-export class YoutubeModalComponent implements OnInit, OnDestroy {
+export class YoutubeModalComponent implements OnInit, OnChanges, OnDestroy {
   YoutubeIcon = Youtube;
   XIcon = X;
   ExternalLinkIcon = ExternalLink;
@@ -125,6 +134,18 @@ export class YoutubeModalComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     if (this.isOpen && this.jobId) {
+      this.startUpload();
+    }
+  }
+
+  ngOnChanges(changes: any) {
+    if (changes.isOpen && this.isOpen && this.jobId) {
+      // Reiniciar estado antes de iniciar una nueva subida
+      this.status = 'idle';
+      this.statusMessage = 'Iniciando subida...';
+      this.progress = 0;
+      this.videoId = null;
+      this.errorMessage = null;
       this.startUpload();
     }
   }

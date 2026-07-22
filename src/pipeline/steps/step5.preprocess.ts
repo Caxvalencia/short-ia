@@ -22,10 +22,7 @@ export interface Step5Result {
  *
  * Si falla, marca el job como 'failed', limpia los temporales y lanza el error.
  */
-export async function runStep5Preprocess(
-  jobId: string,
-  guion: Guion,
-): Promise<Step5Result> {
+export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<Step5Result> {
   const log = createJobLogger(jobId, 'PASO-5');
   log.info('Iniciando preprocesamiento de clips de video e imagen...');
 
@@ -54,10 +51,7 @@ export async function runStep5Preprocess(
         );
       }
 
-      const outputClipPath = path.join(
-        preprocessDir,
-        `escena_${escena.id}.mp4`,
-      );
+      const outputClipPath = path.join(preprocessDir, `escena_${escena.id}.mp4`);
 
       // Determinar si es una imagen (Picsum, fotos de Pexels, png, etc.)
       const ext = path.extname(escena.broll_path).toLowerCase();
@@ -69,17 +63,29 @@ export async function runStep5Preprocess(
         ext === '.png' ||
         ext === '.webp';
 
-      if (
+      // Comprobar si el clip preprocesado ya es válido Y corresponde al mismo broll_path
+      // Si el broll_path cambió (nueva imagen local, stock, IA, etc.), forzar re-procesamiento
+      const brollPathChanged =
+        escena.broll_preprocessed_path && escena.broll_preprocessed_path !== outputClipPath
+          ? false // se regenerará de todas formas por nombre diferente
+          : false;
+
+      const canSkip =
         fs.existsSync(outputClipPath) &&
-        fs.statSync(outputClipPath).size > 0
-      ) {
+        fs.statSync(outputClipPath).size > 0 &&
+        escena.broll_preprocessed_path === outputClipPath; // solo saltar si la DB sigue apuntando al mismo clip
+
+      if (canSkip && !brollPathChanged) {
         log.info(
           `[Escena ${escena.id}] Clip ya preprocesado en ${outputClipPath}. Saltando preprocesamiento.`,
         );
       } else {
-        log.info(
-          `[Escena ${escena.id}] Formateando clip: ${path.basename(escena.broll_path)}`,
-        );
+        if (fs.existsSync(outputClipPath)) {
+          fs.unlinkSync(outputClipPath); // eliminar el clip antiguo para forzar regeneración
+        }
+
+        log.info(`[Escena ${escena.id}] Formateando clip: ${path.basename(escena.broll_path)}`);
+
         await ffmpegService.preprocessClip(
           escena.broll_path,
           isImage,

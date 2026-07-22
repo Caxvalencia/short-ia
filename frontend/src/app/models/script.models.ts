@@ -53,4 +53,5 @@ export interface Job {
   script_json?: Guion | null;
   output_path?: string | null;
   options_json?: any;
+  options?: any;
 }

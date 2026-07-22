@@ -109,12 +109,12 @@ export class PexelsService implements IImageService {
         });
       });
     } catch (err: any) {
+      const msg = err?.message ?? String(err);
       logger.error(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error en petición de descarga axios:`,
-        err,
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error en petición de descarga axios: ${msg}`,
       );
       writer.close();
-      throw err;
+      throw new Error(`Error al descargar recurso desde ${url}: ${msg}`);
     }
   }
 
@@ -341,6 +341,7 @@ export class PexelsService implements IImageService {
             width: video.width,
             height: video.height,
             download_url: chosenFile.link,
+            user: video.user?.name ?? '',
             source: 'pexels',
           });
         }

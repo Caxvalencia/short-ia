@@ -391,7 +391,7 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                       class="btn-secondary"
                       (click)="playVoicePreview()"
                       style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center;"
-                      title="Escuchar preview"
+                      data-tooltip="Escuchar preview"
                     >
                       <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
                     </button>

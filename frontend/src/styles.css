@@ -226,6 +226,7 @@ body {
   border-radius: var(--radius);
   padding: 24px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  margin: auto;
 }
 
 /* Galería Flexbox de 3 Columnas */
@@ -254,4 +255,131 @@ body {
     flex: 0 0 100% !important;
     max-width: 100% !important;
   }
+}
+
+/* ── Tooltips personalizados ── */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after,
+[data-tooltip]::before {
+  position: absolute;
+  left: 50%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    visibility 0.16s ease;
+  z-index: 1000;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: min(320px, 82vw);
+  padding: 9px 11px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  border-radius: 8px;
+  background: rgba(15, 15, 25, 0.98);
+  color: var(--text-primary);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  transform: translateX(-50%) translateY(4px);
+}
+
+[data-tooltip]::before {
+  content: '';
+  bottom: calc(100% + 4px);
+  width: 10px;
+  height: 10px;
+  background: rgba(15, 15, 25, 0.98);
+  border-right: 1px solid rgba(168, 85, 247, 0.35);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.35);
+  transform: translateX(-50%) translateY(4px) rotate(45deg);
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+[data-tooltip]:hover::before,
+[data-tooltip]:focus::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) rotate(45deg);
+}
+
+[data-tooltip]:focus {
+  outline: 2px solid rgba(168, 85, 247, 0.55);
+  outline-offset: 3px;
+}
+
+/* Tooltip posicionado abajo a la izquierda */
+[data-tooltip].tooltip-bottom-left::after {
+  bottom: auto;
+  top: calc(100% + 10px);
+  left: auto;
+  right: 0;
+  transform: translateY(-4px);
+}
+
+[data-tooltip].tooltip-bottom-left::before {
+  bottom: auto;
+  top: calc(100% + 4px);
+  left: auto;
+  right: 12px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid rgba(168, 85, 247, 0.35);
+  border-top: 1px solid rgba(168, 85, 247, 0.35);
+  transform: translateY(-4px) rotate(45deg);
+}
+
+[data-tooltip].tooltip-bottom-left:hover::after,
+[data-tooltip].tooltip-bottom-left:focus::after {
+  transform: translateY(0);
+}
+
+[data-tooltip].tooltip-bottom-left:hover::before,
+[data-tooltip].tooltip-bottom-left:focus::before {
+  transform: translateY(0) rotate(45deg);
+}
+
+/* Alineación global de Iconos Lucide */
+lucide-icon,
+.lucide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+lucide-icon svg,
+.lucide svg {
+  display: block;
+}
+
+/* Centrar contenido en botones circulares */
+button[style*="border-radius: 50%"],
+button[style*="border-radius:50%"],
+.btn-circle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
 }

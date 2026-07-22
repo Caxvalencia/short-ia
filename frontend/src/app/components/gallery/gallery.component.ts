@@ -134,7 +134,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openJobDetail(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);"
-                  title="Personalizar Subtítulos / Editar Guión"
+                  data-tooltip="Personalizar Subtítulos / Editar Guión"
                 >
                   <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
                 </button>
@@ -143,7 +143,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openRerenderModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;"
-                  title="Re-renderizar: cambiar música o subtítulos"
+                  data-tooltip="Re-renderizar: cambiar música o subtítulos"
                 >
                   <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
                 </button>
@@ -152,7 +152,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openMetadataModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center;"
-                  title="Copys de Redes Sociales"
+                  data-tooltip="Copys de Redes Sociales"
                 >
                   <lucide-icon [img]="Share2Icon" size="14"></lucide-icon>
                 </button>
@@ -161,7 +161,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openYoutubeModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444;"
-                  title="Publicar en YouTube"
+                  data-tooltip="Publicar en YouTube"
                 >
                   <lucide-icon [img]="YoutubeIcon" size="14"></lucide-icon>
                 </button>
@@ -170,7 +170,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openResourcesModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);"
-                  title="Ver y editar recursos (audios, B-roll)"
+                  data-tooltip="Ver y editar recursos (audios, B-roll)"
                 >
                   <lucide-icon [img]="FolderIcon" size="14"></lucide-icon>
                 </button>
@@ -179,7 +179,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="deleteJob(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; color: #ef4444;"
-                  title="Eliminar Video"
+                  data-tooltip="Eliminar Video"
                 >
                   <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
                 </button>
@@ -223,6 +223,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
     <app-resources-modal
       [isOpen]="isResourcesOpen"
       [jobId]="selectedJobId"
+      [reloadTrigger]="resourcesReloadTrigger"
       (closeEvent)="isResourcesOpen = false"
       (openIaBroll)="onOpenIaBrollFromResources($event)"
       (openBrollSearch)="onOpenBrollSearchFromResources($event)"
@@ -235,7 +236,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
       [sceneId]="selectedSceneId"
       [defaultPrompt]="selectedPrompt"
       (closeEvent)="isIaBrollOpen = false"
-      (generated)="loadGallery()"
+      (generated)="onIaBrollGeneratedFromResources()"
     ></app-ia-broll-modal>
 
     <app-broll-search-modal
@@ -244,7 +245,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
       [sceneId]="selectedSceneId"
       [defaultQuery]="selectedQuery"
       (closeEvent)="isBrollSearchOpen = false"
-      (selected)="loadGallery()"
+      (selected)="onBrollSelectedFromResources()"
     ></app-broll-search-modal>
   `,
 })
@@ -275,6 +276,7 @@ export class GalleryComponent implements OnInit {
 
   selectedJobId: string | null = null;
   selectedEntregables: any = null;
+  resourcesReloadTrigger = 0;
   selectedSceneId: number | null = null;
   selectedPrompt = '';
   selectedQuery = '';
@@ -341,6 +343,18 @@ export class GalleryComponent implements OnInit {
     this.selectedSceneId = evt.sceneId;
     this.selectedQuery = evt.query;
     this.isBrollSearchOpen = true;
+  }
+
+  onBrollSelectedFromResources() {
+    this.isBrollSearchOpen = false;
+    this.resourcesReloadTrigger++; // fuerza reload en resources-modal
+    this.loadGallery();
+  }
+
+  onIaBrollGeneratedFromResources() {
+    this.isIaBrollOpen = false;
+    this.resourcesReloadTrigger++; // fuerza reload en resources-modal
+    this.loadGallery();
   }
 
   onRerenderStarted(jobId: string) {

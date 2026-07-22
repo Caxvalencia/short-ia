@@ -40,6 +40,9 @@ jobRepository.resetRunningJobsOnStartup();
 const angularDistDir = path.join(__dirname, '..', 'frontend', 'dist', 'frontend', 'browser');
 const publicDir = path.join(__dirname, '..', 'public');
 
+// Servir siempre la carpeta de audios públicos (previews de voces, etc.)
+app.use('/audio', express.static(path.join(publicDir, 'audio')));
+
 if (fs.existsSync(angularDistDir)) {
   app.use(express.static(angularDistDir));
   logger.info(`Servidor Express listo: sirviendo aplicación Angular 22 desde ${angularDistDir}`);

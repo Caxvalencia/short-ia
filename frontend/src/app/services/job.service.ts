@@ -1,7 +1,7 @@
-import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Job } from '../models/script.models';
+import { Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { Job } from '../models/script.models';
 
 @Injectable({
   providedIn: 'root',
@@ -79,10 +79,8 @@ export class JobService {
   }
 
   searchBroll(query: string, jobId: string, sceneId: number): Observable<any> {
-    return this.http.post(`${this.apiUrl}/broll/search`, {
-      query,
-      job_id: jobId,
-      scene_id: sceneId,
+    return this.http.get(`${this.apiUrl}/broll/search`, {
+      params: { query },
     });
   }
 
@@ -92,7 +90,7 @@ export class JobService {
     downloadUrl: string,
     source: string = 'pexels',
   ): Observable<any> {
-    return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/select`, {
+    return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll`, {
       download_url: downloadUrl,
       source,
     });
@@ -137,5 +135,22 @@ export class JobService {
   // ── Health ─────────────────────────────────────────────────────────
   checkHealth(): Observable<any> {
     return this.http.get('/health');
+  }
+
+  // ── Media Helper ───────────────────────────────────────────────────
+  getMediaUrl(jobId: string, sceneId: number, updatedAt?: string): string {
+    const t = updatedAt ? new Date(updatedAt).getTime() : new Date().getTime();
+
+    return `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/media?t=${t}`;
+  }
+
+  isImagePreview(escena: any): boolean {
+    const path = escena.broll_preprocessed_path || escena.broll_path;
+
+    if (!path) {
+      return false;
+    }
+
+    return /\.(jpg|jpeg|png|webp)$/i.test(path);
   }
 }
