@@ -127,15 +127,21 @@ export class GeminiService implements ILLMService {
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     const log = options?.jobId ? createJobLogger(options.jobId, 'PASO-1') : logger;
-    
-    log.info(`[Gemini] Iniciando generación de guión para el tema: "${topic}" usando modelo ${this.textModel}`);
+
+    log.info(
+      `[Gemini] Iniciando generación de guión para el tema: "${topic}" usando modelo ${this.textModel}`,
+    );
 
     let factsContext = '';
 
     if (options?.web_search) {
-      log.info(`[Búsqueda Web] 🌐 La opción de búsqueda en internet (Google Search Grounding) está ACTIVADA.`);
+      log.info(
+        `[Búsqueda Web] 🌐 La opción de búsqueda en internet (Google Search Grounding) está ACTIVADA.`,
+      );
       try {
-        log.info(`[Búsqueda Web] 🔎 Fase 1: Realizando búsqueda en Google para verificar información sobre: "${topic}"...`);
+        log.info(
+          `[Búsqueda Web] 🔎 Fase 1: Realizando búsqueda en Google para verificar información sobre: "${topic}"...`,
+        );
         const researchModel = this.genAI.getGenerativeModel({
           model: this.textModel,
           systemInstruction:
@@ -149,14 +155,18 @@ export class GeminiService implements ILLMService {
         log.info(
           `[Búsqueda Web] ✅ Búsqueda completada. Hechos recopilados de internet (primeros 200 caracteres):\n"${factsContext.substring(0, 200)}..."`,
         );
-        log.info(`[Búsqueda Web] 🧠 Fase 2: Redactando guión estructurado final inyectando datos verificados.`);
+        log.info(
+          `[Búsqueda Web] 🧠 Fase 2: Redactando guión estructurado final inyectando datos verificados.`,
+        );
       } catch (researchErr) {
         log.error(
           `[Búsqueda Web] ❌ Error durante la fase de investigación en internet: ${researchErr}. Continuando generación con conocimiento interno.`,
         );
       }
     } else {
-      log.info(`[Búsqueda Web] 💤 Búsqueda en internet desactivada. Generando guión directamente con conocimiento base.`);
+      log.info(
+        `[Búsqueda Web] 💤 Búsqueda en internet desactivada. Generando guión directamente con conocimiento base.`,
+      );
     }
 
     const model = this.genAI.getGenerativeModel({
@@ -202,6 +212,7 @@ Genera el JSON del guión ahora:`;
     }
 
     logger.info(`[Gemini] Guión generado: ${validation.data.escenas.length} escenas`);
+
     return validation.data;
   }
 }

@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
   Output,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -38,32 +40,39 @@ import { JobService } from '../../services/job.service';
           >
             JOB · {{ jobId.slice(0, 8).toUpperCase() }}
           </div>
-          <div style="font-size: 0.88rem; color: var(--text-secondary);">{{ statusText }}</div>
+          <div style="font-size: 0.88rem; color: var(--text-secondary); font-weight: 600;">
+            {{ statusText }}
+          </div>
         </div>
 
         <!-- Steps Track -->
         <div
-          style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px;"
+          style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 20px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; padding-left: 6px; padding-right: 6px;"
         >
           @for (step of steps; track step.key; let last = $last) {
             <div style="display: flex; align-items: center; flex: 1; min-width: 0;">
               <div
-                style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 70px;"
+                style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 75px;"
               >
                 <div
                   [style.background]="getStepBg(step.key)"
                   [style.border-color]="getStepBorder(step.key)"
-                  style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; transition: all 0.3s; font-size: 0.8rem; font-weight: 700; box-shadow: 0 0 10px rgba(0,0,0,0.2);"
+                  [style.box-shadow]="getStepShadow(step.key)"
+                  [style.transform]="getStepStatus(step.key) === 'active' ? 'scale(1.15)' : 'none'"
+                  style="position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; font-size: 0.85rem; font-weight: 700;"
                 >
                   @if (getStepStatus(step.key) === 'done') {
                     <lucide-icon
                       [img]="CheckIcon"
-                      size="14"
+                      size="16"
                       style="color: #22c55e; stroke-width: 3;"
                     ></lucide-icon>
                   } @else if (getStepStatus(step.key) === 'active') {
+                    <span style="color: #ffffff; font-weight: 800; font-size: 0.85rem;">{{
+                      step.num
+                    }}</span>
                     <div
-                      style="width: 12px; height: 12px; border-radius: 50%; background: var(--accent-1); animation: pulse 1.5s infinite;"
+                      style="position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent-1); animation: pulse-ring 1.5s infinite; pointer-events: none;"
                     ></div>
                   } @else {
                     <span style="color: var(--text-muted);">{{ step.num }}</span>
@@ -72,14 +81,22 @@ import { JobService } from '../../services/job.service';
 
                 <div style="text-align: center;">
                   <div
-                    style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;"
+                    [style.color]="
+                      getStepStatus(step.key) === 'active' ? 'var(--accent-1)' : 'var(--text-muted)'
+                    "
+                    style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s;"
                   >
                     PASO {{ step.num }}
                   </div>
                   <div
                     [style.color]="getStepTextColor(step.key)"
                     [style.font-weight]="getStepTextWeight(step.key)"
-                    style="font-size: 0.78rem; white-space: nowrap; margin-top: 1px; transition: color 0.3s;"
+                    [style.text-shadow]="
+                      getStepStatus(step.key) === 'active'
+                        ? '0 0 10px rgba(168, 85, 247, 0.6)'
+                        : 'none'
+                    "
+                    style="font-size: 0.78rem; white-space: nowrap; margin-top: 1px; transition: all 0.3s;"
                   >
                     {{ step.name }}
                   </div>
@@ -229,15 +246,20 @@ import { JobService } from '../../services/job.service';
   `,
   styles: [
     `
-      @keyframes pulse {
-        0%,
-        100% {
-          opacity: 1;
-          transform: scale(1);
+      @keyframes pulse-ring {
+        0% {
+          transform: scale(0.95);
+          opacity: 0.8;
+          box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7);
         }
-        50% {
-          opacity: 0.5;
-          transform: scale(0.8);
+        70% {
+          transform: scale(1.25);
+          opacity: 0;
+          box-shadow: 0 0 0 10px rgba(168, 85, 247, 0);
+        }
+        100% {
+          transform: scale(0.95);
+          opacity: 0;
         }
       }
     `,
@@ -257,6 +279,8 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   @Output() statusChange = new EventEmitter<string>();
   @Output() goToGallery = new EventEmitter<void>();
   @Output() openYoutube = new EventEmitter<string>();
+
+  @ViewChild('logsContainer') logsContainerRef?: ElementRef<HTMLDivElement>;
 
   status = '';
   statusText = 'Iniciando...';
@@ -322,9 +346,19 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
       next: (res) => {
         if (res.logs && res.logs.length > this.logs.length) {
           this.logs = res.logs;
+          this.scrollToBottom();
         }
       },
     });
+  }
+
+  private scrollToBottom() {
+    setTimeout(() => {
+      if (this.logsContainerRef?.nativeElement) {
+        const el = this.logsContainerRef.nativeElement;
+        el.scrollTop = el.scrollHeight;
+      }
+    }, 50);
   }
 
   clearLogs() {
@@ -344,45 +378,88 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   getStepStatus(stepKey: string): 'pending' | 'active' | 'done' {
     const stepNum = parseInt(stepKey.replace('step', ''), 10);
-    const statusMap: Record<string, number> = {
-      pending: 0,
+    const s = this.status || '';
+
+    if (s === 'done') return 'done';
+    if (s === 'failed' || s === 'pending') return 'pending';
+
+    // Pasos que ya han finalizado en el pipeline
+    const doneStepMap: Record<string, number> = {
       step1_done: 1,
       step2_done: 2,
       step3_done: 3,
       step4_done: 4,
       step5_done: 5,
-      done: 6,
-      failed: 0,
     };
-    const processingMap: Record<string, number> = {
+
+    // Pasos que están en ejecución activa
+    const activeStepMap: Record<string, number> = {
+      step1: 1,
+      step1_script: 1,
       processing_step1: 1,
+      step2: 2,
+      step2_audio: 2,
       generating_audio: 2,
+      step3: 3,
+      step3_broll: 3,
       processing_broll: 3,
+      step4: 4,
+      step4_subtitles: 4,
       generating_subtitles: 4,
+      step5: 5,
+      step5_preprocess: 5,
       preprocessing: 5,
+      step6: 6,
+      step6_render: 6,
       rendering: 6,
     };
 
-    const currentStep = statusMap[this.status] ?? processingMap[this.status] ?? 0;
-    const isProcessing = this.status in processingMap;
+    if (activeStepMap[s] === stepNum) {
+      return 'active';
+    }
 
-    if (isProcessing && processingMap[this.status] === stepNum) return 'active';
-    if (currentStep >= stepNum) return 'done';
+    if (activeStepMap[s]) {
+      const activeNum = activeStepMap[s];
+      if (stepNum < activeNum) return 'done';
+      return 'pending';
+    }
+
+    if (doneStepMap[s]) {
+      const completedNum = doneStepMap[s];
+      if (stepNum <= completedNum) return 'done';
+      return 'pending';
+    }
+
+    // Evaluación flexible si viene con formato alternativo
+    const lowerS = s.toLowerCase();
+    if (lowerS.includes(`step${stepNum}`)) {
+      if (lowerS.includes('done')) return 'done';
+      return 'active';
+    }
+
     return 'pending';
   }
 
   getStepBg(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    if (s === 'done') return 'rgba(34,197,94,0.1)';
-    if (s === 'active') return 'rgba(168,85,247,0.15)';
-    return 'rgba(255,255,255,0.03)';
+    if (s === 'done') return 'rgba(34, 197, 94, 0.15)';
+    if (s === 'active')
+      return 'linear-gradient(135deg, rgba(168, 85, 247, 0.4), rgba(6, 182, 212, 0.4))';
+    return 'rgba(255, 255, 255, 0.03)';
   }
 
   getStepBorder(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
     if (s === 'done') return '#22c55e';
     if (s === 'active') return 'var(--accent-1)';
-    return 'rgba(255,255,255,0.1)';
+    return 'rgba(255, 255, 255, 0.12)';
+  }
+
+  getStepShadow(stepKey: string): string {
+    const s = this.getStepStatus(stepKey);
+    if (s === 'done') return '0 0 10px rgba(34, 197, 94, 0.3)';
+    if (s === 'active') return '0 0 16px rgba(168, 85, 247, 0.7), 0 0 8px rgba(6, 182, 212, 0.5)';
+    return '0 0 10px rgba(0, 0, 0, 0.2)';
   }
 
   getConnectorBg(stepKey: string): string {
@@ -390,7 +467,7 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
     if (s === 'done') {
       return 'linear-gradient(90deg, #22c55e 0%, var(--accent-1) 100%)';
     }
-    return 'rgba(255,255,255,0.08)';
+    return 'rgba(255, 255, 255, 0.08)';
   }
 
   getStepTextColor(stepKey: string): string {
@@ -402,22 +479,28 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   getStepTextWeight(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    return s === 'pending' ? '500' : '700';
+    return s === 'pending' ? '500' : '800';
   }
 
   getStatusText(status: string): string {
     const map: Record<string, string> = {
       pending: 'En cola...',
+      step1_script: 'Generando guión con IA...',
       processing_step1: 'Generando guión con IA...',
       step1_done: '¡Guión listo! Esperando confirmación',
+      step2_audio: 'Generando audio TTS...',
       generating_audio: 'Generando audio TTS...',
       step2_done: 'Audio generado',
+      step3_broll: 'Buscando y procesando B-Roll...',
       processing_broll: 'Buscando y procesando B-Roll...',
       step3_done: 'B-Roll listo',
+      step4_subtitles: 'Generando subtítulos...',
       generating_subtitles: 'Generando subtítulos...',
       step4_done: 'Subtítulos listos',
+      step5_preprocess: 'Preprocesando clips...',
       preprocessing: 'Preprocesando clips...',
       step5_done: 'Clips procesados',
+      step6_render: 'Renderizando video final...',
       rendering: 'Renderizando video final...',
       done: '¡Video listo!',
       failed: 'Error en el proceso',
