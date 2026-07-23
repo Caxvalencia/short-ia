@@ -132,6 +132,15 @@ export class JobService {
     );
   }
 
+  // ── Configuración / Settings ────────────────────────────────────────
+  getSettings(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/settings`);
+  }
+
+  saveSettings(settings: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/settings`, settings);
+  }
+
   // ── Health ─────────────────────────────────────────────────────────
   checkHealth(): Observable<any> {
     return this.http.get('/health');

@@ -12,6 +12,7 @@ import { ToastService } from './services/toast.service';
 import { Download, LucideAngularModule, RefreshCw } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
+import { SettingsViewComponent } from './components/settings-view/settings-view.component';
 
 @Component({
   selector: 'app-root',
@@ -27,6 +28,7 @@ import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-moda
     LucideAngularModule,
     BrollSearchModalComponent,
     IaBrollModalComponent,
+    SettingsViewComponent,
   ],
   template: `
     <div class="bg-grid"></div>
@@ -171,6 +173,10 @@ import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-moda
           </div>
         </div>
       }
+
+      @if (activeTab() === 'settings') {
+        <app-settings-view></app-settings-view>
+      }
     </main>
 
     <!-- Modal Global de YouTube -->
@@ -222,7 +228,7 @@ import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-moda
   `,
 })
 export class AppComponent {
-  activeTab = signal<'create' | 'gallery' | 'jobs'>('create');
+  activeTab = signal<'create' | 'gallery' | 'jobs' | 'settings'>('create');
   jobService = inject(JobService);
   toastService = inject(ToastService);
 
@@ -323,10 +329,11 @@ export class AppComponent {
     return 'rgba(156, 163, 175, 0.25)';
   }
 
-  onTabChange(tab: 'create' | 'gallery' | 'jobs') {
+  onTabChange(tab: 'create' | 'gallery' | 'jobs' | 'settings') {
     this.activeTab.set(tab);
+
     if (tab === 'jobs') {
-      this.jobService.getJobs().subscribe();
+      this.refreshJobs();
     }
   }
 

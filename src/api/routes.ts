@@ -1376,4 +1376,27 @@ router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) =
   }
 });
 
+// ──────────────────────────────────────────────────────────────────
+// GET /api/settings — Consultar configuración global
+// ──────────────────────────────────────────────────────────────────
+router.get('/settings', (_req: Request, res: Response) => {
+  const { configService } = require('../services/config.service');
+  res.json(configService.getConfig());
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/settings — Actualizar configuración global
+// ──────────────────────────────────────────────────────────────────
+router.post('/settings', (req: Request, res: Response) => {
+  const { configService } = require('../services/config.service');
+
+  try {
+    const updated = configService.updateConfig(req.body ?? {});
+    res.json({ message: 'Configuración guardada exitosamente', settings: updated });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al guardar configuración: ${errMsg}` });
+  }
+});
+
 export default router;

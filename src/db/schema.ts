@@ -48,6 +48,13 @@ function initSchema(db: DatabaseSync): void {
       created_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key         TEXT PRIMARY KEY,
+      value       TEXT NOT NULL,
+      is_secret   INTEGER NOT NULL DEFAULT 0,
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_jobs_status  ON jobs(status);
     CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
     CREATE INDEX IF NOT EXISTS idx_media_library_broll ON media_library(text_key);

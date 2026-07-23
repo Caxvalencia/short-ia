@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
 dotenv.config({ override: true });
 
+import { configService } from './services/config.service';
+// Inicializar config desde data/app-config.json
+configService.getConfig();
+
 import cors from 'cors';
 import express, { Application } from 'express';
 import fs from 'fs';

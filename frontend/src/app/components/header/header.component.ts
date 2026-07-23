@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
-import { Image, List, LucideAngularModule, Play, Video, Youtube } from 'lucide-angular';
+import { Image, List, LucideAngularModule, Play, Settings, Video, Youtube } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -57,19 +57,22 @@ import { JobService } from '../../services/job.service';
             ></lucide-icon>
             Mis Jobs
           </button>
+
+          <button
+            class="nav-pill"
+            [class.active]="activeTab() === 'settings'"
+            (click)="selectTab('settings')"
+          >
+            <lucide-icon
+              [img]="SettingsIcon"
+              size="15"
+              style="display: inline-block; vertical-align: middle; margin-right: 4px;"
+            ></lucide-icon>
+            Configuración
+          </button>
         </nav>
 
         <div style="display: flex; gap: 14px; align-items: center; margin-left: 16px;">
-          <!-- Server Status -->
-          <div class="header-status">
-            <span
-              class="status-dot"
-              [class.online]="serverOnline()"
-              [class.error]="!serverOnline()"
-            ></span>
-            <span class="status-text">{{ serverStatusText() }}</span>
-          </div>
-
           <!-- YouTube Status -->
           <div
             class="header-status tooltip-bottom-left"
@@ -194,14 +197,15 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ImageIcon = Image;
   ListIcon = List;
   YoutubeIcon = Youtube;
+  SettingsIcon = Settings;
 
-  activeTab = signal<'create' | 'gallery' | 'jobs'>('create');
+  activeTab = signal<'create' | 'gallery' | 'jobs' | 'settings'>('create');
   serverOnline = signal<boolean>(false);
   serverStatusText = signal<string>('Conectando...');
   youtubeConnected = signal<boolean>(false);
   youtubeStatusText = signal<string>('YouTube: Desconectado');
 
-  @Output() tabChange = new EventEmitter<'create' | 'gallery' | 'jobs'>();
+  @Output() tabChange = new EventEmitter<'create' | 'gallery' | 'jobs' | 'settings'>();
 
   private timer: any = null;
 
@@ -216,7 +220,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  selectTab(tab: 'create' | 'gallery' | 'jobs') {
+  selectTab(tab: 'create' | 'gallery' | 'jobs' | 'settings') {
     this.activeTab.set(tab);
     this.tabChange.emit(tab);
   }
