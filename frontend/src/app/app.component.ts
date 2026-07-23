@@ -352,7 +352,9 @@ export class AppComponent {
   }
 
   handleContinue(job: any) {
-    this.jobService.continuePipeline(job.id, { script: job.script || job.script_json }).subscribe({
+    const scriptObj = job.script || job.script_json;
+    const payload = scriptObj ? { script: scriptObj } : {};
+    this.jobService.continuePipeline(job.id, payload).subscribe({
       next: () => {
         this.toastService.success('¡Generación de video continuada!');
         this.currentJobStatus.set('step2_audio');

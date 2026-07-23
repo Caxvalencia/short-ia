@@ -233,12 +233,24 @@ import { JobService } from '../../services/job.service';
           </div>
         }
 
-        <!-- Error -->
-        @if (status === 'failed' && errorMsg) {
+        <!-- Error y Opción de Reintentar -->
+        @if (status === 'failed') {
           <div
-            style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius-sm); padding: 14px; color: #ef4444;"
+            style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius-sm); padding: 16px; color: #ef4444;"
           >
-            <strong>Error:</strong> {{ errorMsg }}
+            @if (errorMsg) {
+              <div style="margin-bottom: 12px;"><strong>Error:</strong> {{ errorMsg }}</div>
+            }
+
+            <button
+              class="btn-primary"
+              (click)="onRetryJob()"
+              [disabled]="retrying"
+              style="background: linear-gradient(135deg, #ef4444, #dc2626); border: none; padding: 10px 18px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(239,68,68,0.3);"
+            >
+              <lucide-icon [img]="RefreshIcon" size="16"></lucide-icon>
+              {{ retrying ? 'Reiniciando...' : 'Reintentar Generación de Video' }}
+            </button>
           </div>
         }
       </div>
@@ -286,6 +298,24 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   statusText = 'Iniciando...';
   errorMsg = '';
   logs: any[] = [];
+  retrying = false;
+
+  onRetryJob() {
+    if (!this.jobId || this.retrying) return;
+
+    this.retrying = true;
+    this.jobService.continuePipeline(this.jobId, {}).subscribe({
+      next: () => {
+        this.retrying = false;
+        this.status = 'pending';
+        this.errorMsg = '';
+        this.startPolling();
+      },
+      error: () => {
+        this.retrying = false;
+      },
+    });
+  }
 
   steps = [
     { key: 'step1', num: 1, name: 'Guión IA' },

@@ -70,7 +70,10 @@ app.get('/health', (_req, res) => {
 
 // ── SPA fallback ─────────────────────────────────────────────
 app.get('*', (_req, res) => {
-  res.sendFile(path.join(publicDir, 'index.html'));
+  const indexFile = fs.existsSync(path.join(angularDistDir, 'index.html'))
+    ? path.join(angularDistDir, 'index.html')
+    : path.join(publicDir, 'index.html');
+  res.sendFile(indexFile);
 });
 
 // ── Iniciar servidor ─────────────────────────────────────────
