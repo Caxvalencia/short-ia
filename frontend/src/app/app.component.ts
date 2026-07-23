@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal, ViewChild } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { CreateJobComponent } from './components/create-job/create-job.component';
 import { GalleryComponent } from './components/gallery/gallery.component';
 import { HeaderComponent } from './components/header/header.component';
@@ -231,6 +232,23 @@ export class AppComponent {
   activeTab = signal<'create' | 'gallery' | 'jobs' | 'settings'>('create');
   jobService = inject(JobService);
   toastService = inject(ToastService);
+  router = inject(Router);
+
+  constructor() {
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        const url = event.urlAfterRedirects.replace('#', '').replace('/', '');
+
+        if (['create', 'gallery', 'jobs', 'settings'].includes(url)) {
+          this.activeTab.set(url as any);
+
+          if (url === 'jobs') {
+            this.refreshJobs();
+          }
+        }
+      }
+    });
+  }
 
   currentJobId = signal<string | null>(null);
   currentJobStatus = signal<string>('');

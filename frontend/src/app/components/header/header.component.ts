@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Image, List, LucideAngularModule, Play, Settings, Video, Youtube } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, RouterLink, RouterLinkActive],
   template: `
     <header class="header">
       <div class="header-inner">
@@ -19,57 +20,41 @@ import { JobService } from '../../services/job.service';
         </a>
 
         <nav class="nav-pills">
-          <button
-            class="nav-pill"
-            [class.active]="activeTab() === 'create'"
-            (click)="selectTab('create')"
-          >
+          <a class="nav-pill" routerLink="/create" routerLinkActive="active">
             <lucide-icon
               [img]="VideoIcon"
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
             Crear
-          </button>
+          </a>
 
-          <button
-            class="nav-pill"
-            [class.active]="activeTab() === 'gallery'"
-            (click)="selectTab('gallery')"
-          >
+          <a class="nav-pill" routerLink="/gallery" routerLinkActive="active">
             <lucide-icon
               [img]="ImageIcon"
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
             Galería
-          </button>
+          </a>
 
-          <button
-            class="nav-pill"
-            [class.active]="activeTab() === 'jobs'"
-            (click)="selectTab('jobs')"
-          >
+          <a class="nav-pill" routerLink="/jobs" routerLinkActive="active">
             <lucide-icon
               [img]="ListIcon"
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
             Mis Jobs
-          </button>
+          </a>
 
-          <button
-            class="nav-pill"
-            [class.active]="activeTab() === 'settings'"
-            (click)="selectTab('settings')"
-          >
+          <a class="nav-pill" routerLink="/settings" routerLinkActive="active">
             <lucide-icon
               [img]="SettingsIcon"
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
             Configuración
-          </button>
+          </a>
         </nav>
 
         <div style="display: flex; gap: 14px; align-items: center; margin-left: 16px;">
