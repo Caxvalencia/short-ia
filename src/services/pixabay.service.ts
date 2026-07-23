@@ -19,9 +19,12 @@ export class PixabayService implements IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
+    aspectRatio?: '9:16' | '16:9' | '1:1',
+    keywords?: string,
   ): Promise<BrollResult> {
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
     const brollDir = path.resolve(tempDir, jobId, 'broll');
+
     if (!fs.existsSync(brollDir)) {
       fs.mkdirSync(brollDir, { recursive: true });
     }
@@ -30,16 +33,21 @@ export class PixabayService implements IImageService {
       logger.warn(
         `[PixabayService] [Job:${jobId.substring(0, 8)}] PIXABAY_API_KEY no configurada.`,
       );
+
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
 
     try {
-      const query = this.sanitizeQuery(description);
+      const query =
+        keywords && keywords.trim().length > 0 ? keywords : this.sanitizeQuery(description);
       const results = await this.searchVideosList(query);
       const first = results[0];
+
       if (first?.download_url) {
         const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.mp4`);
+
         await this.downloadFile(first.download_url, outputPath, jobId);
+
         return {
           scene_id: sceneId,
           file_path: outputPath,
@@ -51,11 +59,13 @@ export class PixabayService implements IImageService {
       logger.warn(
         `[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados para "${query}".`,
       );
+
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     } catch (error) {
       logger.warn(
         `[PixabayService] [Job:${jobId.substring(0, 8)}] Error: ${error}. Usando Picsum.`,
       );
+
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
   }
@@ -76,11 +86,14 @@ export class PixabayService implements IImageService {
     });
 
     const hits = res.data?.hits ?? [];
+
     return hits
       .map((hit: any) => {
         const videos = hit.videos ?? {};
         const chosen = videos.large ?? videos.medium ?? videos.small ?? videos.tiny;
+
         if (!chosen?.url) return null;
+
         return {
           id: hit.id,
           url: hit.pageURL,
@@ -104,7 +117,9 @@ export class PixabayService implements IImageService {
     const outputPath = path.join(brollDir, `escena_${sceneId}.jpg`);
     const randomId = Math.floor(Math.random() * 1000) + sceneId;
     const url = `https://picsum.photos/1080/1920?random=${randomId}`;
+
     await this.downloadFile(url, outputPath, jobId);
+
     return {
       scene_id: sceneId,
       file_path: outputPath,
@@ -136,6 +151,7 @@ export class PixabayService implements IImageService {
     });
 
     response.data.pipe(writer);
+
     return new Promise((resolve, reject) => {
       response.data.on('error', reject);
       writer.on('finish', resolve);

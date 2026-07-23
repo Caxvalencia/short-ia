@@ -1,11 +1,10 @@
-import { createImageService } from '../../services/image.factory';
-import { jobRepository } from '../../db/repository';
-import { libraryRepository } from '../../db/library.repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion, ImageProvider } from '../../types/script.types';
 import * as fs from 'fs';
 import * as path from 'path';
+import { libraryRepository } from '../../db/library.repository';
+import { jobRepository } from '../../db/repository';
+import { createImageService } from '../../services/image.factory';
+import { Guion, ImageProvider } from '../../types/script.types';
+import { createJobLogger } from '../../utils/logger';
 
 export interface Step3Result {
   guion: Guion;
@@ -107,6 +106,7 @@ export async function runStep3Broll(
             jobId,
             escena.duracion_escena_segundos,
             guion.options?.video?.aspect_ratio,
+            escena.broll_keywords,
           );
 
           // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro

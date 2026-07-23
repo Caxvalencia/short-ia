@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
-import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
-import { validateGuion, safeParseJSON } from '../utils/validator';
-import { logger, createJobLogger } from '../utils/logger';
+import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
+import { createJobLogger, logger } from '../utils/logger';
+import { safeParseJSON, validateGuion } from '../utils/validator';
 import { OPENAI_SYSTEM_PROMPT } from './openai.service';
 
 const GUION_RESPONSE_SCHEMA = {
@@ -51,6 +51,11 @@ const GUION_RESPONSE_SCHEMA = {
             type: SchemaType.STRING,
             description: 'Descripción detallada para buscar o generar el video/imagen de fondo',
           },
+          broll_keywords: {
+            type: SchemaType.STRING,
+            description:
+              '2 a 4 palabras clave en INGLÉS optimizadas para buscar en sitios de stock de imágenes (e.g. "cyberpunk neon hacking")',
+          },
           duracion_escena_segundos: {
             type: SchemaType.INTEGER,
             description: 'Duración de esta escena en segundos, entre 3 y 15',
@@ -61,6 +66,7 @@ const GUION_RESPONSE_SCHEMA = {
           'texto_voz',
           'texto_pantalla',
           'descripcion_visual_broll',
+          'broll_keywords',
           'duracion_escena_segundos',
         ],
       },

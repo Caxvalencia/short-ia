@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
-import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
-import { validateGuion, safeParseJSON } from '../utils/validator';
+import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { safeParseJSON, validateGuion } from '../utils/validator';
 
 const SYSTEM_PROMPT = `Eres un experto guionista de videos cortos virales para TikTok, YouTube Shorts y Reels.
 Tu tarea es generar un guión estructurado y atractivo en formato JSON estricto.
@@ -31,6 +31,7 @@ ESTRUCTURA REQUERIDA:
       "texto_voz": "<texto completo que se locutará, mínimo 15 palabras>",
       "texto_pantalla": "<SUBTÍTULO CORTO EN MAYÚSCULAS>",
       "descripcion_visual_broll": "<descripción detallada para buscar/generar imagen o video de fondo>",
+      "broll_keywords": "<2 a 4 palabras clave en INGLÉS para buscar en stock de imágenes, e.g. 'cyberpunk neon'>",
       "duracion_escena_segundos": <número entre 3 y 6>
     }
   ]

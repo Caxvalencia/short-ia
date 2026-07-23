@@ -15,6 +15,7 @@ export interface Escena {
   texto_voz: string;
   texto_pantalla: string;
   descripcion_visual_broll: string;
+  broll_keywords?: string;
   duracion_escena_segundos: number;
   // Campos enriquecidos por pasos posteriores del pipeline
   duracion_audio_real_ms?: number;
@@ -209,6 +210,7 @@ export interface IImageService {
     jobId: string,
     durationSeconds: number,
     aspectRatio?: VideoAspectRatio,
+    keywords?: string,
   ): Promise<BrollResult>;
 }
 

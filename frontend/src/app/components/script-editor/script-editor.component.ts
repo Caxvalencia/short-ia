@@ -9,6 +9,7 @@ import {
   Mic,
   RotateCw,
   Save,
+  Search,
   Smartphone,
   Sparkles,
   Upload,
@@ -122,8 +123,21 @@ import { ToastService } from '../../services/toast.service';
                       class="form-textarea"
                       rows="2"
                       [(ngModel)]="escena.descripcion_visual_broll"
-                      style="font-size: 0.82rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); border: 1px solid rgba(6, 182, 212, 0.25);"
+                      style="font-size: 0.82rem; color: var(--accent-2); font-style: italic; background: rgba(6, 182, 212, 0.06); border: 1px solid rgba(6, 182, 212, 0.25); margin-bottom: 8px;"
                     ></textarea>
+
+                    <label
+                      style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
+                    >
+                      <lucide-icon [img]="SearchIcon" size="14"></lucide-icon>
+                      Keywords Stock (Pexels/Pixabay)
+                    </label>
+                    <input
+                      class="form-input"
+                      [(ngModel)]="escena.broll_keywords"
+                      placeholder="Ej: cyberpunk neon hacking"
+                      style="font-size: 0.85rem; color: var(--accent-1); font-weight: 600; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25);"
+                    />
                   </div>
                 </div>
 
@@ -246,6 +260,7 @@ export class ScriptEditorComponent {
   BotIcon = Bot;
   VideoIcon = Video;
   UploadIcon = Upload;
+  SearchIcon = Search;
 
   @Input() job: Job | null = null;
   @Output() continue = new EventEmitter<any>();
@@ -289,7 +304,7 @@ export class ScriptEditorComponent {
   onStockSearch(escena: any) {
     this.openBrollSearch.emit({
       sceneId: escena.id,
-      query: escena.descripcion_visual_broll || '',
+      query: escena.broll_keywords || escena.descripcion_visual_broll || '',
     });
   }
 

@@ -14,12 +14,15 @@ export class PexelsService implements IImageService {
 
   constructor() {
     const geminiKey = process.env['GEMINI_API_KEY'];
+
     if (geminiKey) {
       this.genAI = new GoogleGenerativeAI(geminiKey);
     }
+
     this.geminiModel = process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash';
 
     const pexelsKey = process.env['PEXELS_API_KEY'];
+
     if (pexelsKey && pexelsKey !== '...' && pexelsKey.trim() !== '') {
       this.pexelsApiKey = pexelsKey;
     }
@@ -33,6 +36,7 @@ export class PexelsService implements IImageService {
       logger.warn(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] GEMINI_API_KEY no configurada. Usando palabras por defecto para keywords.`,
       );
+
       return 'abstract background';
     }
 
@@ -53,9 +57,11 @@ export class PexelsService implements IImageService {
 
       // Reemplazar saltos de línea y limpiar caracteres especiales
       const keywords = text.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, ' ');
+
       logger.info(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] Keywords extraídas para búsqueda: "${keywords}"`,
       );
+
       return keywords;
     } catch (error) {
       logger.warn(
@@ -99,7 +105,9 @@ export class PexelsService implements IImageService {
           writer.close();
           reject(err);
         });
+
         writer.on('finish', () => resolve());
+
         writer.on('error', (err) => {
           logger.error(
             `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al escribir archivo:`,
@@ -110,10 +118,12 @@ export class PexelsService implements IImageService {
       });
     } catch (err: any) {
       const msg = err?.message ?? String(err);
+
       logger.error(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] Error en petición de descarga axios: ${msg}`,
       );
       writer.close();
+
       throw new Error(`Error al descargar recurso desde ${url}: ${msg}`);
     }
   }
@@ -134,8 +144,10 @@ export class PexelsService implements IImageService {
     logger.warn(
       `[PexelsService] [Job:${jobId.substring(0, 8)}] Usando fallback Picsum Photos para escena ${sceneId}`,
     );
+
     try {
       await this.downloadFile(url, outputPath, jobId);
+
       return {
         scene_id: sceneId,
         file_path: outputPath,
@@ -147,6 +159,7 @@ export class PexelsService implements IImageService {
         `[PexelsService] [Job:${jobId.substring(0, 8)}] Error crítico en Picsum fallback:`,
         err,
       );
+
       throw new Error(`[B-Roll Fallback] No se pudo obtener recurso visual de Picsum: ${err}`);
     }
   }
@@ -156,6 +169,8 @@ export class PexelsService implements IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
+    aspectRatio?: '9:16' | '16:9' | '1:1',
+    keywords?: string,
   ): Promise<BrollResult> {
     logger.info(
       `[PexelsService] [Job:${jobId.substring(0, 8)}] Iniciando búsqueda de B-Roll para escena ${sceneId}`,
@@ -173,12 +188,23 @@ export class PexelsService implements IImageService {
       logger.info(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] PEXELS_API_KEY no configurada. Redirigiendo a Fallback Picsum.`,
       );
-      return this.tryPixabayFallback(description, sceneId, jobId, durationSeconds, brollDir);
+
+      return this.tryPixabayFallback(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        brollDir,
+        keywords,
+      );
     }
 
     try {
-      // 2. Traducir descripción a keywords en inglés
-      const query = await this.getEnglishKeywords(description, jobId);
+      // 2. Usar keywords proporcionados o traducir descripción a keywords en inglés
+      const query =
+        keywords && keywords.trim().length > 0
+          ? keywords
+          : await this.getEnglishKeywords(description, jobId);
 
       // 3. Buscar videos en Pexels
       logger.debug(
@@ -214,7 +240,9 @@ export class PexelsService implements IImageService {
             logger.info(
               `[PexelsService] [Job:${jobId.substring(0, 8)}] Video encontrado en Pexels para escena ${sceneId}. ID: ${video.id}`,
             );
+
             await this.downloadFile(chosenFile.link, outputPath, jobId);
+
             return {
               scene_id: sceneId,
               file_path: outputPath,
@@ -250,7 +278,9 @@ export class PexelsService implements IImageService {
           logger.info(
             `[PexelsService] [Job:${jobId.substring(0, 8)}] Foto encontrada en Pexels para escena ${sceneId}. ID: ${photo.id}`,
           );
+
           await this.downloadFile(downloadUrl, outputPath, jobId);
+
           return {
             scene_id: sceneId,
             file_path: outputPath,
@@ -265,13 +295,27 @@ export class PexelsService implements IImageService {
         `[PexelsService] [Job:${jobId.substring(0, 8)}] No se encontraron recursos en Pexels para "${query}". Probando Pixabay/Picsum.`,
       );
 
-      return this.tryPixabayFallback(description, sceneId, jobId, durationSeconds, brollDir);
+      return this.tryPixabayFallback(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        brollDir,
+        keywords,
+      );
     } catch (err: any) {
       logger.warn(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al consultar Pexels: ${err.message ?? err}. Probando Pixabay/Picsum.`,
       );
 
-      return this.tryPixabayFallback(description, sceneId, jobId, durationSeconds, brollDir);
+      return this.tryPixabayFallback(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        brollDir,
+        keywords,
+      );
     }
   }
 
@@ -281,17 +325,22 @@ export class PexelsService implements IImageService {
     jobId: string,
     durationSeconds: number,
     brollDir: string,
+    keywords?: string,
   ): Promise<BrollResult> {
     try {
       const { PixabayService } = require('./pixabay.service') as {
-        PixabayService: new () => IImageService;
+        PixabayService: typeof import('./pixabay.service').PixabayService;
       };
+
       const pixabay = new PixabayService();
-      const result = await pixabay.getBroll(description, sceneId, jobId, durationSeconds);
-      if (result.source === 'pixabay') return result;
-    } catch (error) {
-      logger.warn(`[PexelsService] [Job:${jobId.substring(0, 8)}] Pixabay no disponible: ${error}`);
+
+      return pixabay.getBroll(description, sceneId, jobId, durationSeconds, undefined, keywords);
+    } catch (pixabayErr) {
+      logger.warn(
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al consultar Pixabay como fallback: ${pixabayErr}. Usando Picsum.`,
+      );
     }
+
     return this.downloadPicsumFallback(sceneId, jobId, brollDir);
   }
 
@@ -303,6 +352,7 @@ export class PexelsService implements IImageService {
       logger.warn(
         '[PexelsService] PEXELS_API_KEY no configurada. No se puede realizar búsqueda manual.',
       );
+
       return [];
     }
 
@@ -346,9 +396,11 @@ export class PexelsService implements IImageService {
           });
         }
       }
+
       return results;
     } catch (err: any) {
       logger.error('[PexelsService] Error al buscar videos en Pexels:', err);
+
       return [];
     }
   }

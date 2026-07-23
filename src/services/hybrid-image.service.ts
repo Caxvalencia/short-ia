@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
-import { PexelsService } from './pexels.service';
 import { GeminiImageService } from './gemini-image.service';
+import { PexelsService } from './pexels.service';
 
 export class HybridImageService implements IImageService {
   private pexelsService: PexelsService;
@@ -52,6 +52,7 @@ export class HybridImageService implements IImageService {
     jobId: string,
     durationSeconds: number,
     aspectRatio?: VideoAspectRatio,
+    keywords?: string,
   ): Promise<BrollResult> {
     // Inicializar o recuperar historial de tipos de B-Roll elegidos para este Job
     if (sceneId === 1) {
@@ -106,6 +107,8 @@ export class HybridImageService implements IImageService {
           sceneId,
           jobId,
           durationSeconds,
+          aspectRatio,
+          keywords,
         );
 
         // Si el recurso es de tipo video, lo usamos de inmediato
@@ -157,4 +160,3 @@ export class HybridImageService implements IImageService {
     return finalResult;
   }
 }
-

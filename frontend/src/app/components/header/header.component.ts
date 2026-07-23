@@ -57,18 +57,23 @@ import { JobService } from '../../services/job.service';
           </a>
         </nav>
 
-        <div style="display: flex; gap: 14px; align-items: center; margin-left: 16px;">
+        <div style="width: 200px; text-align: right;">
           <!-- YouTube Status -->
           <div
-            class="header-status tooltip-bottom-left"
+            class="youtube-status tooltip-bottom-left"
+            [class.online]="youtubeConnected()"
+            [class.error]="!youtubeConnected()"
             style="cursor: pointer;"
             (click)="toggleYoutubeAuth()"
             data-tooltip="Haz clic para conectar tu canal de YouTube"
           >
-            <span
-              class="status-dot"
-              [style.background]="youtubeConnected() ? '#22c55e' : '#ef4444'"
-            ></span>
+            <lucide-icon
+              [img]="YoutubeIcon"
+              size="18"
+              strokeWidth="1"
+              style="display: inline-block; vertical-align: middle;"
+            ></lucide-icon>
+
             <span class="status-text">{{ youtubeStatusText() }}</span>
           </div>
         </div>
@@ -92,7 +97,7 @@ import { JobService } from '../../services/job.service';
         height: 64px;
         display: flex;
         align-items: center;
-        gap: 24px;
+        gap: 15px;
       }
       .logo {
         display: flex;
@@ -130,13 +135,14 @@ import { JobService } from '../../services/job.service';
       .nav-pills {
         display: flex;
         gap: 4px;
-        margin-left: auto;
+        margin: 0 auto;
       }
       .nav-pill {
         padding: 6px 16px;
         border-radius: 999px;
         font-size: 0.85rem;
         font-weight: 500;
+        text-decoration: none;
         color: var(--text-secondary);
         cursor: pointer;
         background: transparent;
@@ -151,27 +157,19 @@ import { JobService } from '../../services/job.service';
         background: rgba(168, 85, 247, 0.15);
         color: var(--accent-1);
       }
-      .header-status {
+      .youtube-status {
         display: flex;
         align-items: center;
         gap: 6px;
       }
-      .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--text-muted);
+      .youtube-status.online {
+        color: #22c55e;
       }
-      .status-dot.online {
-        background: #22c55e;
-        box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
-      }
-      .status-dot.error {
-        background: #ef4444;
+      .youtube-status.error {
+        color: #ef4444;
       }
       .status-text {
         font-size: 0.78rem;
-        color: var(--text-muted);
       }
     `,
   ],
@@ -227,7 +225,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       next: (data) => {
         if (data.authenticated) {
           this.youtubeConnected.set(true);
-          this.youtubeStatusText.set(`YouTube: ${data.channelName || 'Conectado'}`);
+          this.youtubeStatusText.set(`${data.channelName || 'Conectado'}`);
         } else {
           this.youtubeConnected.set(false);
           this.youtubeStatusText.set('YouTube: Desconectado');

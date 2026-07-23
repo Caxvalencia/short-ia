@@ -10,6 +10,7 @@ export interface Escena {
   texto_voz: string;
   texto_pantalla: string;
   descripcion_visual_broll: string;
+  broll_keywords?: string;
   duracion_escena_segundos: number;
   duracion_audio_real_ms?: number;
   audio_path?: string;
