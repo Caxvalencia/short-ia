@@ -48,6 +48,16 @@ export interface AppConfig {
   YOUTUBE_CLIENT_SECRET?: string;
   YOUTUBE_REDIRECT_URI?: string;
 
+  // Estilo de Subtítulos y Voz por Defecto
+  DEFAULT_SUBTITLE_FONT?: string;
+  DEFAULT_SUBTITLE_SIZE?: number;
+  DEFAULT_SUBTITLE_POSITION?: string;
+  DEFAULT_SUBTITLE_PRIMARY_COLOR?: string;
+  DEFAULT_SUBTITLE_ACTIVE_COLOR?: string;
+  DEFAULT_SUBTITLE_WORDS_PER_BLOCK?: number;
+  DEFAULT_SUBTITLE_UPPERCASE?: boolean;
+  DEFAULT_VOICE_INSTRUCTIONS?: string;
+
   // Limpieza
   CLEANUP_ON_COMPLETE?: boolean;
 }
@@ -157,6 +167,19 @@ class ConfigService {
       YOUTUBE_CLIENT_SECRET: maskedKey(process.env['YOUTUBE_CLIENT_SECRET']),
       YOUTUBE_REDIRECT_URI:
         process.env['YOUTUBE_REDIRECT_URI'] || 'http://localhost:3030/api/publish/youtube/callback',
+
+      DEFAULT_SUBTITLE_FONT: process.env['DEFAULT_SUBTITLE_FONT'] || 'Helvetica',
+      DEFAULT_SUBTITLE_SIZE: parseInt(process.env['DEFAULT_SUBTITLE_SIZE'] || '120', 10),
+      DEFAULT_SUBTITLE_POSITION: process.env['DEFAULT_SUBTITLE_POSITION'] || 'center',
+      DEFAULT_SUBTITLE_PRIMARY_COLOR: process.env['DEFAULT_SUBTITLE_PRIMARY_COLOR'] || '#FFFFFF',
+      DEFAULT_SUBTITLE_ACTIVE_COLOR: process.env['DEFAULT_SUBTITLE_ACTIVE_COLOR'] || '#FFFF00',
+      DEFAULT_SUBTITLE_WORDS_PER_BLOCK: parseInt(
+        process.env['DEFAULT_SUBTITLE_WORDS_PER_BLOCK'] || '3',
+        10,
+      ),
+      DEFAULT_SUBTITLE_UPPERCASE: (process.env['DEFAULT_SUBTITLE_UPPERCASE'] || 'true') === 'true',
+      DEFAULT_VOICE_INSTRUCTIONS:
+        process.env['DEFAULT_VOICE_INSTRUCTIONS'] || 'acento paisa colombiano',
 
       CLEANUP_ON_COMPLETE: (process.env['CLEANUP_ON_COMPLETE'] || 'false') === 'true',
     };

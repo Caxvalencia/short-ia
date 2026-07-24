@@ -304,6 +304,7 @@ export class PexelsService implements IImageService {
         durationSeconds,
         brollDir,
         keywords,
+        aspectRatio,
       );
     } catch (err: any) {
       logger.warn(
@@ -317,6 +318,7 @@ export class PexelsService implements IImageService {
         durationSeconds,
         brollDir,
         keywords,
+        aspectRatio,
       );
     }
   }
@@ -328,6 +330,7 @@ export class PexelsService implements IImageService {
     durationSeconds: number,
     brollDir: string,
     keywords?: string,
+    aspectRatio?: '9:16' | '16:9' | '1:1',
   ): Promise<BrollResult> {
     // 1. Intentar Pixabay
     try {
@@ -342,7 +345,7 @@ export class PexelsService implements IImageService {
         sceneId,
         jobId,
         durationSeconds,
-        undefined,
+        aspectRatio,
         keywords,
       );
     } catch (pixabayErr) {
@@ -364,7 +367,7 @@ export class PexelsService implements IImageService {
         sceneId,
         jobId,
         durationSeconds,
-        undefined,
+        aspectRatio,
         keywords,
       );
     } catch (coverrErr) {
@@ -381,7 +384,7 @@ export class PexelsService implements IImageService {
 
       const nasa = new NasaService();
 
-      return await nasa.getBroll(description, sceneId, jobId, durationSeconds, undefined, keywords);
+      return await nasa.getBroll(description, sceneId, jobId, durationSeconds, aspectRatio, keywords);
     } catch (nasaErr) {
       logger.warn(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] NASA fallback falló: ${nasaErr}. Intentando Unsplash.`,
@@ -401,7 +404,7 @@ export class PexelsService implements IImageService {
         sceneId,
         jobId,
         durationSeconds,
-        undefined,
+        aspectRatio,
         keywords,
       );
     } catch (unsplashErr) {

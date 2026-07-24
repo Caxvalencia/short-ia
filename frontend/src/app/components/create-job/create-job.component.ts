@@ -771,6 +771,20 @@ export class CreateJobComponent implements OnInit {
         editScript: this.editScript,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+
+      // Guardar también en la base de datos SQLite del servidor
+      this.jobService
+        .saveSettings({
+          DEFAULT_VOICE_INSTRUCTIONS: this.voiceInstructions,
+          DEFAULT_SUBTITLE_FONT: this.subFont,
+          DEFAULT_SUBTITLE_SIZE: this.subSize,
+          DEFAULT_SUBTITLE_POSITION: this.subPosition,
+          DEFAULT_SUBTITLE_PRIMARY_COLOR: this.subPrimaryColor,
+          DEFAULT_SUBTITLE_ACTIVE_COLOR: this.subActiveColor,
+          DEFAULT_SUBTITLE_WORDS_PER_BLOCK: this.subWords,
+          DEFAULT_SUBTITLE_UPPERCASE: this.subUppercase,
+        })
+        .subscribe({ error: () => {} });
     } catch (e) {
       console.warn('Error guardando en localStorage:', e);
     }
@@ -779,35 +793,57 @@ export class CreateJobComponent implements OnInit {
   loadSettings() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
-      const s = JSON.parse(saved);
-      if (s.webSearch !== undefined) this.webSearch = s.webSearch;
-      if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
-      if (s.tone) this.tone = s.tone;
-      if (s.language) this.language = s.language;
-      if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
-      if (s.geminiVoice !== undefined) this.geminiVoice = s.geminiVoice;
-      if (s.voiceStyle !== undefined) this.voiceStyle = s.voiceStyle;
-      if (s.voiceInstructions !== undefined) this.voiceInstructions = s.voiceInstructions;
-      if (s.imageProvider !== undefined) this.imageProvider = s.imageProvider;
-      if (s.aspectRatio) this.aspectRatio = s.aspectRatio;
-      if (s.targetDuration) this.targetDuration = s.targetDuration;
-      if (s.numScenes) this.numScenes = s.numScenes;
-      if (s.clipDuration) this.clipDuration = s.clipDuration;
-      if (s.subFont) this.subFont = s.subFont;
-      if (s.subSize) this.subSize = s.subSize;
-      if (s.subPosition) this.subPosition = s.subPosition;
-      if (s.subPrimaryColor) this.subPrimaryColor = s.subPrimaryColor;
-      if (s.subActiveColor) this.subActiveColor = s.subActiveColor;
-      if (s.subWords) this.subWords = s.subWords;
-      if (s.subUppercase !== undefined) this.subUppercase = s.subUppercase;
-      if (s.bgmMode) this.bgmMode = s.bgmMode;
-      if (s.bgmTrack !== undefined) this.bgmTrack = s.bgmTrack;
-      if (s.bgmVolume !== undefined) this.bgmVolume = s.bgmVolume;
-      if (s.editScript !== undefined) this.editScript = s.editScript;
+      if (saved) {
+        const s = JSON.parse(saved);
+        if (s.webSearch !== undefined) this.webSearch = s.webSearch;
+        if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
+        if (s.tone) this.tone = s.tone;
+        if (s.language) this.language = s.language;
+        if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
+        if (s.geminiVoice !== undefined) this.geminiVoice = s.geminiVoice;
+        if (s.voiceStyle !== undefined) this.voiceStyle = s.voiceStyle;
+        if (s.voiceInstructions !== undefined) this.voiceInstructions = s.voiceInstructions;
+        if (s.imageProvider !== undefined) this.imageProvider = s.imageProvider;
+        if (s.aspectRatio) this.aspectRatio = s.aspectRatio;
+        if (s.targetDuration) this.targetDuration = s.targetDuration;
+        if (s.numScenes) this.numScenes = s.numScenes;
+        if (s.clipDuration) this.clipDuration = s.clipDuration;
+        if (s.subFont) this.subFont = s.subFont;
+        if (s.subSize) this.subSize = s.subSize;
+        if (s.subPosition) this.subPosition = s.subPosition;
+        if (s.subPrimaryColor) this.subPrimaryColor = s.subPrimaryColor;
+        if (s.subActiveColor) this.subActiveColor = s.subActiveColor;
+        if (s.subWords) this.subWords = s.subWords;
+        if (s.subUppercase !== undefined) this.subUppercase = s.subUppercase;
+        if (s.bgmMode) this.bgmMode = s.bgmMode;
+        if (s.bgmTrack !== undefined) this.bgmTrack = s.bgmTrack;
+        if (s.bgmVolume !== undefined) this.bgmVolume = s.bgmVolume;
+        if (s.editScript !== undefined) this.editScript = s.editScript;
+      }
     } catch (e) {
       console.warn('Error cargando de localStorage:', e);
     }
+
+    // Sincronizar desde la BD del backend si existen valores por defecto guardados
+    this.jobService.getSettings().subscribe({
+      next: (config) => {
+        if (!localStorage.getItem(STORAGE_KEY)) {
+          if (config.DEFAULT_VOICE_INSTRUCTIONS)
+            this.voiceInstructions = config.DEFAULT_VOICE_INSTRUCTIONS;
+          if (config.DEFAULT_SUBTITLE_FONT) this.subFont = config.DEFAULT_SUBTITLE_FONT;
+          if (config.DEFAULT_SUBTITLE_SIZE) this.subSize = String(config.DEFAULT_SUBTITLE_SIZE);
+          if (config.DEFAULT_SUBTITLE_POSITION) this.subPosition = config.DEFAULT_SUBTITLE_POSITION;
+          if (config.DEFAULT_SUBTITLE_PRIMARY_COLOR)
+            this.subPrimaryColor = config.DEFAULT_SUBTITLE_PRIMARY_COLOR;
+          if (config.DEFAULT_SUBTITLE_ACTIVE_COLOR)
+            this.subActiveColor = config.DEFAULT_SUBTITLE_ACTIVE_COLOR;
+          if (config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK)
+            this.subWords = Number(config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK);
+          if (config.DEFAULT_SUBTITLE_UPPERCASE !== undefined)
+            this.subUppercase = config.DEFAULT_SUBTITLE_UPPERCASE;
+        }
+      },
+    });
   }
 
   onSubmit() {

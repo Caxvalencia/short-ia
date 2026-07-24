@@ -4,6 +4,10 @@ import * as path from 'path';
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 
+/**
+ * Servicio para búsqueda y descarga de recursos multimedias (Videos y Fotos) desde Pixabay.
+ * Documentación oficial de la API: https://pixabay.com/api/docs/
+ */
 export class PixabayService implements IImageService {
   private apiKey?: string;
 
@@ -31,22 +35,26 @@ export class PixabayService implements IImageService {
 
     if (!this.apiKey) {
       logger.warn(
-        `[PixabayService] [Job:${jobId.substring(0, 8)}] PIXABAY_API_KEY no configurada.`,
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] PIXABAY_API_KEY no configurada. Usando fallback.`,
       );
 
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
 
+    const query =
+      keywords && keywords.trim().length > 0 ? keywords : this.sanitizeQuery(description);
+
     try {
-      const query =
-        keywords && keywords.trim().length > 0 ? keywords : this.sanitizeQuery(description);
-      const results = await this.searchVideosList(query);
-      const first = results[0];
+      // 1. Intentar buscar videos en Pixabay (priorizando la orientación solicitada)
+      const videoResult = await this.searchVideo(query, aspectRatio, jobId);
 
-      if (first?.download_url) {
+      if (videoResult) {
         const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.mp4`);
+        await this.downloadFile(videoResult.download_url, outputPath, jobId);
 
-        await this.downloadFile(first.download_url, outputPath, jobId);
+        logger.info(
+          `[PixabayService] [Job:${jobId.substring(0, 8)}] Video descargado exitosamente para la escena ${sceneId} ("${query}")`,
+        );
 
         return {
           scene_id: sceneId,
@@ -57,60 +65,171 @@ export class PixabayService implements IImageService {
         };
       }
 
+      // 2. Fallback a imágenes HD en Pixabay si no hay videos
+      logger.info(
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] No se encontraron videos para "${query}". Intentando imágenes en Pixabay...`,
+      );
+
+      const imageResult = await this.searchImage(query, aspectRatio, jobId);
+
+      if (imageResult) {
+        const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.jpg`);
+        await this.downloadFile(imageResult.download_url, outputPath, jobId);
+
+        logger.info(
+          `[PixabayService] [Job:${jobId.substring(0, 8)}] Imagen descargada de Pixabay para la escena ${sceneId} ("${query}")`,
+        );
+
+        return {
+          scene_id: sceneId,
+          file_path: outputPath,
+          type: 'image',
+          source: 'pixabay',
+          keywords: query,
+        };
+      }
+
       logger.warn(
-        `[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados para "${query}".`,
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados en Pixabay para "${query}". Usando Picsum.`,
       );
 
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     } catch (error) {
       logger.warn(
-        `[PixabayService] [Job:${jobId.substring(0, 8)}] Error: ${error}. Usando Picsum.`,
+        `[PixabayService] [Job:${jobId.substring(0, 8)}] Error al consultar Pixabay: ${error}. Usando Picsum.`,
       );
 
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
     }
   }
 
-  async searchVideosList(query: string): Promise<any[]> {
+  /**
+   * Busca videos en Pixabay API siguiendo las reglas oficiales.
+   */
+  async searchVideosList(
+    query: string,
+    orientationParam: string = 'vertical',
+    lang: string = 'es',
+  ): Promise<any[]> {
     if (!this.apiKey) return [];
 
-    const res = await axios.get('https://pixabay.com/api/videos/', {
-      timeout: 60000,
-      params: {
-        key: this.apiKey,
-        q: this.sanitizeQuery(query),
-        video_type: 'all',
-        orientation: 'vertical',
-        per_page: 15,
-        safesearch: true,
-      },
-    });
+    try {
+      const res = await axios.get('https://pixabay.com/api/videos/', {
+        timeout: 30000,
+        params: {
+          key: this.apiKey,
+          q: this.sanitizeQuery(query),
+          lang: lang,
+          video_type: 'all',
+          orientation: orientationParam,
+          per_page: 15,
+          safesearch: 'true',
+        },
+      });
 
-    const hits = res.data?.hits ?? [];
+      const hits = res.data?.hits ?? [];
 
-    return hits
-      .map((hit: any) => {
-        const videos = hit.videos ?? {};
-        const chosen = videos.large ?? videos.medium ?? videos.small ?? videos.tiny;
+      return hits
+        .map((hit: any) => {
+          const videos = hit.videos ?? {};
+          // Preferir calidad 'large' o 'medium'
+          const chosen = videos.large ?? videos.medium ?? videos.small ?? videos.tiny;
 
-        if (!chosen?.url) return null;
+          if (!chosen?.url) return null;
 
-        return {
-          id: hit.id,
-          url: hit.pageURL,
-          image: hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : '',
-          duration: hit.duration,
-          width: chosen.width,
-          height: chosen.height,
-          download_url: chosen.url,
-          user: hit.user ?? '',
-          source: 'pixabay',
-        };
-      })
-      .filter(Boolean);
+          return {
+            id: hit.id,
+            url: hit.pageURL,
+            duration: hit.duration,
+            width: chosen.width,
+            height: chosen.height,
+            download_url: chosen.url,
+            user: hit.user ?? '',
+            source: 'pixabay',
+          };
+        })
+        .filter(Boolean);
+    } catch (err) {
+      return [];
+    }
   }
 
-  private async downloadPicsumFallback(
+  /**
+   * Intenta encontrar un video óptimo aplicando estrategias de fallback de orientación e idioma.
+   */
+  private async searchVideo(
+    query: string,
+    aspectRatio?: string,
+    jobId?: string,
+  ): Promise<any | null> {
+    const targetOrientation =
+      aspectRatio === '9:16' ? 'vertical' : aspectRatio === '16:9' ? 'horizontal' : 'all';
+
+    // Intento 1: Idioma español con orientación target
+    let results = await this.searchVideosList(query, targetOrientation, 'es');
+    if (results.length > 0) return results[0];
+
+    // Intento 2: Idioma inglés con orientación target
+    results = await this.searchVideosList(query, targetOrientation, 'en');
+    if (results.length > 0) return results[0];
+
+    // Intento 3: Si pedíamos vertical y no hubo resultados, intentar orientación 'all'
+    if (targetOrientation !== 'all') {
+      results = await this.searchVideosList(query, 'all', 'es');
+      if (results.length > 0) return results[0];
+
+      results = await this.searchVideosList(query, 'all', 'en');
+      if (results.length > 0) return results[0];
+    }
+
+    return null;
+  }
+
+  /**
+   * Busca imágenes en Pixabay API (https://pixabay.com/api/) como fallback de calidad.
+   */
+  private async searchImage(
+    query: string,
+    aspectRatio?: string,
+    jobId?: string,
+  ): Promise<any | null> {
+    if (!this.apiKey) return null;
+
+    const targetOrientation =
+      aspectRatio === '9:16' ? 'vertical' : aspectRatio === '16:9' ? 'horizontal' : 'all';
+
+    try {
+      for (const lang of ['es', 'en']) {
+        const res = await axios.get('https://pixabay.com/api/', {
+          timeout: 30000,
+          params: {
+            key: this.apiKey,
+            q: this.sanitizeQuery(query),
+            lang: lang,
+            image_type: 'photo',
+            orientation: targetOrientation,
+            per_page: 15,
+            safesearch: 'true',
+          },
+        });
+
+        const hits = res.data?.hits ?? [];
+        if (hits.length > 0) {
+          const first = hits[0];
+          const imgUrl = first.largeImageURL || first.fullHDURL || first.webformatURL;
+          if (imgUrl) {
+            return { download_url: imgUrl };
+          }
+        }
+      }
+    } catch (err) {
+      // Ignorar error de API imágenes
+    }
+
+    return null;
+  }
+
+  private downloadPicsumFallback(
     sceneId: number,
     jobId: string,
     brollDir: string,
@@ -119,23 +238,26 @@ export class PixabayService implements IImageService {
     const randomId = Math.floor(Math.random() * 1000) + sceneId;
     const url = `https://picsum.photos/1080/1920?random=${randomId}`;
 
-    await this.downloadFile(url, outputPath, jobId);
-
-    return {
+    return this.downloadFile(url, outputPath, jobId).then(() => ({
       scene_id: sceneId,
       file_path: outputPath,
       type: 'image',
       source: 'picsum',
-    };
+    }));
   }
 
+  /**
+   * Sanitiza la consulta para cumplir con el límite de 100 caracteres de la API de Pixabay.
+   */
   private sanitizeQuery(description: string): string {
-    return description
+    const sanitized = description
       .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
       .split(/\s+/)
       .filter(Boolean)
-      .slice(0, 8)
+      .slice(0, 6)
       .join(' ');
+
+    return sanitized.substring(0, 100).trim();
   }
 
   private async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
@@ -147,7 +269,8 @@ export class PixabayService implements IImageService {
       responseType: 'stream',
       timeout: 60000,
       headers: {
-        'User-Agent': 'Mozilla/5.0 Short-IA',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
       },
     });
 
