@@ -26,10 +26,9 @@ export class FlowImageService implements IImageService {
     // Verificar que la extensión esté conectada antes de encolar
     if (!flowBridgeService.isExtensionOnline()) {
       logger.warn(
-        `[FlowImageService] [Job:${jobId.substring(0, 8)}] La extensión de Chrome no está conectada. Usando fallback stock.`,
+        `[FlowImageService] [Job:${jobId.substring(0, 8)}] La extensión de Chrome no está conectada (offline). Lanzando error para que el caller maneje el fallback.`,
       );
-
-      return this.stockFallback(description, sceneId, jobId, durationSeconds, keywords);
+      throw new Error('FlowBridge offline: la extensión de Chrome no está conectada');
     }
 
     try {

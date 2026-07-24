@@ -48,8 +48,8 @@ class FlowBridgeService {
   /** Timestamp del último poll de la extensión */
   private lastExtensionPing: number = 0;
 
-  /** Timeout por defecto para una tarea (3 minutos) */
-  private readonly TASK_TIMEOUT_MS = 3 * 60 * 1000;
+  /** Timeout por defecto para una tarea (5 minutos) */
+  private readonly TASK_TIMEOUT_MS = 5 * 60 * 1000;
 
   /**
    * Encola una nueva tarea de generación de imagen y retorna una promesa

@@ -23,7 +23,7 @@
 
   const API_BASE = 'http://localhost:3030/api/flow-bridge';
   const POLL_INTERVAL_MS = 3000;
-  const MAX_GENERATION_WAIT_MS = 150_000; // 2.5 minutos max por generación
+  const MAX_GENERATION_WAIT_MS = 270_000; // 4.5 minutos max por generación (backend timeout: 5 min)
 
   let isProcessing = false;
   let overlayEl = null;

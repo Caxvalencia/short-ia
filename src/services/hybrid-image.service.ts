@@ -1,9 +1,8 @@
 import * as fs from 'fs';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
-import { GeminiImageService } from './gemini-image.service';
 import { FlowImageService } from './flow-image.service';
-import { flowBridgeService } from './flow-bridge.service';
+import { GeminiImageService } from './gemini-image.service';
 import { PexelsService } from './pexels.service';
 
 export class HybridImageService implements IImageService {
@@ -88,33 +87,25 @@ export class HybridImageService implements IImageService {
     let finalResult: BrollResult;
 
     if (preferAI) {
-      if (flowBridgeService.isExtensionOnline()) {
-        logger.info(
-          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena clasificada como conceptual/fantasía. Generando imagen IA vía Google Flow Bridge para escena ${sceneId}...`,
+      // Intentar siempre Google Flow Bridge primero. Si la extensión está offline
+      // o si falla por cualquier razón, FlowImageService lanza excepción y caemos a Gemini API.
+      logger.info(
+        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena conceptual/fantasía — intentando Google Flow Bridge para escena ${sceneId}...`,
+      );
+      try {
+        finalResult = await this.flowImageService.getBroll(
+          description,
+          sceneId,
+          jobId,
+          durationSeconds,
+          aspectRatio,
         );
-        try {
-          finalResult = await this.flowImageService.getBroll(
-            description,
-            sceneId,
-            jobId,
-            durationSeconds,
-            aspectRatio,
-          );
-        } catch (flowErr) {
-          logger.warn(
-            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Flow Bridge falló: ${flowErr}. Usando Gemini API como respaldo.`,
-          );
-          finalResult = await this.geminiImageService.getBroll(
-            description,
-            sceneId,
-            jobId,
-            durationSeconds,
-            aspectRatio,
-          );
-        }
-      } else {
         logger.info(
-          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Extensión offline. Generando imagen IA con Gemini API para escena ${sceneId}...`,
+          `[HybridImageService] [Job:${jobId.substring(0, 8)}] ✓ Imagen generada vía Google Flow Bridge para escena ${sceneId}`,
+        );
+      } catch (flowErr) {
+        logger.warn(
+          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Flow Bridge falló para escena ${sceneId}: ${flowErr}. Usando Gemini API como respaldo.`,
         );
 
         finalResult = await this.geminiImageService.getBroll(
@@ -169,33 +160,25 @@ export class HybridImageService implements IImageService {
           `[HybridImageService] [Job:${jobId.substring(0, 8)}] Error al intentar buscar video de stock: ${err.message ?? err}. Rebotando a generación de imagen IA.`,
         );
 
-        if (flowBridgeService.isExtensionOnline()) {
-          logger.info(
-            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Generando imagen IA vía Google Flow Bridge para escena ${sceneId}...`,
+        // Sin video de stock disponible — intentar generar imagen IA
+        // Prioridad: Google Flow Bridge → Gemini API
+        logger.info(
+          `[HybridImageService] [Job:${jobId.substring(0, 8)}] Intentando imagen IA vía Google Flow Bridge para escena ${sceneId} (fallback de stock)...`,
+        );
+        try {
+          finalResult = await this.flowImageService.getBroll(
+            description,
+            sceneId,
+            jobId,
+            durationSeconds,
+            aspectRatio,
           );
-          try {
-            finalResult = await this.flowImageService.getBroll(
-              description,
-              sceneId,
-              jobId,
-              durationSeconds,
-              aspectRatio,
-            );
-          } catch (flowErr) {
-            logger.warn(
-              `[HybridImageService] [Job:${jobId.substring(0, 8)}] Flow Bridge falló en fallback: ${flowErr}. Usando Gemini API.`,
-            );
-            finalResult = await this.geminiImageService.getBroll(
-              description,
-              sceneId,
-              jobId,
-              durationSeconds,
-              aspectRatio,
-            );
-          }
-        } else {
           logger.info(
-            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Extensión offline. Generando imagen IA con Gemini API para escena ${sceneId}...`,
+            `[HybridImageService] [Job:${jobId.substring(0, 8)}] ✓ Imagen generada vía Flow Bridge (fallback stock) para escena ${sceneId}`,
+          );
+        } catch (flowErr) {
+          logger.warn(
+            `[HybridImageService] [Job:${jobId.substring(0, 8)}] Flow Bridge falló en fallback de stock: ${flowErr}. Usando Gemini API.`,
           );
 
           finalResult = await this.geminiImageService.getBroll(
