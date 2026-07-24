@@ -11,7 +11,16 @@ El código está escrito en **TypeScript** y organizado por responsabilidades cl
 ```text
 short-ia/
 ├── data/                  # Base de datos SQLite (short-ia.db)
-├── docs/                  # Documentación del proyecto (Setup, Pipeline, Arquitectura)
+├── docs/                  # Documentación del proyecto
+│   ├── README.md          #   Índice principal y inicio rápido
+│   ├── setup.md           #   Instalación y variables de entorno
+│   ├── pipeline.md        #   Paso a paso del pipeline de generación
+│   ├── architecture.md    #   Arquitectura y base de datos
+│   ├── data-types.md      #   Tipos TypeScript y estructura del guión
+│   ├── api-reference.md   #   Referencia completa de la API REST
+│   ├── flow-bridge.md     #   Módulo Google Flow Bridge (extensión Chrome)
+│   ├── api-keys.md        #   Configuración de API Keys
+│   └── youtube-publishing.md # Publicación automática en YouTube
 ├── output/                # Carpeta final de exportación de videos finalizados (.mp4)
 ├── public/                # Frontend web estático (HTML, CSS vanilla, JavaScript)
 ├── src/
@@ -69,7 +78,17 @@ Para prevenir problemas de saturación de disco debido a la acumulación de arch
 4. Si el pipeline **falla en cualquier punto**, se atrapa la excepción en el `catch` general del orquestador, se registra el error en la base de datos y se conserva la información suficiente para reintentar desde el guión.
 
 ### B. Diseño Extensible de Proveedores
-El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que permiten intercambiar proveedor por `.env` o por job. B-Roll soporta generación de imágenes con Gemini IA, Pexels, Pixabay, fallback Picsum y materiales locales por upload/CLI.
+El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que permiten intercambiar proveedor por `.env` o por job. B-Roll soporta los siguientes modos:
+
+| Proveedor | Valor | Descripción |
+|---|---|---|
+| Pexels + Pixabay | `pexels` / `pixabay` | Videos y fotos de stock reales |
+| Gemini IA | `gemini` | Imágenes generadas vía Gemini API |
+| Google Flow Bridge | `google-flow` | Imágenes generadas gratis vía extensión Chrome + Google Labs Flow |
+| Híbrido | `hybrid` | IA clasifica cada escena: stock real o imagen generativa (Flow → Gemini como fallback) |
+| Local | `local` | Materiales subidos manualmente por el usuario |
+
+Ver [flow-bridge.md](./flow-bridge.md) para detalles del módulo Google Flow Bridge y el modo híbrido.
 
 ### C. Opciones por Job
 Las opciones de creación se normalizan en `options_json` y se copian en `script_json.options`. Esto permite que reintentos, cambio de B-roll, re-render de subtítulos y CLI conserven formato, BGM y estilo sin depender únicamente de variables globales.

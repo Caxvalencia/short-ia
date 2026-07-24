@@ -26,16 +26,20 @@ El pipeline de **Short-IA** consta de 6 módulos secuenciales que transforman un
 
 ## Módulo 3: Adquisición de B-Roll (Paso 3)
 * **Entrada**: Descripciones visuales del guión.
-* **Lógica**:
-  1. **Traducción de keywords**: Envía la descripción visual en español a Gemini para extraer 2 o 3 palabras clave (keywords) en inglés muy descriptivas para stock de video.
-  2. **Búsqueda en Pexels**: Consulta la API de videos de Pexels filtrando por orientación vertical. Si los encuentra, los descarga.
-  3. **Búsqueda de imágenes en Pexels**: Si no hay videos relacionados, busca fotografías verticales en Pexels.
-  4. **Gemini IA**: Si el proveedor visual seleccionado es `gemini`, genera una imagen nueva por escena usando `GEMINI_API_KEY` y `GEMINI_IMAGE_MODEL`.
-  5. **Fallback Pixabay**: Si Pexels no está disponible o no encuentra resultados, intenta videos de Pixabay cuando `PIXABAY_API_KEY` está configurada.
-  6. **Fallback Picsum**: Si no hay stock disponible o la llamada falla, descarga imágenes verticales de `picsum.photos` usando parámetros aleatorios para forzar variedad visual.
-  7. **Material local**: El usuario puede reemplazar cualquier escena con upload local desde la WebUI o `--local-materials` en CLI.
-* **Robustez de Red**: El servicio tiene configurados **timeouts de 60 segundos** en axios y captura de errores a nivel de stream de lectura. Si un video tarda en responder o la conexión falla, cambia automáticamente a la cadena Pixabay/Picsum para que el render continúe sin interrupción.
-* **Salida**: Clips multimedia en `temp/{job_id}/broll/escena_{n}.[mp4/jpg]` y actualización a `step3_done`.
+* **Proveedor seleccionable**: Configurado por `IMAGE_PROVIDER` en `.env` o por el frontend. Opciones: `pexels`, `pixabay`, `gemini`, `google-flow`, `hybrid`.
+* **Lógica por proveedor**:
+  1. **`pexels` (por defecto)**: Traduce la descripción a keywords en inglés con Gemini, busca videos verticales en Pexels, luego Pixabay, luego imágenes estáticas de Pexels. Fallback final: Picsum Photos.
+  2. **`gemini`**: Genera una imagen por escena usando `GEMINI_API_KEY` y `GEMINI_IMAGE_MODEL`.
+  3. **`google-flow`**: Genera imágenes vía extensión de Chrome conectada a Google Labs Flow (gratis). Fallback a Pexels si la extensión está offline.
+  4. **`hybrid`** *(recomendado)*: Clasifica cada escena con IA (Gemini texto):
+     - Escenas **conceptuales/abstractas** → Google Flow Bridge → Gemini API → (si ambos fallan) stock
+     - Escenas **físicas/reales** → busca video de stock en Pexels/Pixabay → si no hay video (solo imágenes), intenta Google Flow Bridge → Gemini API
+     - Evita más de 2 imágenes consecutivas: fuerza stock para mantener el dinamismo visual.
+  5. **`local`**: El usuario sube material manualmente desde la WebUI o con `--local-materials` en CLI.
+* **Robustez de Red**: Timeouts de 60 segundos en axios. Si un video de stock falla o tarda, cambia automáticamente a la cadena Pixabay/Picsum para continuar sin interrupción.
+* **Salida**: Clips multimedia en `temp/{job_id}/broll/escena_{n}.[mp4/jpg/png]` y actualización a `step3_done`.
+
+Ver [flow-bridge.md](./flow-bridge.md) para detalles del modo `google-flow` e `hybrid`.
 
 ---
 
@@ -70,3 +74,15 @@ El pipeline de **Short-IA** consta de 6 módulos secuenciales que transforman un
   3. **BGM Resolving & Burn Subtitles**: Resuelve la música de fondo (BGM) de forma dinámica. Si el modo es `freesound`, busca e introduce pistas instrumentales utilizando la API de Freesound basadas en el tono del video. Si es `tone`, `random` o `specific`, utiliza archivos locales desde `resources/bgm/`. Luego, quema el archivo `consolidado.ass` usando el filtro `subtitles` de FFmpeg y mezcla el BGM.
   4. **Persistencia y Limpieza**: Guarda `output/{job_id}.mp4` y `output/{job_id}_clean.mp4`, actualiza el estado del job a `done` y elimina temporales. El video limpio permite re-renderizar subtítulos/BGM sin rehacer guion/audio/B-roll.
 * **Salida**: Video final listo en `output/{job_id}.mp4`.
+
+---
+
+## Documentación relacionada
+
+| Documento | Descripción |
+|---|---|
+| [flow-bridge.md](./flow-bridge.md) | Módulo Google Flow Bridge (extensión Chrome) |
+| [api-reference.md](./api-reference.md) | Referencia completa de la API REST |
+| [data-types.md](./data-types.md) | Tipos TypeScript y estructura del guión JSON |
+| [architecture.md](./architecture.md) | Arquitectura y base de datos |
+| [setup.md](./setup.md) | Instalación y variables de entorno |

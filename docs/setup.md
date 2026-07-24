@@ -47,33 +47,57 @@ cp .env.example .env
 Configura las variables según los proveedores que decidas utilizar:
 
 ```ini
-# Configuración del servidor
-PORT=3000
+# ─── Servidor ───────────────────────────────────────────────────────
+PORT=3030
 NODE_ENV=development
 
-# Directorios de datos y salida
+# ─── Directorios ────────────────────────────────────────────────────
 OUTPUT_DIR=./output
 TEMP_DIR=./temp
 DB_PATH=./data/short-ia.db
 
-# Proveedores por defecto del pipeline
-LLM_PROVIDER=gemini       # Opciones: openai, gemini, openrouter
-TTS_PROVIDER=gemini       # Opciones: openai, gemini, elevenlabs
-IMAGE_PROVIDER=pexels     # Opciones: gemini, pexels, pixabay, local
+# ─── Proveedores por defecto ─────────────────────────────────────────
+LLM_PROVIDER=gemini       # openai | gemini | openrouter
+TTS_PROVIDER=gemini       # openai | gemini | elevenlabs
+IMAGE_PROVIDER=hybrid     # gemini | pexels | pixabay | local | hybrid | google-flow
 
-# API Keys de proveedores
+# ─── API Keys ────────────────────────────────────────────────────────
 GEMINI_API_KEY=tu_api_key_de_gemini
 OPENAI_API_KEY=tu_api_key_de_openai_o_vacia
 OPEN_ROUTER_API_KEY=tu_api_key_de_openrouter_o_vacia
 PEXELS_API_KEY=tu_api_key_de_pexels
 PIXABAY_API_KEY=tu_api_key_de_pixabay_o_vacia
+ELEVENLABS_API_KEY=tu_api_key_de_elevenlabs_o_vacia
+FREESOUND_API_KEY=tu_api_key_de_freesound_o_vacia
 
-# Parámetros por defecto de salida de video
+# ─── Modelos ─────────────────────────────────────────────────────────
+GEMINI_TEXT_MODEL=gemini-2.5-flash
+GEMINI_TTS_MODEL=gemini-2.5-flash-preview-tts
+GEMINI_TTS_VOICE=Puck
+GEMINI_IMAGE_MODEL=gemini-3.1-flash-image
+OPENAI_MODEL=gpt-4o
+OPEN_ROUTER_MODEL=google/gemini-2.5-flash-lite
+
+# ─── Metadatos (copys de redes sociales) ─────────────────────────────
+METADATA_LLM_PROVIDER=openrouter
+METADATA_OPENROUTER_MODEL=google/gemini-2.5-flash-lite
+
+# ─── Video ───────────────────────────────────────────────────────────
 VIDEO_WIDTH=1080
 VIDEO_HEIGHT=1920
 VIDEO_FPS=30
-DEFAULT_BGM_MODE=tone
+DEFAULT_ASPECT_RATIO=9:16
+DEFAULT_TARGET_DURATION_SECONDS=60
+DEFAULT_NUM_SCENES=6
+DEFAULT_CLIP_DURATION_SECONDS=10
 BACKGROUND_MUSIC_VOLUME=0.2
+DEFAULT_BGM_MODE=tone
+CLEANUP_ON_COMPLETE=false
+
+# ─── YouTube OAuth ───────────────────────────────────────────────────
+YOUTUBE_CLIENT_ID=
+YOUTUBE_CLIENT_SECRET=
+YOUTUBE_REDIRECT_URI=http://localhost:3030/api/publish/youtube/callback
 ```
 
 Consulta [docs/api-keys.md](api-keys.md) para ver cómo obtener cada key desde los proveedores oficiales.
@@ -120,17 +144,24 @@ El compose monta `data/`, `output/`, `temp/`, `logs/` y `resources/` como volúm
 
 ## 4. Endpoints del API
 
-* **`POST /api/jobs`**: Crea y encola un nuevo job en background.
-  * *Request Body*: `{"topic": "Tema del video"}`. Admite `tone`, `language`, `llm_provider`, `tts_provider`, `image_provider`, `aspect_ratio`, `target_duration_seconds`, `num_scenes`, `subtitle_style` y `bgm`.
-* **`POST /api/jobs/batch`**: Crea hasta 5 jobs con `topics[]` o `topic + variations`; se ejecutan secuencialmente.
-* **`GET /api/jobs`**: Lista todos los jobs registrados en la base de datos con su estado actual.
-* **`GET /api/jobs/:id`**: Detalle del estado, guión generado o errores de un job específico.
-* **`GET /api/output/:id`**: Descarga directa del archivo de video MP3/MP4 finalizado.
-* **`GET /api/output/:id/stream`**: Streaming del video final con Range requests.
-* **`GET /api/output/:id/stream/clean`**: Streaming del video limpio sin subtítulos quemados.
-* **`POST /api/jobs/:id/subtitles`**: Re-renderiza subtítulos y BGM desde el video limpio.
-* **`GET /api/broll/search?query=...`**: Busca videos en Pexels y Pixabay.
-* **`POST /api/jobs/:id/scenes/:sceneId/broll`**: Asigna un B-roll remoto por URL.
-* **`POST /api/jobs/:id/scenes/:sceneId/broll/upload`**: Sube material local para una escena.
-* **`POST /api/tts/preview`**: Genera un audio corto para previsualizar voz/estilo.
-* **`GET /api/bgm`**: Lista pistas disponibles en `resources/bgm`.
+Ver **[api-reference.md](./api-reference.md)** para la referencia completa. Los endpoints principales son:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/jobs` | Crear job nuevo |
+| `POST` | `/api/jobs/batch` | Crear hasta 5 jobs en lote |
+| `GET` | `/api/jobs` | Listar todos los jobs |
+| `GET` | `/api/jobs/:id` | Detalle de un job |
+| `GET` | `/api/jobs/:id/logs` | Logs en tiempo real de un job |
+| `POST` | `/api/jobs/:id/continue` | Aprobar guión y reanudar pipeline |
+| `DELETE` | `/api/jobs/:id` | Eliminar job y video |
+| `GET` | `/api/output` | Galería de videos disponibles |
+| `GET` | `/api/output/:id/stream` | Streaming de video con Range requests |
+| `POST` | `/api/jobs/:id/subtitles` | Re-renderizar subtítulos y BGM |
+| `GET` | `/api/broll/search?query=...` | Buscar videos en Pexels + Pixabay |
+| `POST` | `/api/tts/preview` | Preview de voz TTS |
+| `GET` | `/api/bgm` | Listar pistas de música disponibles |
+| `GET` | `/api/settings` | Ver configuración global |
+| `POST` | `/api/settings` | Guardar configuración global |
+| `GET` | `/api/flow-bridge/status` | Estado de la extensión Chrome |
+| `POST` | `/api/jobs/:id/publish/youtube` | Publicar en YouTube |
