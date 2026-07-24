@@ -72,9 +72,15 @@ export class JobService {
   }
 
   // ── B-Roll ─────────────────────────────────────────────────────────
-  regenerateBrollIa(id: string, sceneId: number, prompt: string): Observable<any> {
+  regenerateBrollIa(
+    id: string,
+    sceneId: number,
+    prompt: string,
+    provider: string = 'gemini',
+  ): Observable<any> {
     return this.http.post(`${this.apiUrl}/jobs/${id}/scenes/${sceneId}/broll/generate-ia`, {
       prompt,
+      provider,
     });
   }
 

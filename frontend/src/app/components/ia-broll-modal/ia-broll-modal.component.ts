@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Sparkles, X } from 'lucide-angular';
+import { LucideAngularModule, Puzzle, Sparkles, X } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -11,15 +12,13 @@ import { ToastService } from '../../services/toast.service';
   imports: [CommonModule, FormsModule, LucideAngularModule],
   template: `
     @if (isOpen) {
-      <div
-        class="modal-overlay"
-        (click)="close()"
-      >
+      <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
-          style="width: 100%; max-width: 550px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+          style="width: 100%; max-width: 560px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
           (click)="$event.stopPropagation()"
         >
+          <!-- Header -->
           <div
             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
           >
@@ -37,9 +36,101 @@ import { ToastService } from '../../services/toast.service';
             </button>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 14px;">
-            <label style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">
-              Prompt / Descripción para la imagen (Gemini):
+          <!-- Selector de Proveedor -->
+          <div style="margin-bottom: 16px;">
+            <label
+              style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;"
+            >
+              Motor de Generación
+            </label>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <!-- Opción Gemini -->
+              <button
+                (click)="selectedProvider = 'gemini'"
+                [style.border]="
+                  selectedProvider === 'gemini' ? '2px solid #a855f7' : '1px solid var(--border)'
+                "
+                [style.background]="
+                  selectedProvider === 'gemini' ? 'rgba(168,85,247,0.12)' : 'rgba(255,255,255,0.03)'
+                "
+                style="padding: 12px 14px; border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.2s; color: var(--text-primary);"
+              >
+                <div
+                  style="font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;"
+                >
+                  <lucide-icon [img]="SparklesIcon" size="14" style="color: #a855f7;"></lucide-icon>
+                  Gemini Image
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                  Genera vía API de Google
+                </div>
+              </button>
+
+              <!-- Opción Google Flow (Chrome Ext) -->
+              <button
+                (click)="selectedProvider = 'google-flow'"
+                [style.border]="
+                  selectedProvider === 'google-flow'
+                    ? '2px solid #06b6d4'
+                    : '1px solid var(--border)'
+                "
+                [style.background]="
+                  selectedProvider === 'google-flow'
+                    ? 'rgba(6,182,212,0.10)'
+                    : 'rgba(255,255,255,0.03)'
+                "
+                style="padding: 12px 14px; border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.2s; color: var(--text-primary); position: relative;"
+              >
+                <div
+                  style="font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;"
+                >
+                  <lucide-icon [img]="PuzzleIcon" size="14" style="color: #06b6d4;"></lucide-icon>
+                  Google Flow
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                  Genera vía Chrome Ext (gratis)
+                </div>
+
+                <!-- Badge de estado -->
+                <span
+                  [style.background]="
+                    flowBridgeOnline ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'
+                  "
+                  [style.color]="flowBridgeOnline ? '#22c55e' : '#ef4444'"
+                  [style.border]="
+                    flowBridgeOnline
+                      ? '1px solid rgba(34,197,94,0.3)'
+                      : '1px solid rgba(239,68,68,0.3)'
+                  "
+                  style="position: absolute; top: 8px; right: 8px; font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px;"
+                >
+                  {{ flowBridgeOnline ? 'Online' : 'Offline' }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Aviso cuando Flow está offline y está seleccionado -->
+            @if (selectedProvider === 'google-flow' && !flowBridgeOnline) {
+              <div
+                style="margin-top: 10px; padding: 10px 14px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; font-size: 0.8rem; color: #ef4444;"
+              >
+                ⚠️ La extensión de Chrome no está conectada. Abre una pestaña de
+                <a
+                  href="https://labs.google/fx/tools/image-fx"
+                  target="_blank"
+                  style="color: #06b6d4; text-decoration: underline;"
+                  >Google ImageFX</a
+                >
+                con la extensión instalada.
+              </div>
+            }
+          </div>
+
+          <!-- Prompt -->
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;">
+              Prompt / Descripción para la imagen:
             </label>
             <textarea
               [(ngModel)]="prompt"
@@ -51,6 +142,7 @@ import { ToastService } from '../../services/toast.service';
             ></textarea>
           </div>
 
+          <!-- Footer -->
           <div
             style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;"
           >
@@ -58,10 +150,19 @@ import { ToastService } from '../../services/toast.service';
             <button
               class="btn-primary"
               (click)="submit()"
-              [disabled]="generating"
+              [disabled]="generating || (selectedProvider === 'google-flow' && !flowBridgeOnline)"
+              [style.background]="
+                selectedProvider === 'google-flow'
+                  ? 'linear-gradient(135deg, #0891b2, #06b6d4)'
+                  : ''
+              "
               style="display: flex; align-items: center; gap: 6px; width: auto; margin: 0;"
             >
-              <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+              @if (selectedProvider === 'google-flow') {
+                <lucide-icon [img]="PuzzleIcon" size="14"></lucide-icon>
+              } @else {
+                <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+              }
               {{ generating ? 'Generando...' : 'Generar Imagen' }}
             </button>
           </div>
@@ -70,9 +171,10 @@ import { ToastService } from '../../services/toast.service';
     }
   `,
 })
-export class IaBrollModalComponent {
+export class IaBrollModalComponent implements OnChanges {
   XIcon = X;
   SparklesIcon = Sparkles;
+  PuzzleIcon = Puzzle;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;
@@ -83,16 +185,34 @@ export class IaBrollModalComponent {
 
   prompt = '';
   generating = false;
+  selectedProvider: 'gemini' | 'google-flow' = 'gemini';
+  flowBridgeOnline = false;
 
   constructor(
     private jobService: JobService,
     private toast: ToastService,
+    private http: HttpClient,
   ) {}
 
   ngOnChanges() {
     if (this.isOpen && this.defaultPrompt) {
       this.prompt = this.defaultPrompt;
     }
+
+    if (this.isOpen) {
+      this.checkFlowBridge();
+    }
+  }
+
+  checkFlowBridge() {
+    this.http.get<any>('/api/flow-bridge/status').subscribe({
+      next: (res) => {
+        this.flowBridgeOnline = res.extensionOnline ?? false;
+      },
+      error: () => {
+        this.flowBridgeOnline = false;
+      },
+    });
   }
 
   close() {
@@ -101,18 +221,24 @@ export class IaBrollModalComponent {
 
   submit() {
     if (!this.jobId || this.sceneId === null || !this.prompt.trim()) return;
+
     this.generating = true;
-    this.jobService.regenerateBrollIa(this.jobId, this.sceneId, this.prompt).subscribe({
-      next: () => {
-        this.toast.success('¡Imagen generada con IA! El B-roll se actualizará pronto.');
-        this.generated.emit();
-        this.close();
-        this.generating = false;
-      },
-      error: (err) => {
-        this.toast.error(err.error?.error || 'Error al generar imagen con IA');
-        this.generating = false;
-      },
-    });
+    this.jobService
+      .regenerateBrollIa(this.jobId, this.sceneId, this.prompt, this.selectedProvider)
+      .subscribe({
+        next: () => {
+          const providerLabel = this.selectedProvider === 'google-flow' ? 'Google Flow' : 'Gemini';
+          this.toast.success(
+            `¡Imagen generada con ${providerLabel}! El B-roll se actualizará pronto.`,
+          );
+          this.generated.emit();
+          this.close();
+          this.generating = false;
+        },
+        error: (err) => {
+          this.toast.error(err.error?.error || 'Error al generar imagen con IA');
+          this.generating = false;
+        },
+      });
   }
 }

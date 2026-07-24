@@ -30,6 +30,15 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new GeminiImageService();
     }
 
+    case 'google-flow': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { FlowImageService } = require('./flow-image.service') as {
+        FlowImageService: new () => IImageService;
+      };
+
+      return new FlowImageService();
+    }
+
     case 'pixabay': {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { PixabayService } = require('./pixabay.service') as {

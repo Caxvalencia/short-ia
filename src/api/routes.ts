@@ -11,13 +11,12 @@ import { createTTSService } from '../services/tts.factory';
 import { WhisperService } from '../services/whisper.service';
 import { YoutubeService } from '../services/youtube.service';
 import { JobCreateInput, TTSProvider } from '../types/script.types';
-import { logger, jobLogsMemory } from '../utils/logger';
+import { jobLogsMemory, logger } from '../utils/logger';
 import {
   listBgmFiles,
   normalizeBgmOptions,
   normalizeRuntimeOptions,
   normalizeSubtitleStyle,
-  selectBgmPath,
   resolveBgmPath,
 } from '../utils/render-options';
 
@@ -691,7 +690,7 @@ router.get('/jobs/:id/scenes/:sceneId/audio', (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, res: Response) => {
   const { id, sceneId } = req.params;
-  const { prompt } = req.body as { prompt?: string };
+  const { prompt, provider } = req.body as { prompt?: string; provider?: string };
 
   const job = jobRepository.findById(id!);
 
@@ -720,12 +719,21 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
   const promptToUse =
     prompt && prompt.trim() !== '' ? prompt.trim() : targetEscena.descripcion_visual_broll;
 
+  const activeProvider = provider ?? 'gemini';
+
   try {
-    const { GeminiImageService } = require('../services/gemini-image.service');
-    const geminiImageService = new GeminiImageService();
+    let imageService: any;
+
+    if (activeProvider === 'google-flow') {
+      const { FlowImageService } = require('../services/flow-image.service');
+      imageService = new FlowImageService();
+    } else {
+      const { GeminiImageService } = require('../services/gemini-image.service');
+      imageService = new GeminiImageService();
+    }
 
     const aspectRatio = job.options_json?.video?.aspect_ratio || '9:16';
-    const brollResult = await geminiImageService.getBroll(
+    const brollResult = await imageService.getBroll(
       promptToUse,
       targetSceneId,
       job.id,
@@ -740,8 +748,8 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
       descripcion_visual_broll: promptToUse,
       broll_path: brollResult.file_path,
       broll_type: brollResult.type,
-      broll_source: 'gemini',
-      broll_provider: 'gemini',
+      broll_source: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
+      broll_provider: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
       broll_preprocessed_path: undefined, // forzar re-procesamiento
     };
 
@@ -766,6 +774,7 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
       message: 'Imagen generada por IA asignada con éxito',
       re_triggered: reTrigger,
       broll_path: brollResult.file_path,
+      provider: activeProvider,
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
@@ -1374,6 +1383,60 @@ router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) =
     const errMsg = error instanceof Error ? error.message : String(error);
     res.status(500).json({ error: `Error al regenerar guión: ${errMsg}` });
   }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// FLOW BRIDGE — Puente de comunicación con la extensión de Chrome
+// para generar imágenes gratuitamente vía Google Labs Flow
+// ──────────────────────────────────────────────────────────────────
+
+/**
+ * GET /api/flow-bridge/pending
+ * La extensión de Chrome hace polling a este endpoint cada ~1.5s.
+ * Retorna la siguiente tarea pendiente o null si no hay.
+ */
+router.get('/flow-bridge/pending', (_req: Request, res: Response) => {
+  const { flowBridgeService } = require('../services/flow-bridge.service');
+  const task = flowBridgeService.getNextTask();
+
+  res.json({ task });
+});
+
+/**
+ * POST /api/flow-bridge/complete
+ * La extensión envía aquí la imagen generada en base64.
+ */
+router.post('/flow-bridge/complete', (req: Request, res: Response) => {
+  const { flowBridgeService } = require('../services/flow-bridge.service');
+  const { taskId, imageBase64, mimeType, success, error } = req.body ?? {};
+
+  if (!taskId) {
+    res.status(400).json({ error: 'taskId es requerido' });
+    return;
+  }
+
+  const accepted = flowBridgeService.completeTask({
+    taskId,
+    imageBase64: imageBase64 ?? '',
+    mimeType: mimeType ?? 'image/png',
+    success: success ?? false,
+    error: error ?? undefined,
+  });
+
+  if (accepted) {
+    res.json({ message: 'Resultado aceptado', taskId });
+  } else {
+    res.status(404).json({ error: 'Tarea no encontrada o expirada', taskId });
+  }
+});
+
+/**
+ * GET /api/flow-bridge/status
+ * Retorna el estado de conexión de la extensión y la cola.
+ */
+router.get('/flow-bridge/status', (_req: Request, res: Response) => {
+  const { flowBridgeService } = require('../services/flow-bridge.service');
+  res.json(flowBridgeService.getStatus());
 });
 
 // ──────────────────────────────────────────────────────────────────

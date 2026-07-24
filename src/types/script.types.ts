@@ -22,7 +22,7 @@ export interface Escena {
   audio_path?: string;
   broll_path?: string;
   broll_type?: 'video' | 'image';
-  broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
+  broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini' | 'google-flow';
   broll_provider?: ImageProvider;
   broll_preprocessed_path?: string;
   timestamps_srt?: string;
@@ -231,7 +231,7 @@ export interface ScriptOptions {
 
 export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
 export type TTSProvider = 'elevenlabs' | 'gemini' | 'openai';
-export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local' | 'hybrid';
+export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local' | 'hybrid' | 'google-flow';
 
 export interface ProviderConfig {
   llm: LLMProvider;
