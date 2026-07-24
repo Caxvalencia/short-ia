@@ -209,9 +209,13 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
                 >
                   <option value="">Auto (config .env)</option>
                   <option value="hybrid">Híbrido (Stock video, fallback IA imágenes)</option>
+                  <option value="google-flow">Google Flow Bridge (Chrome Ext)</option>
                   <option value="gemini">Gemini IA — generar imágenes</option>
-                  <option value="pexels">Pexels + Pixabay + Picsum</option>
-                  <option value="pixabay">Pixabay + Picsum</option>
+                  <option value="pexels">Pexels Stock</option>
+                  <option value="pixabay">Pixabay Stock</option>
+                  <option value="unsplash">Unsplash Stock (Fotos HD)</option>
+                  <option value="nasa">NASA Library (Ciencia/Espacio)</option>
+                  <option value="coverr">Coverr Video HD</option>
                   <option value="local">Local manual + fallback stock</option>
                 </select>
               </div>

@@ -10,6 +10,7 @@ export interface AppConfig {
   ELEVENLABS_API_KEY?: string;
   PEXELS_API_KEY?: string;
   PIXABAY_API_KEY?: string;
+  UNSPLASH_API_KEY?: string;
   FREESOUND_API_KEY?: string;
 
   // Proveedores Activos
@@ -59,6 +60,7 @@ const SECRET_KEYS = new Set([
   'ELEVENLABS_API_KEY',
   'PEXELS_API_KEY',
   'PIXABAY_API_KEY',
+  'UNSPLASH_API_KEY',
   'FREESOUND_API_KEY',
   'YOUTUBE_CLIENT_SECRET',
 ]);
@@ -115,6 +117,7 @@ class ConfigService {
       ELEVENLABS_API_KEY: maskedKey(process.env['ELEVENLABS_API_KEY']),
       PEXELS_API_KEY: maskedKey(process.env['PEXELS_API_KEY']),
       PIXABAY_API_KEY: maskedKey(process.env['PIXABAY_API_KEY']),
+      UNSPLASH_API_KEY: maskedKey(process.env['UNSPLASH_API_KEY']),
       FREESOUND_API_KEY: maskedKey(process.env['FREESOUND_API_KEY']),
 
       LLM_PROVIDER: process.env['LLM_PROVIDER'] || 'gemini',

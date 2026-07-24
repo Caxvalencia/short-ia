@@ -109,6 +109,14 @@ export class JobService {
     return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/upload`, formData);
   }
 
+  // ── Audio ───────────────────────────────────────────────────────────
+  regenerateSceneAudio(jobId: string, sceneId: number, body?: { texto_voz?: string }): Observable<any> {
+    return this.http.post(
+      `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/audio/regenerate`,
+      body ?? {},
+    );
+  }
+
   // ── Metadata ────────────────────────────────────────────────────────
   regenerateMetadata(id: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/jobs/${id}/regenerate-metadata`, {});

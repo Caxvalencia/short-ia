@@ -306,6 +306,7 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
           texto_voz?: string;
           texto_pantalla?: string;
           descripcion_visual_broll?: string;
+          broll_keywords?: string;
           broll_provider?: any;
         }>;
       }
@@ -411,6 +412,10 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
           editedEscena.descripcion_visual_broll !== undefined
             ? editedEscena.descripcion_visual_broll?.trim() || origEscena.descripcion_visual_broll
             : origEscena.descripcion_visual_broll,
+        broll_keywords:
+          editedEscena.broll_keywords !== undefined
+            ? editedEscena.broll_keywords?.trim()
+            : origEscena.broll_keywords,
         broll_provider: editedEscena.broll_provider || origEscena.broll_provider,
         broll_path: brollPath,
         broll_preprocessed_path: brollPreprocessedPath,
@@ -685,6 +690,117 @@ router.get('/jobs/:id/scenes/:sceneId/audio', (req: Request, res: Response) => {
   fs.createReadStream(resolvedPath).pipe(res);
 });
 
+// ──────────────────────────────────────────────────────────────────
+// POST /api/jobs/:id/scenes/:sceneId/audio/regenerate — Regenerar audio TTS de una escena
+// ──────────────────────────────────────────────────────────────────
+router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job) {
+    res.status(404).json({ error: 'Job no encontrado' });
+    return;
+  }
+
+  if (!job.script_json) {
+    res.status(400).json({ error: 'El job no tiene un guión generado' });
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+
+  if (escenaIndex === -1) {
+    res.status(404).json({ error: 'Escena no encontrada' });
+    return;
+  }
+
+  const escena = job.script_json.escenas[escenaIndex]!;
+
+  // Permitir override del texto desde el body; si no se envía, usar el texto actual
+  const textoVoz: string =
+    typeof req.body?.texto_voz === 'string' && req.body.texto_voz.trim().length > 0
+      ? req.body.texto_voz.trim()
+      : escena.texto_voz;
+
+  if (!textoVoz || textoVoz.trim().length === 0) {
+    res.status(400).json({ error: 'La escena no tiene texto de voz para regenerar' });
+    return;
+  }
+
+  try {
+    // Determinar proveedor TTS: prioridad body > job > env global
+    const ttsProviderOverride = req.body?.tts_provider as TTSProvider | undefined;
+    const effectiveTtsProvider: TTSProvider | undefined =
+      ttsProviderOverride ?? (job.tts_provider as TTSProvider | undefined) ?? undefined;
+
+    const tts = createTTSService(effectiveTtsProvider);
+
+    // Borrar audio previo si existe
+    if (escena.audio_path && fs.existsSync(escena.audio_path)) {
+      try {
+        fs.unlinkSync(escena.audio_path);
+      } catch {}
+    }
+    // Borrar subtítulos previos (serán inválidos con el nuevo audio)
+    if (escena.timestamps_srt && fs.existsSync(escena.timestamps_srt)) {
+      try {
+        fs.unlinkSync(escena.timestamps_srt);
+      } catch {}
+    }
+
+    // Heredar parámetros de voz del job o del body
+    const opts = job.options_json ?? {};
+    const geminiVoice: string | undefined =
+      req.body?.gemini_voice ?? opts.gemini_voice ?? undefined;
+    const voiceInstructions: string | undefined =
+      req.body?.voice_instructions ?? opts.voice_instructions ?? undefined;
+    const voiceStyle: string | undefined = req.body?.voice_style ?? opts.voice_style ?? undefined;
+
+    const result = await tts.generateAudio(
+      textoVoz,
+      targetSceneId,
+      job.id,
+      geminiVoice,
+      voiceInstructions,
+      voiceStyle,
+    );
+
+    // Actualizar la escena en el guión
+    const updatedEscenas = [...job.script_json.escenas];
+    updatedEscenas[escenaIndex] = {
+      ...escena,
+      texto_voz: textoVoz,
+      audio_path: result.file_path,
+      duracion_audio_real_ms: result.duration_ms,
+      // Limpiar subtítulos: se regenerarán en el siguiente render
+      timestamps_srt: undefined,
+      timestamps_json: undefined,
+      // Invalidar clip preprocesado para que FFmpeg vuelva a crearlo
+      broll_preprocessed_path: undefined,
+    };
+
+    const updatedScript = { ...job.script_json, escenas: updatedEscenas };
+    jobRepository.updateScript(job.id, updatedScript);
+
+    logger.info(
+      `[Job:${job.id.substring(0, 8)}] Audio de escena ${targetSceneId} regenerado con éxito (${result.duration_ms}ms)`,
+    );
+
+    res.json({
+      message: 'Audio regenerado con éxito',
+      scene_id: targetSceneId,
+      audio_path: result.file_path,
+      duration_ms: result.duration_ms,
+      tts_provider: effectiveTtsProvider ?? process.env['TTS_PROVIDER'] ?? 'gemini',
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    logger.error(`[Job:${id}] Error regenerando audio escena ${sceneId}: ${errMsg}`);
+    res.status(500).json({ error: `Error al regenerar audio: ${errMsg}` });
+  }
+});
+
 // ──────────────────────────────────────────────
 // POST /api/jobs/:id/scenes/:sceneId/broll/generate-ia — Generar B-roll con IA de Gemini
 // ──────────────────────────────────────────────
@@ -795,7 +911,17 @@ router.get('/providers', (_req: Request, res: Response) => {
     available: {
       llm: ['openai', 'gemini', 'openrouter'],
       tts: ['elevenlabs', 'gemini', 'openai'],
-      image: ['gemini', 'pexels', 'pixabay', 'local'],
+      image: [
+        'gemini',
+        'pexels',
+        'pixabay',
+        'unsplash',
+        'nasa',
+        'coverr',
+        'hybrid',
+        'google-flow',
+        'local',
+      ],
     },
   });
 });

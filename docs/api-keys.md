@@ -4,15 +4,19 @@ Este proyecto lee las credenciales desde `.env`. No subas `.env` a GitHub ni peg
 
 ## Resumen de Variables
 
-| Variable | Para qué sirve | Dónde conseguirla |
-|---|---|---|
-| `GEMINI_API_KEY` | Guion con Gemini, Gemini TTS, generación de imágenes IA y extracción de keywords. | Google AI Studio |
-| `OPENAI_API_KEY` | LLM OpenAI y subtítulos con Whisper si está configurado. | OpenAI Platform |
-| `OPEN_ROUTER_API_KEY` | Acceso a modelos vía OpenRouter. | OpenRouter |
-| `ELEVENLABS_API_KEY` | TTS ElevenLabs si se implementa/activa ese proveedor. | ElevenLabs |
-| `PEXELS_API_KEY` | Videos/fotos stock desde Pexels. | Pexels API |
-| `PIXABAY_API_KEY` | Fallback de videos stock desde Pixabay. | Pixabay API |
-| `FREESOUND_API_KEY` | Descarga dinámica de música de fondo (BGM) desde Freesound.org según el tono. | Freesound.org API |
+| Variable              | Para qué sirve                                                                    | Dónde conseguirla   |
+| --------------------- | --------------------------------------------------------------------------------- | ------------------- |
+| `GEMINI_API_KEY`      | Guion con Gemini, Gemini TTS, generación de imágenes IA y extracción de keywords. | Google AI Studio    |
+| `OPENAI_API_KEY`      | LLM OpenAI y subtítulos con Whisper si está configurado.                          | OpenAI Platform     |
+| `OPEN_ROUTER_API_KEY` | Acceso a modelos vía OpenRouter.                                                  | OpenRouter          |
+| `ELEVENLABS_API_KEY`  | TTS ElevenLabs si se implementa/activa ese proveedor.                             | ElevenLabs          |
+| `PEXELS_API_KEY`      | Videos/fotos stock desde Pexels.                                                  | Pexels API          |
+| `PIXABAY_API_KEY`     | Fallback de videos stock desde Pixabay.                                           | Pixabay API         |
+| `UNSPLASH_API_KEY`    | Fotografías HD verticales de alta definición desde Unsplash.                      | Unsplash Developers |
+| `FREESOUND_API_KEY`   | Descarga dinámica de música de fondo (BGM) desde Freesound.org según el tono.     | Freesound.org API   |
+
+> [!NOTE]
+> Los proveedores **NASA Library** (`nasa`) y **Coverr** (`coverr`) **no requieren ninguna API key** y funcionan de forma 100% libre e ilimitada de forma nativa.
 
 ## Gemini / Google AI Studio
 
@@ -83,6 +87,15 @@ Docs: <https://www.pexels.com/api/documentation/>
 Referencia oficial: Pixabay documenta su API REST para buscar imágenes y videos.  
 Docs: <https://pixabay.com/api/docs/>
 
+## Unsplash
+
+1. Abre <https://unsplash.com/developers>.
+2. Registra una nueva aplicación para desarrolladores.
+3. Copia el valor de **Access Key** e inyéctalo en `UNSPLASH_API_KEY`.
+
+Referencia oficial: Unsplash autentica peticiones vía `Authorization: Client-ID ACCESS_KEY`.  
+Docs: <https://unsplash.com/documentation>
+
 ## Freesound
 
 1. Abre <https://freesound.org/apiv2/apply>.
@@ -92,8 +105,8 @@ Docs: <https://pixabay.com/api/docs/>
 
 ## Recomendaciones de Seguridad
 
-* No compartas `.env`.
-* Rota cualquier key que hayas pegado por error en chats, issues o commits.
-* Usa límites de gasto/cuota cuando el proveedor lo permita.
-* Usa keys separadas por ambiente: desarrollo, staging y producción.
-* Si usas Docker, monta `.env` localmente con `env_file` como hace `docker-compose.yml`.
+- No compartas `.env`.
+- Rota cualquier key que hayas pegado por error en chats, issues o commits.
+- Usa límites de gasto/cuota cuando el proveedor lo permita.
+- Usa keys separadas por ambiente: desarrollo, staging y producción.
+- Si usas Docker, monta `.env` localmente con `env_file` como hace `docker-compose.yml`.

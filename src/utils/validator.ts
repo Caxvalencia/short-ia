@@ -7,6 +7,7 @@ const EscenaSchema = z.object({
   texto_voz: z.string().min(10, 'El texto de voz es demasiado corto'),
   texto_pantalla: z.string().min(1),
   descripcion_visual_broll: z.string().min(10),
+  broll_keywords: z.string().optional(),
   duracion_escena_segundos: z.number().positive().max(60),
 });
 

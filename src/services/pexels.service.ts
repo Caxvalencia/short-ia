@@ -248,6 +248,7 @@ export class PexelsService implements IImageService {
               file_path: outputPath,
               type: 'video',
               source: 'pexels',
+              keywords: query,
             };
           }
         }
@@ -286,6 +287,7 @@ export class PexelsService implements IImageService {
             file_path: outputPath,
             type: 'image',
             source: 'pexels',
+            keywords: query,
           };
         }
       }
@@ -327,6 +329,7 @@ export class PexelsService implements IImageService {
     brollDir: string,
     keywords?: string,
   ): Promise<BrollResult> {
+    // 1. Intentar Pixabay
     try {
       const { PixabayService } = require('./pixabay.service') as {
         PixabayService: typeof import('./pixabay.service').PixabayService;
@@ -334,13 +337,80 @@ export class PexelsService implements IImageService {
 
       const pixabay = new PixabayService();
 
-      return pixabay.getBroll(description, sceneId, jobId, durationSeconds, undefined, keywords);
+      return await pixabay.getBroll(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        undefined,
+        keywords,
+      );
     } catch (pixabayErr) {
       logger.warn(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al consultar Pixabay como fallback: ${pixabayErr}. Usando Picsum.`,
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] Pixabay fallback falló: ${pixabayErr}. Intentando Coverr.`,
       );
     }
 
+    // 2. Intentar Coverr
+    try {
+      const { CoverrService } = require('./coverr.service') as {
+        CoverrService: typeof import('./coverr.service').CoverrService;
+      };
+
+      const coverr = new CoverrService();
+
+      return await coverr.getBroll(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        undefined,
+        keywords,
+      );
+    } catch (coverrErr) {
+      logger.warn(
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] Coverr fallback falló: ${coverrErr}. Intentando NASA.`,
+      );
+    }
+
+    // 3. Intentar NASA
+    try {
+      const { NasaService } = require('./nasa.service') as {
+        NasaService: typeof import('./nasa.service').NasaService;
+      };
+
+      const nasa = new NasaService();
+
+      return await nasa.getBroll(description, sceneId, jobId, durationSeconds, undefined, keywords);
+    } catch (nasaErr) {
+      logger.warn(
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] NASA fallback falló: ${nasaErr}. Intentando Unsplash.`,
+      );
+    }
+
+    // 4. Intentar Unsplash (si está configurado)
+    try {
+      const { UnsplashService } = require('./unsplash.service') as {
+        UnsplashService: typeof import('./unsplash.service').UnsplashService;
+      };
+
+      const unsplash = new UnsplashService();
+
+      return await unsplash.getBroll(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        undefined,
+        keywords,
+      );
+    } catch (unsplashErr) {
+      logger.warn(
+        `[PexelsService] [Job:${jobId.substring(0, 8)}] Unsplash fallback falló: ${unsplashErr}. Usando Picsum.`,
+      );
+    }
+
+    // 5. Fallback final Picsum
     return this.downloadPicsumFallback(sceneId, jobId, brollDir);
   }
 

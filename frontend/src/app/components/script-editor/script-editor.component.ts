@@ -92,9 +92,27 @@ import { ToastService } from '../../services/toast.service';
                     @if (escena.audio_path) {
                       <audio
                         controls
-                        [src]="'/api/jobs/' + job.id + '/scenes/' + escena.id + '/audio'"
+                        [src]="getAudioUrl(escena.id)"
                         style="width: 100%; height: 32px; margin-top: 6px;"
                       ></audio>
+
+                      <button
+                        class="btn-copy"
+                        (click)="regenerateAudio(escena)"
+                        [disabled]="regeneratingAudio.has(escena.id)"
+                        style="width: 100%; justify-content: center; font-size: 0.72rem; padding: 5px 10px; margin-top: 4px; gap: 5px; background: rgba(99,102,241,0.12); border-color: rgba(99,102,241,0.35); color: #818cf8; font-weight: 600;"
+                      >
+                        @if (regeneratingAudio.has(escena.id)) {
+                          <span
+                            style="display:inline-block;animation:spin 1s linear infinite;font-size:12px;"
+                            >↻</span
+                          >
+                          Regenerando audio...
+                        } @else {
+                          <lucide-icon [img]="RotateCwIcon" size="12"></lucide-icon>
+                          Regenerar audio
+                        }
+                      </button>
                     }
                   </div>
 
@@ -273,6 +291,8 @@ export class ScriptEditorComponent {
   }
 
   feedback = '';
+  regeneratingAudio = new Set<number>();
+  audioCacheKey: Record<number, number> = {};
 
   constructor(
     private jobService: JobService,
@@ -333,7 +353,41 @@ export class ScriptEditorComponent {
     return this.jobService.getMediaUrl(this.job.id, escenaId, this.job.updated_at);
   }
 
+  getAudioUrl(escenaId: number): string {
+    if (!this.job) return '';
+
+    const ts = this.audioCacheKey[escenaId] ?? 0;
+
+    return `/api/jobs/${this.job.id}/scenes/${escenaId}/audio${ts ? '?v=' + ts : ''}`;
+  }
+
   isImagePreview(escena: any): boolean {
     return this.jobService.isImagePreview(escena);
+  }
+
+  regenerateAudio(escena: any) {
+    if (!this.job || this.regeneratingAudio.has(escena.id)) return;
+
+    this.regeneratingAudio.add(escena.id);
+    this.jobService.regenerateSceneAudio(this.job.id, escena.id).subscribe({
+      next: (res: any) => {
+        this.toast.success(
+          `Audio de escena ${escena.id} regenerado (${(res.duration_ms / 1000).toFixed(1)}s)`,
+        );
+        // Actualizar el cache key para forzar recarga del audio en el browser
+        this.audioCacheKey[escena.id] = Date.now();
+        this.regeneratingAudio.delete(escena.id);
+        // Refrescar duración real en la escena local
+        if (this.job?.script?.escenas) {
+          const esc = this.job.script.escenas.find((e: any) => e.id === escena.id);
+
+          if (esc) esc.duracion_audio_real_ms = res.duration_ms;
+        }
+      },
+      error: (err: any) => {
+        this.toast.error(err.error?.error || `Error al regenerar audio de escena ${escena.id}`);
+        this.regeneratingAudio.delete(escena.id);
+      },
+    });
   }
 }

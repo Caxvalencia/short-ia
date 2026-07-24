@@ -48,6 +48,33 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new PixabayService();
     }
 
+    case 'nasa': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { NasaService } = require('./nasa.service') as {
+        NasaService: new () => IImageService;
+      };
+
+      return new NasaService();
+    }
+
+    case 'unsplash': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { UnsplashService } = require('./unsplash.service') as {
+        UnsplashService: new () => IImageService;
+      };
+
+      return new UnsplashService();
+    }
+
+    case 'coverr': {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { CoverrService } = require('./coverr.service') as {
+        CoverrService: new () => IImageService;
+      };
+
+      return new CoverrService();
+    }
+
     case 'local':
       logger.warn(
         '[ImageFactory] IMAGE_PROVIDER=local solo aplica a uploads manuales. Usando cadena Pexels/Pixabay para generación automática.',

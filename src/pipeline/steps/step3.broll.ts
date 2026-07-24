@@ -143,6 +143,7 @@ export async function runStep3Broll(
 
       escenasActualizadas[i] = {
         ...escena,
+        broll_keywords: escena.broll_keywords || result.keywords,
         broll_path: result.file_path,
         broll_type: result.type,
         broll_source: (result as any).source ?? escena.broll_source,

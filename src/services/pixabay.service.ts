@@ -53,6 +53,7 @@ export class PixabayService implements IImageService {
           file_path: outputPath,
           type: 'video',
           source: 'pixabay',
+          keywords: query,
         };
       }
 

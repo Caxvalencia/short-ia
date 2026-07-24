@@ -22,7 +22,16 @@ export interface Escena {
   audio_path?: string;
   broll_path?: string;
   broll_type?: 'video' | 'image';
-  broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini' | 'google-flow';
+  broll_source?:
+    | 'pexels'
+    | 'pixabay'
+    | 'picsum'
+    | 'local'
+    | 'gemini'
+    | 'google-flow'
+    | 'unsplash'
+    | 'nasa'
+    | 'coverr';
   broll_provider?: ImageProvider;
   broll_preprocessed_path?: string;
   timestamps_srt?: string;
@@ -176,6 +185,7 @@ export interface BrollResult {
   file_path: string;
   type: 'video' | 'image';
   source?: Escena['broll_source'];
+  keywords?: string;
 }
 
 export interface SubtitleResult {
@@ -231,7 +241,16 @@ export interface ScriptOptions {
 
 export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
 export type TTSProvider = 'elevenlabs' | 'gemini' | 'openai';
-export type ImageProvider = 'gemini' | 'pexels' | 'pixabay' | 'local' | 'hybrid' | 'google-flow';
+export type ImageProvider =
+  | 'gemini'
+  | 'pexels'
+  | 'pixabay'
+  | 'local'
+  | 'hybrid'
+  | 'google-flow'
+  | 'unsplash'
+  | 'nasa'
+  | 'coverr';
 
 export interface ProviderConfig {
   llm: LLMProvider;
