@@ -124,4 +124,46 @@ export class UnsplashService implements IImageService {
       throw err;
     }
   }
+
+  async searchVideosList(query: string): Promise<any[]> {
+    if (!this.apiKey) {
+      return [];
+    }
+
+    try {
+      const sanitized = this.sanitizeQuery(query);
+      const searchUrl = 'https://api.unsplash.com/search/photos';
+
+      const res = await axios.get(searchUrl, {
+        headers: { Authorization: `Client-ID ${this.apiKey}` },
+        params: {
+          query: sanitized,
+          orientation: 'portrait',
+          per_page: 15,
+        },
+        timeout: 15000,
+      });
+
+      const photos = res.data?.results ?? [];
+
+      return photos
+        .map((photo: any) => {
+          const downloadUrl = photo.urls?.regular ?? photo.urls?.full ?? photo.urls?.small;
+
+          if (!downloadUrl) return null;
+
+          return {
+            id: photo.id,
+            url: photo.links?.html || `https://unsplash.com/photos/${photo.id}`,
+            image: photo.urls?.small || photo.urls?.thumb,
+            download_url: downloadUrl,
+            user: photo.user?.name ? `Unsplash (${photo.user.name})` : 'Unsplash',
+            source: 'unsplash',
+          };
+        })
+        .filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
 }

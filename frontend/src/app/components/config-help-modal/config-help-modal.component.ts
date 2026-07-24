@@ -223,7 +223,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
   pixabay: {
     key: 'pixabay',
     title: 'Obtener Pixabay API Key',
-    subtitle: 'Pixabay — Fallback de stock multimedia libre de derechos',
+    subtitle: 'Pixabay — Stock multimedia libre de derechos (Videos e Imágenes HD)',
     colorGradient: 'linear-gradient(135deg, #0284c7, #38bdf8)',
     accentColor: '#0284c7',
     externalUrl: 'https://pixabay.com/api/docs/',
@@ -232,21 +232,22 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
       {
         number: 1,
         title: 'Inicia sesión en Pixabay',
-        desc: 'Regístrate o inicia sesión en Pixabay en:',
+        desc: 'Abre la página oficial de documentación de la API de Pixabay e inicia sesión con tu cuenta:',
         link: { url: 'https://pixabay.com/api/docs/', label: 'pixabay.com/api/docs' },
       },
       {
         number: 2,
-        title: 'Ubica tu API Key en la documentación',
-        desc: 'Una vez iniciada la sesión, en los primeros párrafos de la documentación de la API verás resaltada en verde tu clave personal.',
+        title: 'Ubica el recuadro VERDE en la tabla de parámetros',
+        desc: 'Pixabay genera tu clave dinámicamente. Al estar logueado, navega hasta la sección "Parameters" y verás tu clave resaltada en un recuadro verde brillante junto al texto "Your API key:".',
+        code: 'Your API key: 56841156-bb162658c31297a1acdb16932',
       },
       {
         number: 3,
-        title: 'Copia la clave de números y letras',
-        desc: 'Copia el código (ej. `12345678-abc123def...`) y pégalo en el campo "Pixabay API Key".',
+        title: 'Copia el código hash y pégalo en la app',
+        desc: 'Copia todo el texto del bloque verde (formato `números-letras`, ej. `56841156-bb16...`) y pégalo en el campo "Pixabay API Key".',
       },
     ],
-    note: 'Pixabay actúa como respaldo secundario automático cuando Pexels no devuelve videos suficientes.',
+    note: '💡 Nota: Pixabay no requiere crear una app ni aprobar un proyecto. Tu clave API personal siempre estará visible en el recuadro verde de la documentación mientras mantengas la sesión abierta.',
   },
 
   unsplash: {
@@ -484,6 +485,33 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
     ],
     note: 'Si un proveedor de stock falla, el pipeline conmuta automáticamente al siguiente proveedor de la cadena de resiliencia.',
   },
+
+  hybrid: {
+    key: 'hybrid',
+    title: 'Modo Híbrido Inteligente (IA + Stock Multimodal)',
+    subtitle:
+      'Clasificación automática por escena y ruteo inteligente de 7 proveedores de video e imágenes',
+    colorGradient: 'linear-gradient(135deg, #a855f7, #06b6d4)',
+    accentColor: '#a855f7',
+    steps: [
+      {
+        number: 1,
+        title: 'Clasificación Inteligente por Escena (Gemini LLM)',
+        desc: 'Cada escena del guión es analizada por el modelo de IA y clasificada automáticamente en 3 categorías: AI (fantasía/abstracto), NASA (espacio/astronomía) o STOCK (mundo físico real).',
+      },
+      {
+        number: 2,
+        title: 'Ruteo Especializado por Naturaleza de la Escena',
+        desc: '🌌 Espacio / Astronomía → NASA Library API (videos/fotos de cosmos y cohetes).\n🎨 Fantasía / Abstracto → Google Flow Bridge (Chrome Ext) → Gemini API.\n📽️ Mundo Real → Pexels Stock → Pixabay (Videos/Fotos) → Coverr HD → Unsplash.',
+      },
+      {
+        number: 3,
+        title: 'Control Anti-Repetición y Ritmo Dinámico',
+        desc: 'El algoritmo monitorea el historial de generación. Si detecta 2 imágenes estáticas consecutivas, fuerza automáticamente la búsqueda de video real de stock para garantizar movimiento y ritmo activo en el video final.',
+      },
+    ],
+    note: '💡 El Modo Híbrido es la opción recomendada porque combina la creatividad generativa de la IA para conceptos imposibles de grabar con la nitidez fotorrealista del stock de video profesional.',
+  },
 };
 
 @Component({
@@ -491,7 +519,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
   template: `
-    @if (isOpen && guide) {
+    @if (showModal && guide) {
       <div class="modal-overlay" (click)="close()" style="z-index: 99999;">
         <div
           class="card"
@@ -646,6 +674,7 @@ export class ConfigHelpModalComponent {
   @Input() guideKey: string | null = null;
   @Input() isOpen = false;
   @Output() closeEvent = new EventEmitter<void>();
+  @Output() closeModal = new EventEmitter<void>();
   @Output() actionEvent = new EventEmitter<string>();
 
   get guide(): HelpGuide | null {
@@ -653,8 +682,13 @@ export class ConfigHelpModalComponent {
     return HELP_GUIDES[this.guideKey] || null;
   }
 
+  get showModal(): boolean {
+    return (this.isOpen || !!this.guideKey) && !!this.guide;
+  }
+
   close() {
     this.closeEvent.emit();
+    this.closeModal.emit();
   }
 
   onAction() {

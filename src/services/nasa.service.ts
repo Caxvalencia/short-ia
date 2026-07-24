@@ -163,4 +163,40 @@ export class NasaService implements IImageService {
       throw err;
     }
   }
+
+  async searchVideosList(query: string): Promise<any[]> {
+    try {
+      const sanitized = this.sanitizeQuery(query);
+      const searchUrl = `https://images-api.nasa.gov/search?q=${encodeURIComponent(sanitized)}&media_type=image,video`;
+      const res = await axios.get(searchUrl, { timeout: 15000 });
+      const items = res.data?.collection?.items ?? [];
+
+      const results: any[] = [];
+
+      for (const item of items.slice(0, 15)) {
+        const data = item.data?.[0];
+        const links = item.links ?? [];
+
+        if (!data) continue;
+
+        const nasaId = data.nasa_id;
+        const previewImg = links.find((l: any) => l.rel === 'preview')?.href || links[0]?.href;
+
+        if (previewImg) {
+          results.push({
+            id: nasaId,
+            url: `https://images.nasa.gov/details-${nasaId}`,
+            image: previewImg,
+            download_url: previewImg,
+            user: data.center ? `NASA (${data.center})` : 'NASA Library',
+            source: 'nasa',
+          });
+        }
+      }
+
+      return results;
+    } catch {
+      return [];
+    }
+  }
 }

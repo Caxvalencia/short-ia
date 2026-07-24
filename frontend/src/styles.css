@@ -301,7 +301,7 @@ body {
     opacity 0.16s ease,
     transform 0.16s ease,
     visibility 0.16s ease;
-  z-index: 1000;
+  z-index: 100000;
 }
 
 [data-tooltip]::after {
@@ -314,7 +314,7 @@ body {
   border-radius: 8px;
   background: rgba(15, 15, 25, 0.98);
   color: var(--text-primary);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   font-size: 0.76rem;
   font-weight: 500;
   line-height: 1.35;
@@ -354,6 +354,41 @@ body {
   outline-offset: 3px;
 }
 
+/* Tooltip posicionado a la izquierda (para botones en el borde derecho) */
+[data-tooltip].tooltip-left::after {
+  bottom: auto;
+  top: 50%;
+  left: auto;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+
+[data-tooltip].tooltip-left::before {
+  bottom: auto;
+  top: 50%;
+  left: auto;
+  right: calc(100% + 3px);
+  border-top: 1px solid rgba(168, 85, 247, 0.4);
+  border-right: 1px solid rgba(168, 85, 247, 0.4);
+  border-left: none;
+  border-bottom: none;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+[data-tooltip].tooltip-left:hover::after,
+[data-tooltip].tooltip-left:focus::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%);
+}
+
+[data-tooltip].tooltip-left:hover::before,
+[data-tooltip].tooltip-left:focus::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) rotate(45deg);
+}
+
 /* Tooltip posicionado abajo a la izquierda */
 [data-tooltip].tooltip-bottom-left::after {
   bottom: auto;
@@ -367,7 +402,7 @@ body {
   bottom: auto;
   top: calc(100% + 4px);
   left: auto;
-  right: 12px;
+  right: 8px;
   border-right: none;
   border-bottom: none;
   border-left: 1px solid rgba(168, 85, 247, 0.35);
@@ -383,6 +418,41 @@ body {
 [data-tooltip].tooltip-bottom-left:hover::before,
 [data-tooltip].tooltip-bottom-left:focus::before {
   transform: translateY(0) rotate(45deg);
+}
+
+/* Tooltip posicionado abajo al centro */
+[data-tooltip].tooltip-bottom::after {
+  bottom: auto;
+  top: calc(100% + 10px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+[data-tooltip].tooltip-bottom::before {
+  bottom: auto;
+  top: calc(100% + 4px);
+  left: 50%;
+  right: auto;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid rgba(168, 85, 247, 0.4);
+  border-top: 1px solid rgba(168, 85, 247, 0.4);
+  transform: translateX(-50%) translateY(-4px) rotate(45deg);
+}
+
+[data-tooltip].tooltip-bottom:hover::after,
+[data-tooltip].tooltip-bottom:focus::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+[data-tooltip].tooltip-bottom:hover::before,
+[data-tooltip].tooltip-bottom:focus::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) rotate(45deg);
 }
 
 /* Alineación global de Iconos Lucide */

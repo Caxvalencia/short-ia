@@ -1107,22 +1107,101 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
 // GET /api/broll/search — Buscar videos en proveedores stock
 // ──────────────────────────────────────────────
 router.get('/broll/search', async (req: Request, res: Response) => {
-  const { query } = req.query as { query?: string };
+  const { query, provider } = req.query as { query?: string; provider?: string };
   if (!query || query.trim() === '') {
     res.status(400).json({ error: 'El parámetro "query" es requerido' });
     return;
   }
 
+  const cleanQuery = query.trim();
+  const selectedProvider = (provider || 'all').toLowerCase();
+
   try {
     const { PexelsService } = require('../services/pexels.service');
     const { PixabayService } = require('../services/pixabay.service');
+    const { CoverrService } = require('../services/coverr.service');
+    const { NasaService } = require('../services/nasa.service');
+    const { UnsplashService } = require('../services/unsplash.service');
+
     const pexelsService = new PexelsService();
     const pixabayService = new PixabayService();
-    const [pexelsResults, pixabayResults] = await Promise.all([
-      pexelsService.searchVideosList(query.trim()),
-      pixabayService.searchVideosList(query.trim()),
-    ]);
-    const results = [...pexelsResults, ...pixabayResults].slice(0, 30);
+    const coverrService = new CoverrService();
+    const nasaService = new NasaService();
+    const unsplashService = new UnsplashService();
+
+    let pexelsResults: any[] = [];
+    let pixabayResults: any[] = [];
+    let coverrResults: any[] = [];
+    let nasaResults: any[] = [];
+    let unsplashResults: any[] = [];
+
+    const tasks: Promise<void>[] = [];
+
+    if (selectedProvider === 'all' || selectedProvider === 'pexels') {
+      tasks.push(
+        pexelsService
+          .searchVideosList(cleanQuery)
+          .then((r: any[]) => {
+            pexelsResults = r;
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (selectedProvider === 'all' || selectedProvider === 'pixabay') {
+      tasks.push(
+        pixabayService
+          .searchVideosList(cleanQuery)
+          .then((r: any[]) => {
+            pixabayResults = r;
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (selectedProvider === 'all' || selectedProvider === 'coverr') {
+      tasks.push(
+        coverrService
+          .searchVideosList(cleanQuery)
+          .then((r: any[]) => {
+            coverrResults = r;
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (selectedProvider === 'all' || selectedProvider === 'nasa') {
+      tasks.push(
+        nasaService
+          .searchVideosList(cleanQuery)
+          .then((r: any[]) => {
+            nasaResults = r;
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (selectedProvider === 'all' || selectedProvider === 'unsplash') {
+      tasks.push(
+        unsplashService
+          .searchVideosList(cleanQuery)
+          .then((r: any[]) => {
+            unsplashResults = r;
+          })
+          .catch(() => {}),
+      );
+    }
+
+    await Promise.all(tasks);
+
+    const results = [
+      ...pexelsResults,
+      ...pixabayResults,
+      ...coverrResults,
+      ...nasaResults,
+      ...unsplashResults,
+    ].slice(0, 40);
+
     res.json({ results });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);

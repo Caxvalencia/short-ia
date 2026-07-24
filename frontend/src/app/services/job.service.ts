@@ -84,10 +84,14 @@ export class JobService {
     });
   }
 
-  searchBroll(query: string, jobId: string, sceneId: number): Observable<any> {
-    return this.http.get(`${this.apiUrl}/broll/search`, {
-      params: { query },
-    });
+  searchBroll(query: string, jobId: string, sceneId: number, provider?: string): Observable<any> {
+    const params: any = { query };
+
+    if (provider && provider !== 'all') {
+      params.provider = provider;
+    }
+
+    return this.http.get(`${this.apiUrl}/broll/search`, { params });
   }
 
   selectBrollVideo(
@@ -110,7 +114,11 @@ export class JobService {
   }
 
   // ── Audio ───────────────────────────────────────────────────────────
-  regenerateSceneAudio(jobId: string, sceneId: number, body?: { texto_voz?: string }): Observable<any> {
+  regenerateSceneAudio(
+    jobId: string,
+    sceneId: number,
+    body?: { texto_voz?: string },
+  ): Observable<any> {
     return this.http.post(
       `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/audio/regenerate`,
       body ?? {},

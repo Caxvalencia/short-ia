@@ -350,13 +350,20 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
               Proveedor Img/Video B-Roll
               <button
                 type="button"
-                (click)="openHelp('image')"
-                data-tooltip="Guía de proveedores multimedia y B-Roll"
+                (click)="
+                  openHelp(
+                    config.IMAGE_PROVIDER === 'hybrid' || !config.IMAGE_PROVIDER
+                      ? 'hybrid'
+                      : config.IMAGE_PROVIDER
+                  )
+                "
+                data-tooltip="Ver guía del Modo Híbrido y Proveedores B-Roll"
                 style="background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
               >
                 ?
               </button>
             </label>
+
             <select class="form-select" [(ngModel)]="config.IMAGE_PROVIDER">
               <option value="hybrid">Modo Híbrido (IA + Stock)</option>
               <option value="pexels">Pexels Stock</option>

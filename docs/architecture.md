@@ -42,53 +42,64 @@ short-ia/
 El proyecto utiliza la característica nativa experimental de Node.js para SQLite (`node:sqlite`), evitando dependencias complejas de bases de datos externas o ORMs.
 
 ### Modo WAL (Write-Ahead Logging)
+
 La base de datos se inicializa en modo WAL para habilitar escrituras y lecturas concurrentes rápidas sin bloquear el hilo principal de Node:
+
 ```sql
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 ```
 
 ### Esquema de la Tabla `jobs`
+
 La base de datos cuenta con una única tabla principal estructurada de la siguiente forma:
 
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `id` | TEXT (PK) | UUID v4 que identifica de forma única al Job de generación. |
-| `topic` | TEXT | Tema del video provisto por el usuario. |
-| `status` | TEXT | Estado actual: `pending`, `step1_done`, `step2_done`, `step3_done`, `step4_done`, `step5_done`, `step6_render`, `done`, `failed`. |
-| `script_json` | TEXT (JSON) | Estructura completa del guión, escenas, tiempos reales y paths de recursos. |
-| `llm_provider` | TEXT | Proveedor LLM pedido al crear el job. |
-| `tts_provider` | TEXT | Proveedor TTS pedido al crear el job. |
-| `image_provider` | TEXT | Proveedor B-roll pedido al crear el job. |
-| `options_json` | TEXT (JSON) | Opciones normalizadas del job: formato, duración, subtítulos y BGM. |
-| `output_path` | TEXT | Ruta absoluta del video renderizado final una vez completado. |
-| `error` | TEXT | Detalle del error si el estado cambia a `failed`. |
-| `created_at` | TEXT | Timestamp de creación. |
-| `updated_at` | TEXT | Timestamp de última actualización de estado. |
+| Campo            | Tipo        | Descripción                                                                                                                       |
+| ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | TEXT (PK)   | UUID v4 que identifica de forma única al Job de generación.                                                                       |
+| `topic`          | TEXT        | Tema del video provisto por el usuario.                                                                                           |
+| `status`         | TEXT        | Estado actual: `pending`, `step1_done`, `step2_done`, `step3_done`, `step4_done`, `step5_done`, `step6_render`, `done`, `failed`. |
+| `script_json`    | TEXT (JSON) | Estructura completa del guión, escenas, tiempos reales y paths de recursos.                                                       |
+| `llm_provider`   | TEXT        | Proveedor LLM pedido al crear el job.                                                                                             |
+| `tts_provider`   | TEXT        | Proveedor TTS pedido al crear el job.                                                                                             |
+| `image_provider` | TEXT        | Proveedor B-roll pedido al crear el job.                                                                                          |
+| `options_json`   | TEXT (JSON) | Opciones normalizadas del job: formato, duración, subtítulos y BGM.                                                               |
+| `output_path`    | TEXT        | Ruta absoluta del video renderizado final una vez completado.                                                                     |
+| `error`          | TEXT        | Detalle del error si el estado cambia a `failed`.                                                                                 |
+| `created_at`     | TEXT        | Timestamp de creación.                                                                                                            |
+| `updated_at`     | TEXT        | Timestamp de última actualización de estado.                                                                                      |
 
 ---
 
 ## 3. Principio de Robustez y Gestión de Temporales
 
 ### A. Limpieza de Temporales
+
 Para prevenir problemas de saturación de disco debido a la acumulación de archivos multimedia crudos (videos de stock, imágenes temporales, locuciones PCM/MP3, archivos SRT):
+
 1. Cada job tiene una carpeta dedicada en `temp/{job_id}/`.
 2. Al **finalizar exitosamente** el Paso 6, el orquestador invoca `cleanupJobTemp(jobId)` la cual elimina recursivamente la carpeta temporal del Job.
 3. El render final conserva también `output/{job_id}_clean.mp4`, un video sin subtítulos quemados que permite re-renderizar estilos y BGM sin rehacer la generación completa.
 4. Si el pipeline **falla en cualquier punto**, se atrapa la excepción en el `catch` general del orquestador, se registra el error en la base de datos y se conserva la información suficiente para reintentar desde el guión.
 
 ### B. Diseño Extensible de Proveedores
+
 El pipeline hace uso de fábricas (`llm.factory.ts`, `tts.factory.ts`, `image.factory.ts`) que permiten intercambiar proveedor por `.env` o por job. B-Roll soporta los siguientes modos:
 
-| Proveedor | Valor | Descripción |
-|---|---|---|
-| Pexels + Pixabay | `pexels` / `pixabay` | Videos y fotos de stock reales |
-| Gemini IA | `gemini` | Imágenes generadas vía Gemini API |
-| Google Flow Bridge | `google-flow` | Imágenes generadas gratis vía extensión Chrome + Google Labs Flow |
-| Híbrido | `hybrid` | IA clasifica cada escena: stock real o imagen generativa (Flow → Gemini como fallback) |
-| Local | `local` | Materiales subidos manualmente por el usuario |
+| Proveedor             | Valor         | Descripción                                                                                                                                                                              |
+| --------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Híbrido (Recomendado) | `hybrid`      | IA clasifica cada escena (AI / NASA / STOCK) y enruta automáticamente a Google Flow Bridge, Gemini IA, NASA Library API, Pexels, Pixabay, Coverr o Unsplash con control anti-repetición. |
+| Pexels Stock          | `pexels`      | Videos y fotos de stock reales con cascada de resiliencia (Pexels → Pixabay → Coverr → NASA → Unsplash)                                                                                  |
+| Pixabay Stock         | `pixabay`     | Videos y fotos de stock en HD con soporte multilingüe y orientación adaptativa                                                                                                           |
+| NASA Library          | `nasa`        | Footage oficial y fotografías científicas/astronómicas de la NASA                                                                                                                        |
+| Coverr HD             | `coverr`      | Clips de video cinematográficos HD                                                                                                                                                       |
+| Unsplash HD           | `unsplash`    | Fotografías profesionales de estudio                                                                                                                                                     |
+| Gemini IA             | `gemini`      | Imágenes generadas vía Gemini API                                                                                                                                                        |
+| Google Flow Bridge    | `google-flow` | Imágenes generadas gratis vía extensión Chrome + Google Labs Flow                                                                                                                        |
+| Local                 | `local`       | Materiales subidos manualmente por el usuario                                                                                                                                            |
 
-Ver [flow-bridge.md](./flow-bridge.md) para detalles del módulo Google Flow Bridge y el modo híbrido.
+Ver [flow-bridge.md](./flow-bridge.md) y [pipeline.md](./pipeline.md) para detalles del modo híbrido y la extensión de Chrome.
 
 ### C. Opciones por Job
+
 Las opciones de creación se normalizan en `options_json` y se copian en `script_json.options`. Esto permite que reintentos, cambio de B-roll, re-render de subtítulos y CLI conserven formato, BGM y estilo sin depender únicamente de variables globales.

@@ -35,10 +35,12 @@ import { JobService } from '../../services/job.service';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
+import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
+
 @Component({
   selector: 'app-create-job',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, ConfigHelpModalComponent],
   template: `
     <section class="hero">
       <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -200,7 +202,24 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
               <!-- B-Roll -->
               <div class="form-group">
-                <label class="form-label">B-Roll</label>
+                <div
+                  style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;"
+                >
+                  <label class="form-label" style="margin-bottom: 0;">B-Roll</label>
+
+                  <button
+                    type="button"
+                    (click)="
+                      openConfigHelp(
+                        imageProvider === 'hybrid' || !imageProvider ? 'hybrid' : imageProvider
+                      )
+                    "
+                    data-tooltip="Ver guía del Modo Híbrido y Proveedores B-Roll"
+                    style="background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
+                  >
+                    ?
+                  </button>
+                </div>
                 <select
                   class="form-select"
                   [(ngModel)]="imageProvider"
@@ -618,6 +637,12 @@ const STORAGE_KEY = 'short_ia_create_job_settings';
         </button>
       </form>
     </div>
+
+    <!-- Modal de Ayuda Interactivo -->
+    <app-config-help-modal
+      [guideKey]="activeHelpKey()"
+      (closeModal)="closeConfigHelp()"
+    ></app-config-help-modal>
   `,
   styles: [
     `
@@ -716,6 +741,15 @@ export class CreateJobComponent implements OnInit {
 
   showAdvanced = signal(false);
   loading = signal(false);
+  activeHelpKey = signal<string | null>(null);
+
+  openConfigHelp(key: string) {
+    this.activeHelpKey.set(key);
+  }
+
+  closeConfigHelp() {
+    this.activeHelpKey.set(null);
+  }
 
   @Output() generate = new EventEmitter<any>();
 

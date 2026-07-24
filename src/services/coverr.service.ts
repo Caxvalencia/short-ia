@@ -105,4 +105,38 @@ export class CoverrService implements IImageService {
       throw err;
     }
   }
+
+  async searchVideosList(query: string): Promise<any[]> {
+    try {
+      const sanitized = this.sanitizeQuery(query);
+      const searchUrl = `https://api.coverr.co/videos?urls=true&query=${encodeURIComponent(sanitized)}`;
+      const res = await axios.get(searchUrl, { timeout: 15000 });
+      const hits = res.data?.hits ?? res.data?.results ?? res.data ?? [];
+
+      if (!Array.isArray(hits)) {
+        return [];
+      }
+
+      return hits
+        .map((hit: any) => {
+          const mp4Url =
+            hit.urls?.mp4_download ?? hit.urls?.mp4 ?? hit.urls?.sd ?? hit.downloads?.mp4;
+
+          if (!mp4Url) return null;
+
+          return {
+            id: hit.id || hit.title,
+            url: hit.page_url || `https://coverr.co/videos/${hit.id || ''}`,
+            image: hit.poster || hit.thumbnail || hit.urls?.poster,
+            duration: hit.duration ? Math.round(hit.duration) : undefined,
+            download_url: mp4Url,
+            user: hit.author?.name || 'Coverr.co',
+            source: 'coverr',
+          };
+        })
+        .filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
 }

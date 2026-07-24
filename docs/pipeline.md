@@ -29,20 +29,26 @@ El pipeline de **Short-IA** consta de 6 módulos secuenciales que transforman un
 ## Módulo 3: Adquisición de B-Roll (Paso 3)
 
 - **Entrada**: Descripciones visuales del guión.
-- **Proveedor seleccionable**: Configurado por `IMAGE_PROVIDER` en `.env` o por el frontend. Opciones: `pexels`, `pixabay`, `unsplash`, `nasa`, `coverr`, `gemini`, `google-flow`, `hybrid`, `local`.
+- **Proveedor seleccionable**: Configurado por `IMAGE_PROVIDER` en `.env` o por el formulario de creación en la WebUI. Opciones: `hybrid` (Recomendado), `google-flow`, `gemini`, `pexels`, `pixabay`, `unsplash`, `nasa`, `coverr`, `local`.
 - **Lógica por proveedor**:
-  1. **`pexels` (por defecto)**: Traduce la descripción a keywords en inglés con Gemini, busca videos en Pexels, luego Pixabay, luego Coverr, NASA, Unsplash y finalmente Picsum Photos.
-  2. **`nasa`**: Busca videos y fotografías espaciales, astronómicas y científicas en la API libre de la NASA.
-  3. **`unsplash`**: Busca fotografías HD verticales profesionales en Unsplash.
-  4. **`coverr`**: Busca clips de video HD/4K de calidad cinematográfica en Coverr.co.
-  5. **`gemini`**: Genera una imagen por escena usando `GEMINI_API_KEY` y `GEMINI_IMAGE_MODEL`.
-  6. **`google-flow`**: Genera imágenes vía extensión de Chrome conectada a Google Labs Flow (gratis).
-  7. **`hybrid`** _(recomendado)_: Clasifica cada escena con IA y combina generación IA con stock de alta calidad.
-  8. **`local`**: Material subido manualmente desde la WebUI.
+  1. **`hybrid`** _(Recomendado — Modo Híbrido Multimodular e Inteligente)_:
+     - **Clasificación por IA**: Cada escena es analizada por el LLM Gemini y clasificada autónomamente en 3 categorías:
+       - **`AI`** (Fantasía, abstracto, ciencia ficción, diagramas teóricos) $\rightarrow$ **Google Flow Bridge** (Chrome Ext) $\rightarrow$ **Gemini API**.
+       - **`NASA`** (Cosmos, planetas, galaxias, cohetes, astrofísica) $\rightarrow$ **NASA Library API** (videos/fotos oficiales en HD).
+       - **`STOCK`** (Mundo físico real, personas, ciudades, trabajo) $\rightarrow$ **Pexels** $\rightarrow$ **Pixabay** $\rightarrow$ **Coverr** $\rightarrow$ **Unsplash**.
+     - **Control Anti-Repetición**: Si se detectan 2 imágenes estáticas consecutivas, el algoritmo fuerza la búsqueda de video de stock real para garantizar dinamismo constante.
+  2. **`pexels`**: Traduce la descripción a keywords en inglés con Gemini, busca videos en Pexels, con fallback a Pixabay (videos/fotos HD), Coverr, NASA, Unsplash y finalmente Picsum Photos.
+  3. **`pixabay`**: Consulta la API oficial de Pixabay (`lang=es/en`), priorizando la orientación (`vertical` para 9:16, `horizontal` para 16:9), con fallback a fotos HD de Pixabay y resiliencia de red.
+  4. **`nasa`**: Busca videos y fotografías espaciales, astronómicas y científicas en la API libre de la NASA.
+  5. **`unsplash`**: Busca fotografías HD verticales profesionales en Unsplash.
+  6. **`coverr`**: Busca clips de video HD/4K de calidad cinematográfica en Coverr.co.
+  7. **`gemini`**: Genera una imagen por escena usando `GEMINI_API_KEY` y `GEMINI_IMAGE_MODEL`.
+  8. **`google-flow`**: Genera imágenes vía extensión de Chrome conectada a Google Labs Flow (gratis).
+  9. **`local`**: Material subido manualmente desde la WebUI.
 - **Robustez de Red**: Cadena de fallbacks extendida: Pexels → Pixabay → Coverr → NASA → Unsplash → Picsum Photos.
 - **Salida**: Clips multimedia en `temp/{job_id}/broll/escena_{n}.[mp4/jpg/png]` y actualización a `step3_done`.
 
-Ver [flow-bridge.md](./flow-bridge.md) para detalles del modo `google-flow` e `hybrid`.
+Ver [architecture.md](./architecture.md) y [flow-bridge.md](./flow-bridge.md) para más detalles.
 
 ---
 

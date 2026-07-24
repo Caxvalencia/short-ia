@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Search, X } from 'lucide-angular';
+import { ExternalLink, LucideAngularModule, Search, X } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -14,7 +14,7 @@ import { ToastService } from '../../services/toast.service';
       <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
-          style="width: 100%; max-width: 750px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+          style="width: 100%; max-width: 800px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
           (click)="$event.stopPropagation()"
         >
           <div
@@ -34,17 +34,32 @@ import { ToastService } from '../../services/toast.service';
             </button>
           </div>
 
-          <!-- Búsqueda -->
-          <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+          <!-- Búsqueda y Filtro de Proveedores -->
+          <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
             <input
               type="text"
               [(ngModel)]="query"
               name="query"
               class="form-input"
-              placeholder="Ej: neon cyberpunk hacking computer..."
-              style="flex: 1; margin: 0;"
+              placeholder="Ej: neon cyberpunk, space galaxy, underwater..."
+              style="flex: 1; min-width: 220px; margin: 0;"
               (keydown.enter)="search()"
             />
+
+            <select
+              class="form-select"
+              [(ngModel)]="selectedProvider"
+              (change)="search()"
+              style="width: 170px; margin: 0; cursor: pointer;"
+            >
+              <option value="all">Todos los Proveedores</option>
+              <option value="pexels">Pexels Stock</option>
+              <option value="pixabay">Pixabay Stock</option>
+              <option value="coverr">Coverr Video HD</option>
+              <option value="nasa">NASA Library</option>
+              <option value="unsplash">Unsplash Fotos</option>
+            </select>
+
             <button
               class="btn-primary"
               (click)="search()"
@@ -62,34 +77,37 @@ import { ToastService } from '../../services/toast.service';
               <div
                 style="text-align: center; padding: 40px 20px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;"
               >
-                <span>No se encontraron resultados.</span>
+                <span>No se encontraron resultados en el proveedor seleccionado.</span>
 
                 <span
                   style="font-size: 0.82rem; opacity: 0.75; max-width: 480px; margin: 0 auto; line-height: 1.4;"
                 >
-                  <strong>Consejo:</strong> Pexels y Pixabay funcionan mejor con palabras clave
-                  cortas e inglés. Intenta buscar términos simples como <em>"stonefish"</em> o
-                  <em>"underwater fish"</em> en lugar de la descripción visual completa.
+                  <strong>Consejo:</strong> Prueba cambiando el filtro a
+                  <em>"Todos los Proveedores"</em> o usa términos sencillos en inglés como
+                  <em>"city night"</em> o <em>"galaxy space"</em>.
                 </span>
               </div>
             }
             @if (searching) {
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                ⏳ Buscando en Pexels y Pixabay...
+                ⏳ Buscando recursos multimedias de stock...
               </div>
             }
             <div
-              style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px;"
+              style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px;"
             >
               @for (result of results; track result.url) {
                 <div
                   class="broll-result-card"
-                  style="cursor: pointer; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; transition: border-color 0.2s, transform 0.2s; background: rgba(0,0,0,0.3);"
+                  style="cursor: pointer; border: 2px solid transparent; border-radius: var(--radius-sm); transition: border-color 0.2s, transform 0.2s; background: rgba(0,0,0,0.3); position: relative; overflow: visible;"
                   (click)="selectVideo(result)"
                   (mouseenter)="hoveredResult = result.url"
                   (mouseleave)="hoveredResult = null"
                 >
-                  <div style="position: relative; aspect-ratio: 9/16; overflow: hidden;">
+                  <!-- Contenedor de la miniatura recortado con aspect-ratio -->
+                  <div
+                    style="position: relative; aspect-ratio: 9/16; overflow: hidden; border-radius: var(--radius-sm);"
+                  >
                     <!-- Miniatura -->
                     @if (result.image && hoveredResult !== result.url) {
                       <img
@@ -99,7 +117,12 @@ import { ToastService } from '../../services/toast.service';
                       />
                     }
                     <!-- Video al hacer hover -->
-                    @if (hoveredResult === result.url && result.download_url) {
+                    @if (
+                      hoveredResult === result.url &&
+                      result.download_url &&
+                      result.source !== 'unsplash' &&
+                      result.source !== 'nasa'
+                    ) {
                       <video
                         [src]="result.download_url"
                         style="width: 100%; height: 100%; object-fit: cover;"
@@ -109,35 +132,81 @@ import { ToastService } from '../../services/toast.service';
                         playsinline
                       ></video>
                     }
+
+                    @if (
+                      hoveredResult === result.url &&
+                      (result.source === 'unsplash' || result.source === 'nasa')
+                    ) {
+                      <img
+                        [src]="result.image || result.download_url"
+                        style="width: 100%; height: 100%; object-fit: cover;"
+                      />
+                    }
+
                     <!-- Badges inferior -->
                     <div
-                      style="position: absolute; bottom: 4px; left: 4px; right: 4px; display: flex; justify-content: space-between; align-items: flex-end;"
+                      style="position: absolute; bottom: 4px; left: 4px; right: 4px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 2;"
                     >
                       @if (result.duration) {
                         <span
-                          style="background: rgba(0,0,0,0.7); padding: 1px 5px; border-radius: 3px; font-size: 0.6rem; color: white;"
+                          style="background: rgba(0,0,0,0.75); padding: 1px 5px; border-radius: 3px; font-size: 0.6rem; color: white;"
                         >
                           {{ result.duration }}s
                         </span>
                       }
                       <span
-                        style="background: rgba(0,0,0,0.7); padding: 2px 5px; border-radius: 3px; font-size: 0.65rem; color: white; margin-left: auto;"
+                        style="background: rgba(0,0,0,0.75); padding: 2px 6px; border-radius: 3px; font-size: 0.65rem; color: #a855f7; font-weight: 600; margin-left: auto; text-transform: capitalize;"
                       >
                         {{ result.source }}
                       </span>
                     </div>
+
                     <!-- Overlay de selección al hover -->
                     @if (hoveredResult === result.url) {
                       <div
-                        style="position: absolute; inset: 0; border: 2px solid rgba(168,85,247,0.8); border-radius: var(--radius-sm); pointer-events: none;"
+                        style="position: absolute; inset: 0; border: 2px solid rgba(168,85,247,0.8); border-radius: var(--radius-sm); pointer-events: none; z-index: 5;"
                       ></div>
                     }
                   </div>
+
+                  <!-- Enlace flotante a la web del proveedor en nueva pestaña (fuera de overflow:hidden para despliegue de tooltip completo) -->
+                  @if (result.url) {
+                    <a
+                      [href]="result.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      (click)="$event.stopPropagation()"
+                      data-tooltip="Ver en la web del proveedor"
+                      class="tooltip-bottom"
+                      style="position: absolute; top: 6px; right: 6px; z-index: 50; background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid rgba(56,189,248,0.5); padding: 4px 6px; border-radius: 6px; display: flex; align-items: center; justify-content: center; text-decoration: none; backdrop-filter: blur(4px);"
+                    >
+                      <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
+                    </a>
+                  }
+
+                  <!-- Footer con autor y link a nueva pestaña -->
                   <div
-                    style="padding: 6px 8px; font-size: 0.7rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-                    [title]="result.user || result.photographer || ''"
+                    style="padding: 6px 8px; font-size: 0.7rem; color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between; gap: 4px; position: relative; overflow: visible;"
                   >
-                    {{ result.user || result.photographer || 'Stock video' }}
+                    <span
+                      style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;"
+                      [title]="result.user || result.photographer || ''"
+                    >
+                      {{ result.user || result.photographer || 'Stock video' }}
+                    </span>
+                    @if (result.url) {
+                      <a
+                        [href]="result.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        (click)="$event.stopPropagation()"
+                        class="tooltip-left"
+                        style="color: var(--accent-1); text-decoration: none; display: flex; align-items: center;"
+                        data-tooltip="Abrir en proveedor"
+                      >
+                        <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
+                      </a>
+                    }
                   </div>
                 </div>
               }
@@ -157,6 +226,7 @@ import { ToastService } from '../../services/toast.service';
 export class BrollSearchModalComponent {
   XIcon = X;
   SearchIcon = Search;
+  ExternalLinkIcon = ExternalLink;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;
@@ -166,6 +236,7 @@ export class BrollSearchModalComponent {
   @Output() selected = new EventEmitter<void>();
 
   query = '';
+  selectedProvider = 'all';
   results: any[] = [];
   searching = false;
   searched = false;
@@ -192,18 +263,20 @@ export class BrollSearchModalComponent {
     if (!this.query.trim() || !this.jobId || this.sceneId === null) return;
     this.searching = true;
     this.searched = false;
-    this.jobService.searchBroll(this.query, this.jobId, this.sceneId).subscribe({
-      next: (res) => {
-        this.results = res.results || [];
-        this.searching = false;
-        this.searched = true;
-      },
-      error: (err) => {
-        this.toast.error(err.error?.error || 'Error al buscar videos de stock');
-        this.searching = false;
-        this.searched = true;
-      },
-    });
+    this.jobService
+      .searchBroll(this.query, this.jobId, this.sceneId, this.selectedProvider)
+      .subscribe({
+        next: (res) => {
+          this.results = res.results || [];
+          this.searching = false;
+          this.searched = true;
+        },
+        error: (err) => {
+          this.toast.error(err.error?.error || 'Error al buscar videos de stock');
+          this.searching = false;
+          this.searched = true;
+        },
+      });
   }
 
   selectVideo(result: any) {
