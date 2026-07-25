@@ -14,6 +14,17 @@ export interface PositionOption {
 }
 
 export const SUBTITLE_FONTS: FontOption[] = [
+  { value: 'Montserrat', label: 'Montserrat (Viral)' },
+  { value: 'Anton', label: 'Anton (Impactante)' },
+  { value: 'Bebas Neue', label: 'Bebas Neue (Condensada)' },
+  { value: 'Poppins', label: 'Poppins (Moderna)' },
+  { value: 'Roboto', label: 'Roboto (Limpia)' },
+  { value: 'Oswald', label: 'Oswald (Titular)' },
+  { value: 'Archivo Black', label: 'Archivo Black (Pesada)' },
+  { value: 'Permanent Marker', label: 'Permanent Marker (Marcador)' },
+  { value: 'Pacifico', label: 'Pacifico (Cursiva)' },
+  { value: 'Righteous', label: 'Righteous (Futurista)' },
+  { value: 'Inter', label: 'Inter' },
   { value: 'Arial Black', label: 'Arial Black' },
   { value: 'Impact', label: 'Impact' },
   { value: 'Courier New', label: 'Courier New' },

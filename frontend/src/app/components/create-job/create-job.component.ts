@@ -36,11 +36,18 @@ import { JobService } from '../../services/job.service';
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
+import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
 
 @Component({
   selector: 'app-create-job',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, ConfigHelpModalComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    LucideAngularModule,
+    ConfigHelpModalComponent,
+    SubtitlePreviewComponent,
+  ],
   template: `
     <section class="hero">
       <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -597,6 +604,17 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                   </label>
                 </div>
               </div>
+
+              <!-- Vista Previa de Subtítulos -->
+              <app-subtitle-preview
+                [font]="subFont"
+                [size]="subSize"
+                [position]="subPosition"
+                [primaryColor]="subPrimaryColor"
+                [activeColor]="subActiveColor"
+                [wordsPerBlock]="subWords"
+                [uppercase]="subUppercase"
+              ></app-subtitle-preview>
             </div>
           </div>
         }

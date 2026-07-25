@@ -19,11 +19,12 @@ import {
 import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
+import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
 
 @Component({
   selector: 'app-rerender-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, SubtitlePreviewComponent],
   template: `
     @if (isOpen) {
       <div class="modal-overlay" (click)="close()">
@@ -288,6 +289,17 @@ import { ToastService } from '../../services/toast.service';
                 Mayúsculas
               </label>
             </div>
+
+            <!-- Vista Previa de Subtítulos -->
+            <app-subtitle-preview
+              [font]="subFont"
+              [size]="subSize"
+              [position]="subPosition"
+              [primaryColor]="subPrimaryColor"
+              [activeColor]="subActiveColor"
+              [wordsPerBlock]="subWords"
+              [uppercase]="subUppercase"
+            ></app-subtitle-preview>
           </div>
 
           <div style="border-top: 1px solid var(--border); margin-bottom: 20px;"></div>
