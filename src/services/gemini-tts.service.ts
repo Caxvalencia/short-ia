@@ -1,9 +1,9 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import ffmpeg from "fluent-ffmpeg";
-import * as fs from "fs";
-import * as path from "path";
-import { AudioResult, ITTSService } from "../types/script.types";
-import { logger } from "../utils/logger";
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import ffmpeg from 'fluent-ffmpeg';
+import * as fs from 'fs';
+import * as path from 'path';
+import { AudioResult, ITTSService } from '../types/script.types';
+import { logger } from '../utils/logger';
 
 export class GeminiTTSService implements ITTSService {
   private genAI: GoogleGenerativeAI;
@@ -11,17 +11,14 @@ export class GeminiTTSService implements ITTSService {
   private voiceName: string;
 
   constructor() {
-    const apiKey = process.env["GEMINI_API_KEY"];
+    const apiKey = process.env['GEMINI_API_KEY'];
     if (!apiKey) {
-      throw new Error(
-        "GEMINI_API_KEY no está configurada en las variables de entorno",
-      );
+      throw new Error('GEMINI_API_KEY no está configurada en las variables de entorno');
     }
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.ttsModel =
-      process.env["GEMINI_TTS_MODEL"] ?? "gemini-2.5-flash-preview-tts";
+    this.ttsModel = process.env['GEMINI_TTS_MODEL'] ?? 'gemini-2.5-flash-preview-tts';
     // Puck es una voz masculina neutra y de buena calidad. Otras opciones: Charon, Kore, Fenrir, Aoede.
-    this.voiceName = process.env["GEMINI_TTS_VOICE"] ?? "Puck";
+    this.voiceName = process.env['GEMINI_TTS_VOICE'] ?? 'Puck';
   }
 
   async generateAudio(
@@ -31,15 +28,18 @@ export class GeminiTTSService implements ITTSService {
     voiceName?: string,
     voiceInstructions?: string,
     voiceStyle?: string,
+    audioProfile?: string,
+    sceneContext?: string,
+    directorNotes?: string,
   ): Promise<AudioResult> {
     logger.info(
       `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Generando audio para escena ${sceneId}`,
-      { text: text.substring(0, 60) + "..." },
+      { text: text.substring(0, 60) + '...' },
     );
 
     // Directorio de salida temporal para el Job
-    const tempDir = process.env["TEMP_DIR"] ?? "./temp";
-    const audioDir = path.resolve(tempDir, jobId, "audio");
+    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const audioDir = path.resolve(tempDir, jobId, 'audio');
 
     // Asegurar que el directorio de salida existe
     if (!fs.existsSync(audioDir)) {
@@ -53,66 +53,77 @@ export class GeminiTTSService implements ITTSService {
       const model = this.genAI.getGenerativeModel({ model: this.ttsModel });
 
       let finalVoice = voiceName ?? this.voiceName;
-      let finalInstructions = voiceInstructions || "";
-      let styleTag = "";
+      let finalInstructions = voiceInstructions || '';
+      let styleTag = '';
 
       // Mapeos especiales de voz según estilo
-      if (voiceStyle === "poetic") {
-        if (!voiceName) finalVoice = "Aoede"; // Aoede es suave y natural, perfecta para poesía
-        finalInstructions = "Perform a beautiful poetry recital. Speak with a melodious, expressive, slow, and solemn tone, making artistic pauses where appropriate. " + finalInstructions;
-      } else if (voiceStyle === "horror") {
-        if (!voiceName) finalVoice = "Orus"; // Orus es grave y firme
-        finalInstructions = "Speak in a very deep, dark, whispering, and mysterious voice suitable for a horror story or terror narration. Maintain a slow, suspenseful, and scary tone. " + finalInstructions;
-        styleTag = "[whispers] "; // Usar tag nativo whispers
-      } else if (voiceStyle === "funny_female") {
-        if (!voiceName) finalVoice = "Leda"; // Leda es juvenil y juguetona
-        finalInstructions = "Speak in a high-pitched, playful, energetic, and funny female voice. Make it sound cute, humorous, and expressive, perfect for comedy or a joke. " + finalInstructions;
+      if (voiceStyle === 'poetic') {
+        if (!voiceName) finalVoice = 'Aoede'; // Aoede es suave y natural, perfecta para poesía
+        finalInstructions =
+          'Perform a beautiful poetry recital. Speak with a melodious, expressive, slow, and solemn tone, making artistic pauses where appropriate. ' +
+          finalInstructions;
+      } else if (voiceStyle === 'horror') {
+        if (!voiceName) finalVoice = 'Orus'; // Orus es grave y firme
+        finalInstructions =
+          'Speak in a very deep, dark, whispering, and mysterious voice suitable for a horror story or terror narration. Maintain a slow, suspenseful, and scary tone. ' +
+          finalInstructions;
+        styleTag = '[whispers] '; // Usar tag nativo whispers
+      } else if (voiceStyle === 'funny_female') {
+        if (!voiceName) finalVoice = 'Leda'; // Leda es juvenil y juguetona
+        finalInstructions =
+          'Speak in a high-pitched, playful, energetic, and funny female voice. Make it sound cute, humorous, and expressive, perfect for comedy or a joke. ' +
+          finalInstructions;
       } else if (voiceStyle) {
         styleTag = `[${voiceStyle}] `;
       }
 
       const effectiveVoice = finalVoice;
 
-      // ── Construcción del prompt siguiendo la estructura recomendada por Google:
+      // ── Construcción del prompt siguiendo la estructura del Voice Director Framework de Google:
       // Audio Profile + Scene + Director's Notes + Audio Tags + Transcript
       // Ref: https://ai.google.dev/gemini-api/docs/speech-generation
       const parts: string[] = [];
 
       // [1] Audio Profile: describe el carácter base del narrador
-      parts.push(
-        `Audio Profile: professional narrator with a voice configuration suited for social media. Base voice: ${effectiveVoice}.`,
-      );
+      const profileStr = audioProfile
+        ? `Audio Profile: ${audioProfile}. Base voice model: ${effectiveVoice}.`
+        : `Audio Profile: professional narrator with a voice configuration suited for social media. Base voice: ${effectiveVoice}.`;
+      parts.push(profileStr);
 
-      // [2] Scene: establece el contexto del video
-      parts.push(
-        "Scene: Recording a viral short-form social media video narration.",
-      );
+      // [2] Scene: establece el contexto del video y entorno
+      const sceneStr = sceneContext
+        ? `Scene: ${sceneContext}`
+        : 'Scene: Recording a viral short-form social media video narration.';
+      parts.push(sceneStr);
 
-      // [3] Director's Notes: instrucciones de acento, ritmo, emoción específicas del usuario
-      if (finalInstructions.trim()) {
-        parts.push(`Director's Notes: ${finalInstructions}`);
+      // [3] Director's Notes: instrucciones de acento, ritmo, emoción por escena o globales
+      const combinedNotes = [directorNotes, finalInstructions].filter(Boolean).join(' ');
+      const pacingGuardrail =
+        'Maintain a steady, fluent speaking rate (~160 WPM). Modulate emotion and tone expressively, avoiding extreme speed spikes or unnatural slow drags between phrases.';
+      if (combinedNotes.trim()) {
+        parts.push(`Director's Notes: ${pacingGuardrail} Scene direction: ${combinedNotes}`);
       } else {
         parts.push(
-          "Director's Notes: Speak naturally and clearly. Maintain a dynamic pace. Keep the listener hooked throughout.",
+          `Director's Notes: ${pacingGuardrail} Deliver with high natural energy, emotion and engagement throughout.`,
         );
       }
 
-      // [4] Transcript con Audio Tag opcional al inicio
+      // [4] Transcript con Audio Tag opcional
       parts.push(`Transcript:\n${styleTag}${text}`);
 
-      const fullPrompt = parts.join("\n\n");
+      const fullPrompt = parts.join('\n\n');
 
       logger.debug(
         `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Voz: ${effectiveVoice}${
-          voiceStyle ? ` | style: [${voiceStyle}]` : ""
-        }${voiceInstructions ? ` | director notes: "${voiceInstructions.substring(0, 60)}"` : ""}`,
+          voiceStyle ? ` | style: [${voiceStyle}]` : ''
+        }${voiceInstructions ? ` | director notes: "${voiceInstructions.substring(0, 60)}"` : ''}`,
       );
 
       // Llamada a la API de Gemini con el prompt estructurado
       const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: fullPrompt }] }],
+        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
         generationConfig: {
-          responseModalities: ["AUDIO"],
+          responseModalities: ['AUDIO'],
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
@@ -143,7 +154,7 @@ export class GeminiTTSService implements ITTSService {
       );
 
       // Escribir PCM temporal a disco
-      const buffer = Buffer.from(base64Data, "base64");
+      const buffer = Buffer.from(base64Data, 'base64');
       await fs.promises.writeFile(tempPcmPath, buffer);
 
       // Convertir PCM a MP3 con FFmpeg
@@ -152,18 +163,18 @@ export class GeminiTTSService implements ITTSService {
       );
       await new Promise<void>((resolve, reject) => {
         ffmpeg(tempPcmPath)
-          .inputFormat("s16le")
-          .inputOptions(["-ar 24000", "-ac 1"])
-          .outputFormat("mp3")
-          .audioCodec("libmp3lame")
-          .audioBitrate("192k")
-          .on("end", () => {
+          .inputFormat('s16le')
+          .inputOptions(['-ar 24000', '-ac 1'])
+          .outputFormat('mp3')
+          .audioCodec('libmp3lame')
+          .audioBitrate('192k')
+          .on('end', () => {
             logger.debug(
               `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Conversión a MP3 finalizada para escena ${sceneId}`,
             );
             resolve();
           })
-          .on("error", (err) => {
+          .on('error', (err) => {
             logger.error(
               `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Error en FFmpeg al convertir escena ${sceneId}:`,
               err,
@@ -186,9 +197,7 @@ export class GeminiTTSService implements ITTSService {
           const durationSeconds = metadata.format.duration;
           if (durationSeconds === undefined) {
             return reject(
-              new Error(
-                "[GeminiTTS] ffprobe no pudo determinar la duración del archivo de audio",
-              ),
+              new Error('[GeminiTTS] ffprobe no pudo determinar la duración del archivo de audio'),
             );
           }
           resolve(Math.round(durationSeconds * 1000));

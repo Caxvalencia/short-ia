@@ -6,6 +6,9 @@ const EscenaSchema = z.object({
   id: z.number().int().positive(),
   texto_voz: z.string().min(10, 'El texto de voz es demasiado corto'),
   texto_pantalla: z.string().min(1),
+  texto_subtitulo: z.string().optional(),
+  director_notes: z.string().optional(),
+  emocion_predominante: z.string().optional(),
   descripcion_visual_broll: z.string().min(10),
   broll_keywords: z.string().optional(),
   duracion_escena_segundos: z.number().positive().max(60),
@@ -31,6 +34,8 @@ const GuionSchema = z.object({
     tono: z.string().min(1),
     idioma: z.string().optional(),
     plataforma: z.string().optional(),
+    audio_profile: z.string().optional(),
+    scene_context: z.string().optional(),
   }),
   escenas: z
     .array(EscenaSchema)

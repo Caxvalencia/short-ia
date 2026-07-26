@@ -56,11 +56,13 @@ export class WhisperService {
         })) as any;
 
         const words = transcription.words ?? [];
-        wordTimestamps = words.map((w: any) => ({
-          word: w.word,
-          start: parseFloat(w.start.toFixed(3)),
-          end: parseFloat(w.end.toFixed(3)),
-        }));
+        wordTimestamps = words
+          .map((w: any) => ({
+            word: w.word.replace(/\[.*?\]/g, '').trim(),
+            start: parseFloat(w.start.toFixed(3)),
+            end: parseFloat(w.end.toFixed(3)),
+          }))
+          .filter((w: WordTimestamp) => w.word.length > 0 && !w.word.includes('[') && !w.word.includes(']'));
 
         logger.debug(
           `[WhisperService] [Job:${jobId.substring(0, 8)}] Recibidas ${wordTimestamps.length} palabras de Whisper API.`,
@@ -69,14 +71,16 @@ export class WhisperService {
         logger.warn(
           `[WhisperService] [Job:${jobId.substring(0, 8)}] Error al llamar a Whisper API: ${err.message ?? err}. Usando fallback Heurístico.`,
         );
-        wordTimestamps = this.alignHeuristically(text, durationMs);
+        const cleanText = text.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+        wordTimestamps = this.alignHeuristically(cleanText, durationMs);
       }
     } else {
       // 2. Fallback Heurístico local si no hay clave de OpenAI
       logger.debug(
         `[WhisperService] [Job:${jobId.substring(0, 8)}] Clave de OpenAI no configurada o inválida. Usando Alineación Heurística Proporcional.`,
       );
-      wordTimestamps = this.alignHeuristically(text, durationMs);
+      const cleanText = text.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+      wordTimestamps = this.alignHeuristically(cleanText, durationMs);
     }
 
     // 3. Generar el contenido SRT de la escena

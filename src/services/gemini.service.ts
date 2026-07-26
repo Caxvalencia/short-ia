@@ -26,6 +26,15 @@ const GUION_RESPONSE_SCHEMA = {
           type: SchemaType.STRING,
           description: 'Plataforma objetivo (e.g. YouTube Shorts / TikTok)',
         },
+        audio_profile: {
+          type: SchemaType.STRING,
+          description:
+            'Perfil y arquetipo del locutor (e.g. Narrador dinámico de tecnología con tono directo)',
+        },
+        scene_context: {
+          type: SchemaType.STRING,
+          description: 'Contexto y atmósfera ambiental del video',
+        },
       },
       required: ['duracion_estimada_segundos', 'tono'],
     },
@@ -41,7 +50,22 @@ const GUION_RESPONSE_SCHEMA = {
           },
           texto_voz: {
             type: SchemaType.STRING,
-            description: 'Texto completo de la voz en off para esta escena, mínimo 15 palabras',
+            description:
+              'Texto completo de la voz en off incluyendo etiquetas de expresión y emoción entre corchetes como [gasp], [sigh], [whispers], [enthusiasm], [pause], o etiquetas creadas a medida entre corchetes (ej. [susurro misterioso], [grito de asombro], [pausa dramática])',
+          },
+          texto_subtitulo: {
+            type: SchemaType.STRING,
+            description:
+              'Texto hablado limpio sin las etiquetas expresivas entre corchetes, para subtítulos',
+          },
+          director_notes: {
+            type: SchemaType.STRING,
+            description:
+              'Instrucciones específicas de locución, ritmo y entonación para esta escena',
+          },
+          emocion_predominante: {
+            type: SchemaType.STRING,
+            description: 'Emoción principal de la escena (e.g. suspenso, entusiasmo, asombro)',
           },
           texto_pantalla: {
             type: SchemaType.STRING,

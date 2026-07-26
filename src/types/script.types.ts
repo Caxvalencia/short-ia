@@ -8,12 +8,17 @@ export interface EscenaMeta {
   tono: string;
   idioma?: string;
   plataforma?: string;
+  audio_profile?: string;
+  scene_context?: string;
 }
 
 export interface Escena {
   id: number;
   texto_voz: string;
   texto_pantalla: string;
+  texto_subtitulo?: string;
+  director_notes?: string;
+  emocion_predominante?: string;
   descripcion_visual_broll: string;
   broll_keywords?: string;
   duracion_escena_segundos: number;
@@ -210,6 +215,9 @@ export interface ITTSService {
     voiceName?: string,
     voiceInstructions?: string,
     voiceStyle?: string,
+    audioProfile?: string,
+    sceneContext?: string,
+    directorNotes?: string,
   ): Promise<AudioResult>;
 }
 

@@ -68,8 +68,11 @@ export async function runStep4Subtitles(
           word_timestamps: escena.timestamps_json,
         };
       } else {
+        const textoLimpio = escena.texto_subtitulo
+          ? escena.texto_subtitulo
+          : escena.texto_voz.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
         result = await whisperService.generateSubtitles(
-          escena.texto_voz,
+          textoLimpio,
           escena.audio_path,
           escena.duracion_audio_real_ms,
           escena.id,

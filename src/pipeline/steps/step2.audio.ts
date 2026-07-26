@@ -67,6 +67,9 @@ export async function runStep2Audio(
           options?.gemini_voice,
           options?.voice_instructions,
           options?.voice_style,
+          guion.meta.audio_profile,
+          guion.meta.scene_context,
+          escena.director_notes,
         );
       }
 
@@ -94,8 +97,14 @@ export async function runStep2Audio(
         );
       }
 
+      // Asegurar que texto_subtitulo esté limpio de tags entre corchetes para el subtitulado visual
+      const textoSubtituloLimpio = escena.texto_subtitulo
+        ? escena.texto_subtitulo
+        : escena.texto_voz.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+
       escenasActualizadas[i] = {
         ...escena,
+        texto_subtitulo: textoSubtituloLimpio,
         duracion_audio_real_ms: audioResult.duration_ms,
         audio_path: audioResult.file_path,
         duracion_escena_segundos: nuevaDuracion,
