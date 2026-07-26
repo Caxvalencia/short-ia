@@ -305,6 +305,7 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
           id: number;
           texto_voz?: string;
           texto_pantalla?: string;
+          texto_subtitulo?: string;
           descripcion_visual_broll?: string;
           broll_keywords?: string;
           broll_provider?: any;
@@ -323,6 +324,11 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
       const origTextoVoz = (origEscena.texto_voz || '').trim();
       const nuevoTextoVoz = (editedEscena.texto_voz || '').trim();
       const textoVozCambio = origTextoVoz !== nuevoTextoVoz;
+
+      const origTextoSubtitulo = (origEscena.texto_subtitulo || '').trim();
+      const nuevoTextoSubtitulo = (editedEscena.texto_subtitulo || '').trim();
+      const textoSubtituloCambio =
+        origTextoSubtitulo !== nuevoTextoSubtitulo && editedEscena.texto_subtitulo !== undefined;
 
       let brollPath = origEscena.broll_path;
       let brollPreprocessedPath = origEscena.broll_preprocessed_path;
@@ -396,6 +402,27 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
         timestampsSrt = undefined;
         timestampsJson = undefined;
         brollPreprocessedPath = undefined;
+      } else if (textoSubtituloCambio) {
+        logger.info(
+          `[Job ${job.id}] El texto de subtítulos de la escena ${origEscena.id} cambió. Limpiando subtítulos anteriores.`,
+        );
+
+        if (origEscena.timestamps_srt && fs.existsSync(origEscena.timestamps_srt)) {
+          try {
+            fs.unlinkSync(origEscena.timestamps_srt);
+            logger.info(
+              `Archivo de subtítulos eliminado por cambio en texto_subtitulo: ${origEscena.timestamps_srt}`,
+            );
+          } catch (err) {
+            logger.error(
+              `Error al eliminar archivo de subtítulos: ${origEscena.timestamps_srt}`,
+              err,
+            );
+          }
+        }
+
+        timestampsSrt = undefined;
+        timestampsJson = undefined;
       }
 
       return {
@@ -404,6 +431,10 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
           editedEscena.texto_voz !== undefined
             ? editedEscena.texto_voz?.trim() || origEscena.texto_voz
             : origEscena.texto_voz,
+        texto_subtitulo:
+          editedEscena.texto_subtitulo !== undefined
+            ? editedEscena.texto_subtitulo?.trim()
+            : origEscena.texto_subtitulo,
         texto_pantalla:
           editedEscena.texto_pantalla !== undefined
             ? editedEscena.texto_pantalla?.trim() || origEscena.texto_pantalla

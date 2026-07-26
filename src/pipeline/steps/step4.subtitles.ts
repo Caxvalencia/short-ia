@@ -1,11 +1,10 @@
-import { WhisperService } from '../../services/whisper.service';
-import { jobRepository } from '../../db/repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion, SubtitleStyleOptions } from '../../types/script.types';
-import { normalizeSubtitleStyle } from '../../utils/render-options';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
+import { jobRepository } from '../../db/repository';
+import { WhisperService } from '../../services/whisper.service';
+import { Guion, SubtitleStyleOptions } from '../../types/script.types';
+import { createJobLogger } from '../../utils/logger';
+import { normalizeSubtitleStyle } from '../../utils/render-options';
 
 export interface Step4Result {
   guion: Guion;
@@ -54,11 +53,16 @@ export async function runStep4Subtitles(
       }
 
       let result;
+      const hasStaleBracketTags = escena.timestamps_json?.some(
+        (w) => w.word.includes('[') || w.word.includes(']'),
+      );
+
       if (
         escena.timestamps_srt &&
         fs.existsSync(escena.timestamps_srt) &&
         fs.statSync(escena.timestamps_srt).size > 0 &&
-        escena.timestamps_json
+        escena.timestamps_json &&
+        !hasStaleBracketTags
       ) {
         log.info(
           `[Escena ${escena.id}] Subtítulos ya existen en ${escena.timestamps_srt}. Saltando transcripción.`,
@@ -68,9 +72,17 @@ export async function runStep4Subtitles(
           word_timestamps: escena.timestamps_json,
         };
       } else {
+        if (hasStaleBracketTags) {
+          log.warn(
+            `[Escena ${escena.id}] Los subtítulos anteriores contenían etiquetas entre corchetes desactualizadas. Regenerando subtítulos limpios...`,
+          );
+        }
         const textoLimpio = escena.texto_subtitulo
           ? escena.texto_subtitulo
-          : escena.texto_voz.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+          : escena.texto_voz
+              .replace(/\[.*?\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim();
         result = await whisperService.generateSubtitles(
           textoLimpio,
           escena.audio_path,
@@ -88,14 +100,14 @@ export async function runStep4Subtitles(
     }
 
     // 2. Consolidar los archivos SRT y ASS globales del video con offsets
-    log.info(
-      'Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...',
-    );
+    log.info('Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...');
     const tempDir = process.env['TEMP_DIR'] ?? './temp';
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
     const consolidatedAssPath = path.join(subtitleDir, 'consolidado.ass');
-    const subtitleStyle = normalizeSubtitleStyle(options?.subtitle_style ?? guion.options?.subtitle_style);
+    const subtitleStyle = normalizeSubtitleStyle(
+      options?.subtitle_style ?? guion.options?.subtitle_style,
+    );
 
     let consolidatedSrtContent = '';
     let consolidatedAssContent = whisperService.getASSHeader(
@@ -150,16 +162,8 @@ export async function runStep4Subtitles(
     }
 
     // Escribir los consolidados en disco
-    await fs.promises.writeFile(
-      consolidatedSrtPath,
-      consolidatedSrtContent,
-      'utf-8',
-    );
-    await fs.promises.writeFile(
-      consolidatedAssPath,
-      consolidatedAssContent,
-      'utf-8',
-    );
+    await fs.promises.writeFile(consolidatedSrtPath, consolidatedSrtContent, 'utf-8');
+    await fs.promises.writeFile(consolidatedAssPath, consolidatedAssContent, 'utf-8');
     log.info(`Archivo SRT consolidado guardado en: ${consolidatedSrtPath}`);
     log.info(`Archivo ASS consolidado guardado en: ${consolidatedAssPath}`);
 
