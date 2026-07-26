@@ -138,8 +138,9 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="SmartphoneIcon" size="14"></lucide-icon>
-                      Texto en pantalla (subtítulo)
+                      Texto en pantalla (Titular / Gancho visual)
                     </label>
+
                     <input
                       class="form-input"
                       [(ngModel)]="escena.texto_pantalla"

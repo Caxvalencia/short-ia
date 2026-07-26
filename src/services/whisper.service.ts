@@ -62,7 +62,10 @@ export class WhisperService {
             start: parseFloat(w.start.toFixed(3)),
             end: parseFloat(w.end.toFixed(3)),
           }))
-          .filter((w: WordTimestamp) => w.word.length > 0 && !w.word.includes('[') && !w.word.includes(']'));
+          .filter(
+            (w: WordTimestamp) =>
+              w.word.length > 0 && !w.word.includes('[') && !w.word.includes(']'),
+          );
 
         logger.debug(
           `[WhisperService] [Job:${jobId.substring(0, 8)}] Recibidas ${wordTimestamps.length} palabras de Whisper API.`,
@@ -71,7 +74,10 @@ export class WhisperService {
         logger.warn(
           `[WhisperService] [Job:${jobId.substring(0, 8)}] Error al llamar a Whisper API: ${err.message ?? err}. Usando fallback Heurístico.`,
         );
-        const cleanText = text.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+        const cleanText = text
+          .replace(/\[.*?\]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
         wordTimestamps = this.alignHeuristically(cleanText, durationMs);
       }
     } else {
@@ -79,7 +85,10 @@ export class WhisperService {
       logger.debug(
         `[WhisperService] [Job:${jobId.substring(0, 8)}] Clave de OpenAI no configurada o inválida. Usando Alineación Heurística Proporcional.`,
       );
-      const cleanText = text.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+      const cleanText = text
+        .replace(/\[.*?\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       wordTimestamps = this.alignHeuristically(cleanText, durationMs);
     }
 
@@ -159,9 +168,15 @@ export class WhisperService {
     let srt = '';
     let blockIndex = 1;
     const wordsPerBlock = Math.min(6, Math.max(1, Math.round(wordsPerBlockInput)));
+    const cleanWordTimestamps = (wordTimestamps || [])
+      .map((w) => ({
+        ...w,
+        word: (w.word || '').replace(/\[.*?\]/g, '').trim(),
+      }))
+      .filter((w) => w.word.length > 0 && !w.word.includes('[') && !w.word.includes(']'));
 
-    for (let i = 0; i < wordTimestamps.length; i += wordsPerBlock) {
-      const chunk = wordTimestamps.slice(i, i + wordsPerBlock);
+    for (let i = 0; i < cleanWordTimestamps.length; i += wordsPerBlock) {
+      const chunk = cleanWordTimestamps.slice(i, i + wordsPerBlock);
       if (chunk.length === 0) continue;
 
       const start = chunk[0].start + timeOffsetSec;
@@ -264,7 +279,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     const primaryColor = toInlineAssColor(normalizedStyle.primary_color);
     const activeColor = toInlineAssColor(normalizedStyle.active_color);
 
-    for (let i = 0; i < wordTimestamps.length; i += wordsPerBlock) {
+    const cleanWordTimestamps = (wordTimestamps || [])
+      .map((w) => ({
+        ...w,
+        word: (w.word || '').replace(/\[.*?\]/g, '').trim(),
+      }))
+      .filter((w) => w.word.length > 0 && !w.word.includes('[') && !w.word.includes(']'));
+
+    for (let i = 0; i < cleanWordTimestamps.length; i += wordsPerBlock) {
       const chunk = wordTimestamps.slice(i, i + wordsPerBlock);
       if (chunk.length === 0) continue;
 

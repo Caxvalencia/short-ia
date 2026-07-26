@@ -1076,7 +1076,27 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
 
     let timeOffsetSec = 0;
     for (const escena of job.script_json.escenas) {
-      const words = escena.timestamps_json ?? [];
+      let words = (escena.timestamps_json ?? []).filter(
+        (w) => !w.word.includes('[') && !w.word.includes(']'),
+      );
+
+      // Si no hay palabras limpias o si texto_subtitulo se definió a mano, recalcular timestamps heurísticos limpios
+      if (
+        (words.length === 0 || escena.texto_subtitulo) &&
+        (escena.duracion_audio_real_ms ?? 0) > 0
+      ) {
+        const textoLimpio = escena.texto_subtitulo
+          ? escena.texto_subtitulo
+          : (escena.texto_voz || '')
+              .replace(/\[.*?\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+        words = (whisperService as any).alignHeuristically(
+          textoLimpio,
+          escena.duracion_audio_real_ms!,
+        );
+      }
+
       consolidatedAssContent += whisperService.generateASSEvents(
         words,
         timeOffsetSec,
