@@ -9,6 +9,9 @@ export interface Escena {
   id: number;
   texto_voz: string;
   texto_pantalla: string;
+  texto_subtitulo?: string;
+  director_notes?: string;
+  emocion_predominante?: string;
   descripcion_visual_broll: string;
   broll_keywords?: string;
   duracion_escena_segundos: number;

@@ -120,6 +120,23 @@ import { ToastService } from '../../services/toast.service';
                     <label
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
+                      <lucide-icon [img]="FileTextIcon" size="14"></lucide-icon>
+                      Texto para subtítulos (limpio sin tags)
+                    </label>
+
+                    <textarea
+                      class="form-textarea"
+                      rows="2"
+                      [(ngModel)]="escena.texto_subtitulo"
+                      placeholder="Texto hablado limpio sin etiquetas entre corchetes..."
+                      style="font-size: 0.85rem; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); color: var(--text-primary);"
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <label
+                      style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
+                    >
                       <lucide-icon [img]="SmartphoneIcon" size="14"></lucide-icon>
                       Texto en pantalla (subtítulo)
                     </label>
