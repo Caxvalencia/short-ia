@@ -13,13 +13,16 @@ import { FormsModule } from '@angular/forms';
 import {
   ChevronDown,
   ChevronUp,
+  FileText,
   Layers,
   Lightbulb,
   LucideAngularModule,
   Mic,
   Play,
+  Plus,
   Rocket,
   Settings,
+  Trash2,
   Type,
   Volume2,
   Zap,
@@ -67,28 +70,138 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
 
     <div class="card form-card">
       <form (ngSubmit)="onSubmit()">
-        <!-- Tema del Video -->
-        <div class="form-group" style="margin-bottom: 20px">
-          <label
-            class="form-label"
-            for="topic-input"
-            style="font-weight: 600; display: flex; align-items: center; gap: 6px;"
+        <!-- Selector de Modo de Creación (Tema Único vs Bloques Dinámicos en Lote) -->
+        <div
+          style="display: flex; gap: 8px; margin-bottom: 16px; background: rgba(0,0,0,0.25); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+        >
+          <button
+            type="button"
+            (click)="creationMode = 'single'"
+            [style.background]="
+              creationMode === 'single'
+                ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
+                : 'transparent'
+            "
+            [style.color]="creationMode === 'single' ? '#ffffff' : 'var(--text-secondary)'"
+            [style.box-shadow]="
+              creationMode === 'single' ? '0 2px 10px rgba(168,85,247,0.3)' : 'none'
+            "
+            style="flex: 1; padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;"
           >
-            <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
-            Tema del Video
-          </label>
+            <lucide-icon [img]="FileTextIcon" size="16"></lucide-icon>
+            Tema Único
+          </button>
 
-          <textarea
-            id="topic-input"
-            class="form-textarea"
-            rows="3"
-            placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
-            [(ngModel)]="topic"
-            name="topic"
-            [required]="batchTopics.trim() === ''"
-            style="width: 100%; min-height: 80px; padding: 12px; font-size: 0.95rem;"
-          ></textarea>
+          <button
+            type="button"
+            (click)="creationMode = 'batch'"
+            [style.background]="
+              creationMode === 'batch'
+                ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
+                : 'transparent'
+            "
+            [style.color]="creationMode === 'batch' ? '#ffffff' : 'var(--text-secondary)'"
+            [style.box-shadow]="
+              creationMode === 'batch' ? '0 2px 10px rgba(168,85,247,0.3)' : 'none'
+            "
+            style="flex: 1; padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;"
+          >
+            <lucide-icon [img]="LayersIcon" size="16"></lucide-icon>
+            Generación por Bloques en Lote
+          </button>
         </div>
+
+        @if (creationMode === 'single') {
+          <!-- Tema del Video Único -->
+          <div class="form-group" style="margin-bottom: 20px">
+            <label
+              class="form-label"
+              for="topic-input"
+              style="font-weight: 600; display: flex; align-items: center; gap: 6px;"
+            >
+              <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
+              Tema del Video
+            </label>
+
+            <textarea
+              id="topic-input"
+              class="form-textarea"
+              rows="3"
+              placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
+              [(ngModel)]="topic"
+              name="topic"
+              [required]="creationMode === 'single'"
+              style="width: 100%; min-height: 80px; padding: 12px; font-size: 0.95rem;"
+            ></textarea>
+          </div>
+        } @else {
+          <!-- Bloques Dinámicos de Temas en Lote -->
+          <div class="form-group" style="margin-bottom: 20px">
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;"
+            >
+              <label
+                class="form-label"
+                style="font-weight: 600; display: flex; align-items: center; gap: 6px; margin: 0;"
+              >
+                <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
+                Bloques de Temas para Lote
+              </label>
+
+              <span
+                style="font-size: 0.78rem; color: #a855f7; font-weight: 700; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.25); padding: 2px 8px; border-radius: 12px;"
+              >
+                {{ getActiveBatchBlocksCount() }} / {{ batchTopicBlocks.length }} temas listos
+              </span>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
+              @for (block of batchTopicBlocks; track $index) {
+                <div
+                  style="background: rgba(18, 18, 30, 0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3);"
+                >
+                  <span
+                    style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap;"
+                  >
+                    Tema #{{ $index + 1 }}
+                  </span>
+
+                  <input
+                    class="form-input"
+                    type="text"
+                    [placeholder]="'Escribe la idea o tema #' + ($index + 1) + '...'"
+                    [(ngModel)]="batchTopicBlocks[$index]"
+                    [name]="'batchBlock_' + $index"
+                    style="flex: 1; font-size: 0.9rem; padding: 8px 12px; background: rgba(0,0,0,0.3);"
+                  />
+
+                  @if (batchTopicBlocks.length > 1) {
+                    <button
+                      type="button"
+                      (click)="removeTopicBlock($index)"
+                      style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; transition: all 0.2s;"
+                      data-tooltip="Quitar este tema"
+                    >
+                      <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
+                      Quitar
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (batchTopicBlocks.length < 5) {
+              <button
+                type="button"
+                (click)="addTopicBlock()"
+                style="width: 100%; background: rgba(168, 85, 247, 0.08); border: 1px dashed rgba(168, 85, 247, 0.4); color: #c084fc; padding: 10px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
+              >
+                <lucide-icon [img]="PlusIcon" size="16"></lucide-icon>
+                + Agregar Nuevo Bloque de Tema al Lote
+              </button>
+            }
+          </div>
+        }
 
         <!-- Checkbox Search Grounding -->
         <div class="form-group" style="margin-bottom: 20px">
@@ -712,6 +825,9 @@ export class CreateJobComponent implements OnInit {
   SettingsIcon = Settings;
   RocketIcon = Rocket;
   LayersIcon = Layers;
+  FileTextIcon = FileText;
+  PlusIcon = Plus;
+  Trash2Icon = Trash2;
   MicIcon = Mic;
   PlayIcon = Play;
   LightbulbIcon = Lightbulb;
@@ -719,6 +835,9 @@ export class CreateJobComponent implements OnInit {
   TypeIcon = Type;
   ChevronDownIcon = ChevronDown;
   ChevronUpIcon = ChevronUp;
+
+  creationMode: 'single' | 'batch' = 'single';
+  batchTopicBlocks: string[] = ['', ''];
 
   topic = '';
   webSearch = true;
@@ -901,14 +1020,53 @@ export class CreateJobComponent implements OnInit {
     });
   }
 
-  onSubmit() {
-    const parsedBatchTopics = this.batchTopics
-      .split('\n')
-      .map((t) => t.trim())
-      .filter(Boolean)
-      .slice(0, 5);
+  addTopicBlock() {
+    if (this.batchTopicBlocks.length < 5) {
+      this.batchTopicBlocks.push('');
+    }
+  }
 
-    if (!this.topic && parsedBatchTopics.length === 0) {
+  removeTopicBlock(index: number) {
+    if (this.batchTopicBlocks.length > 1) {
+      this.batchTopicBlocks.splice(index, 1);
+    }
+  }
+
+  getActiveBatchBlocksCount(): number {
+    return this.batchTopicBlocks.filter((t) => t.trim() !== '').length;
+  }
+
+  onSubmit() {
+    let parsedBatchTopics: string[] = [];
+
+    if (this.creationMode === 'batch') {
+      parsedBatchTopics = this.batchTopicBlocks
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+
+      // Si por alguna razón los bloques están vacíos pero hay texto en batchTopics, usarlo como fallback
+      if (parsedBatchTopics.length === 0 && this.batchTopics.trim()) {
+        parsedBatchTopics = this.batchTopics
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 5);
+      }
+    } else {
+      if (this.batchTopics.trim()) {
+        parsedBatchTopics = this.batchTopics
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 5);
+      }
+    }
+
+    if (this.creationMode === 'single' && !this.topic && parsedBatchTopics.length === 0) {
+      return;
+    }
+    if (this.creationMode === 'batch' && parsedBatchTopics.length === 0) {
       return;
     }
 
@@ -916,7 +1074,7 @@ export class CreateJobComponent implements OnInit {
     const isBatch = parsedBatchTopics.length > 0 || this.batchVariations > 1;
 
     const payload: any = {
-      topic: this.topic || parsedBatchTopics[0],
+      topic: this.creationMode === 'single' ? this.topic : parsedBatchTopics[0],
       web_search: this.webSearch,
       llm_provider: this.llmProvider || undefined,
       tone: this.tone,

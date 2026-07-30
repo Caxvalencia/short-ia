@@ -87,17 +87,18 @@ export async function runStep2Audio(
         `[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`,
       );
 
-      let nuevaDuracion = durationPlanificadaSeconds;
+      const diferenciaAbsoluta = Math.abs(durationRealSeconds - durationPlanificadaSeconds);
+      const nuevaDuracion = durationRealSeconds;
 
-      // Validación del 15%
-      if (diferenciaPorcentual > 0.15) {
-        nuevaDuracion = durationRealSeconds;
+      // Tolerancia: variaciones de <= 1.5s se consideran cadencia natural de habla.
+      // Solo advertimos si supera tanto el 25% de desviación como 1.5s absolutos.
+      if (diferenciaPorcentual > 0.25 && diferenciaAbsoluta > 1.5) {
         log.warn(
-          `[Escena ${escena.id}] Diferencia de duración del ${((diferenciaPorcentual * 10000) / 100).toFixed(1)}% supera el límite de 15%. Reajustando duración de escena a ${durationRealSeconds.toFixed(2)}s`,
+          `[Escena ${escena.id}] Desviación significativa de duración: ${durationPlanificadaSeconds}s planificados vs ${durationRealSeconds.toFixed(2)}s reales (+${diferenciaAbsoluta.toFixed(2)}s / ${(diferenciaPorcentual * 100).toFixed(1)}%). Sincronizando escena a ${durationRealSeconds.toFixed(2)}s`,
         );
       } else {
-        log.debug(
-          `[Escena ${escena.id}] Diferencia de duración del ${((diferenciaPorcentual * 10000) / 100).toFixed(1)}% está dentro del límite de 15%. Se conserva duración original de ${durationPlanificadaSeconds}s`,
+        log.info(
+          `[Escena ${escena.id}] Cadencia de voz dentro del rango esperado (+${diferenciaAbsoluta.toFixed(2)}s). Duración ajustada a ${durationRealSeconds.toFixed(2)}s`,
         );
       }
 

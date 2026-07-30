@@ -487,14 +487,12 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     subtitle_style: {
       ...job.options_json?.subtitle_style,
       ...effectiveGuion.options?.subtitle_style,
-      ...normalizedContinueOptions.subtitle_style,
-      ...continueOptions.subtitle_style,
+      ...(req.body?.subtitle_style ? normalizeSubtitleStyle(req.body.subtitle_style) : {}),
     },
     bgm: {
       ...job.options_json?.bgm,
       ...effectiveGuion.options?.bgm,
-      ...normalizedContinueOptions.bgm,
-      ...continueOptions.bgm,
+      ...(req.body?.bgm ? normalizeBgmOptions(req.body.bgm) : {}),
     },
   };
 
