@@ -10,13 +10,14 @@ export class GeminiTTSService implements ITTSService {
   private ttsModel: string;
   private voiceName: string;
 
-  constructor() {
+  constructor(overrideModel?: string) {
     const apiKey = process.env['GEMINI_API_KEY'];
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY no está configurada en las variables de entorno');
     }
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.ttsModel = process.env['GEMINI_TTS_MODEL'] ?? 'gemini-2.5-flash-preview-tts';
+    this.ttsModel =
+      overrideModel ?? process.env['GEMINI_TTS_MODEL'] ?? 'gemini-2.5-flash-preview-tts';
     // Puck es una voz masculina neutra y de buena calidad. Otras opciones: Charon, Kore, Fenrir, Aoede.
     this.voiceName = process.env['GEMINI_TTS_VOICE'] ?? 'Puck';
   }
@@ -120,19 +121,108 @@ export class GeminiTTSService implements ITTSService {
       );
 
       // Llamada a la API de Gemini con el prompt estructurado
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: effectiveVoice,
+      let result: any = null;
+      let primaryError: any = null;
+
+      // Intentar hasta 3 veces con el modelo primario seleccionado por el usuario, esperando si ocurre Rate Limit (429)
+      const maxRetries = 3;
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+          const model = this.genAI.getGenerativeModel({ model: this.ttsModel });
+          logger.info(
+            `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Generando audio para escena ${sceneId} con modelo '${this.ttsModel}' (intento ${attempt}/${maxRetries})...`,
+          );
+
+          result = await model.generateContent({
+            contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: effectiveVoice,
+                  },
+                },
               },
             },
-          },
-        },
-      } as any);
+          } as any);
+
+          if (result?.response?.candidates?.[0]?.content?.parts?.[0]?.inlineData) {
+            break;
+          }
+        } catch (err: any) {
+          primaryError = err;
+          const errMsg = err?.message || String(err);
+          const is429 =
+            errMsg.includes('429') ||
+            errMsg.includes('Quota exceeded') ||
+            errMsg.includes('Too Many Requests');
+
+          if (is429 && attempt < maxRetries) {
+            const delayMs = 5000 * attempt;
+            logger.warn(
+              `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Rate limit (429) en '${this.ttsModel}'. Esperando ${delayMs / 1000}s antes de reintentar (Intento ${attempt + 1}/${maxRetries})...`,
+            );
+            await new Promise((r) => setTimeout(r, delayMs));
+          } else {
+            logger.warn(
+              `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Error en modelo primario '${this.ttsModel}': ${errMsg}`,
+            );
+            if (!is429) break;
+          }
+        }
+      }
+
+      // Si el modelo primario falló tras los reintentos, intentar fallback con otros modelos con retardo
+      if (!result) {
+        const fallbackCandidates = [
+          'gemini-2.5-flash-preview-tts',
+          'gemini-2.5-pro-preview-tts',
+          'gemini-3.1-flash-tts-preview',
+        ].filter((m) => m !== this.ttsModel);
+
+        for (const fallbackModel of fallbackCandidates) {
+          try {
+            logger.info(
+              `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Intentando modelo fallback '${fallbackModel}' para escena ${sceneId}...`,
+            );
+            await new Promise((r) => setTimeout(r, 4000));
+            const model = this.genAI.getGenerativeModel({ model: fallbackModel });
+            result = await model.generateContent({
+              contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: effectiveVoice,
+                    },
+                  },
+                },
+              },
+            } as any);
+
+            if (result?.response?.candidates?.[0]?.content?.parts?.[0]?.inlineData) {
+              logger.info(
+                `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Audio generado exitosamente con modelo fallback '${fallbackModel}'`,
+              );
+              break;
+            }
+          } catch (err: any) {
+            logger.warn(
+              `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Fallback '${fallbackModel}' también falló: ${err?.message || err}`,
+            );
+          }
+        }
+      }
+
+      if (!result) {
+        if (primaryError) throw primaryError;
+
+        throw new Error(
+          `[GeminiTTS] No se pudo generar audio para la escena ${sceneId} con ningún modelo de Gemini TTS`,
+        );
+      }
 
       const candidate = result.response.candidates?.[0];
       const part = candidate?.content?.parts?.[0];
@@ -192,9 +282,12 @@ export class GeminiTTSService implements ITTSService {
               `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Error al analizar duración con ffprobe para escena ${sceneId}:`,
               err,
             );
+
             return reject(err);
           }
+
           const durationSeconds = metadata.format.duration;
+
           if (durationSeconds === undefined) {
             return reject(
               new Error('[GeminiTTS] ffprobe no pudo determinar la duración del archivo de audio'),

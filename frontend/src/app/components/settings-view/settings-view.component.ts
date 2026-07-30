@@ -337,7 +337,10 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
               </button>
             </label>
             <select class="form-select" [(ngModel)]="config.TTS_PROVIDER">
-              <option value="gemini">Google Gemini Live TTS</option>
+              <option value="gemini">Google Gemini TTS (Auto)</option>
+              <option value="gemini-2.5-flash-tts">Gemini 2.5 Flash TTS</option>
+              <option value="gemini-2.5-pro-tts">Gemini 2.5 Pro TTS</option>
+              <option value="gemini-3.1-flash-tts-preview">Gemini 3.1 Flash TTS Preview</option>
               <option value="elevenlabs">ElevenLabs</option>
               <option value="openai">OpenAI Speech</option>
             </select>

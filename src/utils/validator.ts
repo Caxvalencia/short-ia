@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Guion } from '../types/script.types';
+import { logger } from './logger';
 
 // Schema Zod para validar estrictamente el JSON del guión
 const EscenaSchema = z.object({
@@ -36,6 +37,8 @@ const GuionSchema = z.object({
     plataforma: z.string().optional(),
     audio_profile: z.string().optional(),
     scene_context: z.string().optional(),
+    angulo_narrativo: z.string().optional(),
+    conclusion_clave: z.string().optional(),
   }),
   escenas: z
     .array(EscenaSchema)
@@ -50,12 +53,32 @@ export interface ValidationResult<T> {
   errors?: string[];
 }
 
-/**
- * Valida el JSON del guión usando Zod.
- * Retorna los datos tipados si es válido, o una lista de errores.
- */
 export function validateGuion(raw: unknown): ValidationResult<Guion> {
-  const result = GuionSchema.safeParse(raw);
+  let target = raw;
+
+  if (target && typeof target === 'object' && !Array.isArray(target)) {
+    const obj = target as Record<string, any>;
+
+    // Si el LLM envolvió el guión en una clave principal (ej. { "guion": { ... } } o { "data": { ... } })
+    if (!obj['escenas'] && !obj['scenes']) {
+      const wrapperKey = ['guion', 'script', 'data', 'result', 'video_script'].find(
+        (key) => obj[key] && typeof obj[key] === 'object',
+      );
+
+      if (wrapperKey) {
+        target = obj[wrapperKey];
+      }
+    }
+
+    // Si el LLM usó la clave 'scenes' en inglés
+    const currentObj = target as Record<string, any>;
+
+    if (!currentObj['escenas'] && Array.isArray(currentObj['scenes'])) {
+      currentObj['escenas'] = currentObj['scenes'];
+    }
+  }
+
+  const result = GuionSchema.safeParse(target);
   if (result.success) {
     return { success: true, data: result.data as Guion };
   }
@@ -81,25 +104,119 @@ export function validateAudioDuration(
 }
 
 /**
- * Parsea de forma segura un string JSON.
- * Extrae el JSON de respuestas de LLM que pueden tener texto adicional.
+ * Parsea de forma segura un string JSON devuelto por un LLM.
+ * Soporta limpieza de markdown, reparación de comas colgadas,
+ * escapes de control y recuperación de JSON ligeramente truncado.
  */
 export function safeParseJSON(text: string): unknown {
-  // Intentar parsear directo
+  if (!text || typeof text !== 'string') {
+    throw new Error('La respuesta del LLM está vacía o no es una cadena válida.');
+  }
+
+  // 1. Limpieza de bloques markdown
+  let cleaned = text.trim();
+  cleaned = cleaned
+    .replace(/^```(?:json)?\s*/gi, '')
+    .replace(/\s*```$/gi, '')
+    .trim();
+
+  // 2. Intento directo
   try {
-    return JSON.parse(text);
+    return JSON.parse(cleaned);
   } catch {
-    // Buscar el primer bloque JSON en el texto (por si el LLM añadió texto)
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
+    // 3. Extraer desde la primera '{' hasta la última '}'
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      const extracted = cleaned.substring(firstBrace, lastBrace + 1);
       try {
-        return JSON.parse(jsonMatch[0]);
+        return JSON.parse(extracted);
       } catch {
-        throw new Error(
-          `No se pudo parsear el JSON del guión. Respuesta recibida:\n${text.slice(0, 500)}`,
-        );
+        // 4. Intentar saneamiento de errores comunes de sintaxis LLM
+        // - Quitar comas finales antes de } o ]
+        // - Reemplazar caracteres de control o saltos de línea sin escapar en cadenas
+        const sanitized = extracted
+          .replace(/,\s*([\}\]])/g, '$1')
+          .replace(/[\u0000-\u001F]+/g, (match) => {
+            if (match === '\n') return '\\n';
+            if (match === '\r') return '\\r';
+            if (match === '\t') return '\\t';
+            return '';
+          });
+
+        try {
+          return JSON.parse(sanitized);
+        } catch {
+          // Continuar al intento de recuperación de truncado
+        }
       }
     }
-    throw new Error(`La respuesta del LLM no contiene JSON válido:\n${text.slice(0, 500)}`);
+
+    // 5. Intentar auto-cerrar JSON truncado si empezó con '{'
+    if (firstBrace !== -1) {
+      let partial = cleaned.substring(firstBrace);
+      // Eliminar residuos de markdown al final
+      partial = partial.replace(/```.*$/s, '').trim();
+      partial = partial.replace(/,\s*$/, '');
+
+      let openBraces = 0;
+      let openBrack = 0;
+      let inString = false;
+      let escape = false;
+
+      for (let i = 0; i < partial.length; i++) {
+        const char = partial[i];
+        if (escape) {
+          escape = false;
+          continue;
+        }
+        if (char === '\\') {
+          escape = true;
+          continue;
+        }
+        if (char === '"') {
+          inString = !inString;
+          continue;
+        }
+        if (!inString) {
+          if (char === '{') openBraces++;
+          else if (char === '}') openBraces--;
+          else if (char === '[') openBrack++;
+          else if (char === ']') openBrack--;
+        }
+      }
+
+      // Si terminó a mitad de una cadena, cerrar comilla
+      if (inString) {
+        partial += '"';
+      }
+
+      // Quitar comas sobrantes antes de cerrar estructuras
+      partial = partial.replace(/,\s*$/, '');
+
+      // Cerrar corchetes y llaves pendientes
+      while (openBrack > 0) {
+        partial += ']';
+        openBrack--;
+      }
+      while (openBraces > 0) {
+        partial += '}';
+        openBraces--;
+      }
+
+      try {
+        return JSON.parse(partial);
+      } catch {
+        // Falla final
+      }
+    }
+
+    // Registrar el texto crudo completo en logs para análisis post-mortem
+    logger.error(
+      `[safeParseJSON] Error al parsear JSON del LLM (Longitud: ${text.length} caracteres).\nContenido completo:\n${text}`,
+    );
+
+    throw new Error(`La respuesta del LLM no contiene JSON válido: ${cleaned.slice(0, 300)}...`);
   }
 }

@@ -7,37 +7,6 @@ import { OPENAI_SYSTEM_PROMPT } from './openai.service';
 const GUION_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
   properties: {
-    meta: {
-      type: SchemaType.OBJECT,
-      properties: {
-        duracion_estimada_segundos: {
-          type: SchemaType.INTEGER,
-          description: 'Duración estimada total del video en segundos, entre 30 y 90',
-        },
-        tono: {
-          type: SchemaType.STRING,
-          description: 'Tono del video (e.g. educativo y dinámico)',
-        },
-        idioma: {
-          type: SchemaType.STRING,
-          description: 'Idioma del guión (e.g. español)',
-        },
-        plataforma: {
-          type: SchemaType.STRING,
-          description: 'Plataforma objetivo (e.g. YouTube Shorts / TikTok)',
-        },
-        audio_profile: {
-          type: SchemaType.STRING,
-          description:
-            'Perfil y arquetipo del locutor (e.g. Narrador dinámico de tecnología con tono directo)',
-        },
-        scene_context: {
-          type: SchemaType.STRING,
-          description: 'Contexto y atmósfera ambiental del video',
-        },
-      },
-      required: ['duracion_estimada_segundos', 'tono'],
-    },
     escenas: {
       type: SchemaType.ARRAY,
       description: 'Lista de escenas estructuradas del video',
@@ -95,6 +64,45 @@ const GUION_RESPONSE_SCHEMA = {
         ],
       },
     },
+    meta: {
+      type: SchemaType.OBJECT,
+      properties: {
+        duracion_estimada_segundos: {
+          type: SchemaType.INTEGER,
+          description: 'Duración estimada total del video en segundos, entre 30 y 90',
+        },
+        tono: {
+          type: SchemaType.STRING,
+          description: 'Tono del video (e.g. educativo y dinámico)',
+        },
+        idioma: {
+          type: SchemaType.STRING,
+          description: 'Idioma del guión (e.g. español)',
+        },
+        plataforma: {
+          type: SchemaType.STRING,
+          description: 'Plataforma objetivo (e.g. YouTube Shorts / TikTok)',
+        },
+        audio_profile: {
+          type: SchemaType.STRING,
+          description:
+            'Perfil y arquetipo del locutor en MÁXIMO 15 palabras (e.g. Narrador dinámico con tono directo)',
+        },
+        scene_context: {
+          type: SchemaType.STRING,
+          description: 'Contexto y atmósfera ambiental del video en MÁXIMO 15 palabras',
+        },
+        angulo_narrativo: {
+          type: SchemaType.STRING,
+          description: 'Lente o ángulo único contraintuitivo en MÁXIMO 15 palabras',
+        },
+        conclusion_clave: {
+          type: SchemaType.STRING,
+          description: 'Frase o lección final definida previamente en MÁXIMO 15 palabras',
+        },
+      },
+      required: ['duracion_estimada_segundos', 'tono'],
+    },
     entregables: {
       type: SchemaType.OBJECT,
       properties: {
@@ -141,7 +149,7 @@ const GUION_RESPONSE_SCHEMA = {
       },
     },
   },
-  required: ['meta', 'escenas'],
+  required: ['escenas', 'meta'],
 };
 
 export class GeminiService implements ILLMService {
@@ -238,6 +246,8 @@ Genera el JSON del guión ahora:`;
     const raw = safeParseJSON(content);
     const validation = validateGuion(raw);
     if (!validation.success || !validation.data) {
+      log.error(`[Gemini] Guión inválido. Estructura parseada:\n${JSON.stringify(raw, null, 2)}`);
+
       throw new Error(`[Gemini] Guión inválido: ${validation.errors?.join(', ')}`);
     }
 

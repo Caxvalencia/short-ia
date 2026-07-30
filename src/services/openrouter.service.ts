@@ -68,12 +68,17 @@ Genera el JSON del guión ahora:`;
     const raw = safeParseJSON(content);
     const validation = validateGuion(raw);
     if (!validation.success || !validation.data) {
+      logger.error(
+        `[OpenRouter] Guión inválido. Estructura parseada:\n${JSON.stringify(raw, null, 2)}`,
+      );
+
       throw new Error(`[OpenRouter] Guión inválido: ${validation.errors?.join(', ')}`);
     }
 
     logger.info(`[OpenRouter] Guión generado: ${validation.data.escenas.length} escenas`, {
       model: this.model,
     });
+
     return validation.data;
   }
 }

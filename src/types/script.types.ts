@@ -10,6 +10,8 @@ export interface EscenaMeta {
   plataforma?: string;
   audio_profile?: string;
   scene_context?: string;
+  angulo_narrativo?: string;
+  conclusion_clave?: string;
 }
 
 export interface Escena {
@@ -248,7 +250,15 @@ export interface ScriptOptions {
 // -------------------------
 
 export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
-export type TTSProvider = 'elevenlabs' | 'gemini' | 'openai';
+
+export type TTSProvider =
+  | 'elevenlabs'
+  | 'gemini'
+  | 'openai'
+  | 'gemini-2.5-flash-tts'
+  | 'gemini-2.5-pro-tts'
+  | 'gemini-3.1-flash-tts-preview';
+
 export type ImageProvider =
   | 'gemini'
   | 'pexels'

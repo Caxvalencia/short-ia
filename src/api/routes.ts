@@ -470,34 +470,59 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
 
   const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
   const normalizedContinueOptions = normalizeRuntimeOptions(continueOptions);
+
   const runtimeOptions = {
-    ...normalizedContinueOptions,
+    topic: job.topic,
     ...job.options_json,
     ...effectiveGuion.options,
+    ...normalizedContinueOptions,
+    ...(req.body?.tts_provider ? { tts_provider: req.body.tts_provider } : {}),
+    ...(req.body?.llm_provider ? { llm_provider: req.body.llm_provider } : {}),
+    ...(req.body?.image_provider ? { image_provider: req.body.image_provider } : {}),
     video: {
-      ...normalizedContinueOptions.video,
       ...job.options_json?.video,
       ...effectiveGuion.options?.video,
+      ...normalizedContinueOptions.video,
     },
     subtitle_style: {
-      ...normalizedContinueOptions.subtitle_style,
       ...job.options_json?.subtitle_style,
       ...effectiveGuion.options?.subtitle_style,
+      ...normalizedContinueOptions.subtitle_style,
       ...continueOptions.subtitle_style,
     },
     bgm: {
-      ...normalizedContinueOptions.bgm,
       ...job.options_json?.bgm,
       ...effectiveGuion.options?.bgm,
+      ...normalizedContinueOptions.bgm,
       ...continueOptions.bgm,
     },
   };
+
+  const ttsChanged = Boolean(
+    req.body?.tts_provider && req.body.tts_provider !== job.options_json?.tts_provider,
+  );
+
+  if (ttsChanged) {
+    logger.info(
+      `[Job ${job.id}] Cambió el modelo de voz a ${runtimeOptions.tts_provider}. Limpiando caché de audios previos...`,
+    );
+
+    effectiveGuion = {
+      ...effectiveGuion,
+      escenas: effectiveGuion.escenas.map((e) => ({
+        ...e,
+        audio_path: undefined,
+        duracion_audio_real_ms: undefined,
+      })),
+    };
+  }
+
   effectiveGuion = { ...effectiveGuion, options: runtimeOptions };
   jobRepository.updateOptions(job.id, runtimeOptions);
   jobRepository.updateScript(job.id, effectiveGuion);
 
   // Reanudar pipeline en background (sin await para no bloquear)
-  void pipelineOrchestrator.resume(job.id, effectiveGuion, continueOptions);
+  void pipelineOrchestrator.resume(job.id, effectiveGuion, runtimeOptions);
 
   res.status(202).json({
     message: 'Pipeline reanudado. Los pasos 2-6 están procesando en background.',

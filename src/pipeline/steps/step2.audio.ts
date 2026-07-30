@@ -60,6 +60,10 @@ export async function runStep2Audio(
           file_path: escena.audio_path,
         };
       } else {
+        if (i > 0) {
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+
         audioResult = await ttsService.generateAudio(
           escena.texto_voz,
           escena.id,

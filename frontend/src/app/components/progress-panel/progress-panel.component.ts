@@ -301,10 +301,32 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   retrying = false;
 
   onRetryJob() {
-    if (!this.jobId || this.retrying) return;
+    if (!this.jobId || this.retrying) {
+      return;
+    }
 
     this.retrying = true;
-    this.jobService.continuePipeline(this.jobId, {}).subscribe({
+    let retryOptions: any = {};
+
+    try {
+      const raw = localStorage.getItem('short_ia_create_job_settings');
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+
+        retryOptions = {
+          tts_provider: parsed.ttsProvider || undefined,
+          llm_provider: parsed.llmProvider || undefined,
+          image_provider: parsed.imageProvider || undefined,
+          tone: parsed.tone || undefined,
+          language: parsed.language || undefined,
+        };
+      }
+    } catch {
+      // Ignorar error de parsing si localStorage no existe
+    }
+
+    this.jobService.continuePipeline(this.jobId, retryOptions).subscribe({
       next: () => {
         this.retrying = false;
         this.status = 'pending';
