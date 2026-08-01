@@ -426,21 +426,26 @@ export class ResourcesModalComponent {
     if (!this.jobId || this.regeneratingAudio.has(escena.id)) return;
 
     this.regeneratingAudio.add(escena.id);
-    this.jobService.regenerateSceneAudio(this.jobId, escena.id).subscribe({
-      next: (res: any) => {
-        this.toast.success(
-          `Audio de escena ${escena.id} regenerado (${(res.duration_ms / 1000).toFixed(1)}s)`,
-        );
-        // Actualizar cache key para forzar que el browser cargue el nuevo audio
-        this.audioCacheKey[escena.id] = Date.now();
-        this.regeneratingAudio.delete(escena.id);
-        this.loadJobDetails();
-        this.resourceUpdated.emit();
-      },
-      error: (err: any) => {
-        this.toast.error(err.error?.error || `Error al regenerar audio de escena ${escena.id}`);
-        this.regeneratingAudio.delete(escena.id);
-      },
-    });
+    this.jobService
+      .regenerateSceneAudio(this.jobId, escena.id, {
+        texto_voz: escena.texto_voz,
+        texto_subtitulo: escena.texto_subtitulo,
+      })
+      .subscribe({
+        next: (res: any) => {
+          this.toast.success(
+            `Audio de escena ${escena.id} regenerado (${(res.duration_ms / 1000).toFixed(1)}s)`,
+          );
+          // Actualizar cache key para forzar que el browser cargue el nuevo audio
+          this.audioCacheKey[escena.id] = Date.now();
+          this.regeneratingAudio.delete(escena.id);
+          this.loadJobDetails();
+          this.resourceUpdated.emit();
+        },
+        error: (err: any) => {
+          this.toast.error(err.error?.error || `Error al regenerar audio de escena ${escena.id}`);
+          this.regeneratingAudio.delete(escena.id);
+        },
+      });
   }
 }

@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
 import { validateGuion, safeParseJSON } from '../utils/validator';
 import { logger } from '../utils/logger';
-import { OPENAI_SYSTEM_PROMPT } from './openai.service';
+import { buildSystemPrompt } from './openai.service';
 
 /**
  * OpenRouter es compatible con la API de OpenAI,
@@ -31,6 +31,11 @@ export class OpenRouterService implements ILLMService {
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: this.model });
 
+    const targetDurationSeconds = options?.target_duration_seconds ?? 60;
+    const numScenes = options?.num_scenes ?? 6;
+    const targetWords = Math.round(targetDurationSeconds * 2.6);
+    const wordsPerScene = Math.round(targetWords / numScenes);
+
     const feedbackSection = options?.feedback
       ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
 El usuario ha detectado un error en el guión anterior y ha dado el siguiente feedback: "${options.feedback}"
@@ -38,16 +43,21 @@ Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la es
 `
       : '';
 
+    const systemPrompt = buildSystemPrompt(options);
+
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
 ${feedbackSection}
-CONFIGURACIÓN:
+CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}
 - Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
-- Duración objetivo: ${options?.target_duration_seconds ?? 60} segundos
-- Número de escenas: ${options?.num_scenes ?? 6} escenas
+- DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
+- NÚMERO DE ESCENAS: ${numScenes} escenas
+- CANTIDAD TOTAL DE PALABRAS HABLADAS REQUERIDAS: ~${targetWords} palabras en total (~${wordsPerScene} palabras por escena).
+
+REGLA CRÍTICA DE CIERRE: La última escena DEBE tener una conclusión o lección clara y completa. NUNCA dejes la última oración sin terminar ni suspendida con puntos suspensivos.
 
 IMPORTANTE: Responde ÚNICAMENTE con el JSON puro, sin bloques de código markdown ni texto adicional.
 Genera el JSON del guión ahora:`;
@@ -55,7 +65,7 @@ Genera el JSON del guión ahora:`;
     const response = await this.client.chat.completions.create({
       model: this.model,
       messages: [
-        { role: 'system', content: OPENAI_SYSTEM_PROMPT },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
       temperature: 0.8,

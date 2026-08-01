@@ -23,7 +23,7 @@
 
   const API_BASE = 'http://localhost:3030/api/flow-bridge';
   const POLL_INTERVAL_MS = 3000;
-  const MAX_GENERATION_WAIT_MS = 270_000; // 4.5 minutos max por generación (backend timeout: 5 min)
+  const MAX_GENERATION_WAIT_MS = 300_000; // 5 minutos max por generación (backend timeout: 6 min)
 
   let isProcessing = false;
   let overlayEl = null;
@@ -272,28 +272,38 @@
     return null;
   }
 
-  // ─── Detectar nuevas imágenes generadas ──────────────────────────
-
+  // ─── Detectar nuevos medios generados (Imágenes o Videos) ────────
   /**
-   * Google Flow muestra las imágenes generadas como tarjetas en la galería.
-   * Las imágenes son elementos <img> con URLs de gstatic/googleusercontent o blobs.
+   * Google Flow muestra los medios generados como tarjetas en la galería.
+   * - Las imágenes son elementos <img> con URLs de gstatic, googleusercontent o blobs.
+   * - Los videos son elementos <video> con URLs como /fx/api/trpc/media.getMediaUrlRedirect?name=...
    *
-   * Esperamos a que aparezca una <img> nueva de tamaño sustancial (>= 200px)
-   * que no existía antes de disparar la generación.
+   * Escucha mutaciones del DOM (childList y atributos src) para detectar cuando un nuevo nodo
+   * <video> o <img> se agrega a la galería.
    */
-  async function waitForNewImage(imagesBefore) {
+  async function waitForNewMedia(mediaBefore) {
     const startTime = Date.now();
 
     return new Promise((resolve, reject) => {
-      // Usar MutationObserver para detectar nuevos nodos eficientemente
-      const observer = new MutationObserver(() => {
-        const found = findNewGeneratedImage(imagesBefore);
+      // Usar MutationObserver para detectar nuevos nodos e iterar mutaciones
+      const observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          // Detectar inserción/modificación de hijos en el DOM
+          if (mutation.type === 'childList' || mutation.type === 'attributes') {
+            const found = findNewGeneratedMedia(mediaBefore);
 
-        if (found) {
-          observer.disconnect();
-          clearTimeout(timeoutId);
-          log('Nueva imagen detectada vía MutationObserver:', found.src?.substring(0, 80));
-          resolve(found);
+            if (found) {
+              observer.disconnect();
+              clearTimeout(timeoutId);
+              log(
+                `Nuevo ${found.type.toUpperCase()} detectado vía MutationObserver (${mutation.type}):`,
+                found.src?.substring(0, 80),
+              );
+              resolve(found);
+
+              return;
+            }
+          }
         }
       });
 
@@ -308,26 +318,26 @@
       const timeoutId = setTimeout(() => {
         observer.disconnect();
         // Un último intento antes de rendirse
-        const found = findNewGeneratedImage(imagesBefore);
+        const found = findNewGeneratedMedia(mediaBefore);
         if (found) {
           resolve(found);
         } else {
           reject(
             new Error(
-              `Timeout: Google Flow no generó ninguna imagen en ${MAX_GENERATION_WAIT_MS / 1000}s`,
+              `Timeout: Google Flow no generó ningún contenido en ${MAX_GENERATION_WAIT_MS / 1000}s`,
             ),
           );
         }
       }, MAX_GENERATION_WAIT_MS);
 
-      // También revisar periódicamente (por si el observer no captura todo)
+      // También revisar periódicamente por si el observer se salta algún re-render virtualizado
       const interval = setInterval(() => {
         if (Date.now() - startTime > MAX_GENERATION_WAIT_MS) {
           clearInterval(interval);
 
           return;
         }
-        const found = findNewGeneratedImage(imagesBefore);
+        const found = findNewGeneratedMedia(mediaBefore);
 
         if (found) {
           clearInterval(interval);
@@ -339,14 +349,29 @@
     });
   }
 
-  function findNewGeneratedImage(imagesBefore) {
-    // Buscar todas las tarjetas de la galería (Google Flow usa data-tile-id en el contenedor de la imagen)
-    const tiles = document.querySelectorAll(
+  function findNewGeneratedMedia(mediaBefore) {
+    // 1. Buscar primero si hay un VIDEO nuevo (<video src="...">) en las tarjetas de la galería
+    const videoTiles = document.querySelectorAll(
+      '[data-tile-id] video[src], div[data-testid="virtuoso-item-list"] video[src], video[src*="media.getMediaUrlRedirect"]',
+    );
+
+    for (const video of videoTiles) {
+      if (!mediaBefore.has(video)) {
+        const src = video.getAttribute('src') || video.currentSrc || '';
+        if (src) {
+          log(`Nuevo VIDEO generado encontrado: ${src.substring(0, 90)}`);
+          return { el: video, type: 'video', src };
+        }
+      }
+    }
+
+    // 2. Buscar si hay una IMAGEN nueva (img[src]) en las tarjetas de la galería
+    const imgTiles = document.querySelectorAll(
       '[data-tile-id] img[src], div[data-testid="virtuoso-item-list"] img[src]',
     );
 
-    for (const img of tiles) {
-      if (imagesBefore.has(img)) continue;
+    for (const img of imgTiles) {
+      if (mediaBefore.has(img)) continue;
 
       const src = img.getAttribute('src') || '';
       if (!src) continue;
@@ -356,30 +381,114 @@
         continue;
       }
 
-      // La imagen de la primera tarjeta en la galería recién generada
-      log(`Nueva imagen generada encontrada: ${src.substring(0, 90)}`);
-      return img;
+      log(`Nueva IMAGEN generada encontrada: ${src.substring(0, 90)}`);
+
+      return { el: img, type: 'image', src };
     }
 
-    // Fallback: buscar cualquier <img> con src de media que no estuviera antes
-    const allImgs = document.querySelectorAll(
+    // Fallback: buscar cualquier video que no estuviera antes
+    const fallbackVideos = document.querySelectorAll('video[src]');
+    for (const video of fallbackVideos) {
+      if (!mediaBefore.has(video)) {
+        const src = video.getAttribute('src') || video.currentSrc || '';
+
+        if (src && src.includes('media.getMediaUrlRedirect')) {
+          return { el: video, type: 'video', src };
+        }
+      }
+    }
+
+    // Fallback: buscar cualquier img que no estuviera antes
+    const fallbackImgs = document.querySelectorAll(
       'img[src*="media.getMediaUrlRedirect"], img[alt="Generated image"]',
     );
-    for (const img of allImgs) {
-      if (!imagesBefore.has(img)) {
-        return img;
+    for (const img of fallbackImgs) {
+      if (!mediaBefore.has(img)) {
+        const src = img.getAttribute('src') || '';
+
+        return { el: img, type: 'image', src };
       }
     }
 
     return null;
   }
 
-  // ─── Descargar imagen a base64 ───────────────────────────────────
+  // ─── Descargar medio (Imagen o Video) a base64 ───────────────────
+
+  function getFetchOptions(url) {
+    // Endpoints de labs.google requieren credenciales de sesión, pero deben usar 'same-origin'
+    // para que cuando el servidor redirija al CDN (flow-content.google con Access-Control-Allow-Origin: *),
+    // el navegador omita automáticamente las cookies en el destino y NO bloquee la petición por CORS.
+    if (url.includes('labs.google') || url.startsWith('/') || url.includes('/fx/api/')) {
+      return { credentials: 'same-origin' };
+    }
+
+    return { credentials: 'omit' };
+  }
+
+  async function mediaToBase64(mediaResult) {
+    const { el, type } = mediaResult;
+    let src = el.getAttribute('src') || el.currentSrc || mediaResult.src || '';
+
+    // Convertir URLs relativas a absolutas si es necesario
+    if (src.startsWith('/')) {
+      src = `${window.location.origin}${src}`;
+    }
+
+    // Si es un VIDEO o la URL apunta al redirector de media MP4
+    if (
+      type === 'video' ||
+      el.tagName.toLowerCase() === 'video' ||
+      src.includes('media.getMediaUrlRedirect')
+    ) {
+      log('Descargando archivo de VIDEO MP4 desde:', src.substring(0, 90));
+
+      // Estrategias de fetch secuenciales para evitar bloqueos por CORS o 401
+      const fetchStrategies = [{ credentials: 'same-origin' }, { credentials: 'omit' }, {}];
+
+      let lastError = null;
+
+      for (const opts of fetchStrategies) {
+        try {
+          log(`Intentando fetch de video con opciones:`, JSON.stringify(opts));
+          const resp = await fetch(src, opts);
+
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const base64Res = await blobToBase64(blob);
+
+            return {
+              base64: base64Res.base64,
+              mimeType: blob.type || base64Res.mimeType || 'video/mp4',
+              mediaType: 'video',
+            };
+          } else {
+            warn(`fetch con ${JSON.stringify(opts)} retornó status ${resp.status}`);
+          }
+        } catch (e) {
+          lastError = e;
+          warn(`fetch con ${JSON.stringify(opts)} falló:`, e.message);
+        }
+      }
+
+      throw new Error(
+        `Error descargando video generado: ${lastError ? lastError.message : 'HTTP status no OK'}`,
+      );
+    }
+
+    // Si es una IMAGEN:
+    const imgRes = await imageToBase64(el);
+
+    return {
+      base64: imgRes.base64,
+      mimeType: imgRes.mimeType || 'image/png',
+      mediaType: 'image',
+    };
+  }
 
   async function imageToBase64(imgEl) {
     let src = imgEl.getAttribute('src') || '';
 
-    // Convertir URLs relativas a absolutas si es necesario
     if (src.startsWith('/')) {
       src = `${window.location.origin}${src}`;
     }
@@ -387,7 +496,9 @@
     // 1. fetch → FileReader (funciona con blob: y https:)
     if (src.startsWith('blob:') || src.startsWith('http')) {
       try {
-        const resp = await fetch(src, { credentials: 'omit' });
+        const fetchOpts = getFetchOptions(src);
+        const resp = await fetch(src, fetchOpts);
+
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
         const blob = await resp.blob();
@@ -455,44 +566,33 @@
       return;
     }
 
-    // Si ya está abierto no hacer nada
-    if (modelBtn.getAttribute('data-state') === 'open') {
-      log('Popup de configuración ya está abierto');
-    } else {
-      modelBtn.click();
-      await sleep(400);
-    }
-
-    // Hacer clic en la pestaña "Image"
-    const tabs = document.querySelectorAll('button, [role="tab"]');
-    for (const tab of tabs) {
-      const txt = (tab.textContent || '').trim().toLowerCase();
-      if (txt === 'image' && tab.offsetParent !== null) {
-        tab.click();
-        log('Seleccionado modo: Image');
-        await sleep(300);
-        break;
-      }
-    }
-
-    // Seleccionar el aspect ratio correcto
+    // Configurar aspect ratio deseado si el modal está disponible
     const ratioMap = { '9:16': '9:16', '16:9': '16:9', '1:1': '1:1' };
     const targetRatio = ratioMap[aspectRatio] || '9:16';
+
+    if (modelBtn.getAttribute('data-state') !== 'open') {
+      modelBtn.click();
+
+      await sleep(300);
+    }
 
     const allBtns = document.querySelectorAll('button');
     for (const btn of allBtns) {
       const txt = (btn.textContent || '').trim();
+
       if (txt === targetRatio && btn.offsetParent !== null) {
         btn.click();
         log(`Aspect ratio seleccionado: ${targetRatio}`);
-        await sleep(300);
+
+        await sleep(200);
+
         break;
       }
     }
 
-    // Cerrar el popup (clic fuera o botón de cierre)
+    // Cerrar el popup de configuración
     document.body.click();
-    await sleep(300);
+    await sleep(200);
   }
 
   function findModelButton() {
@@ -544,9 +644,12 @@
         );
       }
 
-      // 2. Capturar snapshot de imágenes ANTES de generar
-      const imagesBefore = new Set(document.querySelectorAll('img[src]'));
-      log(`Imágenes existentes antes de generar: ${imagesBefore.size}`);
+      // 2. Capturar snapshot de medios (imágenes y videos) ANTES de generar
+      const mediaBefore = new Set([
+        ...document.querySelectorAll('img[src]'),
+        ...document.querySelectorAll('video[src]'),
+      ]);
+      log(`Medios existentes antes de generar: ${mediaBefore.size}`);
 
       // 3. Escribir el prompt
       updateOverlay('Escribiendo prompt...', '#3b82f6');
@@ -563,7 +666,6 @@
         log('Accionando envío via React fiber tree...');
 
         // Crear un nativeEvent real (isTrusted=true internamente en el browser al ser real click DOM)
-        // Usamos el truco de crear una instancia real desde el nodo DOM
         submitBtn.focus();
         await sleep(100);
 
@@ -626,32 +728,33 @@
         }
       }
 
-      // 6. Esperar imagen generada
+      // 6. Esperar medio generada (imagen o video)
       updateOverlay('⏳ Esperando respuesta de Google Flow...', '#f59e0b');
-      log('Esperando nueva imagen en galería...');
-      const newImg = await waitForNewImage(imagesBefore);
+      log('Esperando nuevo contenido en galería...');
+      const newMedia = await waitForNewMedia(mediaBefore);
 
-      // 7. Dar tiempo a que la imagen se cargue completamente
+      // 7. Dar tiempo a que el medio se cargue / procese completamente
       await sleep(1500);
 
       // 8. Descargar y convertir a base64
-      updateOverlay('📦 Descargando imagen...', '#3b82f6');
-      const { base64, mimeType } = await imageToBase64(newImg);
+      updateOverlay(`📦 Descargando ${newMedia.type}...`, '#3b82f6');
+      const { base64, mimeType, mediaType } = await mediaToBase64(newMedia);
 
       if (!base64 || base64.length < 500) {
-        throw new Error('La imagen descargada está vacía o es inválida');
+        throw new Error('El archivo descargado está vacío o es inválido');
       }
 
       // 9. Enviar al backend
-      updateOverlay('📤 Enviando al backend...', '#3b82f6');
-      await sendResult(task.id, base64, mimeType, true);
+      updateOverlay(`📤 Enviando ${mediaType} al backend...`, '#3b82f6');
+      await sendResult(task.id, base64, mimeType, mediaType, true);
 
-      updateOverlay(`✅ Escena ${task.sceneId} completada`, '#22c55e');
-      log('Tarea completada:', task.id);
+      updateOverlay(`✅ Escena ${task.sceneId} completada (${mediaType})`, '#22c55e');
+      log('Tarea completada:', task.id, `(${mediaType})`);
     } catch (error) {
       err('Error en tarea:', task.id, error.message);
       updateOverlay(`❌ Error: ${error.message.substring(0, 50)}`, '#ef4444');
-      await sendResult(task.id, '', 'image/png', false, error.message);
+
+      await sendResult(task.id, '', 'image/png', 'image', false, error.message);
     } finally {
       isProcessing = false;
       setTimeout(() => {
@@ -660,12 +763,19 @@
     }
   }
 
-  async function sendResult(taskId, imageBase64, mimeType, success, errorMsg) {
+  async function sendResult(taskId, imageBase64, mimeType, mediaType, success, errorMsg) {
     try {
       const resp = await fetch(`${API_BASE}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId, imageBase64, mimeType, success, error: errorMsg }),
+        body: JSON.stringify({
+          taskId,
+          imageBase64,
+          mimeType,
+          mediaType,
+          success,
+          error: errorMsg,
+        }),
       });
 
       if (!resp.ok) warn(`Backend respondió ${resp.status}`);

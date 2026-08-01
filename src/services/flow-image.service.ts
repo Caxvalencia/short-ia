@@ -33,10 +33,9 @@ export class FlowImageService implements IImageService {
 
     try {
       const prompt = this.buildPrompt(description, aspectRatio);
-      const outputPath = path.join(brollDir, `escena_${sceneId}_flow.png`);
 
       logger.info(
-        `[FlowImageService] [Job:${jobId.substring(0, 8)}] Encolando generación de imagen para escena ${sceneId} vía Google Flow Bridge...`,
+        `[FlowImageService] [Job:${jobId.substring(0, 8)}] Encolando generación de medio para escena ${sceneId} vía Google Flow Bridge...`,
       );
 
       const result = await flowBridgeService.enqueue({
@@ -47,21 +46,25 @@ export class FlowImageService implements IImageService {
       });
 
       if (!result.success || !result.imageBase64) {
-        throw new Error(result.error ?? 'La extensión no retornó una imagen válida');
+        throw new Error(result.error ?? 'La extensión no retornó un archivo de medio válido');
       }
+
+      const isVideo = result.mediaType === 'video' || result.mimeType?.includes('video');
+      const fileExt = isVideo ? 'mp4' : 'png';
+      const outputPath = path.join(brollDir, `escena_${sceneId}_flow.${fileExt}`);
 
       // Decodificar base64 y guardar en disco
       const buffer = Buffer.from(result.imageBase64, 'base64');
       await fs.promises.writeFile(outputPath, buffer);
 
       logger.info(
-        `[FlowImageService] [Job:${jobId.substring(0, 8)}] Imagen generada con éxito vía Google Flow: ${outputPath}`,
+        `[FlowImageService] [Job:${jobId.substring(0, 8)}] ${isVideo ? 'Video' : 'Imagen'} generado con éxito vía Google Flow: ${outputPath}`,
       );
 
       return {
         scene_id: sceneId,
         file_path: outputPath,
-        type: 'image',
+        type: isVideo ? 'video' : 'image',
         source: 'gemini',
       };
     } catch (error) {

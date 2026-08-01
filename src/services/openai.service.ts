@@ -3,7 +3,18 @@ import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 
-const SYSTEM_PROMPT = `Eres un experto guionista y DIRECTOR DE VOZ (Voice Director) especialista en STORYTELLING VIRAL para videos cortos en TikTok, YouTube Shorts y Instagram Reels.
+export function buildSystemPrompt(options?: ScriptOptions): string {
+  const targetDurationSeconds = options?.target_duration_seconds ?? 60;
+  const numScenes = options?.num_scenes ?? 6;
+
+  // En locución normal (~155-160 PPM), la tasa es aproximadamente 2.6 palabras por segundo.
+  const targetWords = Math.round(targetDurationSeconds * 2.6);
+  const wordsPerScene = Math.round(targetWords / numScenes);
+  const approxSceneDuration = Math.round(targetDurationSeconds / numScenes);
+  const minSceneDuration = Math.max(3, approxSceneDuration - 4);
+  const maxSceneDuration = Math.min(30, approxSceneDuration + 4);
+
+  return `Eres un experto guionista y DIRECTOR DE VOZ (Voice Director) especialista en STORYTELLING VIRAL para videos cortos en TikTok, YouTube Shorts y Instagram Reels.
 Tu tarea es generar un guión estructurado, altamente emotivo, rítmico y expresivo en formato JSON estricto aplicando las 6 TÉCNICAS MAESTRAS DE STORYTELLING.
 
 REGLAS OBLIGATORIAS DE NARRATIVA VIRAL:
@@ -14,8 +25,11 @@ REGLAS OBLIGATORIAS DE NARRATIVA VIRAL:
 5. **REGLA SOUTH PARK (Causalidad: "PERO" / "POR LO TANTO"):** Prohibido el esquema de lista aburrida ("Y luego pasa A, y luego B..."). Conecta las escenas utilizando la dinámica de conflicto y consecuencia: introduce problemas con **"PERO"** y causa-efecto con **"POR LO TANTO"** para abrir bucles de curiosidad en la mente del espectador.
 6. **CADENCIA Y VARIACIÓN RÍTMICA (Regla de la Columna):** Rompe la monotonía del cerebro alternando la longitud de las frases. Mezcla oraciones ultracortas de impacto (1 a 4 palabras), oraciones de longitud media (5 a 9 palabras) y pausas estratégicas. Nunca generes escenas seguidas con oraciones de la misma longitud.
 7. **TONO CONVERSACIONAL (1 a 1):** Escribe el guión como si el locutor le hablara directamente a UN SOLO AMIGO en la misma habitación. Tono cercano, natural, sin formalismos escolares ni frialdad institucional.
-8. **CORTES RÁPIDOS:** Cada escena debe durar entre 3 y 5 segundos (máximo 6 segundos) para mantener un dinamismo visual alto.
-9. **FINAL EN BUCLE PERFECTO (Looping):** La última frase de la última escena debe conectar de manera natural e impecable con el inicio de la primera escena (invitando al replay infinito).
+8. **DURACIÓN OBJETIVO Y CANTIDAD DE TEXTO (${targetDurationSeconds} SEGUNDOS TOTALES):** El video DEBE tener una duración total hablada de aproximadamente ${targetDurationSeconds} segundos.
+Para lograr esta duración, el guión DEBE contener en total unas ${targetWords} palabras habladas distribuidas entre las ${numScenes} escenas (~${wordsPerScene} palabras por escena).
+Cada escena debe durar aproximadamente ${approxSceneDuration} segundos (entre ${minSceneDuration} y ${maxSceneDuration} segundos).
+NO generes guiones demasiado cortos ni resumas el contenido en pocas palabras si se solicitan más segundos.
+9. **CIERRE COMPLETO Y BUCLE AUTÓNOMO (Looping con sentido completo):** La última escena DEBE incluir primero una lección, remate o conclusión completa y autónoma que dé un cierre claro e impactante al video. La última frase hablada NUNCA debe dejarse inconclusa ni terminar con puntos suspensivos ("...") o a mitad de una frase. El espectador debe sentir que la idea quedó 100% explicada antes de cualquier reinicio o empalme de bucle.
 10. **ACTUACIÓN DE VOZ Y ETIQUETAS DE EMOCIÓN (Voice Director Framework):**
     - Incluye un 'audio_profile' en meta describiendo la personalidad del narrador (ej. "Amigo fascinado con tono directo y conversacional").
     - En 'texto_voz', usa etiquetas entre corchetes para guiar la locución en Gemini TTS: [gasp], [sigh], [whispers], [enthusiasm], [laughing], [pause], [excited], [serious], [scared], o etiquetas personalizadas creadas por ti (ej: [susurro misterioso], [grito de asombro], [pausa dramática]).
@@ -36,11 +50,11 @@ ESTRUCTURA REQUERIDA:
       "texto_pantalla": "<SUBTÍTULO CORTO EN MAYÚSCULAS>",
       "descripcion_visual_broll": "<descripción detallada para buscar/generar imagen o video de fondo>",
       "broll_keywords": "<2 a 4 palabras clave en INGLÉS para buscar en stock de imágenes>",
-      "duracion_escena_segundos": <número entre 3 y 6>
+      "duracion_escena_segundos": <número entre ${minSceneDuration} y ${maxSceneDuration}>
     }
   ],
   "meta": {
-    "duracion_estimada_segundos": <número entre 30 y 45>,
+    "duracion_estimada_segundos": <número cercano a ${targetDurationSeconds}>,
     "tono": "<tono del video>",
     "idioma": "<idioma>",
     "plataforma": "<plataforma objetivo>",
@@ -50,6 +64,7 @@ ESTRUCTURA REQUERIDA:
     "conclusion_clave": "<frase o mensaje de cierre final en máx 15 palabras>"
   }
 }`;
+}
 
 export class OpenAIService implements ILLMService {
   private client: OpenAI;
@@ -65,6 +80,11 @@ export class OpenAIService implements ILLMService {
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     logger.info(`[OpenAI] Generando guión para: "${topic}"`, { model: this.model });
 
+    const targetDurationSeconds = options?.target_duration_seconds ?? 60;
+    const numScenes = options?.num_scenes ?? 6;
+    const targetWords = Math.round(targetDurationSeconds * 2.6);
+    const wordsPerScene = Math.round(targetWords / numScenes);
+
     const feedbackSection = options?.feedback
       ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
 El usuario ha detectado un error en el guión anterior y ha dado el siguiente feedback: "${options.feedback}"
@@ -72,23 +92,28 @@ Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la es
 `
       : '';
 
+    const systemPrompt = buildSystemPrompt(options);
+
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
 ${feedbackSection}
-CONFIGURACIÓN:
+CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}
 - Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
-- Duración objetivo: ${options?.target_duration_seconds ?? 60} segundos
-- Número de escenas: ${options?.num_scenes ?? 6} escenas
+- DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
+- NÚMERO DE ESCENAS: ${numScenes} escenas
+- CANTIDAD TOTAL DE PALABRAS HABLADAS REQUERIDAS: ~${targetWords} palabras en total (~${wordsPerScene} palabras por escena).
+
+REGLA CRÍTICA DE CIERRE: La última escena DEBE tener una conclusión o lección clara y completa. NUNCA dejes la última oración sin terminar ni suspendida con puntos suspensivos.
 
 Genera el JSON del guión ahora:`;
 
     const response = await this.client.chat.completions.create({
       model: this.model,
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
       response_format: { type: 'json_object' },
@@ -117,4 +142,4 @@ Genera el JSON del guión ahora:`;
   }
 }
 
-export const OPENAI_SYSTEM_PROMPT = SYSTEM_PROMPT;
+export const OPENAI_SYSTEM_PROMPT = buildSystemPrompt();

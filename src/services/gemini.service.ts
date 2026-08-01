@@ -2,7 +2,7 @@ import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
-import { OPENAI_SYSTEM_PROMPT } from './openai.service';
+import { buildSystemPrompt } from './openai.service';
 
 const GUION_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -51,7 +51,7 @@ const GUION_RESPONSE_SCHEMA = {
           },
           duracion_escena_segundos: {
             type: SchemaType.INTEGER,
-            description: 'Duración de esta escena en segundos, entre 3 y 15',
+            description: 'Duración de esta escena en segundos, entre 3 y 30',
           },
         },
         required: [
@@ -69,7 +69,7 @@ const GUION_RESPONSE_SCHEMA = {
       properties: {
         duracion_estimada_segundos: {
           type: SchemaType.INTEGER,
-          description: 'Duración estimada total del video en segundos, entre 30 y 90',
+          description: 'Duración estimada total del video en segundos, entre 15 y 180',
         },
         tono: {
           type: SchemaType.STRING,
@@ -207,9 +207,11 @@ export class GeminiService implements ILLMService {
       );
     }
 
+    const systemPrompt = buildSystemPrompt(options);
+
     const model = this.genAI.getGenerativeModel({
       model: this.textModel,
-      systemInstruction: OPENAI_SYSTEM_PROMPT,
+      systemInstruction: systemPrompt,
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: GUION_RESPONSE_SCHEMA,
@@ -217,6 +219,11 @@ export class GeminiService implements ILLMService {
         maxOutputTokens: 8192,
       },
     });
+
+    const targetDurationSeconds = options?.target_duration_seconds ?? 60;
+    const numScenes = options?.num_scenes ?? 6;
+    const targetWords = Math.round(targetDurationSeconds * 2.6);
+    const wordsPerScene = Math.round(targetWords / numScenes);
 
     const feedbackSection = options?.feedback
       ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
@@ -229,12 +236,15 @@ Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la es
     
 TEMA: ${topic}
 ${factsContext ? `\nDATOS DE INVESTIGACIÓN RESPALDADOS (Verificados por internet):\n${factsContext}\n` : ''}${feedbackSection}
-CONFIGURACIÓN:
+CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}
 - Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
-- Duración objetivo: ${options?.target_duration_seconds ?? 60} segundos
-- Número de escenas: ${options?.num_scenes ?? 6} escenas
+- DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
+- NÚMERO DE ESCENAS: ${numScenes} escenas
+- CANTIDAD TOTAL DE PALABRAS HABLADAS REQUERIDAS: ~${targetWords} palabras en total (~${wordsPerScene} palabras por escena).
+
+REGLA CRÍTICA DE CIERRE: La última escena DEBE tener una conclusión o lección clara y completa. NUNCA dejes la última oración sin terminar ni suspendida con puntos suspensivos.
 
 Genera el JSON del guión ahora:`;
 

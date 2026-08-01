@@ -821,10 +821,16 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
     );
 
     // Actualizar la escena en el guión
+    const textoSubtitulo: string =
+      typeof req.body?.texto_subtitulo === 'string' && req.body.texto_subtitulo.trim().length > 0
+        ? req.body.texto_subtitulo.trim()
+        : escena.texto_subtitulo;
+
     const updatedEscenas = [...job.script_json.escenas];
     updatedEscenas[escenaIndex] = {
       ...escena,
       texto_voz: textoVoz,
+      texto_subtitulo: textoSubtitulo,
       audio_path: result.file_path,
       duracion_audio_real_ms: result.duration_ms,
       // Limpiar subtítulos: se regenerarán en el siguiente render
@@ -1687,7 +1693,7 @@ router.get('/flow-bridge/pending', (_req: Request, res: Response) => {
  */
 router.post('/flow-bridge/complete', (req: Request, res: Response) => {
   const { flowBridgeService } = require('../services/flow-bridge.service');
-  const { taskId, imageBase64, mimeType, success, error } = req.body ?? {};
+  const { taskId, imageBase64, mediaBase64, mimeType, mediaType, success, error } = req.body ?? {};
 
   if (!taskId) {
     res.status(400).json({ error: 'taskId es requerido' });
@@ -1696,8 +1702,9 @@ router.post('/flow-bridge/complete', (req: Request, res: Response) => {
 
   const accepted = flowBridgeService.completeTask({
     taskId,
-    imageBase64: imageBase64 ?? '',
+    imageBase64: mediaBase64 ?? imageBase64 ?? '',
     mimeType: mimeType ?? 'image/png',
+    mediaType: mediaType ?? (mimeType?.includes('video') ? 'video' : 'image'),
     success: success ?? false,
     error: error ?? undefined,
   });

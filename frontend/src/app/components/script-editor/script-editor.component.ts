@@ -387,25 +387,30 @@ export class ScriptEditorComponent {
     if (!this.job || this.regeneratingAudio.has(escena.id)) return;
 
     this.regeneratingAudio.add(escena.id);
-    this.jobService.regenerateSceneAudio(this.job.id, escena.id).subscribe({
-      next: (res: any) => {
-        this.toast.success(
-          `Audio de escena ${escena.id} regenerado (${(res.duration_ms / 1000).toFixed(1)}s)`,
-        );
-        // Actualizar el cache key para forzar recarga del audio en el browser
-        this.audioCacheKey[escena.id] = Date.now();
-        this.regeneratingAudio.delete(escena.id);
-        // Refrescar duración real en la escena local
-        if (this.job?.script?.escenas) {
-          const esc = this.job.script.escenas.find((e: any) => e.id === escena.id);
+    this.jobService
+      .regenerateSceneAudio(this.job.id, escena.id, {
+        texto_voz: escena.texto_voz,
+        texto_subtitulo: escena.texto_subtitulo,
+      })
+      .subscribe({
+        next: (res: any) => {
+          this.toast.success(
+            `Audio de escena ${escena.id} regenerado (${(res.duration_ms / 1000).toFixed(1)}s)`,
+          );
+          // Actualizar el cache key para forzar recarga del audio en el browser
+          this.audioCacheKey[escena.id] = Date.now();
+          this.regeneratingAudio.delete(escena.id);
+          // Refrescar duración real en la escena local
+          if (this.job?.script?.escenas) {
+            const esc = this.job.script.escenas.find((e: any) => e.id === escena.id);
 
-          if (esc) esc.duracion_audio_real_ms = res.duration_ms;
-        }
-      },
-      error: (err: any) => {
-        this.toast.error(err.error?.error || `Error al regenerar audio de escena ${escena.id}`);
-        this.regeneratingAudio.delete(escena.id);
-      },
-    });
+            if (esc) esc.duracion_audio_real_ms = res.duration_ms;
+          }
+        },
+        error: (err: any) => {
+          this.toast.error(err.error?.error || `Error al regenerar audio de escena ${escena.id}`);
+          this.regeneratingAudio.delete(escena.id);
+        },
+      });
   }
 }

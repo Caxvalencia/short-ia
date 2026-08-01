@@ -117,7 +117,7 @@ export class JobService {
   regenerateSceneAudio(
     jobId: string,
     sceneId: number,
-    body?: { texto_voz?: string },
+    body?: { texto_voz?: string; texto_subtitulo?: string },
   ): Observable<any> {
     return this.http.post(
       `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/audio/regenerate`,

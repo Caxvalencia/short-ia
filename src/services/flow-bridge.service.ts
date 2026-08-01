@@ -22,10 +22,12 @@ export interface FlowTask {
 export interface FlowTaskResult {
   /** ID de la tarea completada */
   taskId: string;
-  /** Imagen en base64 (PNG o JPEG) */
+  /** Imagen o video en base64 (PNG, JPEG, MP4) */
   imageBase64: string;
-  /** MIME type (image/png, image/jpeg) */
+  /** MIME type (image/png, video/mp4, etc.) */
   mimeType: string;
+  /** Tipo de contenido detectado ('image' | 'video') */
+  mediaType?: 'image' | 'video';
   /** Indica si fue exitoso */
   success: boolean;
   /** Mensaje de error si falló */
@@ -48,8 +50,8 @@ class FlowBridgeService {
   /** Timestamp del último poll de la extensión */
   private lastExtensionPing: number = 0;
 
-  /** Timeout por defecto para una tarea (5 minutos) */
-  private readonly TASK_TIMEOUT_MS = 5 * 60 * 1000;
+  /** Timeout por defecto para una tarea (6 minutos max para video) */
+  private readonly TASK_TIMEOUT_MS = 6 * 60 * 1000;
 
   /**
    * Encola una nueva tarea de generación de imagen y retorna una promesa
