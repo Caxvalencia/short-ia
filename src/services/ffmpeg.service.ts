@@ -66,9 +66,26 @@ export class FFMpegService {
   }
 
   /**
+   * Obtiene la duración exacta de un archivo de media (en segundos) usando ffprobe.
+   */
+  async getMediaDuration(inputPath: string): Promise<number> {
+    return new Promise<number>((resolve) => {
+      ffmpeg.ffprobe(inputPath, (err, metadata) => {
+        if (err || !metadata || !metadata.format || typeof metadata.format.duration !== 'number') {
+          resolve(0);
+        } else {
+          resolve(metadata.format.duration);
+        }
+      });
+    });
+  }
+
+  /**
    * Pre-procesa un clip individual de B-Roll (video o imagen) para adaptarlo a la
    * resolución vertical de salida, frecuencia de cuadros (FPS) y duración de la escena.
    * Si es imagen, aplica el efecto Ken Burns (zoompan) con una variante determinística.
+   * Si es video y dura menos que la escena, aplica ralentización inteligente (setpts)
+   * y/o bucle para alcanzar la duración solicitada de forma fluida.
    */
   async preprocessClip(
     inputPath: string,
@@ -90,6 +107,13 @@ export class FFMpegService {
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Parámetros: duracion=${safeDuration}s, resolucion=${this.width}x${this.height}, fps=${this.fps}`,
     );
 
+    // Medir duración del video de origen para ralentización inteligente
+    let sourceDuration = 0;
+
+    if (!isImage) {
+      sourceDuration = await this.getMediaDuration(inputPath);
+    }
+
     return new Promise<void>((resolve, reject) => {
       const command = ffmpeg(inputPath);
 
@@ -104,12 +128,40 @@ export class FFMpegService {
         );
         command.videoFilters([kenBurnsFilter]);
       } else {
-        // Para videos: forzar bucle infinito de entrada antes de aplicar filtros y trim
+        // Para videos: si la duración del video es menor a la escena solicitada,
+        // ralentizarlo sutilmente con setpts para abarcar la escena sin cortes bruscos.
+        let ptsFactor = 1.0;
+        if (sourceDuration > 0 && sourceDuration < safeDuration) {
+          const rawRatio = safeDuration / sourceDuration;
+
+          if (rawRatio <= 2.2) {
+            // Ralentizar exactamente al tiempo de la escena (ej: 5s para escena de 10s => factor 2.0x / 50% de velocidad)
+            ptsFactor = rawRatio;
+
+            logger.info(
+              `[FFMpegService] [Job:${jobId.substring(0, 8)}] Video original dura ${sourceDuration.toFixed(2)}s < escena de ${safeDuration.toFixed(2)}s. Aplicando ralentización de ${ptsFactor.toFixed(2)}x (setpts) para abarcar toda la escena.`,
+            );
+          } else {
+            // Si la diferencia es mayor (ej: video 3s para escena 10s), ralentizar 2.0x y repetir en bucle
+            ptsFactor = 2.0;
+
+            logger.info(
+              `[FFMpegService] [Job:${jobId.substring(0, 8)}] Video original dura ${sourceDuration.toFixed(2)}s << escena de ${safeDuration.toFixed(2)}s. Aplicando ralentización de 2.0x (setpts) + bucle (-stream_loop).`,
+            );
+          }
+        }
+
+        // Forzar bucle infinito de entrada para cubrir el remanente si es necesario
         command.inputOptions(['-stream_loop', '-1']);
 
         // Efecto visual determinístico (zoom / jump-cut) para retención
         const variant = sceneId % 4;
         let videoFilters: string[] = [];
+
+        // Si hay ralentización, aplicar setpts al inicio de la cadena de filtros de video
+        if (ptsFactor > 1.001) {
+          videoFilters.push(`setpts=${ptsFactor.toFixed(4)}*PTS`);
+        }
 
         // Pre-escalamos la entrada al 150% para tener margen de zoom sin pixelar
         const scaledW = Math.round(this.width * 1.5);
