@@ -125,6 +125,10 @@ export class JobService {
     );
   }
 
+  updateScene(jobId: string, sceneId: number, sceneData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}`, sceneData);
+  }
+
   // ── Metadata ────────────────────────────────────────────────────────
   regenerateMetadata(id: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/jobs/${id}/regenerate-metadata`, {});

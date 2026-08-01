@@ -296,10 +296,10 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     return;
   }
 
-  // El frontend envía solo los campos editables (texto_voz, texto_pantalla, descripcion_visual_broll).
+  // El frontend envía solo los campos editables (texto_voz, texto_pantalla, descripcion_visual_broll, etc.).
   // Hacemos un merge con el guión original para preservar duracion_escena_segundos y cualquier
   // otro campo necesario para los pasos 2-6 del pipeline.
-  const editedGuion = req.body?.guion as
+  const editedGuion = (req.body?.script || req.body?.guion) as
     | {
         escenas?: Array<{
           id: number;
@@ -859,6 +859,65 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
     logger.error(`[Job:${id}] Error regenerando audio escena ${sceneId}: ${errMsg}`);
     res.status(500).json({ error: `Error al regenerar audio: ${errMsg}` });
   }
+});
+
+// ──────────────────────────────────────────────
+// PUT /api/jobs/:id/scenes/:sceneId — Guardar cambios de una escena individual
+// ──────────────────────────────────────────────
+router.put('/jobs/:id/scenes/:sceneId', (req: Request, res: Response) => {
+  const { id, sceneId } = req.params;
+  const job = jobRepository.findById(id!);
+
+  if (!job || !job.script_json) {
+    res.status(404).json({ error: 'Job o guión no encontrado' });
+
+    return;
+  }
+
+  const targetSceneId = parseInt(sceneId!, 10);
+  const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+
+  if (escenaIndex === -1) {
+    res.status(404).json({ error: 'Escena no encontrada' });
+
+    return;
+  }
+
+  const origEscena = job.script_json.escenas[escenaIndex]!;
+  const body = req.body ?? {};
+
+  const updatedEscenas = [...job.script_json.escenas];
+  updatedEscenas[escenaIndex] = {
+    ...origEscena,
+    texto_voz: typeof body.texto_voz === 'string' ? body.texto_voz.trim() : origEscena.texto_voz,
+    texto_subtitulo:
+      typeof body.texto_subtitulo === 'string'
+        ? body.texto_subtitulo.trim()
+        : origEscena.texto_subtitulo,
+    texto_pantalla:
+      typeof body.texto_pantalla === 'string'
+        ? body.texto_pantalla.trim()
+        : origEscena.texto_pantalla,
+    descripcion_visual_broll:
+      typeof body.descripcion_visual_broll === 'string'
+        ? body.descripcion_visual_broll.trim()
+        : origEscena.descripcion_visual_broll,
+    broll_keywords:
+      typeof body.broll_keywords === 'string'
+        ? body.broll_keywords.trim()
+        : origEscena.broll_keywords,
+  };
+
+  const updatedScript = { ...job.script_json, escenas: updatedEscenas };
+  jobRepository.updateScript(job.id, updatedScript);
+
+  logger.info(
+    `[Job:${job.id.substring(0, 8)}] Escena ${targetSceneId} guardada con éxito en la BD.`,
+  );
+  res.json({
+    message: `Escena ${targetSceneId} guardada con éxito`,
+    escena: updatedEscenas[escenaIndex],
+  });
 });
 
 // ──────────────────────────────────────────────

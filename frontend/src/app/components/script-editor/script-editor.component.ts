@@ -60,14 +60,27 @@ import { ToastService } from '../../services/toast.service';
                   style="font-size: 0.85rem; font-weight: 700; color: var(--accent-1);"
                   >Escena {{ escena.id }}</span
                 >
-                <span style="font-size: 0.8rem; color: var(--text-secondary);">
-                  {{ escena.duracion_escena_segundos }}s planificados
-                  {{
-                    escena.duracion_audio_real_ms
-                      ? '(' + (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real)'
-                      : ''
-                  }}
-                </span>
+
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <button
+                    class="btn-copy"
+                    (click)="saveScene(escena)"
+                    [disabled]="savingScene.has(escena.id)"
+                    style="font-size: 0.75rem; padding: 4px 10px; gap: 4px; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #4ade80; font-weight: 600;"
+                  >
+                    <lucide-icon [img]="SaveIcon" size="13"></lucide-icon>
+                    {{ savingScene.has(escena.id) ? 'Guardando...' : 'Guardar Escena' }}
+                  </button>
+
+                  <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                    {{ escena.duracion_escena_segundos }}s planificados
+                    {{
+                      escena.duracion_audio_real_ms
+                        ? '(' + (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real)'
+                        : ''
+                    }}
+                  </span>
+                </div>
               </div>
 
               <div
@@ -310,12 +323,29 @@ export class ScriptEditorComponent {
 
   feedback = '';
   regeneratingAudio = new Set<number>();
+  savingScene = new Set<number>();
   audioCacheKey: Record<number, number> = {};
 
   constructor(
     private jobService: JobService,
     private toast: ToastService,
   ) {}
+
+  saveScene(escena: any) {
+    if (!this.job || this.savingScene.has(escena.id)) return;
+
+    this.savingScene.add(escena.id);
+    this.jobService.updateScene(this.job.id, escena.id, escena).subscribe({
+      next: () => {
+        this.toast.success(`Escena ${escena.id} guardada con éxito`);
+        this.savingScene.delete(escena.id);
+      },
+      error: (err: any) => {
+        this.toast.error(err.error?.error || `Error al guardar la escena ${escena.id}`);
+        this.savingScene.delete(escena.id);
+      },
+    });
+  }
 
   isImageFile(path?: string): boolean {
     if (!path) return false;
