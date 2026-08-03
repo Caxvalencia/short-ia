@@ -361,23 +361,31 @@ export class AppComponent {
     this.navigateToTab(tab);
   }
 
-  handleCreateJob(evt: { payload: any; isBatch: boolean }) {
+  handleCreateJob(evt: { payload: any; isBatch: boolean; onComplete?: () => void }) {
     if (evt.isBatch) {
       this.jobService.createBatchJob(evt.payload).subscribe({
         next: (res) => {
           this.toastService.success(`Batch creado: ${res.total} jobs en cola secuencial`);
           this.navigateToTab('jobs');
           this.jobService.getJobs().subscribe();
+          evt.onComplete?.();
         },
-        error: (err) => this.toastService.error(err.error?.error || 'Error al crear el lote'),
+        error: (err) => {
+          this.toastService.error(err.error?.error || 'Error al crear el lote');
+          evt.onComplete?.();
+        },
       });
     } else {
       this.jobService.createJob(evt.payload).subscribe({
         next: (res) => {
           this.currentJobId.set(res.job_id);
           this.toastService.success(`Job creado: ${res.job_id.slice(0, 8)}...`);
+          evt.onComplete?.();
         },
-        error: (err) => this.toastService.error(err.error?.error || 'Error al crear el video'),
+        error: (err) => {
+          this.toastService.error(err.error?.error || 'Error al crear el video');
+          evt.onComplete?.();
+        },
       });
     }
   }

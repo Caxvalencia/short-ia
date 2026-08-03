@@ -291,7 +291,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     >
                       <option value="">Predeterminado (Configuración)</option>
                       <option value="google/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
-                      <option value="deepseek/deepseek-v4-flash">DeepSeek V4 Flash ($0.088/1M)</option>
+                      <option value="deepseek/deepseek-v4-flash">DeepSeek V4 Flash</option>
                       <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
                       <option value="deepseek/deepseek-r1">DeepSeek R1</option>
                       <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
@@ -1302,6 +1302,10 @@ export class CreateJobComponent implements OnInit {
         parsedBatchTopics.length > 0 ? parsedBatchTopics.length : this.batchVariations;
     }
 
-    this.generate.emit({ payload, isBatch });
+    this.generate.emit({
+      payload,
+      isBatch,
+      onComplete: () => this.loading.set(false),
+    });
   }
 }
