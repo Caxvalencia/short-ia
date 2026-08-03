@@ -18,4 +18,13 @@ export const FREESOUND_PRESETS: string[] = [
   'Epic Cinematic',
   'Acoustic Folk',
   'Inspiring Cinematic',
+  'Cyberpunk Synthwave',
+  'Mystery & Suspense',
+  'Corporate & Tech',
+  'Jazz Lounge & Cafe',
+  'Documentary & Nature',
+  'Focus & Ambient',
+  'Funky & Energetic',
+  'Sad & Emotional',
+  'Horror & Dark Drone',
 ];

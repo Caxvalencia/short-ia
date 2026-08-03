@@ -1056,8 +1056,79 @@ router.get('/bgm', (_req: Request, res: Response) => {
   res.json({
     total: tracks.length,
     tracks,
-    modes: ['none', 'tone', 'random', 'specific'],
+    modes: ['none', 'tone', 'random', 'specific', 'freesound'],
   });
+});
+
+// ──────────────────────────────────────────────
+// POST /api/bgm/preview — Transmitir vista previa de audio BGM
+// ──────────────────────────────────────────────
+router.post('/bgm/preview', async (req: Request, res: Response) => {
+  const {
+    mode = 'freesound',
+    track,
+    tone,
+  } = req.body as {
+    mode?: string;
+    track?: string;
+    tone?: string;
+  };
+
+  try {
+    // 1. Si se especificó una pista local específica
+    if (mode === 'specific' && track) {
+      const safeFilename = path.basename(track);
+      const resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm');
+      const localFilePath = path.join(resourcesDir, safeFilename);
+
+      if (fs.existsSync(localFilePath)) {
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Disposition', `inline; filename="${safeFilename}"`);
+        fs.createReadStream(localFilePath).pipe(res);
+
+        return;
+      }
+    }
+
+    // 2. Intentar vista previa desde Freesound
+    const { FreesoundService } = require('../services/freesound.service');
+    const axios = require('axios');
+    const freesoundService = new FreesoundService();
+    const query = track && track.trim() !== '' ? track : tone || 'educativo';
+    const previewUrl = await freesoundService.getPreviewUrl(query);
+
+    if (previewUrl) {
+      const audioResp = await axios({
+        method: 'GET',
+        url: previewUrl,
+        responseType: 'stream',
+        timeout: 15000,
+      });
+
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Disposition', 'inline; filename="bgm-preview.mp3"');
+      audioResp.data.pipe(res);
+
+      return;
+    }
+
+    // 3. Fallback: Servir pista local disponible
+    const { selectBgmPath } = require('../utils/render-options');
+    const fallbackPath = selectBgmPath(tone, { mode: 'random' });
+
+    if (fallbackPath && fs.existsSync(fallbackPath)) {
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Disposition', 'inline; filename="bgm-preview-local.mp3"');
+      fs.createReadStream(fallbackPath).pipe(res);
+
+      return;
+    }
+
+    res.status(404).json({ error: 'No se pudo obtener la pista de vista previa BGM' });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: `Error al reproducir vista previa de BGM: ${errMsg}` });
+  }
 });
 
 // ──────────────────────────────────────────────

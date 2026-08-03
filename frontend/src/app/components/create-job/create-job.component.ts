@@ -16,12 +16,14 @@ import {
   FileText,
   Layers,
   Lightbulb,
+  Loader,
   LucideAngularModule,
   Mic,
   Play,
   Plus,
   Rocket,
   Settings,
+  Square,
   Trash2,
   Type,
   Volume2,
@@ -119,7 +121,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               for="topic-input"
               style="font-weight: 600; display: flex; align-items: center; gap: 6px;"
             >
-              <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
+              <lucide-icon
+                [img]="LayersIcon"
+                size="15"
+                style="color: var(--accent-1);"
+              ></lucide-icon>
               Tema del Video
             </label>
 
@@ -144,7 +150,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 class="form-label"
                 style="font-weight: 600; display: flex; align-items: center; gap: 6px; margin: 0;"
               >
-                <lucide-icon [img]="LayersIcon" size="15" style="color: var(--accent-1);"></lucide-icon>
+                <lucide-icon
+                  [img]="LayersIcon"
+                  size="15"
+                  style="color: var(--accent-1);"
+                ></lucide-icon>
                 Bloques de Temas para Lote
               </label>
 
@@ -473,28 +483,57 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <!-- Pista -->
               <div class="form-group">
                 <label class="form-label">Pista</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bgmTrack"
-                  (ngModelChange)="saveSettings()"
-                  name="bgmTrack"
-                  [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
-                >
-                  <option value="">Auto (Buscar según tono)</option>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <select
+                    class="form-select"
+                    [(ngModel)]="bgmTrack"
+                    (ngModelChange)="saveSettings()"
+                    name="bgmTrack"
+                    [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
+                    style="flex: 1;"
+                  >
+                    <option value="">Auto (Buscar según tono)</option>
 
-                  @if (bgmMode === 'specific') {
-                    @for (track of bgmTracks; track track) {
-                      <option [value]="track">{{ track }}</option>
+                    @if (bgmMode === 'specific') {
+                      @for (track of bgmTracks; track track) {
+                        <option [value]="track">{{ track }}</option>
+                      }
                     }
-                  }
-                  @if (bgmMode === 'freesound') {
-                    @for (preset of freesoundPresets; track preset) {
-                      <option [value]="preset">{{ preset }}</option>
+                    @if (bgmMode === 'freesound') {
+                      @for (preset of freesoundPresets; track preset) {
+                        <option [value]="preset">{{ preset }}</option>
+                      }
                     }
-                  }
-                </select>
+                  </select>
+
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="playBgmPreview()"
+                    [disabled]="bgmMode === 'none' || loadingBgmPreview()"
+                    style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center; min-width: 38px;"
+                    [attr.data-tooltip]="
+                      isPlayingBgm() ? 'Pausar preview' : 'Escuchar preview de pista'
+                    "
+                  >
+                    @if (loadingBgmPreview()) {
+                      <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
+                    } @else if (isPlayingBgm()) {
+                      <lucide-icon
+                        [img]="SquareIcon"
+                        size="14"
+                        style="color: #ef4444;"
+                      ></lucide-icon>
+                    } @else {
+                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                    }
+                  </button>
+                </div>
               </div>
             </div>
+
+            <!-- Audio hidden element for BGM preview -->
+            <audio #bgmAudioPlayer style="display: none;"></audio>
 
             <div class="form-group">
               <label class="form-label">Volumen BGM</label>
@@ -818,6 +857,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
 })
 export class CreateJobComponent implements OnInit {
   @ViewChild('voiceAudioPlayer') voiceAudioPlayer!: ElementRef<HTMLAudioElement>;
+  @ViewChild('bgmAudioPlayer') bgmAudioPlayer!: ElementRef<HTMLAudioElement>;
 
   jobService = inject(JobService);
 
@@ -830,11 +870,17 @@ export class CreateJobComponent implements OnInit {
   Trash2Icon = Trash2;
   MicIcon = Mic;
   PlayIcon = Play;
+  LoaderIcon = Loader;
+  SquareIcon = Square;
   LightbulbIcon = Lightbulb;
   Volume2Icon = Volume2;
   TypeIcon = Type;
   ChevronDownIcon = ChevronDown;
   ChevronUpIcon = ChevronUp;
+
+  loadingBgmPreview = signal(false);
+  isPlayingBgm = signal(false);
+  private currentBgmObjectURL: string | null = null;
 
   creationMode: 'single' | 'batch' = 'single';
   batchTopicBlocks: string[] = ['', ''];
@@ -914,6 +960,65 @@ export class CreateJobComponent implements OnInit {
       audio.src = `/audio/voices/${voice.toLowerCase()}.mp3`;
       audio.play().catch((err) => console.warn('Error al reproducir preview estático:', err));
     }
+  }
+
+  playBgmPreview() {
+    if (this.isPlayingBgm()) {
+      if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
+        this.bgmAudioPlayer.nativeElement.pause();
+        this.bgmAudioPlayer.nativeElement.currentTime = 0;
+      }
+
+      this.isPlayingBgm.set(false);
+
+      return;
+    }
+
+    if (this.bgmMode === 'none') return;
+
+    this.loadingBgmPreview.set(true);
+
+    this.jobService.previewBgm(this.bgmMode, this.bgmTrack, this.tone).subscribe({
+      next: (blob) => {
+        this.loadingBgmPreview.set(false);
+
+        if (this.currentBgmObjectURL) {
+          URL.revokeObjectURL(this.currentBgmObjectURL);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+        this.currentBgmObjectURL = objectUrl;
+
+        if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
+          const audio = this.bgmAudioPlayer.nativeElement;
+          audio.src = objectUrl;
+          audio.volume = Math.max(0.15, Math.min(1, this.bgmVolume));
+
+          audio.onended = () => {
+            this.isPlayingBgm.set(false);
+          };
+
+          audio.onerror = () => {
+            this.isPlayingBgm.set(false);
+          };
+
+          audio
+            .play()
+            .then(() => {
+              this.isPlayingBgm.set(true);
+            })
+            .catch((err) => {
+              console.warn('Error al reproducir preview de BGM:', err);
+              this.isPlayingBgm.set(false);
+            });
+        }
+      },
+      error: (err) => {
+        console.error('Error cargando preview de BGM:', err);
+        this.loadingBgmPreview.set(false);
+        this.isPlayingBgm.set(false);
+      },
+    });
   }
 
   saveSettings() {

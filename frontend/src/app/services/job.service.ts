@@ -144,9 +144,17 @@ export class JobService {
     return this.http.get<{ videos: any[] }>(`${this.apiUrl}/output`);
   }
 
-  // ── BGM Tracks ─────────────────────────────────────────────────────
+  // ── BGM Tracks & Preview ───────────────────────────────────────────
   getBgmTracks(): Observable<{ tracks: any[] }> {
     return this.http.get<{ tracks: any[] }>(`${this.apiUrl}/bgm`);
+  }
+
+  previewBgm(mode: string, track?: string, tone?: string): Observable<Blob> {
+    return this.http.post(
+      `${this.apiUrl}/bgm/preview`,
+      { mode, track, tone },
+      { responseType: 'blob' },
+    );
   }
 
   // ── Voice Preview ──────────────────────────────────────────────────

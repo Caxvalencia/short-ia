@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { FreesoundService } from '../services/freesound.service';
 import {
   BgmOptions,
   JobCreateInput,
@@ -8,7 +9,6 @@ import {
   VideoAspectRatio,
   VideoPresetOptions,
 } from '../types/script.types';
-import { FreesoundService } from '../services/freesound.service';
 
 export interface VideoDimensions {
   width: number;
@@ -117,9 +117,12 @@ export async function resolveBgmPath(
       return outputPath;
     }
 
-    const customQuery = options.filename && options.filename.trim() !== '' && options.filename.toLowerCase() !== 'auto'
-      ? options.filename
-      : undefined;
+    const customQuery =
+      options.filename &&
+      options.filename.trim() !== '' &&
+      options.filename.toLowerCase() !== 'auto'
+        ? options.filename
+        : undefined;
 
     const downloaded = await freesoundService.downloadBgmByTone(
       tone ?? 'educativo',
@@ -169,8 +172,14 @@ export function selectBgmPath(
   }
 
   const lowerTone = (tone ?? 'educativo').toLowerCase();
-  let preferred = 'inspiring.mp3';
-  if (lowerTone.includes('dram') || lowerTone.includes('serio') || lowerTone.includes('tension')) {
+  let preferred: string | null = null;
+
+  if (
+    lowerTone.includes('dram') ||
+    lowerTone.includes('serio') ||
+    lowerTone.includes('tension') ||
+    lowerTone.includes('misterio')
+  ) {
     preferred = 'dramatic.mp3';
   } else if (
     lowerTone.includes('happy') ||
@@ -180,9 +189,23 @@ export function selectBgmPath(
     lowerTone.includes('humor')
   ) {
     preferred = 'happy.mp3';
+  } else if (
+    lowerTone.includes('inspir') ||
+    lowerTone.includes('motiv') ||
+    lowerTone.includes('educat')
+  ) {
+    preferred = 'inspiring.mp3';
   }
 
-  return files.find((file) => path.basename(file) === preferred) ?? files[0] ?? null;
+  if (preferred) {
+    const found = files.find((file) => path.basename(file) === preferred);
+    if (found) return found;
+  }
+
+  // Si no hay preferencia específica de tono o el archivo no existe, seleccionar una pista aleatoria entre las disponibles
+  const randomIndex = Math.floor(Math.random() * files.length);
+
+  return files[randomIndex] ?? files[0] ?? null;
 }
 
 export function listBgmFiles(

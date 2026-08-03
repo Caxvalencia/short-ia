@@ -1,15 +1,29 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
   OnInit,
   Output,
   SimpleChanges,
+  ViewChild,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Film, LucideAngularModule, Mic, Music, Play, RefreshCw, Type, X } from 'lucide-angular';
+import {
+  Film,
+  Loader,
+  LucideAngularModule,
+  Mic,
+  Music,
+  Play,
+  RefreshCw,
+  Square,
+  Type,
+  X,
+} from 'lucide-angular';
 import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
 import {
   SUBTITLE_FONTS,
@@ -80,26 +94,52 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   }
                 </select>
               </div>
+
               <div>
                 <label class="form-label" style="font-size: 0.78rem;">Pista / Búsqueda</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bgmTrack"
-                  name="bgmTrack"
-                  [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
-                >
-                  <option value="">Auto</option>
-                  @if (bgmMode === 'specific') {
-                    @for (track of bgmTracks; track track) {
-                      <option [value]="track">{{ track }}</option>
+
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <select
+                    class="form-select"
+                    [(ngModel)]="bgmTrack"
+                    name="bgmTrack"
+                    [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
+                    style="flex: 1;"
+                  >
+                    <option value="">Auto</option>
+                    @if (bgmMode === 'specific') {
+                      @for (track of bgmTracks; track track) {
+                        <option [value]="track">{{ track }}</option>
+                      }
                     }
-                  }
-                  @if (bgmMode === 'freesound') {
-                    @for (preset of freesoundPresets; track preset) {
-                      <option [value]="preset">{{ preset }}</option>
+                    @if (bgmMode === 'freesound') {
+                      @for (preset of freesoundPresets; track preset) {
+                        <option [value]="preset">{{ preset }}</option>
+                      }
                     }
-                  }
-                </select>
+                  </select>
+
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="playBgmPreview()"
+                    [disabled]="bgmMode === 'none' || loadingBgmPreview()"
+                    style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center; min-width: 38px;"
+                    [attr.data-tooltip]="isPlayingBgm() ? 'Pausar preview' : 'Probar pista'"
+                  >
+                    @if (loadingBgmPreview()) {
+                      <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
+                    } @else if (isPlayingBgm()) {
+                      <lucide-icon
+                        [img]="SquareIcon"
+                        size="14"
+                        style="color: #ef4444;"
+                      ></lucide-icon>
+                    } @else {
+                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                    }
+                  </button>
+                </div>
               </div>
             </div>
             <div style="margin-top: 10px;">
@@ -420,6 +460,14 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   MusicIcon = Music;
   TypeIcon = Type;
   MicIcon = Mic;
+  LoaderIcon = Loader;
+  SquareIcon = Square;
+
+  @ViewChild('bgmAudioPlayer') bgmAudioPlayer!: ElementRef<HTMLAudioElement>;
+
+  loadingBgmPreview = signal(false);
+  isPlayingBgm = signal(false);
+  private currentBgmObjectURL: string | null = null;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;
@@ -627,6 +675,65 @@ export class RerenderModalComponent implements OnChanges, OnInit {
     const audio = document.createElement('audio');
     audio.src = `/audio/voices/${voice.toLowerCase()}.mp3`;
     audio.play().catch(() => {});
+  }
+
+  playBgmPreview() {
+    if (this.isPlayingBgm()) {
+      if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
+        this.bgmAudioPlayer.nativeElement.pause();
+        this.bgmAudioPlayer.nativeElement.currentTime = 0;
+      }
+
+      this.isPlayingBgm.set(false);
+
+      return;
+    }
+
+    if (this.bgmMode === 'none') return;
+
+    this.loadingBgmPreview.set(true);
+
+    this.jobService.previewBgm(this.bgmMode, this.bgmTrack).subscribe({
+      next: (blob) => {
+        this.loadingBgmPreview.set(false);
+
+        if (this.currentBgmObjectURL) {
+          URL.revokeObjectURL(this.currentBgmObjectURL);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+        this.currentBgmObjectURL = objectUrl;
+
+        if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
+          const audio = this.bgmAudioPlayer.nativeElement;
+          audio.src = objectUrl;
+          audio.volume = Math.max(0.15, Math.min(1, this.bgmVolume));
+
+          audio.onended = () => {
+            this.isPlayingBgm.set(false);
+          };
+
+          audio.onerror = () => {
+            this.isPlayingBgm.set(false);
+          };
+
+          audio
+            .play()
+            .then(() => {
+              this.isPlayingBgm.set(true);
+            })
+            .catch((err) => {
+              console.warn('Error al reproducir preview de BGM:', err);
+              this.isPlayingBgm.set(false);
+            });
+        }
+      },
+      error: (err) => {
+        console.error('Error cargando preview de BGM:', err);
+        this.loadingBgmPreview.set(false);
+        this.isPlayingBgm.set(false);
+      },
+    });
   }
 
   getScaledFontSize(): number {
