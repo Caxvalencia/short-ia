@@ -155,6 +155,7 @@ export interface Job {
 export interface JobCreateInput {
   topic: string;
   llm_provider?: LLMProvider;
+  openrouter_model?: string;
   tts_provider?: TTSProvider;
   image_provider?: ImageProvider;
   language?: string;
@@ -243,6 +244,7 @@ export interface ScriptOptions {
   web_search?: boolean;
   jobId?: string;
   feedback?: string;
+  openrouter_model?: string;
 }
 
 // -------------------------

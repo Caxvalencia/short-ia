@@ -295,7 +295,7 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
           style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: var(--accent-1); border-bottom: 1px solid var(--border); padding-bottom: 12px;"
         >
           <lucide-icon [img]="CpuIcon" size="20"></lucide-icon>
-          Selección de Proveedores Activos
+          Selección de proveedores predeterminados
         </h3>
 
         <div
@@ -320,6 +320,52 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
               <option value="openai">OpenAI (ChatGPT)</option>
               <option value="openrouter">OpenRouter</option>
             </select>
+
+            @if (config.LLM_PROVIDER === 'openrouter') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Modelo de OpenRouter Predeterminado
+                </label>
+                <select
+                  class="form-select"
+                  [ngModel]="
+                    isPresetModel(config.OPEN_ROUTER_MODEL) ? config.OPEN_ROUTER_MODEL : 'custom'
+                  "
+                  (ngModelChange)="onOpenRouterModelSelect($event)"
+                  style="font-size: 0.85rem;"
+                >
+                  <option value="google/gemini-2.5-flash-lite">
+                    Google Gemini 2.5 Flash Lite (Recomendado)
+                  </option>
+                  <option value="deepseek/deepseek-v4-flash">
+                    DeepSeek V4 Flash (Económico $0.088/1M)
+                  </option>
+                  <option value="google/gemini-2.5-pro">Google Gemini 2.5 Pro</option>
+                  <option value="deepseek/deepseek-r1">DeepSeek R1 (Razonamiento)</option>
+                  <option value="meta-llama/llama-3.3-70b-instruct">
+                    Meta Llama 3.3 70B Instruct
+                  </option>
+                  <option value="openai/gpt-4o-mini">OpenAI GPT-4o Mini</option>
+                  <option value="openai/gpt-4o">OpenAI GPT-4o</option>
+                  <option value="custom">Otro modelo personalizado...</option>
+                </select>
+
+                @if (
+                  customModelSelected() ||
+                  (!isPresetModel(config.OPEN_ROUTER_MODEL) && config.OPEN_ROUTER_MODEL)
+                ) {
+                  <input
+                    type="text"
+                    class="form-input"
+                    [(ngModel)]="config.OPEN_ROUTER_MODEL"
+                    placeholder="Ej: qwen/qwen-2.5-72b-instruct"
+                    style="margin-top: 6px; font-size: 0.82rem;"
+                  />
+                }
+              </div>
+            }
           </div>
 
           <div>
@@ -658,6 +704,34 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   flowBridgeOnline = signal(false);
   flowBridgeQueue = 0;
   activeHelpKey = signal<string | null>(null);
+
+  presetOpenRouterModels = [
+    'google/gemini-2.5-flash-lite',
+    'deepseek/deepseek-v4-flash',
+    'google/gemini-2.5-pro',
+    'deepseek/deepseek-r1',
+    'meta-llama/llama-3.3-70b-instruct',
+    'openai/gpt-4o-mini',
+    'openai/gpt-4o',
+  ];
+  customModelSelected = signal(false);
+
+  isPresetModel(model?: string): boolean {
+    if (!model) return true;
+    return this.presetOpenRouterModels.includes(model);
+  }
+
+  onOpenRouterModelSelect(value: string) {
+    if (value === 'custom') {
+      this.customModelSelected.set(true);
+      if (this.presetOpenRouterModels.includes(this.config.OPEN_ROUTER_MODEL)) {
+        this.config.OPEN_ROUTER_MODEL = '';
+      }
+    } else {
+      this.customModelSelected.set(false);
+      this.config.OPEN_ROUTER_MODEL = value;
+    }
+  }
 
   openHelp(key: string) {
     this.activeHelpKey.set(key);

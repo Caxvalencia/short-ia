@@ -266,11 +266,56 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="llmProvider"
                 >
-                  <option value="">Auto (config .env)</option>
+                  <option value="">Auto (config global)</option>
                   <option value="gemini">Gemini 2.5 Flash</option>
                   <option value="openai">OpenAI GPT-4o Mini</option>
                   <option value="openrouter">OpenRouter</option>
                 </select>
+
+                @if (llmProvider === 'openrouter') {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Modelo de OpenRouter
+                    </label>
+
+                    <select
+                      class="form-select"
+                      [ngModel]="
+                        isPresetOpenRouterModel(openrouterModel) ? openrouterModel : 'custom'
+                      "
+                      (ngModelChange)="onOpenRouterModelSelect($event)"
+                      name="openrouterModelSelect"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option value="">Predeterminado (Configuración)</option>
+                      <option value="google/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
+                      <option value="deepseek/deepseek-v4-flash">DeepSeek V4 Flash ($0.088/1M)</option>
+                      <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
+                      <option value="deepseek/deepseek-r1">DeepSeek R1</option>
+                      <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
+                      <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+                      <option value="openai/gpt-4o">GPT-4o</option>
+                      <option value="custom">Otro personalizado...</option>
+                    </select>
+
+                    @if (
+                      openrouterModel === 'custom' ||
+                      (!isPresetOpenRouterModel(openrouterModel) && openrouterModel !== '')
+                    ) {
+                      <input
+                        type="text"
+                        class="form-input"
+                        [(ngModel)]="openrouterModel"
+                        (ngModelChange)="saveSettings()"
+                        name="openrouterModelCustom"
+                        placeholder="Ej: qwen/qwen-2.5-72b-instruct"
+                        style="margin-top: 6px; font-size: 0.8rem; padding: 6px 10px;"
+                      />
+                    }
+                  </div>
+                }
               </div>
 
               <!-- Tono -->
@@ -888,6 +933,7 @@ export class CreateJobComponent implements OnInit {
   topic = '';
   webSearch = true;
   llmProvider = '';
+  openrouterModel = '';
   tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
@@ -913,6 +959,38 @@ export class CreateJobComponent implements OnInit {
   batchVariations = 1;
   bgmMode = 'freesound';
   bgmTrack = '';
+
+  presetOpenRouterModels = [
+    '',
+    'google/gemini-2.5-flash-lite',
+    'deepseek/deepseek-v4-flash',
+    'google/gemini-2.5-pro',
+    'deepseek/deepseek-r1',
+    'meta-llama/llama-3.3-70b-instruct',
+    'openai/gpt-4o-mini',
+    'openai/gpt-4o',
+  ];
+
+  isPresetOpenRouterModel(model?: string): boolean {
+    if (model === undefined || model === null) {
+      return true;
+    }
+
+    return this.presetOpenRouterModels.includes(model);
+  }
+
+  onOpenRouterModelSelect(value: string) {
+    if (value === 'custom') {
+      if (this.isPresetOpenRouterModel(this.openrouterModel)) {
+        this.openrouterModel = 'custom';
+      }
+    } else {
+      this.openrouterModel = value;
+    }
+
+    this.saveSettings();
+  }
+
   bgmVolume = 0.3;
   bgmTracks: string[] = [];
   editScript = true;
@@ -1026,6 +1104,7 @@ export class CreateJobComponent implements OnInit {
       const settings = {
         webSearch: this.webSearch,
         llmProvider: this.llmProvider,
+        openrouterModel: this.openrouterModel,
         tone: this.tone,
         language: this.language,
         ttsProvider: this.ttsProvider,
@@ -1076,6 +1155,7 @@ export class CreateJobComponent implements OnInit {
         const s = JSON.parse(saved);
         if (s.webSearch !== undefined) this.webSearch = s.webSearch;
         if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
+        if (s.openrouterModel !== undefined) this.openrouterModel = s.openrouterModel;
         if (s.tone) this.tone = s.tone;
         if (s.language) this.language = s.language;
         if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
@@ -1182,6 +1262,12 @@ export class CreateJobComponent implements OnInit {
       topic: this.creationMode === 'single' ? this.topic : parsedBatchTopics[0],
       web_search: this.webSearch,
       llm_provider: this.llmProvider || undefined,
+      openrouter_model:
+        this.llmProvider === 'openrouter' &&
+        this.openrouterModel &&
+        this.openrouterModel !== 'custom'
+          ? this.openrouterModel
+          : undefined,
       tone: this.tone,
       language: this.language,
       tts_provider: this.ttsProvider || undefined,

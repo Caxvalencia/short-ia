@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
-import { ILLMService, Guion, ScriptOptions } from '../types/script.types';
-import { validateGuion, safeParseJSON } from '../utils/validator';
+import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { safeParseJSON, validateGuion } from '../utils/validator';
 import { buildSystemPrompt } from './openai.service';
 
 /**
@@ -25,11 +25,15 @@ export class OpenRouterService implements ILLMService {
       },
     });
 
-    this.model = process.env['OPEN_ROUTER_MODEL'] ?? 'anthropic/claude-3.5-sonnet';
+    this.model = process.env['OPEN_ROUTER_MODEL'] ?? 'google/gemini-2.5-flash-lite';
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
-    logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: this.model });
+    const activeModel =
+      options?.openrouter_model ||
+      process.env['OPEN_ROUTER_MODEL'] ||
+      'google/gemini-2.5-flash-lite';
+    logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: activeModel });
 
     const targetDurationSeconds = options?.target_duration_seconds ?? 60;
     const numScenes = options?.num_scenes ?? 6;
@@ -63,7 +67,7 @@ IMPORTANTE: Responde ÚNICAMENTE con el JSON puro, sin bloques de código markdo
 Genera el JSON del guión ahora:`;
 
     const response = await this.client.chat.completions.create({
-      model: this.model,
+      model: activeModel,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },

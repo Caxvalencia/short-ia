@@ -53,7 +53,7 @@ import { SettingsViewComponent } from './components/settings-view/settings-view.
             #progressPanel
             [jobId]="currentJobId()"
             (statusChange)="onJobStatusChange($event)"
-            (goToGallery)="activeTab.set('gallery')"
+            (goToGallery)="navigateToTab('gallery')"
             (openYoutube)="openYoutubeModal($event)"
           ></app-progress-panel>
         }
@@ -237,7 +237,8 @@ export class AppComponent {
   constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        const url = event.urlAfterRedirects.replace('#', '').replace('/', '');
+        const rawUrl = event.urlAfterRedirects.split('?')[0].replace('#', '');
+        const url = rawUrl.replace(/^\/+/, '').split('/')[0];
 
         if (['create', 'gallery', 'jobs', 'settings'].includes(url)) {
           this.activeTab.set(url as any);
@@ -248,6 +249,15 @@ export class AppComponent {
         }
       }
     });
+  }
+
+  navigateToTab(tab: 'create' | 'gallery' | 'jobs' | 'settings') {
+    this.activeTab.set(tab);
+    this.router.navigate(['/' + tab]);
+
+    if (tab === 'jobs') {
+      this.refreshJobs();
+    }
   }
 
   currentJobId = signal<string | null>(null);
@@ -348,11 +358,7 @@ export class AppComponent {
   }
 
   onTabChange(tab: 'create' | 'gallery' | 'jobs' | 'settings') {
-    this.activeTab.set(tab);
-
-    if (tab === 'jobs') {
-      this.refreshJobs();
-    }
+    this.navigateToTab(tab);
   }
 
   handleCreateJob(evt: { payload: any; isBatch: boolean }) {
@@ -360,7 +366,7 @@ export class AppComponent {
       this.jobService.createBatchJob(evt.payload).subscribe({
         next: (res) => {
           this.toastService.success(`Batch creado: ${res.total} jobs en cola secuencial`);
-          this.activeTab.set('jobs');
+          this.navigateToTab('jobs');
           this.jobService.getJobs().subscribe();
         },
         error: (err) => this.toastService.error(err.error?.error || 'Error al crear el lote'),
@@ -466,7 +472,7 @@ export class AppComponent {
   openJob(id: string) {
     this.currentJobId.set(id);
     this.jobService.getJob(id).subscribe(() => {
-      this.activeTab.set('create');
+      this.navigateToTab('create');
     });
   }
 

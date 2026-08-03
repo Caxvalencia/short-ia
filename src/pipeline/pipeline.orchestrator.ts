@@ -57,6 +57,7 @@ export class PipelineOrchestrator {
         target_duration_seconds: runtimeOptions.video?.target_duration_seconds,
         num_scenes: runtimeOptions.video?.num_scenes,
         web_search: options?.web_search,
+        openrouter_model: options?.openrouter_model,
       }, runtimeOptions);
       log.info(
         `✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`,

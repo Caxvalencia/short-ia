@@ -33,6 +33,7 @@ function parseJobCreateInput(body: any, fallbackTopic?: string): JobCreateInput 
     tone: body.tone,
     language: body.language,
     llm_provider: body.llm_provider || undefined,
+    openrouter_model: body.openrouter_model || undefined,
     tts_provider: body.tts_provider || undefined,
     image_provider: body.image_provider || undefined,
     aspect_ratio: body.aspect_ratio || undefined,
