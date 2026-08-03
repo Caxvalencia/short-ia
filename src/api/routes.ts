@@ -1747,6 +1747,30 @@ router.get('/flow-bridge/pending', (_req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/flow-bridge/ack
+ * La extensión envía este ACK inmediatamente al descargar una tarea
+ * para confirmar su recepción y evitar reintentos/timeouts.
+ */
+router.post('/flow-bridge/ack', (req: Request, res: Response) => {
+  const { flowBridgeService } = require('../services/flow-bridge.service');
+  const { taskId } = req.body ?? {};
+
+  if (!taskId) {
+    res.status(400).json({ error: 'taskId es requerido', acknowledged: false });
+
+    return;
+  }
+
+  const confirmed = flowBridgeService.acknowledgeTask(taskId);
+
+  if (confirmed) {
+    res.json({ message: 'Recepción de tarea confirmada', taskId, acknowledged: true });
+  } else {
+    res.status(404).json({ error: 'Tarea no encontrada o ya expiró', taskId, acknowledged: false });
+  }
+});
+
+/**
  * POST /api/flow-bridge/complete
  * La extensión envía aquí la imagen generada en base64.
  */
@@ -1755,7 +1779,8 @@ router.post('/flow-bridge/complete', (req: Request, res: Response) => {
   const { taskId, imageBase64, mediaBase64, mimeType, mediaType, success, error } = req.body ?? {};
 
   if (!taskId) {
-    res.status(400).json({ error: 'taskId es requerido' });
+    res.status(400).json({ error: 'taskId es requerido', acknowledged: false });
+
     return;
   }
 
@@ -1769,9 +1794,9 @@ router.post('/flow-bridge/complete', (req: Request, res: Response) => {
   });
 
   if (accepted) {
-    res.json({ message: 'Resultado aceptado', taskId });
+    res.json({ message: 'Resultado aceptado', taskId, acknowledged: true });
   } else {
-    res.status(404).json({ error: 'Tarea no encontrada o expirada', taskId });
+    res.status(404).json({ error: 'Tarea no encontrada o expirada', taskId, acknowledged: false });
   }
 });
 

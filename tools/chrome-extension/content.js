@@ -932,25 +932,75 @@
     }
   }
 
-  async function sendResult(taskId, imageBase64, mimeType, mediaType, success, errorMsg) {
+  // Enviar confirmación de recepción (ACK) al backend inmediatamente al descargar la tarea
+  async function acknowledgeTask(taskId) {
     try {
-      const resp = await fetch(`${API_BASE}/complete`, {
+      const resp = await fetch(`${API_BASE}/ack`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          taskId,
-          imageBase64,
-          mimeType,
-          mediaType,
-          success,
-          error: errorMsg,
-        }),
+        body: JSON.stringify({ taskId }),
       });
 
-      if (!resp.ok) warn(`Backend respondió ${resp.status}`);
+      if (resp.ok) {
+        log(`✓ Confirmación de recepción (ACK) enviada al backend para: ${taskId}`);
+
+        return true;
+      }
     } catch (e) {
-      err('Error enviando resultado:', e.message);
+      warn('Error enviando ACK al backend:', e.message);
     }
+
+    return false;
+  }
+
+  // Enviar resultado al backend con reintentos y verificación de confirmación del servidor
+  async function sendResult(taskId, imageBase64, mimeType, mediaType, success, errorMsg) {
+    const maxAttempts = 3;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        log(`Enviando resultado al backend (intento ${attempt}/${maxAttempts})...`);
+
+        const resp = await fetch(`${API_BASE}/complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            taskId,
+            imageBase64,
+            mimeType,
+            mediaType,
+            success,
+            error: errorMsg,
+          }),
+        });
+
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+
+          if (data.acknowledged !== false) {
+            log(`✓ Resultado de tarea ${taskId} entregado y confirmado por backend.`);
+
+            return true;
+          }
+        }
+
+        warn(
+          `Backend respondió status ${resp.status} sin confirmación en intento ${attempt}/${maxAttempts}`,
+        );
+      } catch (e) {
+        err(`Error enviando resultado (intento ${attempt}/${maxAttempts}):`, e.message);
+      }
+
+      if (attempt < maxAttempts) {
+        await sleep(1500); // Esperar 1.5s antes de reintentar la entrega
+      }
+    }
+
+    err(
+      `❌ No se pudo entregar el resultado de la tarea ${taskId} al backend tras ${maxAttempts} intentos.`,
+    );
+
+    return false;
   }
 
   async function pollForTasks() {
@@ -968,6 +1018,8 @@
       const { task } = await resp.json();
 
       if (task) {
+        log('Tarea asignada:', task.id);
+        await acknowledgeTask(task.id);
         await processTask(task);
       }
     } catch {

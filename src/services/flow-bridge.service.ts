@@ -1,7 +1,7 @@
 import { logger } from '../utils/logger';
 
 /**
- * Tarea de generación de imagen que se encola para ser procesada
+ * Tarea de generación de imagen/video que se encola para ser procesada
  * por la extensión de Chrome conectada a Google Labs Flow.
  */
 export interface FlowTask {
@@ -17,6 +17,10 @@ export interface FlowTask {
   jobId: string;
   /** ID de la escena dentro del job */
   sceneId: number;
+  /** Indica si la extensión ya confirmó la recepción */
+  acknowledged?: boolean;
+  /** Número de intento (1 a 3) */
+  attempt?: number;
 }
 
 export interface FlowTaskResult {
@@ -37,7 +41,9 @@ export interface FlowTaskResult {
 interface PendingPromise {
   resolve: (result: FlowTaskResult) => void;
   reject: (error: Error) => void;
-  timeoutId: NodeJS.Timeout;
+  executionTimeoutId?: NodeJS.Timeout;
+  ackTimeoutId?: NodeJS.Timeout;
+  acknowledged: boolean;
 }
 
 class FlowBridgeService {
@@ -50,45 +56,140 @@ class FlowBridgeService {
   /** Timestamp del último poll de la extensión */
   private lastExtensionPing: number = 0;
 
-  /** Timeout por defecto para una tarea (6 minutos max para video) */
+  /** Timeout de confirmación de recepción por la extensión (8 segundos por intento) */
+  private readonly ACK_TIMEOUT_MS = 8000;
+
+  /** Máximo número de intentos si no hay confirmación de recepción */
+  private readonly MAX_ACK_ATTEMPTS = 3;
+
+  /** Timeout de ejecución una vez confirmada la recepción (6 minutos max para video) */
   private readonly TASK_TIMEOUT_MS = 6 * 60 * 1000;
 
   /**
-   * Encola una nueva tarea de generación de imagen y retorna una promesa
-   * que se resuelve cuando la extensión envía el resultado.
+   * Encola una nueva tarea de generación con sistema de envío-confirmación (handshake).
+   * Si la extensión no confirma recepción tras 3 intentos (con 8s de timeout c/u),
+   * la promesa se rechaza para permitir que el cliente use un proveedor de respaldo (fallback).
    */
-  enqueue(task: Omit<FlowTask, 'id' | 'createdAt'>): Promise<FlowTaskResult> {
-    const id = `flow_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const fullTask: FlowTask = {
-      ...task,
-      id,
-      createdAt: Date.now(),
-    };
+  async enqueue(taskData: Omit<FlowTask, 'id' | 'createdAt'>): Promise<FlowTaskResult> {
+    const baseId = `flow_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
-    logger.info(`[FlowBridge] Tarea encolada: ${id} (Job: ${task.jobId}, Escena: ${task.sceneId})`);
+    for (let attempt = 1; attempt <= this.MAX_ACK_ATTEMPTS; attempt++) {
+      const taskId = `${baseId}_att${attempt}`;
+      const task: FlowTask = {
+        ...taskData,
+        id: taskId,
+        createdAt: Date.now(),
+        acknowledged: false,
+        attempt,
+      };
 
-    this.queue.push(fullTask);
+      logger.info(
+        `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}: Encolando tarea ${taskId} (Job: ${taskData.jobId}, Escena: ${taskData.sceneId})...`,
+      );
 
+      try {
+        const result = await this.executeAttempt(task, attempt);
+
+        return result;
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        const isAckTimeout = errorMsg.includes('ack timeout') || errorMsg.includes('no confirmó');
+
+        if (isAckTimeout && attempt < this.MAX_ACK_ATTEMPTS) {
+          logger.warn(
+            `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS} no verificado (sin confirmación de extensión). Reintentando encolado (${attempt + 1}/${this.MAX_ACK_ATTEMPTS})...`,
+          );
+
+          // Limpiar cola previo al nuevo intento
+          this.queue = this.queue.filter((t) => t.id !== taskId);
+
+          continue;
+        }
+
+        // Si falló por error durante la ejecución o se agotaron los intentos de ACK
+        throw err;
+      }
+    }
+
+    throw new Error(
+      `[FlowBridge] La extensión de Chrome no confirmó la recepción de la tarea tras ${this.MAX_ACK_ATTEMPTS} intentos. Sin conexión con Google Flow.`,
+    );
+  }
+
+  private executeAttempt(task: FlowTask, attempt: number): Promise<FlowTaskResult> {
     return new Promise<FlowTaskResult>((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
-        this.pending.delete(id);
-        // Remover de la cola si aún está ahí
-        this.queue = this.queue.filter((t) => t.id !== id);
+      // Poner en cola para que la extensión la recoja vía GET /api/flow-bridge/pending
+      this.queue.push(task);
 
-        logger.warn(
-          `[FlowBridge] Timeout para tarea ${id}. La extensión de Chrome no respondió a tiempo.`,
-        );
+      // 1. Timeout de ACK (recepción): si en 8s la extensión no responde a POST /api/flow-bridge/ack
+      const ackTimeoutId = setTimeout(() => {
+        const entry = this.pending.get(task.id);
 
-        reject(
-          new Error(
-            `[FlowBridge] Timeout: La extensión de Chrome no completó la tarea en ${this.TASK_TIMEOUT_MS / 1000}s. ` +
-              'Verifica que la extensión esté activa y que tengas abierta la pestaña de Google Labs Flow.',
-          ),
-        );
-      }, this.TASK_TIMEOUT_MS);
+        if (entry && !entry.acknowledged) {
+          this.pending.delete(task.id);
+          this.queue = this.queue.filter((t) => t.id !== task.id);
 
-      this.pending.set(id, { resolve, reject, timeoutId });
+          logger.warn(
+            `[FlowBridge] [Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}] ACK Timeout: La extensión no confirmó la recepción de ${task.id} en ${this.ACK_TIMEOUT_MS / 1000}s.`,
+          );
+
+          reject(
+            new Error(
+              `FlowBridge ack timeout: la extensión no confirmó la recepción en el intento ${attempt}`,
+            ),
+          );
+        }
+      }, this.ACK_TIMEOUT_MS);
+
+      this.pending.set(task.id, {
+        resolve,
+        reject,
+        ackTimeoutId,
+        acknowledged: false,
+      });
     });
+  }
+
+  /**
+   * La extensión envía una confirmación de recepción (ACK) cuando descarga la tarea.
+   * `POST /api/flow-bridge/ack`
+   */
+  acknowledgeTask(taskId: string): boolean {
+    this.lastExtensionPing = Date.now();
+    const entry = this.pending.get(taskId);
+
+    if (!entry) {
+      logger.warn(`[FlowBridge] ACK recibido para tarea desconocida o expirada: ${taskId}`);
+
+      return false;
+    }
+
+    if (entry.acknowledged) {
+      return true; // Ya confirmada previamente
+    }
+
+    entry.acknowledged = true;
+
+    if (entry.ackTimeoutId) {
+      clearTimeout(entry.ackTimeoutId);
+      entry.ackTimeoutId = undefined;
+    }
+
+    // Iniciar timeout principal de ejecución (6 min)
+    entry.executionTimeoutId = setTimeout(() => {
+      this.pending.delete(taskId);
+      logger.warn(`[FlowBridge] Timeout de ejecución para tarea ${taskId}.`);
+
+      entry.reject(
+        new Error(
+          `[FlowBridge] Timeout: La extensión confirmó la tarea pero no envió el resultado en ${this.TASK_TIMEOUT_MS / 1000}s.`,
+        ),
+      );
+    }, this.TASK_TIMEOUT_MS);
+
+    logger.info(`[FlowBridge] Recepción de tarea confirmada por la extensión: ${taskId} ✓`);
+
+    return true;
   }
 
   /**
@@ -107,6 +208,7 @@ class FlowBridgeService {
    * Recibe el resultado de una tarea completada por la extensión.
    */
   completeTask(result: FlowTaskResult): boolean {
+    this.lastExtensionPing = Date.now();
     const pendingPromise = this.pending.get(result.taskId);
 
     if (!pendingPromise) {
@@ -117,7 +219,14 @@ class FlowBridgeService {
       return false;
     }
 
-    clearTimeout(pendingPromise.timeoutId);
+    if (pendingPromise.executionTimeoutId) {
+      clearTimeout(pendingPromise.executionTimeoutId);
+    }
+
+    if (pendingPromise.ackTimeoutId) {
+      clearTimeout(pendingPromise.ackTimeoutId);
+    }
+
     this.pending.delete(result.taskId);
 
     if (result.success) {
@@ -133,7 +242,7 @@ class FlowBridgeService {
 
   /**
    * Indica si la extensión de Chrome está activamente conectada
-   * (ha hecho polling en los últimos 10 segundos).
+   * (ha hecho polling en los últimos 15 segundos).
    */
   isExtensionOnline(): boolean {
     return Date.now() - this.lastExtensionPing < 15_000;
