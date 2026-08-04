@@ -3,6 +3,7 @@ import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { buildSystemPrompt } from './openai.service';
+import { performWebResearch } from './web-search.service';
 
 /**
  * OpenRouter es compatible con la API de OpenAI,
@@ -47,12 +48,22 @@ Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la es
 `
       : '';
 
+    let factsContext = '';
+    if (options?.web_search) {
+      factsContext = await performWebResearch(topic, options.jobId);
+    }
+
+    const researchSection = factsContext
+      ? `\nINFORMACIÓN EN TIEMPO REAL RECOPILADA DE BÚSQUEDA EN GOOGLE:\n"${factsContext}"\nUtiliza estos datos verificados como base factual principal para el guión.\n`
+      : '';
+
     const systemPrompt = buildSystemPrompt(options);
 
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
 ${feedbackSection}
+${researchSection}
 CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}

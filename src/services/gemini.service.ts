@@ -3,6 +3,7 @@ import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { buildSystemPrompt } from './openai.service';
+import { performWebResearch } from './web-search.service';
 
 const GUION_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -20,7 +21,7 @@ const GUION_RESPONSE_SCHEMA = {
           texto_voz: {
             type: SchemaType.STRING,
             description:
-              'Texto completo de la voz en off incluyendo etiquetas de expresión y emoción entre corchetes como [gasp], [sigh], [whispers], [enthusiasm], [pause], o etiquetas creadas a medida entre corchetes (ej. [susurro misterioso], [grito de asombro], [pausa dramática])',
+              'Texto completo de la voz en off incluyendo etiquetas de expresión y emoción entre corchetes acordes al tono seleccionado (ej. [enthusiasm], [excited], [serious], [gasp], [pause]). Evitar estrictamente [whispers] salvo en tonos de misterio o suspenso.',
           },
           texto_subtitulo: {
             type: SchemaType.STRING,
@@ -171,40 +172,8 @@ export class GeminiService implements ILLMService {
     );
 
     let factsContext = '';
-
     if (options?.web_search) {
-      log.info(
-        `[Búsqueda Web] 🌐 La opción de búsqueda en internet (Google Search Grounding) está ACTIVADA.`,
-      );
-      try {
-        log.info(
-          `[Búsqueda Web] 🔎 Fase 1: Realizando búsqueda en Google para verificar información sobre: "${topic}"...`,
-        );
-        const researchModel = this.genAI.getGenerativeModel({
-          model: this.textModel,
-          systemInstruction:
-            'Eres un investigador experto. Busca información verídica, actual e histórica en internet sobre el tema y devuelve un informe conciso con hechos clave y fechas verificadas que respalden el tema.',
-          tools: [{ googleSearch: {} }] as any,
-        });
-        const researchResult = await researchModel.generateContent(
-          `Investiga en internet sobre el tema: "${topic}". Obtén hechos clave, cifras y fechas importantes.`,
-        );
-        factsContext = researchResult.response.text() || '';
-        log.info(
-          `[Búsqueda Web] ✅ Búsqueda completada. Hechos recopilados de internet (primeros 200 caracteres):\n"${factsContext.substring(0, 200)}..."`,
-        );
-        log.info(
-          `[Búsqueda Web] 🧠 Fase 2: Redactando guión estructurado final inyectando datos verificados.`,
-        );
-      } catch (researchErr) {
-        log.error(
-          `[Búsqueda Web] ❌ Error durante la fase de investigación en internet: ${researchErr}. Continuando generación con conocimiento interno.`,
-        );
-      }
-    } else {
-      log.info(
-        `[Búsqueda Web] 💤 Búsqueda en internet desactivada. Generando guión directamente con conocimiento base.`,
-      );
+      factsContext = await performWebResearch(topic, options.jobId);
     }
 
     const systemPrompt = buildSystemPrompt(options);

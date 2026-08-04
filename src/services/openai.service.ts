@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
+import { performWebResearch } from './web-search.service';
 
 export function buildSystemPrompt(options?: ScriptOptions): string {
   const targetDurationSeconds = options?.target_duration_seconds ?? 60;
@@ -13,6 +14,38 @@ export function buildSystemPrompt(options?: ScriptOptions): string {
   const approxSceneDuration = Math.round(targetDurationSeconds / numScenes);
   const minSceneDuration = Math.max(3, approxSceneDuration - 4);
   const maxSceneDuration = Math.min(30, approxSceneDuration + 4);
+
+  const toneRaw = options?.tone ?? 'entretenido';
+  const selectedTone = toneRaw.toLowerCase();
+
+  // Directivas específicas de etiquetas de voz según el tono seleccionado
+  let toneVoiceTagGuidance = '';
+  if (
+    selectedTone.includes('misteri') ||
+    selectedTone.includes('asmr') ||
+    selectedTone.includes('terror') ||
+    selectedTone.includes('suspenso')
+  ) {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas de suspenso e intriga como [whispers], [suspense], [pause], [sigh], [scared].`;
+  } else if (selectedTone.includes('informativ') || selectedTone.includes('educativ')) {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas de claridad, interés y dinamismo como [enthusiasm], [excited], [curious], [serious], [pause], [thoughtful].
+    PROHIBICIÓN ESTRICTA: NO uses la etiqueta [whispers] (susurros) ni voces apagadas en videos informativos/educativos. La voz debe ser clara, fluida y profesional.`;
+  } else if (
+    selectedTone.includes('entreten') ||
+    selectedTone.includes('humor') ||
+    selectedTone.includes('divertid')
+  ) {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas alegres, cómicas y enérgicas como [enthusiasm], [laughing], [excited], [playful], [gasp], [pause], [amused].
+    PROHIBICIÓN ESTRICTA: NO uses la etiqueta [whispers] en tono entretenido o humorístico.`;
+  } else if (selectedTone.includes('motivacion') || selectedTone.includes('inspirad')) {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas firmes, enérgicas e inspiradoras como [enthusiasm], [serious], [excited], [pause], [confident].
+    PROHIBICIÓN ESTRICTA: NO uses la etiqueta [whispers].`;
+  } else if (selectedTone.includes('dramát') || selectedTone.includes('dramat')) {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas emocionales e intensas como [serious], [sigh], [gasp], [pause], [tense]. Usa [whispers] ÚNICAMENTE si hay un secreto crucial.`;
+  } else {
+    toneVoiceTagGuidance = `- TONO SOLICITADO: "${toneRaw}". Usa etiquetas naturales acordes al tono como [enthusiasm], [excited], [serious], [pause], [gasp].
+    PROHIBICIÓN ESTRICTA: Evita [whispers] salvo que el contenido sea sobre un misterio o secreto.`;
+  }
 
   return `Eres un experto guionista y DIRECTOR DE VOZ (Voice Director) especialista en STORYTELLING VIRAL para videos cortos en TikTok, YouTube Shorts y Instagram Reels.
 Tu tarea es generar un guión estructurado, altamente emotivo, rítmico y expresivo en formato JSON estricto aplicando las 6 TÉCNICAS MAESTRAS DE STORYTELLING.
@@ -31,8 +64,9 @@ Cada escena debe durar aproximadamente ${approxSceneDuration} segundos (entre ${
 NO generes guiones demasiado cortos ni resumas el contenido en pocas palabras si se solicitan más segundos.
 9. **CIERRE COMPLETO Y BUCLE AUTÓNOMO (Looping con sentido completo):** La última escena DEBE incluir primero una lección, remate o conclusión completa y autónoma que dé un cierre claro e impactante al video. La última frase hablada NUNCA debe dejarse inconclusa ni terminar con puntos suspensivos ("...") o a mitad de una frase. El espectador debe sentir que la idea quedó 100% explicada antes de cualquier reinicio o empalme de bucle.
 10. **ACTUACIÓN DE VOZ Y ETIQUETAS DE EMOCIÓN (Voice Director Framework):**
-    - Incluye un 'audio_profile' en meta describiendo la personalidad del narrador (ej. "Amigo fascinado con tono directo y conversacional").
-    - En 'texto_voz', usa etiquetas entre corchetes para guiar la locución en Gemini TTS: [gasp], [sigh], [whispers], [enthusiasm], [laughing], [pause], [excited], [serious], [scared], o etiquetas personalizadas creadas por ti (ej: [susurro misterioso], [grito de asombro], [pausa dramática]).
+    - Incluye un 'audio_profile' en meta describiendo la personalidad del narrador acorde al tono "${toneRaw}" (ej. "Amigo fascinado con tono directo y conversacional").
+    ${toneVoiceTagGuidance}
+    - Inserta etiquetas entre corchetes con moderación al inicio de frases clave. No sobrecargues cada frase.
     - Mantén un ritmo de locución fluido (~160 PPM). En 'director_notes', modula la emoción pero NUNCA pidas cambios drásticos e imposibles de velocidad entre escenas.
     - Provee 'texto_subtitulo' limpio (sin etiquetas entre corchetes) para el subtitulado.
 11. Los subtítulos en pantalla (texto_pantalla) deben ser muy CORTOS (máximo 5 palabras), dinámicos y en MAYÚSCULAS.
@@ -92,12 +126,22 @@ Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la es
 `
       : '';
 
+    let factsContext = '';
+    if (options?.web_search) {
+      factsContext = await performWebResearch(topic, options.jobId);
+    }
+
+    const researchSection = factsContext
+      ? `\nINFORMACIÓN EN TIEMPO REAL RECOPILADA DE BÚSQUEDA EN GOOGLE:\n"${factsContext}"\nUtiliza estos datos verificados como base factual principal para el guión.\n`
+      : '';
+
     const systemPrompt = buildSystemPrompt(options);
 
     const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
 ${feedbackSection}
+${researchSection}
 CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - Idioma: ${options?.language ?? 'español'}
