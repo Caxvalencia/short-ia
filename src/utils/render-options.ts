@@ -30,7 +30,7 @@ const DEFAULT_SUBTITLE_STYLE: Required<SubtitleStyleOptions> = {
 const DEFAULT_BGM: Required<BgmOptions> = {
   mode: 'tone',
   filename: '',
-  volume: 0.45,
+  volume: parseFloat(process.env['BACKGROUND_MUSIC_VOLUME'] || '0.2'),
 };
 
 export function normalizeVideoOptions(input?: VideoPresetOptions): Required<VideoPresetOptions> {
