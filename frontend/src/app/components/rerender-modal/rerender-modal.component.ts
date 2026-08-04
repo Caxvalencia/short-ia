@@ -24,7 +24,7 @@ import {
   Type,
   X,
 } from 'lucide-angular';
-import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
+import { BGM_MODES, FREESOUND_PRESETS, resolvePresetForTone } from '../../models/bgm-constants';
 import {
   SUBTITLE_FONTS,
   SUBTITLE_POSITIONS,
@@ -107,14 +107,20 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     style="flex: 1;"
                   >
                     <option value="">Auto</option>
+
                     @if (bgmMode === 'specific') {
                       @for (track of bgmTracks; track track) {
                         <option [value]="track">{{ track }}</option>
                       }
                     }
+
                     @if (bgmMode === 'freesound') {
                       @for (preset of freesoundPresets; track preset) {
                         <option [value]="preset">{{ preset }}</option>
+                      }
+
+                      @if (bgmTrack && !freesoundPresets.includes(bgmTrack)) {
+                        <option [value]="bgmTrack">{{ bgmTrack }}</option>
                       }
                     }
                   </select>
@@ -555,9 +561,13 @@ export class RerenderModalComponent implements OnChanges, OnInit {
                 style.uppercase !== undefined ? style.uppercase : this.subUppercase;
             }
             const bgm = job.options?.bgm || job.options_json?.bgm;
+            const tone = job.script_json?.meta?.tono || job.options?.tone || job.options_json?.tone;
+
             if (bgm) {
               this.bgmMode = bgm.mode || this.bgmMode;
-              this.bgmTrack = bgm.filename || this.bgmTrack;
+              const hasExplicitFilename =
+                bgm.filename && bgm.filename.trim() !== '' && bgm.filename.toLowerCase() !== 'auto';
+              this.bgmTrack = hasExplicitFilename ? bgm.filename : this.resolvePresetForTone(tone);
               this.bgmVolume = bgm.volume !== undefined ? bgm.volume : this.bgmVolume;
             }
 
@@ -662,6 +672,10 @@ export class RerenderModalComponent implements OnChanges, OnInit {
         this.activeLine2 = [];
       }
     }
+  }
+
+  resolvePresetForTone(tone?: string): string {
+    return resolvePresetForTone(tone);
   }
 
   onBgmModeChange() {}

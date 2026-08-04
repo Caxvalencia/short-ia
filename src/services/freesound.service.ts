@@ -1,6 +1,11 @@
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  FREESOUND_PRESET_NAMES,
+  FREESOUND_QUERY_MAP,
+  resolvePresetForTone,
+} from '../shared/bgm-constants';
 import { logger } from '../utils/logger';
 
 export class FreesoundService {
@@ -136,144 +141,25 @@ export class FreesoundService {
     }
   }
 
-  private getQueryForTone(tone: string): string {
-    const t = tone.toLowerCase().trim();
+  getPresetNameForTone(tone: string): string {
+    return resolvePresetForTone(tone);
+  }
 
-    // Coincidencias exactas para los presets de la UI
-    const presetMap: Record<string, string> = {
-      'chill lofi': 'lofi beat ambient chill instrumental',
-      'dark ambient': 'dark ambient cinematic tension loop',
-      'upbeat pop': 'happy upbeat pop background music instrumental',
-      'epic cinematic': 'epic cinematic orchestral adventure music loop',
-      'acoustic folk': 'acoustic guitar folk gentle background music',
-      'inspiring cinematic': 'inspiring motivational cinematic background music loop',
-      'cyberpunk synthwave': 'synthwave cyberpunk electronic retro loop',
-      'mystery & suspense': 'mystery suspense tension investigative background loop',
-      'corporate & tech': 'corporate tech minimal ambient background loop',
-      'jazz lounge & cafe': 'chill jazz lounge background instrumental',
-      'documentary & nature': 'documentary acoustic piano atmospheric nature background',
-      'focus & ambient': 'focus calm ambient piano background music',
-      'funky & energetic': 'funky energetic groove bass background music',
-      'sad & emotional': 'sad emotional piano cello cinematic background',
-      'horror & dark drone': 'scary horror dark creepy drone ambient loop',
-    };
+  private getQueryForTone(inputTone: string): string {
+    const tone = inputTone.toLowerCase().trim();
 
-    if (presetMap[t]) {
-      return presetMap[t];
+    if (FREESOUND_QUERY_MAP[tone]) {
+      return FREESOUND_QUERY_MAP[tone];
     }
 
-    // Mapeo por palabras clave de tono (Español / Inglés)
-    if (t.includes('cyber') || t.includes('synth') || t.includes('futur')) {
-      return 'synthwave cyberpunk electronic retro loop';
-    }
+    const resolvedPreset = this.getPresetNameForTone(inputTone);
+    const presetKey = resolvedPreset.toLowerCase();
 
-    if (
-      t.includes('misteri') ||
-      t.includes('suspens') ||
-      t.includes('detectiv') ||
-      t.includes('investig')
-    ) {
-      return 'mystery suspense tension investigative background loop';
-    }
-
-    if (
-      t.includes('corporat') ||
-      t.includes('negocio') ||
-      t.includes('empres') ||
-      t.includes('invers')
-    ) {
-      return 'corporate tech minimal ambient background loop';
-    }
-
-    if (t.includes('jazz') || t.includes('cafe') || t.includes('lounge')) {
-      return 'chill jazz lounge background instrumental';
-    }
-
-    if (t.includes('naturalez') || t.includes('documental') || t.includes('histor')) {
-      return 'documentary acoustic piano atmospheric nature background';
-    }
-
-    if (
-      t.includes('concentra') ||
-      t.includes('estudi') ||
-      t.includes('calma') ||
-      t.includes('paz')
-    ) {
-      return 'focus calm ambient piano background music';
-    }
-
-    if (
-      t.includes('funk') ||
-      t.includes('groove') ||
-      t.includes('ritmo') ||
-      t.includes('bailable')
-    ) {
-      return 'funky energetic groove bass background music';
-    }
-
-    if (t.includes('triste') || t.includes('emocion') || t.includes('melancol')) {
-      return 'sad emotional piano cello cinematic background';
-    }
-
-    if (
-      t.includes('terror') ||
-      t.includes('miedo') ||
-      t.includes('horror') ||
-      t.includes('creepy')
-    ) {
-      return 'scary horror dark creepy drone ambient loop';
-    }
-
-    if (t.includes('epic') || t.includes('batalla') || t.includes('hero')) {
-      return 'epic cinematic orchestral adventure music loop';
-    }
-
-    if (t.includes('dram') || t.includes('serio') || t.includes('tension')) {
-      return 'dark ambient cinematic tension loop';
-    }
-
-    if (
-      t.includes('happy') ||
-      t.includes('energ') ||
-      t.includes('divert') ||
-      t.includes('alegre') ||
-      t.includes('humor')
-    ) {
-      return 'happy upbeat background music instrumental';
-    }
-
-    if (t.includes('lofi') || t.includes('chill') || t.includes('relaj')) {
-      return 'lofi beat ambient chill instrumental';
-    }
-
-    if (t.includes('tecn') || t.includes('ia')) {
-      return 'technology electronic background loop';
-    }
-
-    if (
-      t.includes('educat') ||
-      t.includes('curios') ||
-      t.includes('sabias') ||
-      t.includes('interes')
-    ) {
-      const queries = [
-        'inspiring motivational cinematic background music loop',
-        'educational acoustic background music instrumental',
-        'curiosity acoustic background music loop',
-      ];
-
-      return queries[Math.floor(Math.random() * queries.length)]!;
-    }
-
-    // Por defecto, variaciones aleatorias para evitar repetición constante
-    const defaultQueries = [
-      'inspiring background music loop instrumental',
-      'motivational corporate acoustic background music',
-      'ambient minimal background music loop',
-      'uplifting acoustic cinematic background music',
-    ];
-
-    return defaultQueries[Math.floor(Math.random() * defaultQueries.length)]!;
+    return (
+      FREESOUND_QUERY_MAP[presetKey] ||
+      FREESOUND_QUERY_MAP[FREESOUND_PRESET_NAMES.INSPIRING_CINEMATIC.toLowerCase()] ||
+      'inspiring motivational cinematic background music loop'
+    );
   }
 
   private async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {

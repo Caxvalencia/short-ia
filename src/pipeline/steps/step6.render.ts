@@ -1,15 +1,15 @@
-import { FFMpegService } from '../../services/ffmpeg.service';
+import * as fs from 'fs';
+import * as path from 'path';
 import { jobRepository } from '../../db/repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
+import { FFMpegService } from '../../services/ffmpeg.service';
 import { Guion } from '../../types/script.types';
+import { cleanupJobTemp } from '../../utils/cleanup';
+import { createJobLogger } from '../../utils/logger';
 import {
   dimensionsForAspectRatio,
   normalizeBgmOptions,
   resolveBgmPath,
 } from '../../utils/render-options';
-import * as path from 'path';
-import * as fs from 'fs';
 
 export interface Step6Result {
   guion: Guion;
@@ -103,12 +103,44 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     const bgmOptions = normalizeBgmOptions(guion.options?.bgm);
     const selectedBgm = await resolveBgmPath(jobId, guion.meta?.tono, bgmOptions);
 
+    // Si la pista estaba en 'auto' o sin nombre, resolver la pista específica elegida para este tono
+    let resolvedFilename = bgmOptions.filename;
+    if (
+      bgmOptions.mode === 'freesound' &&
+      (!resolvedFilename || resolvedFilename.toLowerCase() === 'auto')
+    ) {
+      const { FreesoundService } = await import('../../services/freesound.service');
+      const freesoundService = new FreesoundService();
+
+      resolvedFilename = freesoundService.getPresetNameForTone(guion.meta?.tono || '');
+    } else if (
+      bgmOptions.mode === 'tone' ||
+      bgmOptions.mode === 'random' ||
+      bgmOptions.mode === 'specific'
+    ) {
+      if (selectedBgm) {
+        resolvedFilename = path.basename(selectedBgm);
+      }
+    }
+
     if (selectedBgm) {
       log.info(
-        `BGM seleccionada (${bgmOptions.mode}): "${path.basename(selectedBgm)}" volumen=${bgmOptions.volume}`,
+        `BGM seleccionada (${bgmOptions.mode}): "${resolvedFilename}" (archivo=${path.basename(selectedBgm)}) volumen=${bgmOptions.volume}`,
       );
     } else {
       log.info(`BGM omitida (modo=${bgmOptions.mode}).`);
+    }
+
+    // Persistir el nombre de pista resuelto en las opciones del job
+    if (resolvedFilename) {
+      const updatedRuntimeOptions = {
+        ...guion.options,
+        bgm: {
+          ...bgmOptions,
+          filename: resolvedFilename,
+        },
+      };
+      jobRepository.updateOptions(jobId, updatedRuntimeOptions);
     }
 
     await ffmpegService.burnSubtitles(
@@ -132,7 +164,9 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
       log.info('Limpiando archivos temporales del Job...');
       await cleanupJobTemp(jobId);
     } else {
-      log.info('Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura.');
+      log.info(
+        'Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura.',
+      );
     }
 
     return {

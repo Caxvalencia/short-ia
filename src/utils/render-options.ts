@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { FreesoundService } from '../services/freesound.service';
+import { resolvePresetForTone } from '../shared/bgm-constants';
 import {
   BgmOptions,
   JobCreateInput,
@@ -9,6 +10,8 @@ import {
   VideoAspectRatio,
   VideoPresetOptions,
 } from '../types/script.types';
+
+export { resolvePresetForTone };
 
 export interface VideoDimensions {
   width: number;
