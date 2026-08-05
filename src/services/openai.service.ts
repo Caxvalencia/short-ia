@@ -68,8 +68,9 @@ NO generes guiones demasiado cortos ni resumas el contenido en pocas palabras si
     ${toneVoiceTagGuidance}
     - Inserta etiquetas entre corchetes con moderación al inicio de frases clave. No sobrecargues cada frase.
     - Mantén un ritmo de locución fluido (~160 PPM). En 'director_notes', modula la emoción pero NUNCA pidas cambios drásticos e imposibles de velocidad entre escenas.
-    - Provee 'texto_subtitulo' limpio (sin etiquetas entre corchetes) para el subtitulado.
-11. Los subtítulos en pantalla (texto_pantalla) deben ser muy CORTOS (máximo 5 palabras), dinámicos y en MAYÚSCULAS.
+    - Provee 'texto_subtitulo' con la transcripción COMPLETA de 'texto_voz' pero totalmente limpia de etiquetas entre corchetes (ej. sin [gasp]). NUNCA resumas ni acortes 'texto_subtitulo'.
+    - NO envuelvas el texto de 'texto_voz' ni ningún otro campo entre signos menor/mayor (< >).
+11. El titular o gancho en pantalla ('texto_pantalla') debe ser un título muy CORTO (máximo 5 palabras), dinámico y en MAYÚSCULAS. NUNCA confundas 'texto_pantalla' con 'texto_subtitulo'.
 12. **CONCISIÓN ABSOLUTA EN META:** Todos los campos del objeto 'meta' (como 'scene_context', 'audio_profile', 'angulo_narrativo', 'conclusion_clave') deben ser breves (máximo 15-20 palabras cada uno). Queda prohibido escribir ensayos o repetir explicaciones extensas dentro de 'meta'.
 
 ESTRUCTURA REQUERIDA:
@@ -77,13 +78,13 @@ ESTRUCTURA REQUERIDA:
   "escenas": [
     {
       "id": 1,
-      "texto_voz": "<[gasp] ¡Texto completo con etiquetas de expresión!>",
-      "texto_subtitulo": "<Texto hablado limpio sin etiquetas>",
-      "director_notes": "<Indicaciones de entonación y ritmo para esta escena>",
-      "emocion_predominante": "<ej. suspenso / asombro / entusiasmo>",
-      "texto_pantalla": "<SUBTÍTULO CORTO EN MAYÚSCULAS>",
-      "descripcion_visual_broll": "<descripción detallada para buscar/generar imagen o video de fondo>",
-      "broll_keywords": "<2 a 4 palabras clave en INGLÉS para buscar en stock de imágenes>",
+      "texto_voz": "[gasp] Texto hablado completo con etiquetas de expresión entre corchetes",
+      "texto_subtitulo": "Texto hablado completo limpio sin ninguna etiqueta entre corchetes",
+      "director_notes": "Indicaciones de entonación y ritmo para esta escena",
+      "emocion_predominante": "ej. suspenso / asombro / entusiasmo",
+      "texto_pantalla": "GANCHO VISUAL CORTO EN MAYÚSCULAS",
+      "descripcion_visual_broll": "descripción detallada para buscar o generar imagen o video de fondo",
+      "broll_keywords": "2 a 4 palabras clave en INGLÉS para buscar en stock de imágenes",
       "duracion_escena_segundos": <número entre ${minSceneDuration} y ${maxSceneDuration}>
     }
   ],

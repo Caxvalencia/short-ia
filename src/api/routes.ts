@@ -322,12 +322,14 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
 
       if (!editedEscena) return origEscena;
 
-      const origTextoVoz = (origEscena.texto_voz || '').trim();
-      const nuevoTextoVoz = (editedEscena.texto_voz || '').trim();
+      const origTextoVoz = (origEscena.texto_voz || '').replace(/\r\n/g, '\n').trim();
+      const nuevoTextoVoz = (editedEscena.texto_voz || '').replace(/\r\n/g, '\n').trim();
       const textoVozCambio = origTextoVoz !== nuevoTextoVoz;
 
-      const origTextoSubtitulo = (origEscena.texto_subtitulo || '').trim();
-      const nuevoTextoSubtitulo = (editedEscena.texto_subtitulo || '').trim();
+      const origTextoSubtitulo = (origEscena.texto_subtitulo || '').replace(/\r\n/g, '\n').trim();
+      const nuevoTextoSubtitulo = (editedEscena.texto_subtitulo || '')
+        .replace(/\r\n/g, '\n')
+        .trim();
       const textoSubtituloCambio =
         origTextoSubtitulo !== nuevoTextoSubtitulo && editedEscena.texto_subtitulo !== undefined;
 
@@ -497,8 +499,11 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
     },
   };
 
+  const currentTtsProvider =
+    job.options_json?.tts_provider || job.tts_provider || process.env['TTS_PROVIDER'] || 'gemini';
+
   const ttsChanged = Boolean(
-    req.body?.tts_provider && req.body.tts_provider !== job.options_json?.tts_provider,
+    req.body?.tts_provider && req.body.tts_provider !== currentTtsProvider,
   );
 
   if (ttsChanged) {

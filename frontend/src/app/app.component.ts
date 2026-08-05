@@ -393,41 +393,8 @@ export class AppComponent {
   handleContinue(job: any) {
     const scriptObj = job.script || job.script_json;
 
-    let settingsPayload: any = {};
-    try {
-      const raw = localStorage.getItem('short_ia_create_job_settings');
-
-      if (raw) {
-        const s = JSON.parse(raw);
-        settingsPayload = {
-          tts_provider: s.ttsProvider || undefined,
-          llm_provider: s.llmProvider || undefined,
-          image_provider: s.imageProvider || undefined,
-          tone: s.tone || undefined,
-          language: s.language || undefined,
-          subtitle_style: {
-            font_name: s.subFont || undefined,
-            font_size: s.subSize ? Number(s.subSize) : undefined,
-            position: s.subPosition || undefined,
-            primary_color: s.subPrimaryColor || undefined,
-            active_color: s.subActiveColor || undefined,
-            words_per_block: s.subWords ? Number(s.subWords) : undefined,
-            uppercase: s.subUppercase !== undefined ? Boolean(s.subUppercase) : undefined,
-          },
-          bgm: {
-            mode: s.bgmMode || undefined,
-            filename: s.bgmTrack || undefined,
-            volume: s.bgmVolume !== undefined ? Number(s.bgmVolume) : undefined,
-          },
-        };
-      }
-    } catch {
-      // Ignorar error si localStorage no existe
-    }
-
     const payload = {
       ...(scriptObj ? { script: scriptObj } : {}),
-      ...settingsPayload,
     };
 
     this.jobService.continuePipeline(job.id, payload).subscribe({

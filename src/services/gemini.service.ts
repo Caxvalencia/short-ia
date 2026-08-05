@@ -21,12 +21,12 @@ const GUION_RESPONSE_SCHEMA = {
           texto_voz: {
             type: SchemaType.STRING,
             description:
-              'Texto completo de la voz en off incluyendo etiquetas de expresión y emoción entre corchetes acordes al tono seleccionado (ej. [enthusiasm], [excited], [serious], [gasp], [pause]). Evitar estrictamente [whispers] salvo en tonos de misterio o suspenso.',
+              'Texto completo hablado de la narración en voz en off incluyendo etiquetas de expresión entre corchetes (ej. [enthusiasm], [excited], [gasp], [pause]). NO incluir corchetes angulares < > alrededor del texto.',
           },
           texto_subtitulo: {
             type: SchemaType.STRING,
             description:
-              'Texto hablado limpio sin las etiquetas expresivas entre corchetes, para subtítulos',
+              'Transcripción COMPLETA de texto_voz pero totalmente limpia de etiquetas entre corchetes. NUNCA resumas ni acortes este texto.',
           },
           director_notes: {
             type: SchemaType.STRING,
@@ -39,7 +39,8 @@ const GUION_RESPONSE_SCHEMA = {
           },
           texto_pantalla: {
             type: SchemaType.STRING,
-            description: 'Texto corto en mayúsculas para mostrar en pantalla, máximo 6 palabras',
+            description:
+              'Titular o gancho visual corto en MAYÚSCULAS para mostrar en pantalla (máximo 5 palabras). No confundir con texto_subtitulo.',
           },
           descripcion_visual_broll: {
             type: SchemaType.STRING,

@@ -5,6 +5,7 @@ import { WhisperService } from '../../services/whisper.service';
 import { Guion, SubtitleStyleOptions } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
 import { normalizeSubtitleStyle } from '../../utils/render-options';
+import { sanitizeSceneTexts } from '../../utils/validator';
 
 export interface Step4Result {
   guion: Guion;
@@ -77,12 +78,10 @@ export async function runStep4Subtitles(
             `[Escena ${escena.id}] Los subtítulos anteriores contenían etiquetas entre corchetes desactualizadas. Regenerando subtítulos limpios...`,
           );
         }
-        const textoLimpio = escena.texto_subtitulo
-          ? escena.texto_subtitulo
-          : escena.texto_voz
-              .replace(/\[.*?\]/g, '')
-              .replace(/\s+/g, ' ')
-              .trim();
+
+        const sanitized = sanitizeSceneTexts(escena);
+        const textoLimpio = sanitized.texto_subtitulo || '';
+
         result = await whisperService.generateSubtitles(
           textoLimpio,
           escena.audio_path,
@@ -126,7 +125,10 @@ export async function runStep4Subtitles(
       const wordsPerBlock = subtitleStyle.words_per_block;
       for (let i = 0; i < words.length; i += wordsPerBlock) {
         const chunk = words.slice(i, i + wordsPerBlock);
-        if (chunk.length === 0) continue;
+
+        if (chunk.length === 0) {
+          continue;
+        }
 
         // Sumar offset
         const start = chunk[0].start + timeOffsetSec;
@@ -140,6 +142,7 @@ export async function runStep4Subtitles(
           const secs = Math.floor(sec - hrs * 3600 - mins * 60);
           const ms = Math.round((sec - Math.floor(sec)) * 1000);
           const pad = (n: number, s: number) => n.toString().padStart(s, '0');
+
           return `${pad(hrs, 2)}:${pad(mins, 2)}:${pad(secs, 2)},${pad(ms, 3)}`;
         };
 

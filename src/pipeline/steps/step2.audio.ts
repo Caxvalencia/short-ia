@@ -1,9 +1,10 @@
-import { createTTSService } from '../../services/tts.factory';
-import { jobRepository } from '../../db/repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion, TTSProvider } from '../../types/script.types';
 import * as fs from 'fs';
+import * as path from 'path';
+import { jobRepository } from '../../db/repository';
+import { createTTSService } from '../../services/tts.factory';
+import { Guion, TTSProvider } from '../../types/script.types';
+import { createJobLogger } from '../../utils/logger';
+import { sanitizeSceneTexts } from '../../utils/validator';
 
 export interface Step2Result {
   guion: Guion;
@@ -46,18 +47,29 @@ export async function runStep2Audio(
     for (let i = 0; i < escenasActualizadas.length; i++) {
       const escena = escenasActualizadas[i];
       let audioResult;
+      let audioPathCandidate = escena.audio_path;
+
+      if (!audioPathCandidate) {
+        const baseTemp = process.env['TEMP_DIR'] ?? './temp';
+        const expectedMp3 = path.resolve(baseTemp, jobId, 'audio', `escena_${escena.id}.mp3`);
+
+        if (fs.existsSync(expectedMp3) && fs.statSync(expectedMp3).size > 0) {
+          audioPathCandidate = expectedMp3;
+        }
+      }
+
       if (
-        escena.audio_path &&
-        fs.existsSync(escena.audio_path) &&
-        fs.statSync(escena.audio_path).size > 0 &&
+        audioPathCandidate &&
+        fs.existsSync(audioPathCandidate) &&
+        fs.statSync(audioPathCandidate).size > 0 &&
         escena.duracion_audio_real_ms
       ) {
         log.info(
-          `[Escena ${escena.id}] Audio ya generado previamente en ${escena.audio_path}. Saltando generación.`,
+          `[Escena ${escena.id}] Audio ya generado previamente en ${audioPathCandidate}. Saltando generación.`,
         );
         audioResult = {
           duration_ms: escena.duracion_audio_real_ms,
-          file_path: escena.audio_path,
+          file_path: audioPathCandidate,
         };
       } else {
         if (i > 0) {
@@ -80,8 +92,7 @@ export async function runStep2Audio(
       const durationRealSeconds = audioResult.duration_ms / 1000;
       const durationPlanificadaSeconds = escena.duracion_escena_segundos;
       const diferenciaPorcentual =
-        Math.abs(durationRealSeconds - durationPlanificadaSeconds) /
-        durationPlanificadaSeconds;
+        Math.abs(durationRealSeconds - durationPlanificadaSeconds) / durationPlanificadaSeconds;
 
       log.info(
         `[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`,
@@ -102,14 +113,10 @@ export async function runStep2Audio(
         );
       }
 
-      // Asegurar que texto_subtitulo esté limpio de tags entre corchetes para el subtitulado visual
-      const textoSubtituloLimpio = escena.texto_subtitulo
-        ? escena.texto_subtitulo
-        : escena.texto_voz.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+      const sanitized = sanitizeSceneTexts(escena);
 
       escenasActualizadas[i] = {
-        ...escena,
-        texto_subtitulo: textoSubtituloLimpio,
+        ...sanitized,
         duracion_audio_real_ms: audioResult.duration_ms,
         audio_path: audioResult.file_path,
         duracion_escena_segundos: nuevaDuracion,

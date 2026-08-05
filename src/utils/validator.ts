@@ -79,11 +79,60 @@ export function validateGuion(raw: unknown): ValidationResult<Guion> {
   }
 
   const result = GuionSchema.safeParse(target);
+
   if (result.success) {
-    return { success: true, data: result.data as Guion };
+    const data = result.data as Guion;
+    data.escenas = data.escenas.map((escena) => sanitizeSceneTexts(escena));
+
+    return { success: true, data };
   }
+
   const errors = result.error.errors.map((e) => `[${e.path.join('.')}] ${e.message}`);
+
   return { success: false, errors };
+}
+
+/**
+ * Limpia y corrige los textos de la escena:
+ * - Quita signos menor/mayor (< >) si el LLM encerró el texto entre ellos.
+ * - Asegura que 'texto_subtitulo' contenga la narración completa limpia sin corchetes,
+ *   corrigiendo automáticamente si el LLM lo confundió con 'texto_pantalla' o lo truncó.
+ */
+export function sanitizeSceneTexts<
+  T extends { texto_voz: string; texto_subtitulo?: string; texto_pantalla?: string },
+>(escena: T): T {
+  let textoVoz = (escena.texto_voz || '').trim();
+
+  if (textoVoz.startsWith('<') && textoVoz.endsWith('>')) {
+    textoVoz = textoVoz.substring(1, textoVoz.length - 1).trim();
+  }
+
+  textoVoz = textoVoz.replace(/^<+|>+$/g, '').trim();
+
+  const cleanedNarration = textoVoz
+    .replace(/\[.*?\]/g, '')
+    .replace(/<.*?>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const subInput = (escena.texto_subtitulo || '').trim();
+  const panInput = (escena.texto_pantalla || '').trim();
+
+  const subWords = subInput ? subInput.split(/\s+/).length : 0;
+  const cleanWords = cleanedNarration ? cleanedNarration.split(/\s+/).length : 0;
+
+  const isSubInvalid =
+    !subInput ||
+    (panInput.length > 0 && subInput.toUpperCase() === panInput.toUpperCase()) ||
+    (cleanWords > 4 && subWords < cleanWords * 0.6);
+
+  const finalSubtitulo = isSubInvalid ? cleanedNarration : subInput;
+
+  return {
+    ...escena,
+    texto_voz: textoVoz,
+    texto_subtitulo: finalSubtitulo,
+  };
 }
 
 /**
