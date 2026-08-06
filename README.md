@@ -29,6 +29,8 @@ Hemos desglosado la información técnica y de configuración en secciones dedic
 - 📺 **[Guía de Publicación en YouTube (docs/youtube-publishing.md)](docs/youtube-publishing.md)**: Pasos detallados para configurar Google Cloud Console, OAuth 2.0 y automatizar la subida de Shorts a tu canal.
 - 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
 - 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema de la app Angular en `/frontend`, base de datos SQLite y gestión inteligente de espacio en disco.
+- 💻 **[Guía de App de Escritorio Electron (docs/desktop-electron.md)](docs/desktop-electron.md)**: Arquitectura desktop, empaquetado nativo `.dmg`/`.exe`, y almacenamiento seguro de credenciales con `safeStorage`.
+- 🗺️ **[Roadmap y Estrategia Comercial (ROADMAP.md)](ROADMAP.md)**: Fases del producto (Desktop App BYOK vs SaaS Cloud), calculadora de márgenes y modelo de créditos.
 
 ---
 

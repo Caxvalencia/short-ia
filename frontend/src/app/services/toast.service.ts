@@ -4,27 +4,40 @@ export interface Toast {
   id: number;
   message: string;
   type: 'success' | 'error' | 'info' | 'warn';
+  duration?: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   toasts = signal<Toast[]>([]);
   private counter = 0;
+  public onToastAdded?: (toast: Toast) => void;
 
-  show(message: string, type: Toast['type'] = 'info', duration = 4000) {
+  show(message: string, type: Toast['type'] = 'info', duration = 5000) {
     const id = ++this.counter;
-    this.toasts.update((list) => [...list, { id, message, type }]);
-    setTimeout(() => this.remove(id), duration);
+    const toast: Toast = { id, message, type, duration };
+    this.toasts.update((list) => [...list, toast]);
+
+    if (this.onToastAdded) {
+      this.onToastAdded(toast);
+    }
   }
 
-  success(msg: string) {
-    this.show(msg, 'success');
+  success(msg: string, duration = 4000) {
+    this.show(msg, 'success', duration);
   }
-  error(msg: string) {
-    this.show(msg, 'error');
+
+  error(msg: string, duration = 7000) {
+    // Los errores tienen mayor duración por defecto (7s) para facilitar su lectura
+    this.show(msg, 'error', duration);
   }
-  info(msg: string) {
-    this.show(msg, 'info');
+
+  info(msg: string, duration = 4000) {
+    this.show(msg, 'info', duration);
+  }
+
+  warn(msg: string, duration = 5000) {
+    this.show(msg, 'warn', duration);
   }
 
   remove(id: number) {

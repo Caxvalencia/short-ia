@@ -21,9 +21,42 @@
 (function () {
   'use strict';
 
-  const API_BASE = 'http://localhost:3030/api/flow-bridge';
+  let activePort = 3030;
+  let API_BASE = `http://localhost:${activePort}/api/flow-bridge`;
+
   const POLL_INTERVAL_MS = 3000;
   const MAX_GENERATION_WAIT_MS = 300_000; // 5 minutos max por generación (backend timeout: 6 min)
+
+  async function discoverActivePort() {
+    const candidatePorts = [3030, 3031, 3032, 3033, 3034, 3035, 3036, 3037, 3038, 3039, 3040];
+
+    for (const port of candidatePorts) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 800);
+        const resp = await fetch(`http://localhost:${port}/health`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (resp.ok) {
+          const data = await resp.json();
+
+          if (data.status === 'ok') {
+            if (activePort !== port) {
+              log(`Backend Short-IA detectado dinámicamente en puerto ${port}`);
+              activePort = port;
+              API_BASE = `http://localhost:${port}/api/flow-bridge`;
+            }
+
+            return port;
+          }
+        }
+      } catch (e) {
+        // Seguir escaneando el siguiente puerto
+      }
+    }
+
+    return activePort;
+  }
 
   let isProcessing = false;
   let overlayEl = null;
@@ -1010,7 +1043,8 @@
       const resp = await fetch(`${API_BASE}/pending`);
 
       if (!resp.ok) {
-        updateOverlay('Error conectando al backend', '#ef4444');
+        await discoverActivePort();
+        updateOverlay(`Reconectando... (puerto ${activePort})`, '#f59e0b');
 
         return;
       }
@@ -1023,7 +1057,8 @@
         await processTask(task);
       }
     } catch {
-      updateOverlay('Backend no disponible (localhost:3030)', '#ef4444');
+      await discoverActivePort();
+      updateOverlay(`Buscando servidor... (puerto ${activePort})`, '#ef4444');
     }
   }
 
@@ -1033,12 +1068,15 @@
 
   // ─── Inicialización ───────────────────────────────────────────────
 
-  function init() {
+  async function init() {
     log('Extensión activa en:', window.location.href);
+
     createOverlay();
+    await discoverActivePort();
     setInterval(pollForTasks, POLL_INTERVAL_MS);
     setTimeout(pollForTasks, 1500);
-    log('Polling activo. Esperando tareas de Short-IA...');
+
+    log(`Polling activo en puerto ${activePort}. Esperando tareas de Short-IA...`);
   }
 
   if (document.readyState === 'loading') {

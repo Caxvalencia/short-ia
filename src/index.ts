@@ -80,13 +80,43 @@ app.get('*', (_req, res) => {
   res.sendFile(indexFile);
 });
 
-// ── Iniciar servidor ─────────────────────────────────────────
-app.listen(PORT, () => {
-  logger.info(`🚀 Short-IA corriendo en http://localhost:${PORT}`);
-  logger.info(`   LLM Provider: ${process.env['LLM_PROVIDER'] ?? 'gemini'}`);
-  logger.info(`   TTS Provider: ${process.env['TTS_PROVIDER'] ?? 'gemini'}`);
-  logger.info(`   Image Provider: ${process.env['IMAGE_PROVIDER'] ?? 'pexels'}`);
-  logger.info(`   DB: ${process.env['DB_PATH'] ?? './data/short-ia.db'}`);
-});
+// ── Iniciar servidor con puerto dinámico en caso de EADDRINUSE ─────
+function startServer(startPort: number, maxAttempts = 15): Promise<number> {
+  return new Promise((resolve, reject) => {
+    let currentPort = startPort;
+
+    const tryListen = () => {
+      const server = app.listen(currentPort, () => {
+        process.env['PORT'] = String(currentPort);
+        logger.info(`🚀 Short-IA corriendo en http://localhost:${currentPort}`);
+        logger.info(`   LLM Provider: ${process.env['LLM_PROVIDER'] ?? 'gemini'}`);
+        logger.info(`   TTS Provider: ${process.env['TTS_PROVIDER'] ?? 'gemini'}`);
+        logger.info(`   Image Provider: ${process.env['IMAGE_PROVIDER'] ?? 'pexels'}`);
+        logger.info(`   DB: ${process.env['DB_PATH'] ?? './data/short-ia.db'}`);
+
+        resolve(currentPort);
+      });
+
+      server.on('error', (err: any) => {
+        if (err.code === 'EADDRINUSE' && currentPort < startPort + maxAttempts) {
+          logger.warn(
+            `⚠️ El puerto ${currentPort} está ocupado. Probando en puerto ${currentPort + 1}...`,
+          );
+
+          currentPort++;
+
+          tryListen();
+        } else {
+          logger.error(`❌ Error fatal al iniciar servidor en puerto ${currentPort}:`, err);
+          reject(err);
+        }
+      });
+    };
+
+    tryListen();
+  });
+}
+
+startServer(PORT);
 
 export default app;

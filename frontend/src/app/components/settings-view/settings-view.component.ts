@@ -19,6 +19,7 @@ import {
   Sliders,
   WifiOff,
   Youtube,
+  Zap,
 } from 'lucide-angular';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
@@ -30,7 +31,9 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
   standalone: true,
   imports: [CommonModule, FormsModule, LucideAngularModule, ConfigHelpModalComponent],
   template: `
-    <div style="margin-top: 24px; max-width: 900px; margin-left: auto; margin-right: auto;">
+    <div
+      style="margin-top: 24px; max-width: 1050px; width: 100%; margin-left: auto; margin-right: auto;"
+    >
       <div
         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;"
       >
@@ -98,6 +101,85 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Licencia Comercial Gumroad -->
+      <div
+        class="card"
+        style="margin-bottom: 24px; border: 1px solid rgba(236, 72, 153, 0.35); background: linear-gradient(135deg, rgba(236, 72, 153, 0.06), rgba(168, 85, 247, 0.06));"
+      >
+        <div
+          style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(236, 72, 153, 0.2); padding-bottom: 14px; margin-bottom: 16px;"
+        >
+          <h3
+            style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0; color: #ec4899;"
+          >
+            <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
+            Licencia Comercial de Producto
+          </h3>
+
+          <span
+            [style.background]="
+              licenseStatus().isActivated ? 'rgba(34, 197, 94, 0.15)' : 'rgba(245, 158, 11, 0.15)'
+            "
+            [style.color]="licenseStatus().isActivated ? '#22c55e' : '#f59e0b'"
+            [style.border-color]="
+              licenseStatus().isActivated ? 'rgba(34, 197, 94, 0.3)' : 'rgba(245, 158, 11, 0.3)'
+            "
+            style="padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid;"
+          >
+            {{ licenseStatus().isActivated ? '✓ Licencia Activada' : 'Modo Evaluación / BYOK' }}
+          </span>
+        </div>
+
+        @if (licenseStatus().isActivated) {
+          <div
+            style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;"
+          >
+            <div>
+              <div style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary);">
+                Licencia vinculada a: <strong>{{ licenseStatus().email }}</strong>
+              </div>
+
+              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                Producto: {{ licenseStatus().productName }}
+                <span style="margin: 0 4px;">·</span> Serial: {{ licenseStatus().licenseKey }}
+              </div>
+            </div>
+
+            <button
+              class="btn-secondary"
+              (click)="deactivateLicense()"
+              style="font-size: 0.78rem; padding: 6px 12px; color: #f87171; border-color: rgba(248, 113, 113, 0.3);"
+            >
+              Desactivar Licencia
+            </button>
+          </div>
+        } @else {
+          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">
+            Ingresa la clave de licencia que recibiste al comprar la aplicación en Gumroad para
+            registrar tu copia comercial.
+          </p>
+
+          <div style="display: flex; gap: 10px;">
+            <input
+              type="text"
+              class="form-input"
+              [(ngModel)]="licenseKeyInput"
+              placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+              style="font-family: monospace; flex: 1;"
+            />
+
+            <button
+              class="btn-primary"
+              (click)="verifyLicense()"
+              [disabled]="verifyingLicense()"
+              style="white-space: nowrap; padding: 8px 18px;"
+            >
+              {{ verifyingLicense() ? 'Validando...' : 'Activar Licencia' }}
+            </button>
+          </div>
+        }
       </div>
 
       <!-- Integración YouTube (Conexión / Desconexión) -->
@@ -170,12 +252,13 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
         <div
           style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
         >
-          <span style="font-size: 0.82rem; color: var(--text-muted); font-family: monospace;"
-            >Redirect URI:
+          <span style="font-size: 0.82rem; color: var(--text-muted); font-family: monospace;">
+            Redirect URI:
             {{
               config.YOUTUBE_REDIRECT_URI || 'http://localhost:3030/api/publish/youtube/callback'
-            }}</span
-          >
+            }}
+          </span>
+
           <button
             class="btn-secondary"
             (click)="connectYoutube()"
@@ -328,6 +411,7 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 >
                   Modelo de OpenRouter Predeterminado
                 </label>
+
                 <select
                   class="form-select"
                   [ngModel]="
@@ -451,12 +535,31 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.GEMINI_API_KEY"
-              placeholder="AIzaSy..."
-            />
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.GEMINI_API_KEY"
+                placeholder="AIzaSy..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('gemini', config.GEMINI_API_KEY)"
+                [disabled]="testingKey()['gemini']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['gemini'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #38bdf8;"
+                ></lucide-icon>
+                {{ testingKey()['gemini'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -473,12 +576,32 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.OPENAI_API_KEY"
-              placeholder="sk-..."
-            />
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.OPENAI_API_KEY"
+                placeholder="sk-..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('openai', config.OPENAI_API_KEY)"
+                [disabled]="testingKey()['openai']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['openai'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #10a37f;"
+                ></lucide-icon>
+
+                {{ testingKey()['openai'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -495,12 +618,32 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.OPEN_ROUTER_API_KEY"
-              placeholder="sk-or-..."
-            />
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.OPEN_ROUTER_API_KEY"
+                placeholder="sk-or-..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('openrouter', config.OPEN_ROUTER_API_KEY)"
+                [disabled]="testingKey()['openrouter']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['openrouter'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #818cf8;"
+                ></lucide-icon>
+
+                {{ testingKey()['openrouter'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -517,12 +660,32 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.ELEVENLABS_API_KEY"
-              placeholder="..."
-            />
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.ELEVENLABS_API_KEY"
+                placeholder="..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('elevenlabs', config.ELEVENLABS_API_KEY)"
+                [disabled]="testingKey()['elevenlabs']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['elevenlabs'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #f59e0b;"
+                ></lucide-icon>
+
+                {{ testingKey()['elevenlabs'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -539,12 +702,32 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.PEXELS_API_KEY"
-              placeholder="..."
-            />
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.PEXELS_API_KEY"
+                placeholder="..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('pexels', config.PEXELS_API_KEY)"
+                [disabled]="testingKey()['pexels']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['pexels'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #10b981;"
+                ></lucide-icon>
+
+                {{ testingKey()['pexels'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -561,12 +744,31 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
                 ?
               </button>
             </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.PIXABAY_API_KEY"
-              placeholder="..."
-            />
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="password"
+                class="form-input"
+                [(ngModel)]="config.PIXABAY_API_KEY"
+                placeholder="..."
+                style="flex: 1;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="testKey('pixabay', config.PIXABAY_API_KEY)"
+                [disabled]="testingKey()['pixabay']"
+                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon
+                  [img]="testingKey()['pixabay'] ? RefreshCwIcon : ZapIcon"
+                  size="14"
+                  style="color: #38bdf8;"
+                ></lucide-icon>
+
+                {{ testingKey()['pixabay'] ? 'Probando...' : 'Probar' }}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -691,6 +893,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   CheckCircle2Icon = CheckCircle2;
   WifiOffIcon = WifiOff;
   ArrowRightIcon = ArrowRight;
+  ZapIcon = Zap;
 
   config: any = {};
   saving = signal(false);
@@ -749,15 +952,81 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     private http: HttpClient,
   ) {}
 
+  licenseStatus = signal<any>({ isActivated: false });
+  verifyingLicense = signal(false);
+  licenseKeyInput = '';
+  testingKey = signal<Record<string, boolean>>({});
+
   private flowBridgeInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit() {
     this.loadSettings();
+    this.loadLicenseStatus();
     this.checkYoutube();
     this.checkServerHealth();
     this.checkFlowBridge();
     // Polling automático cada 5 segundos para actualizar estado de la extensión
     this.flowBridgeInterval = setInterval(() => this.checkFlowBridge(), 5000);
+  }
+
+  loadLicenseStatus() {
+    this.http.get<any>('/api/license/status').subscribe({
+      next: (res) => {
+        this.licenseStatus.set(res);
+      },
+      error: () => {},
+    });
+  }
+
+  verifyLicense() {
+    if (!this.licenseKeyInput.trim()) {
+      this.toast.error('Por favor ingresa la clave de licencia enviada por Gumroad.');
+      return;
+    }
+    this.verifyingLicense.set(true);
+    this.http.post<any>('/api/license/verify', { license_key: this.licenseKeyInput }).subscribe({
+      next: (res) => {
+        this.verifyingLicense.set(false);
+        if (res.success) {
+          this.toast.success(res.message);
+          this.licenseStatus.set(res.status);
+          this.licenseKeyInput = '';
+        } else {
+          this.toast.error(res.message);
+        }
+      },
+      error: (err) => {
+        this.verifyingLicense.set(false);
+        this.toast.error(err.error?.message || 'Error de conexión al validar la licencia');
+      },
+    });
+  }
+
+  deactivateLicense() {
+    this.http.post<any>('/api/license/deactivate', {}).subscribe({
+      next: () => {
+        this.toast.info('Licencia desactivada correctamente.');
+        this.loadLicenseStatus();
+      },
+    });
+  }
+
+  testKey(provider: string, key?: string) {
+    this.testingKey.update((map) => ({ ...map, [provider]: true }));
+    this.http.post<any>('/api/settings/test-key', { provider, key }).subscribe({
+      next: (res) => {
+        this.testingKey.update((map) => ({ ...map, [provider]: false }));
+        if (res.success) {
+          this.toast.success(res.message);
+        } else {
+          this.toast.error(res.message);
+        }
+      },
+      error: (err) => {
+        this.testingKey.update((map) => ({ ...map, [provider]: false }));
+        this.toast.error(err.error?.message || `Error al validar key de ${provider}`);
+      },
+    });
   }
 
   ngOnDestroy() {

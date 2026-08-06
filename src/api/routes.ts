@@ -670,6 +670,7 @@ router.get('/output/:id/stream/clean', (req: Request, res: Response) => {
     } else {
       res.status(404).json({ error: 'Video limpio no disponible' });
     }
+
     return;
   }
 
@@ -1907,6 +1908,74 @@ router.post('/settings', (req: Request, res: Response) => {
     const errMsg = error instanceof Error ? error.message : String(error);
     res.status(500).json({ error: `Error al guardar configuración: ${errMsg}` });
   }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/settings/test-key — Probar validez de una API Key en tiempo real
+// ──────────────────────────────────────────────────────────────────
+router.post('/settings/test-key', async (req: Request, res: Response) => {
+  const { provider, key } = req.body ?? {};
+
+  if (!provider) {
+    res.status(400).json({ error: 'Se requiere el campo "provider".' });
+
+    return;
+  }
+
+  try {
+    delete require.cache[require.resolve('../services/api-key-verifier.service')];
+  } catch {}
+
+  const { ApiKeyVerifierService } = require('../services/api-key-verifier.service');
+  const result = await ApiKeyVerifierService.testKey(
+    String(provider),
+    key ? String(key) : undefined,
+  );
+
+  res.json(result);
+});
+
+// ──────────────────────────────────────────────────────────────────
+// GET /api/license/status — Consultar estado de activación de Gumroad
+// ──────────────────────────────────────────────────────────────────
+router.get('/license/status', (_req: Request, res: Response) => {
+  try {
+    delete require.cache[require.resolve('../services/license.service')];
+  } catch {}
+
+  const { LicenseService } = require('../services/license.service');
+
+  res.json(LicenseService.getStatus());
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/license/verify — Validar y activar licencia con Gumroad
+// ──────────────────────────────────────────────────────────────────
+router.post('/license/verify', async (req: Request, res: Response) => {
+  const { license_key, product_permalink } = req.body ?? {};
+
+  if (!license_key) {
+    res.status(400).json({ error: 'Se requiere el campo "license_key".' });
+
+    return;
+  }
+
+  const { LicenseService } = require('../services/license.service');
+  const result = await LicenseService.verifyAndActivate(
+    String(license_key),
+    product_permalink ? String(product_permalink) : undefined,
+  );
+
+  res.json(result);
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/license/deactivate — Desactivar licencia localmente
+// ──────────────────────────────────────────────────────────────────
+router.post('/license/deactivate', (_req: Request, res: Response) => {
+  const { LicenseService } = require('../services/license.service');
+
+  res.json(LicenseService.deactivate());
 });
 
 export default router;

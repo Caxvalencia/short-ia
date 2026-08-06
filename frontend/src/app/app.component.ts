@@ -14,6 +14,7 @@ import { Download, LucideAngularModule, RefreshCw } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
+import { ToastContainerComponent } from './components/toast-container/toast-container.component';
 
 @Component({
   selector: 'app-root',
@@ -30,6 +31,7 @@ import { SettingsViewComponent } from './components/settings-view/settings-view.
     BrollSearchModalComponent,
     IaBrollModalComponent,
     SettingsViewComponent,
+    ToastContainerComponent,
   ],
   template: `
     <div class="bg-grid"></div>
@@ -207,25 +209,8 @@ import { SettingsViewComponent } from './components/settings-view/settings-view.
       (generated)="onIaBrollGenerated()"
     ></app-ia-broll-modal>
 
-    <!-- Toast Notifications global container -->
-    <div
-      style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; max-width: 360px;"
-    >
-      @for (toast of toastService.toasts(); track toast.id) {
-        <div
-          [style.border-color]="getToastBorder(toast.type)"
-          style="background: rgba(18, 18, 30, 0.95); backdrop-filter: blur(10px); border: 1px solid; border-radius: var(--radius-sm); padding: 12px 16px; color: var(--text-primary); font-size: 0.88rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: flex; justify-content: space-between; align-items: center; gap: 10px; animation: slideIn 0.2s ease-out;"
-        >
-          <span>{{ toast.message }}</span>
-          <button
-            (click)="toastService.remove(toast.id)"
-            style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0;"
-          >
-            &times;
-          </button>
-        </div>
-      }
-    </div>
+    <!-- Contenedor Global de Notificaciones Toast (Con pause-on-hover) -->
+    <app-toast-container></app-toast-container>
   `,
 })
 export class AppComponent {
