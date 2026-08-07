@@ -22,7 +22,8 @@
   "linux": {
     "target": ["AppImage", "deb"],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA.${ext}"
+    "artifactName": "Short-IA.${ext}",
+    "maintainer": "Cax <caxvalencia@gmail.com>"
   },
   "nsis": {
     "oneClick": false,

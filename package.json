@@ -2,6 +2,7 @@
   "name": "short-ia",
   "version": "0.1.0",
   "description": "Generador automático de videos cortos (Shorts/Reels) con IA",
+  "author": "Cax <caxvalencia@gmail.com>",
   "main": "dist/index.js",
   "scripts": {
     "dev": "concurrently -n \"API,FRONTEND\" -c \"magenta.bold,cyan.bold\" \"ts-node-dev -r tsconfig-paths/register --respawn --transpile-only src/index.ts\" \"pnpm --prefix frontend start\"",
