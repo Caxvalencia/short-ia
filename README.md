@@ -99,6 +99,23 @@ pnpm build
 pnpm start
 ```
 
+### 🚀 Automatización de Releases (CI/CD Multisistema)
+
+Short-IA cuenta con un pipeline automatizado en **GitHub Actions** que genera los ejecutables nativos para **macOS (`.dmg`)**, **Windows (`.exe`)** y **Linux (`.AppImage`, `.deb`)**.
+
+Para lanzar una nueva versión y generar los instaladores automáticamente en **GitHub Releases**:
+
+```bash
+# 1. Crear un Release Patch por defecto (ej. 0.1.0 -> 0.1.1)
+pnpm release
+
+# 2. O especificar un incremento de versión (minor / major):
+pnpm release minor   # (ej. 0.1.0 -> 0.2.0)
+pnpm release major   # (ej. 0.1.0 -> 1.0.0)
+```
+
+El comando `pnpm release` verifica el estado de Git, incrementa la versión en `package.json`, crea el commit y la etiqueta Git correspondiente (ej. `v0.1.1`), y los sube a GitHub para disparar la compilación multisistema.
+
 ### CLI
 
 ```bash

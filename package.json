@@ -21,7 +21,8 @@
     "format": "prettier --write \"src/**/*.{ts,js,json}\" \"frontend/src/**/*.{ts,html,css}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "tunnel": "cloudflared tunnel --url http://localhost:3030"
+    "tunnel": "cloudflared tunnel --url http://localhost:3030",
+    "release": "bash scripts/release.sh"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
