@@ -62,7 +62,7 @@ import { JobService } from '../../services/job.service';
             } @else if (currentDeliverable) {
               <!-- Título -->
               <div
-                style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
+                style="background: var(--bg-nested); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
               >
                 <div
                   style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;"
@@ -74,7 +74,7 @@ import { JobService } from '../../services/job.service';
                   <button
                     class="btn-secondary"
                     (click)="copyText(currentDeliverable.titulo)"
-                    style="padding: 4px 8px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px;"
+                    style="padding: 4px 10px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px; border-radius: 999px;"
                   >
                     <lucide-icon [img]="CopyIcon" size="12"></lucide-icon>
                     Copiar
@@ -87,7 +87,7 @@ import { JobService } from '../../services/job.service';
 
               <!-- Descripción -->
               <div
-                style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
+                style="background: var(--bg-nested); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
               >
                 <div
                   style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;"
@@ -99,7 +99,7 @@ import { JobService } from '../../services/job.service';
                   <button
                     class="btn-secondary"
                     (click)="copyText(currentDeliverable.descripcion)"
-                    style="padding: 4px 8px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px;"
+                    style="padding: 4px 10px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px; border-radius: 999px;"
                   >
                     <lucide-icon [img]="CopyIcon" size="12"></lucide-icon>
                     Copiar
@@ -115,7 +115,7 @@ import { JobService } from '../../services/job.service';
               <!-- Tags / Hashtags -->
               @if (currentTags.length > 0) {
                 <div
-                  style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
+                  style="background: var(--bg-nested); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;"
                 >
                   <div
                     style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;"
@@ -127,7 +127,7 @@ import { JobService } from '../../services/job.service';
                     <button
                       class="btn-secondary"
                       (click)="copyText(currentTags.join(', '))"
-                      style="padding: 4px 8px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px;"
+                      style="padding: 4px 10px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px; border-radius: 999px;"
                     >
                       <lucide-icon [img]="CopyIcon" size="12"></lucide-icon>
                       Copiar
@@ -150,7 +150,7 @@ import { JobService } from '../../services/job.service';
             style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; display: flex; justify-content: flex-end; gap: 12px;"
           >
             <button
-              class="btn-secondary"
+              class="btn-primary"
               (click)="onRegenerate()"
               [disabled]="regenerating"
               style="display: flex; align-items: center; gap: 6px;"

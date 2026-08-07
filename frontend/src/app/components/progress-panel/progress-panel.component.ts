@@ -47,7 +47,7 @@ import { JobService } from '../../services/job.service';
 
         <!-- Steps Track -->
         <div
-          style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 20px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; padding-left: 6px; padding-right: 6px;"
+          style="display: flex; align-items: center; justify-content: space-between; margin-top: -16px; margin-bottom: 20px; overflow-x: auto; padding-top: 24px; padding-bottom: 16px; padding-left: 6px; padding-right: 6px;"
         >
           @for (step of steps; track step.key; let last = $last) {
             <div style="display: flex; align-items: center; flex: 1; min-width: 0;">
@@ -55,10 +55,10 @@ import { JobService } from '../../services/job.service';
                 style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 75px;"
               >
                 <div
+                  [class.active-step-circle]="getStepStatus(step.key) === 'active'"
                   [style.background]="getStepBg(step.key)"
                   [style.border-color]="getStepBorder(step.key)"
                   [style.box-shadow]="getStepShadow(step.key)"
-                  [style.transform]="getStepStatus(step.key) === 'active' ? 'scale(1.15)' : 'none'"
                   style="position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; font-size: 0.85rem; font-weight: 700;"
                 >
                   @if (getStepStatus(step.key) === 'done') {
@@ -68,12 +68,13 @@ import { JobService } from '../../services/job.service';
                       style="color: #22c55e; stroke-width: 3;"
                     ></lucide-icon>
                   } @else if (getStepStatus(step.key) === 'active') {
-                    <span style="color: #ffffff; font-weight: 800; font-size: 0.85rem;">{{
-                      step.num
-                    }}</span>
-                    <div
-                      style="position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent-1); animation: pulse-ring 1.5s infinite; pointer-events: none;"
-                    ></div>
+                    <div class="active-conic-ring"></div>
+                    <div class="active-pulse-ring ring-1"></div>
+                    <div class="active-pulse-ring ring-2"></div>
+                    <span
+                      style="color: #ffffff; font-weight: 800; font-size: 0.85rem; z-index: 2; position: relative;"
+                      >{{ step.num }}</span
+                    >
                   } @else {
                     <span style="color: var(--text-muted);">{{ step.num }}</span>
                   }
@@ -81,19 +82,24 @@ import { JobService } from '../../services/job.service';
 
                 <div style="text-align: center;">
                   <div
+                    [class.active-step-paso]="getStepStatus(step.key) === 'active'"
                     [style.color]="
                       getStepStatus(step.key) === 'active' ? 'var(--accent-1)' : 'var(--text-muted)'
                     "
-                    style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s;"
+                    style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s; display: flex; align-items: center; justify-content: center; gap: 4px;"
                   >
+                    @if (getStepStatus(step.key) === 'active') {
+                      <span class="active-live-dot"></span>
+                    }
                     PASO {{ step.num }}
                   </div>
                   <div
+                    [class.active-step-title]="getStepStatus(step.key) === 'active'"
                     [style.color]="getStepTextColor(step.key)"
                     [style.font-weight]="getStepTextWeight(step.key)"
                     [style.text-shadow]="
                       getStepStatus(step.key) === 'active'
-                        ? '0 0 10px rgba(168, 85, 247, 0.6)'
+                        ? '0 0 12px rgba(168, 85, 247, 0.7)'
                         : 'none'
                     "
                     style="font-size: 0.78rem; white-space: nowrap; margin-top: 1px; transition: all 0.3s;"
@@ -106,8 +112,12 @@ import { JobService } from '../../services/job.service';
               @if (!last) {
                 <div
                   [style.background]="getConnectorBg(step.key)"
-                  style="flex: 1; height: 3px; margin: 0 6px; transition: background 0.3s; margin-bottom: 26px; border-radius: 99px;"
-                ></div>
+                  style="flex: 1; height: 3px; margin: 0 6px; transition: background 0.3s; margin-bottom: 26px; border-radius: 99px; position: relative; overflow: hidden;"
+                >
+                  @if (getStepStatus(step.key) === 'active' || isNextStepActive(step.key)) {
+                    <div class="active-connector-flow"></div>
+                  }
+                </div>
               }
             </div>
           }
@@ -258,21 +268,156 @@ import { JobService } from '../../services/job.service';
   `,
   styles: [
     `
-      @keyframes pulse-ring {
+      @keyframes spin-ring {
         0% {
-          transform: scale(0.95);
-          opacity: 0.8;
-          box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7);
-        }
-        70% {
-          transform: scale(1.25);
-          opacity: 0;
-          box-shadow: 0 0 0 10px rgba(168, 85, 247, 0);
+          transform: rotate(0deg);
         }
         100% {
-          transform: scale(0.95);
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes active-breath {
+        0% {
+          transform: scale(1.1);
+          box-shadow:
+            0 0 12px rgba(168, 85, 247, 0.6),
+            0 0 22px rgba(6, 182, 212, 0.4);
+        }
+        50% {
+          transform: scale(1.18);
+          box-shadow:
+            0 0 18px rgba(168, 85, 247, 0.9),
+            0 0 32px rgba(6, 182, 212, 0.65);
+        }
+        100% {
+          transform: scale(1.1);
+          box-shadow:
+            0 0 12px rgba(168, 85, 247, 0.6),
+            0 0 22px rgba(6, 182, 212, 0.4);
+        }
+      }
+
+      @keyframes active-pulse-expand {
+        0% {
+          transform: scale(0.9);
+          opacity: 0.95;
+        }
+        100% {
+          transform: scale(1.65);
           opacity: 0;
         }
+      }
+
+      @keyframes live-dot-pulse {
+        0%,
+        100% {
+          transform: scale(0.85);
+          opacity: 0.7;
+          box-shadow: 0 0 4px #06b6d4;
+        }
+        50% {
+          transform: scale(1.35);
+          opacity: 1;
+          box-shadow:
+            0 0 10px #a855f7,
+            0 0 14px #06b6d4;
+        }
+      }
+
+      @keyframes title-shimmer {
+        0% {
+          opacity: 0.85;
+          filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.5));
+        }
+        50% {
+          opacity: 1;
+          filter: drop-shadow(0 0 12px rgba(6, 182, 212, 0.9));
+        }
+        100% {
+          opacity: 0.85;
+          filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.5));
+        }
+      }
+
+      @keyframes line-flow {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(100%);
+        }
+      }
+
+      .active-step-circle {
+        animation: active-breath 2.2s ease-in-out infinite !important;
+        z-index: 5;
+      }
+
+      .active-conic-ring {
+        position: absolute;
+        inset: -4px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0%,
+          var(--accent-1) 35%,
+          #06b6d4 70%,
+          transparent 100%
+        );
+        animation: spin-ring 1.8s linear infinite;
+        mask: radial-gradient(circle, transparent 58%, black 61%);
+        -webkit-mask: radial-gradient(circle, transparent 58%, black 61%);
+        pointer-events: none;
+      }
+
+      .active-pulse-ring {
+        position: absolute;
+        inset: -2px;
+        border-radius: 50%;
+        border: 2px solid var(--accent-1);
+        pointer-events: none;
+      }
+
+      .active-pulse-ring.ring-1 {
+        animation: active-pulse-expand 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      }
+
+      .active-pulse-ring.ring-2 {
+        animation: active-pulse-expand 2s cubic-bezier(0.215, 0.61, 0.355, 1) 0.85s infinite;
+      }
+
+      .active-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #a855f7, #06b6d4);
+        display: inline-block;
+        animation: live-dot-pulse 1.2s infinite ease-in-out;
+      }
+
+      .active-step-paso {
+        animation: title-shimmer 2s infinite ease-in-out;
+      }
+
+      .active-step-title {
+        animation: title-shimmer 2s infinite ease-in-out 0.3s;
+      }
+
+      .active-connector-flow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(168, 85, 247, 0.9) 50%,
+          rgba(6, 182, 212, 0.9) 80%,
+          transparent 100%
+        );
+        animation: line-flow 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
       }
     `,
   ],
@@ -521,33 +666,61 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
     return 'pending';
   }
 
+  isNextStepActive(stepKey: string): boolean {
+    const stepNum = parseInt(stepKey.replace('step', ''), 10);
+    const nextStepKey = `step${stepNum + 1}`;
+
+    return this.getStepStatus(nextStepKey) === 'active';
+  }
+
   getStepBg(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    if (s === 'done') return 'rgba(34, 197, 94, 0.15)';
-    if (s === 'active')
+
+    if (s === 'done') {
+      return 'rgba(34, 197, 94, 0.15)';
+    }
+
+    if (s === 'active') {
       return 'linear-gradient(135deg, rgba(168, 85, 247, 0.4), rgba(6, 182, 212, 0.4))';
+    }
+
     return 'rgba(255, 255, 255, 0.03)';
   }
 
   getStepBorder(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    if (s === 'done') return '#22c55e';
-    if (s === 'active') return 'var(--accent-1)';
+
+    if (s === 'done') {
+      return '#22c55e';
+    }
+
+    if (s === 'active') {
+      return 'var(--accent-1)';
+    }
+
     return 'rgba(255, 255, 255, 0.12)';
   }
 
   getStepShadow(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
-    if (s === 'done') return '0 0 10px rgba(34, 197, 94, 0.3)';
-    if (s === 'active') return '0 0 16px rgba(168, 85, 247, 0.7), 0 0 8px rgba(6, 182, 212, 0.5)';
+
+    if (s === 'done') {
+      return '0 0 10px rgba(34, 197, 94, 0.3)';
+    }
+    if (s === 'active') {
+      return '0 0 16px rgba(168, 85, 247, 0.7), 0 0 8px rgba(6, 182, 212, 0.5)';
+    }
+
     return '0 0 10px rgba(0, 0, 0, 0.2)';
   }
 
   getConnectorBg(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
+
     if (s === 'done') {
       return 'linear-gradient(90deg, #22c55e 0%, var(--accent-1) 100%)';
     }
+
     return 'rgba(255, 255, 255, 0.08)';
   }
 
@@ -555,11 +728,13 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
     const s = this.getStepStatus(stepKey);
     if (s === 'done') return '#22c55e';
     if (s === 'active') return 'var(--accent-1)';
+
     return 'var(--text-secondary)';
   }
 
   getStepTextWeight(stepKey: string): string {
     const s = this.getStepStatus(stepKey);
+
     return s === 'pending' ? '500' : '800';
   }
 
@@ -586,6 +761,7 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
       done: '¡Video listo!',
       failed: 'Error en el proceso',
     };
+
     return map[status] || status.replace(/_/g, ' ');
   }
 

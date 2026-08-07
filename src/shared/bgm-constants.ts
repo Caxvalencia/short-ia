@@ -38,25 +38,25 @@ export const FREESOUND_QUERY_MAP: Record<string, string> = {
   [FREESOUND_PRESET_NAMES.CHILL_LOFI.toLowerCase()]: 'lofi beat ambient chill instrumental',
   [FREESOUND_PRESET_NAMES.DARK_AMBIENT.toLowerCase()]: 'dark ambient cinematic tension loop',
   [FREESOUND_PRESET_NAMES.UPBEAT_POP.toLowerCase()]:
-    'happy upbeat pop background music instrumental',
+    'happy upbeat pop dance upbeat energetic positive background music instrumental',
   [FREESOUND_PRESET_NAMES.EPIC_CINEMATIC.toLowerCase()]:
     'epic cinematic orchestral adventure music loop',
   [FREESOUND_PRESET_NAMES.ACOUSTIC_FOLK.toLowerCase()]:
-    'acoustic guitar folk gentle background music',
+    'acoustic guitar folk cheerful background music',
   [FREESOUND_PRESET_NAMES.INSPIRING_CINEMATIC.toLowerCase()]:
-    'inspiring motivational cinematic background music loop',
+    'inspiring uplifting motivational cheerful happy background music loop',
   [FREESOUND_PRESET_NAMES.CYBERPUNK_SYNTHWAVE.toLowerCase()]:
     'synthwave cyberpunk electronic retro loop',
   [FREESOUND_PRESET_NAMES.MYSTERY_SUSPENSE.toLowerCase()]:
     'mystery suspense tension investigative background loop',
   [FREESOUND_PRESET_NAMES.CORPORATE_TECH.toLowerCase()]:
-    'corporate tech minimal ambient background loop',
+    'corporate tech modern upbeat ambient background loop',
   [FREESOUND_PRESET_NAMES.JAZZ_LOUNGE.toLowerCase()]: 'chill jazz lounge background instrumental',
   [FREESOUND_PRESET_NAMES.DOCUMENTARY_NATURE.toLowerCase()]:
     'documentary acoustic piano atmospheric nature background',
   [FREESOUND_PRESET_NAMES.FOCUS_AMBIENT.toLowerCase()]: 'focus calm ambient piano background music',
   [FREESOUND_PRESET_NAMES.FUNKY_ENERGETIC.toLowerCase()]:
-    'funky energetic groove bass background music',
+    'funky energetic groove bass happy upbeat background music dance',
   [FREESOUND_PRESET_NAMES.SAD_EMOTIONAL.toLowerCase()]:
     'sad emotional piano cello cinematic background',
   [FREESOUND_PRESET_NAMES.HORROR_DARK_DRONE.toLowerCase()]:
@@ -119,7 +119,16 @@ export function resolvePresetForTone(tone?: string): string {
     return FREESOUND_PRESET_NAMES.EPIC_CINEMATIC;
   }
 
-  if (t.includes('happy') || t.includes('alegre') || t.includes('humor') || t.includes('divert')) {
+  if (
+    t.includes('happy') ||
+    t.includes('alegre') ||
+    t.includes('humor') ||
+    t.includes('divert') ||
+    t.includes('entreten') ||
+    t.includes('dinámic') ||
+    t.includes('dinamic') ||
+    t.includes('educativ')
+  ) {
     return FREESOUND_PRESET_NAMES.UPBEAT_POP;
   }
 
@@ -131,5 +140,6 @@ export function resolvePresetForTone(tone?: string): string {
     return FREESOUND_PRESET_NAMES.ACOUSTIC_FOLK;
   }
 
-  return FREESOUND_PRESET_NAMES.INSPIRING_CINEMATIC;
+  // Por defecto para shorts virales: música alegre y energética (Upbeat Pop)
+  return FREESOUND_PRESET_NAMES.UPBEAT_POP;
 }

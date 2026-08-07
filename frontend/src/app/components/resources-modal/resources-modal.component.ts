@@ -74,7 +74,7 @@ import { ToastService } from '../../services/toast.service';
               <!-- Lista de Escenas -->
               @for (escena of escenas; track escena.id) {
                 <div
-                  style="border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius); padding: 16px; background: rgba(18, 18, 30, 0.95); box-shadow: 0 4px 16px rgba(0,0,0,0.4);"
+                  style="border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--bg-card); box-shadow: var(--shadow);"
                 >
                   <div
                     style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 12px;"

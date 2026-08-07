@@ -50,10 +50,10 @@ import { ToastService } from '../../services/toast.service';
           @for (escena of script?.escenas; track escena.id) {
             <div
               class="scene-card"
-              style="background: rgba(18, 18, 30, 0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius); padding: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);"
+              style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);"
             >
               <div
-                style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; margin-bottom: 14px;"
+                style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;"
               >
                 <span
                   class="scene-id"
@@ -66,7 +66,7 @@ import { ToastService } from '../../services/toast.service';
                     class="btn-copy"
                     (click)="saveScene(escena)"
                     [disabled]="savingScene.has(escena.id)"
-                    style="font-size: 0.75rem; padding: 4px 10px; gap: 4px; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #4ade80; font-weight: 600;"
+                    style="font-size: 0.78rem; padding: 6px 14px; gap: 5px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.35);"
                   >
                     <lucide-icon [img]="SaveIcon" size="13"></lucide-icon>
                     {{ savingScene.has(escena.id) ? 'Guardando...' : 'Guardar Escena' }}
@@ -100,7 +100,7 @@ import { ToastService } from '../../services/toast.service';
                       class="form-textarea"
                       rows="3"
                       [(ngModel)]="escena.texto_voz"
-                      style="font-size: 0.9rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);"
+                      style="font-size: 0.9rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);"
                     ></textarea>
                     @if (escena.audio_path) {
                       <audio
@@ -113,7 +113,7 @@ import { ToastService } from '../../services/toast.service';
                         class="btn-copy"
                         (click)="regenerateAudio(escena)"
                         [disabled]="regeneratingAudio.has(escena.id)"
-                        style="width: 100%; justify-content: center; font-size: 0.72rem; padding: 5px 10px; margin-top: 4px; gap: 5px; background: rgba(99,102,241,0.12); border-color: rgba(99,102,241,0.35); color: #818cf8; font-weight: 600;"
+                        style="width: 100%; justify-content: center; font-size: 0.75rem; padding: 6px 12px; margin-top: 6px; gap: 5px; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);"
                       >
                         @if (regeneratingAudio.has(escena.id)) {
                           <span
@@ -142,7 +142,7 @@ import { ToastService } from '../../services/toast.service';
                       rows="2"
                       [(ngModel)]="escena.texto_subtitulo"
                       placeholder="Texto hablado limpio sin etiquetas entre corchetes..."
-                      style="font-size: 0.85rem; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); color: var(--text-primary);"
+                      style="font-size: 0.85rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);"
                     ></textarea>
                   </div>
 
@@ -221,7 +221,7 @@ import { ToastService } from '../../services/toast.service';
                   <button
                     class="btn-copy"
                     (click)="onIaGenerate(escena)"
-                    style="width: 100%; justify-content: center; background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); color: #a855f7; font-weight: 600; gap: 6px; margin-bottom: 6px;"
+                    style="width: 100%; justify-content: center; background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; gap: 6px; margin-bottom: 6px; padding: 7px 12px; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35);"
                   >
                     <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
                     Generar IA
@@ -230,7 +230,7 @@ import { ToastService } from '../../services/toast.service';
                     <button
                       class="btn-copy"
                       (click)="onStockSearch(escena)"
-                      style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: #06b6d4; gap: 4px;"
+                      style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 6px 10px; background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; gap: 4px; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.35);"
                     >
                       <lucide-icon [img]="VideoIcon" size="12"></lucide-icon>
                       Stock
@@ -239,7 +239,7 @@ import { ToastService } from '../../services/toast.service';
                     <button
                       class="btn-copy"
                       (click)="fileInput.click()"
-                      style="flex: 1; justify-content: center; font-size: 0.72rem; padding: 5px; gap: 4px;"
+                      style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 6px 10px; gap: 4px; border-radius: 999px; background: var(--bg-btn-secondary); border: 1px solid var(--border); color: var(--text-primary);"
                     >
                       <lucide-icon [img]="UploadIcon" size="12"></lucide-icon>
                       Local

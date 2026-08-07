@@ -54,7 +54,10 @@ REGLAS OBLIGATORIAS DE NARRATIVA VIRAL:
 1. Responde ÚNICAMENTE con un JSON válido, sin texto adicional, sin bloques de código markdown.
 2. **LA LENTE O ÁNGULO ÚNICO (Posicionamiento Diferenciado):** No enfoques el tema de forma genérica. En \`meta.angulo_narrativo\`, define una perspectiva intrigante, reveladora o contraintuitiva para abordar el tema.
 3. **ESTRUCTURACIÓN INVERSA (Sin Relleno):** En \`meta.conclusion_clave\`, establece la frase final o lección clave del video ANTES de construir el cuerpo. Cada escena debe ser un puente directo hacia esa conclusión, eliminando todo relleno.
-4. **GANCHO EN 2 SEGUNDOS Y CONGRUENCIA VISUAL (Escena 1):** Inicia en $t=0.0s$ planteando un conflicto o alerta impactante. Prohibidos saludos pasivos ("Hola chicos..."). Además, la \`descripcion_visual_broll\` y \`broll_keywords\` de la Escena 1 deben mostrar EXACTAMENTE el objeto o sujeto principal mencionado en la primera frase hablada.
+4. **GANCHO EN 2 SEGUNDOS Y ETIQUETA DE EMOCIÓN INICIAL (Escena 1):** Inicia en $t=0.0s$ planteando un conflicto, duda o alerta de alto impacto. Prohibidos saludos pasivos ("Hola chicos..."). 
+    - OBLIGATORIO EN ESCENA 1: En 'texto_voz' de la Escena 1, DEBES incluir al inicio una etiqueta de emoción enérgica como **[excited]**, **[enthusiasm]**, **[gasp]** o **[curious]** (ej. "[excited] ¡Si cometes este error, estás tirando tu dinero a la basura!").
+    - En 'director_notes' de la Escena 1, especifica expresamente: "Locución de alto impacto y gancho inicial con máxima energía y entusiasmo".
+    - Además, la 'descripcion_visual_broll' y 'broll_keywords' de la Escena 1 deben mostrar EXACTAMENTE el objeto o sujeto principal mencionado en la primera frase hablada.
 5. **REGLA SOUTH PARK (Causalidad: "PERO" / "POR LO TANTO"):** Prohibido el esquema de lista aburrida ("Y luego pasa A, y luego B..."). Conecta las escenas utilizando la dinámica de conflicto y consecuencia: introduce problemas con **"PERO"** y causa-efecto con **"POR LO TANTO"** para abrir bucles de curiosidad en la mente del espectador.
 6. **CADENCIA Y VARIACIÓN RÍTMICA (Regla de la Columna):** Rompe la monotonía del cerebro alternando la longitud de las frases. Mezcla oraciones ultracortas de impacto (1 a 4 palabras), oraciones de longitud media (5 a 9 palabras) y pausas estratégicas. Nunca generes escenas seguidas con oraciones de la misma longitud.
 7. **TONO CONVERSACIONAL (1 a 1):** Escribe el guión como si el locutor le hablara directamente a UN SOLO AMIGO en la misma habitación. Tono cercano, natural, sin formalismos escolares ni frialdad institucional.
@@ -66,7 +69,7 @@ NO generes guiones demasiado cortos ni resumas el contenido en pocas palabras si
 10. **ACTUACIÓN DE VOZ Y ETIQUETAS DE EMOCIÓN (Voice Director Framework):**
     - Incluye un 'audio_profile' en meta describiendo la personalidad del narrador acorde al tono "${toneRaw}" (ej. "Amigo fascinado con tono directo y conversacional").
     ${toneVoiceTagGuidance}
-    - Inserta etiquetas entre corchetes con moderación al inicio de frases clave. No sobrecargues cada frase.
+    - Inserta etiquetas entre corchetes con moderación al inicio de frases clave. La Escena 1 SIEMPRE debe comenzar con una etiqueta de voz emocionante ([excited], [enthusiasm], [gasp]).
     - Mantén un ritmo de locución fluido (~160 PPM). En 'director_notes', modula la emoción pero NUNCA pidas cambios drásticos e imposibles de velocidad entre escenas.
     - Provee 'texto_subtitulo' con la transcripción COMPLETA de 'texto_voz' pero totalmente limpia de etiquetas entre corchetes (ej. sin [gasp]). NUNCA resumas ni acortes 'texto_subtitulo'.
     - NO envuelvas el texto de 'texto_voz' ni ningún otro campo entre signos menor/mayor (< >).

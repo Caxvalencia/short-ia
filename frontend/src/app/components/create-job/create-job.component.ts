@@ -74,7 +74,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
       <form (ngSubmit)="onSubmit()">
         <!-- Selector de Modo de Creación (Tema Único vs Bloques Dinámicos en Lote) -->
         <div
-          style="display: flex; gap: 8px; margin-bottom: 16px; background: rgba(0,0,0,0.25); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+          style="display: flex; gap: 8px; margin-bottom: 16px; background: var(--bg-nested); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
         >
           <button
             type="button"
@@ -168,7 +168,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
               @for (block of batchTopicBlocks; track $index) {
                 <div
-                  style="background: rgba(18, 18, 30, 0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3);"
+                  style="background: var(--bg-nested); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; gap: 10px; align-items: center; box-shadow: var(--shadow);"
                 >
                   <span
                     style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap;"
@@ -182,7 +182,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     [placeholder]="'Escribe la idea o tema #' + ($index + 1) + '...'"
                     [(ngModel)]="batchTopicBlocks[$index]"
                     [name]="'batchBlock_' + $index"
-                    style="flex: 1; font-size: 0.9rem; padding: 8px 12px; background: rgba(0,0,0,0.3);"
+                    style="flex: 1; font-size: 0.9rem; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);"
                   />
 
                   @if (batchTopicBlocks.length > 1) {
@@ -254,7 +254,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
         @if (showAdvanced()) {
           <div
             class="advanced-panel"
-            style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+            style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; background: var(--bg-nested); padding: 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
               <!-- Modelo de Texto -->
@@ -492,21 +492,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 <small
                   style="color: var(--text-muted); display: block; margin-top: 4px; font-size: 0.75rem;"
                 >
-                  Usa el tema principal si no escribes temas por lote.
+                  Número de variaciones por tema.
                 </small>
               </div>
-            </div>
-
-            <!-- Temas por lote -->
-            <div class="form-group">
-              <label class="form-label">Temas por lote</label>
-              <textarea
-                class="form-textarea"
-                rows="2"
-                placeholder="Opcional: un tema por línea, máximo 5"
-                [(ngModel)]="batchTopics"
-                name="batchTopics"
-              ></textarea>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -686,7 +674,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   type="button"
                   class="btn-secondary"
                   (click)="playVoicePreview()"
-                  style="width: 100%; padding: 8px 12px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255,255,255,0.04);"
+                  style="width: 100%; padding: 8px 12px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px;"
                 >
                   <lucide-icon [img]="Volume2Icon" size="14"></lucide-icon> Preview de voz
                 </button>

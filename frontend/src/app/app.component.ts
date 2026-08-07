@@ -10,7 +10,7 @@ import { YoutubeModalComponent } from './components/youtube-modal/youtube-modal.
 import { JobService } from './services/job.service';
 import { ToastService } from './services/toast.service';
 
-import { Download, LucideAngularModule, RefreshCw } from 'lucide-angular';
+import { Download, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
@@ -91,8 +91,8 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
             </h2>
             <button
               (click)="refreshJobs()"
-              class="btn-secondary"
-              style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; font-size: 0.88rem;"
+              class="btn-primary"
+              style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem;"
             >
               <lucide-icon [img]="RefreshCwIcon" size="16"></lucide-icon>
               Actualizar
@@ -104,9 +104,8 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
             @for (j of jobsList(); track j.id) {
               <div
                 (click)="openJob(j.id)"
-                style="background: rgba(18, 18, 30, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; transition: all 0.2s;"
-                onmouseover="this.style.borderColor='rgba(168, 85, 247, 0.4)'; this.style.background='rgba(18, 18, 30, 0.85)';"
-                onmouseout="this.style.borderColor='var(--border)'; this.style.background='rgba(18, 18, 30, 0.55)';"
+                class="card"
+                style="padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; transition: all 0.2s;"
               >
                 <!-- Lado Izquierdo: Badge y Detalles del Guión -->
                 <div style="display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0;">
@@ -136,10 +135,10 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                   </div>
                 </div>
 
-                <!-- Lado Derecho: ID y Botón de Descarga -->
-                <div style="display: flex; align-items: center; gap: 16px;">
+                <!-- Lado Derecho: ID, Botón de Descarga y Botón de Eliminar -->
+                <div style="display: flex; align-items: center; gap: 8px;">
                   <span
-                    style="font-family: monospace; font-size: 0.85rem; color: var(--text-muted);"
+                    style="font-family: monospace; font-size: 0.85rem; color: var(--text-muted); margin-right: 4px;"
                   >
                     {{ j.id.substring(0, 8) }}
                   </span>
@@ -150,20 +149,30 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                       target="_blank"
                       (click)="$event.stopPropagation()"
                       style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; border-radius: 8px; transition: all 0.2s;"
-                      onmouseover="this.style.background='rgba(16, 185, 129, 0.2)';"
-                      onmouseout="this.style.background='rgba(16, 185, 129, 0.1)';"
-                      title="Descargar Video"
+                      data-tooltip="Descargar Video"
+                      class="tooltip-left"
                     >
                       <lucide-icon [img]="DownloadIcon" size="18"></lucide-icon>
                     </a>
                   } @else {
                     <div
                       style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); color: var(--text-muted); border-radius: 8px; cursor: not-allowed;"
-                      title="Video no disponible"
+                      data-tooltip="Video no disponible"
+                      class="tooltip-left"
                     >
                       <lucide-icon [img]="DownloadIcon" size="18"></lucide-icon>
                     </div>
                   }
+
+                  <button
+                    type="button"
+                    (click)="deleteJob(j.id, $event)"
+                    style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
+                    data-tooltip="Eliminar Job"
+                    class="tooltip-left"
+                  >
+                    <lucide-icon [img]="Trash2Icon" size="18"></lucide-icon>
+                  </button>
                 </div>
               </div>
             } @empty {
@@ -277,6 +286,21 @@ export class AppComponent {
 
   RefreshCwIcon = RefreshCw;
   DownloadIcon = Download;
+  Trash2Icon = Trash2;
+
+  deleteJob(id: string, event: Event) {
+    event.stopPropagation();
+
+    if (confirm('¿Estás seguro de que deseas eliminar este trabajo?')) {
+      this.jobService.deleteJob(id).subscribe({
+        next: () => {
+          this.toastService.success('Trabajo eliminado correctamente');
+          this.refreshJobs();
+        },
+        error: (err) => this.toastService.error(err.error?.error || 'Error al eliminar el trabajo'),
+      });
+    }
+  }
 
   refreshJobs() {
     this.jobService.getJobs().subscribe({

@@ -248,46 +248,53 @@ export interface ProviderItem {
 
       <!-- Modal de Configuración Individual por Proveedor -->
       @if (selectedModalProvider(); as item) {
-        <div
-          class="modal-backdrop"
-          (click)="closeModal()"
-          style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;"
-        >
+        <div class="modal-overlay" (click)="closeModal()" style="z-index: 99999;">
           <div
-            class="modal-content"
+            class="modal-card card"
             (click)="$event.stopPropagation()"
-            style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 520px; box-shadow: var(--shadow-glow); animation: modalIn 0.2s ease-out;"
+            style="width: 100%; max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); overflow: hidden;"
           >
+            <!-- Header Fijo -->
             <div
-              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"
+              style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px;"
             >
-              <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
                 <div
                   [style.background]="item.color + '18'"
                   [style.color]="item.color"
-                  style="width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"
+                  style="width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"
                 >
-                  <lucide-icon [img]="item.badgeIcon" size="20"></lucide-icon>
+                  <lucide-icon [img]="item.badgeIcon" size="22"></lucide-icon>
                 </div>
-                <h3
-                  style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0;"
-                >
-                  Configurar {{ item.name }}
-                </h3>
+                <div>
+                  <h3
+                    style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin: 0; line-height: 1.3;"
+                  >
+                    Configurar {{ item.name }}
+                  </h3>
+                  <p style="font-size: 0.83rem; color: var(--text-muted); margin: 2px 0 0 0;">
+                    {{ item.description }}
+                  </p>
+                </div>
               </div>
+
               <button
                 type="button"
                 (click)="closeModal()"
-                style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 6px;"
+                class="btn-secondary"
+                style="padding: 6px; border-radius: 50%; flex-shrink: 0;"
               >
-                <lucide-icon [img]="XIcon" size="20"></lucide-icon>
+                <lucide-icon [img]="XIcon" size="18"></lucide-icon>
               </button>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Cuerpo Con Scroll Interno -->
+            <div
+              style="flex: 1; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px;"
+            >
               <!-- Input para API Key -->
               @if (item.apiKeyField) {
-                <div>
+                <div class="form-group">
                   <label
                     style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
                   >
@@ -312,7 +319,7 @@ export interface ProviderItem {
                     style="width: 100%; font-family: monospace;"
                   />
                   <p
-                    style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;"
+                    style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;"
                   >
                     La clave se almacena de forma segura encriptada localmente en SQLite.
                   </p>
@@ -321,7 +328,7 @@ export interface ProviderItem {
 
               <!-- Selección de Modelo Específico del Proveedor -->
               @if (item.id === 'openai') {
-                <div>
+                <div class="form-group">
                   <label
                     style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
                   >
@@ -333,7 +340,7 @@ export interface ProviderItem {
                     (change)="
                       config['OPENAI_MODEL'] = $any($event.target).value; configChange.emit(config)
                     "
-                    class="form-input"
+                    class="form-select"
                     style="width: 100%;"
                   >
                     <option value="gpt-4o">GPT-4o (Recomendado)</option>
@@ -344,53 +351,57 @@ export interface ProviderItem {
               }
 
               @if (item.id === 'gemini') {
-                <div>
-                  <label
-                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
-                  >
-                    <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
-                    Modelo de Google Gemini
-                  </label>
-                  <select
-                    [value]="config['GEMINI_TEXT_MODEL'] || 'gemini-2.5-flash'"
-                    (change)="
-                      config['GEMINI_TEXT_MODEL'] = $any($event.target).value;
-                      configChange.emit(config)
-                    "
-                    class="form-input"
-                    style="width: 100%; margin-bottom: 12px;"
-                  >
-                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultrarrápido)</option>
-                    <option value="gemini-2.5-pro">Gemini 2.5 Pro (Razonamiento Complejo)</option>
-                    <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                  </select>
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 14px;">
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                      Modelo de Google Gemini
+                    </label>
+                    <select
+                      [value]="config['GEMINI_TEXT_MODEL'] || 'gemini-2.5-flash'"
+                      (change)="
+                        config['GEMINI_TEXT_MODEL'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultrarrápido)</option>
+                      <option value="gemini-2.5-pro">Gemini 2.5 Pro (Razonamiento Complejo)</option>
+                      <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                    </select>
+                  </div>
 
-                  <label
-                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
-                  >
-                    <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
-                    Voz Sintetizada de Gemini TTS
-                  </label>
-                  <select
-                    [value]="config['GEMINI_TTS_VOICE'] || 'Puck'"
-                    (change)="
-                      config['GEMINI_TTS_VOICE'] = $any($event.target).value;
-                      configChange.emit(config)
-                    "
-                    class="form-input"
-                    style="width: 100%;"
-                  >
-                    <option value="Puck">Voz Masculina Juvenil (Puck)</option>
-                    <option value="Charon">Voz Masculina Grave (Charon)</option>
-                    <option value="Kore">Voz Femenina Cálida (Kore)</option>
-                    <option value="Fenrir">Voz Masculina Intensa (Fenrir)</option>
-                    <option value="Aoede">Voz Femenina Suave (Aoede)</option>
-                  </select>
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                      Voz Sintetizada de Gemini TTS
+                    </label>
+                    <select
+                      [value]="config['GEMINI_TTS_VOICE'] || 'Puck'"
+                      (change)="
+                        config['GEMINI_TTS_VOICE'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="Puck">Voz Masculina Juvenil (Puck)</option>
+                      <option value="Charon">Voz Masculina Grave (Charon)</option>
+                      <option value="Kore">Voz Femenina Cálida (Kore)</option>
+                      <option value="Fenrir">Voz Masculina Intensa (Fenrir)</option>
+                      <option value="Aoede">Voz Femenina Suave (Aoede)</option>
+                    </select>
+                  </div>
                 </div>
               }
 
               @if (item.id === 'openrouter') {
-                <div>
+                <div class="form-group">
                   <label
                     style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
                   >
@@ -408,25 +419,35 @@ export interface ProviderItem {
                     class="form-input"
                     style="width: 100%;"
                   />
-                  <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                  <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px;">
                     Identificador exacto del modelo en OpenRouter (ej.
                     meta-llama/llama-3.3-70b-instruct)
                   </p>
                 </div>
               }
+            </div>
 
-              <!-- Botones de Acción Modal -->
-              <div
-                style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 16px;"
+            <!-- Footer Fijo con botones -->
+            <div
+              style="flex-shrink: 0; margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px;"
+            >
+              <button
+                type="button"
+                (click)="closeModal()"
+                class="btn-secondary"
+                style="font-size: 0.85rem;"
               >
-                <button
-                  type="button"
-                  (click)="closeModal()"
-                  style="padding: 8px 18px; border-radius: 8px; background: var(--bg-btn-secondary); color: var(--text-primary); border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
-                >
-                  Guardar & Cerrar
-                </button>
-              </div>
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                (click)="closeModal()"
+                class="btn-primary"
+                style="font-size: 0.85rem; width: auto; margin: 0; padding: 8px 20px;"
+              >
+                Guardar & Cerrar
+              </button>
             </div>
           </div>
         </div>

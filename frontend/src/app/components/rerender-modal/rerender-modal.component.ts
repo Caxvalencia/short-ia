@@ -44,12 +44,12 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
       <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
-          style="width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+          style="width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;"
           (click)="$event.stopPropagation()"
         >
-          <!-- Header -->
+          <!-- Header Fijo -->
           <div
-            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+            style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
           >
             <h3
               style="font-family: var(--font-display); font-size: 1.2rem; background: linear-gradient(135deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; display: flex; align-items: center; gap: 8px;"
@@ -66,381 +66,393 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             </button>
           </div>
 
-          <p
-            style="color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 20px; padding: 10px 12px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 8px;"
+          <!-- Cuerpo Con Scroll Interno -->
+          <div
+            style="flex: 1; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column;"
           >
-            Vuelve a generar el video final aplicando nuevas opciones de música de fondo y
-            subtítulos, sin necesidad de regenerar el audio ni el B-roll.
-          </p>
-
-          <!-- Música de fondo -->
-          <div style="margin-bottom: 20px;">
-            <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
+            <p
+              style="color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 20px; padding: 10px 12px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 8px;"
             >
-              <lucide-icon [img]="MusicIcon" size="14"></lucide-icon> Música de Fondo
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Modo</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bgmMode"
-                  name="bgmMode"
-                  (change)="onBgmModeChange()"
-                >
-                  @for (mode of bgmModes; track mode.value) {
-                    <option [value]="mode.value">{{ mode.label }}</option>
-                  }
-                </select>
+              Vuelve a generar el video final aplicando nuevas opciones de música de fondo y
+              subtítulos, sin necesidad de regenerar el audio ni el B-roll.
+            </p>
+
+            <!-- Música de fondo -->
+            <div style="margin-bottom: 20px;">
+              <div
+                style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon [img]="MusicIcon" size="14"></lucide-icon> Música de Fondo
               </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Pista / Búsqueda</label>
-
-                <div style="display: flex; gap: 6px; align-items: center;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Modo</label>
                   <select
                     class="form-select"
-                    [(ngModel)]="bgmTrack"
-                    name="bgmTrack"
-                    [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
-                    style="flex: 1;"
+                    [(ngModel)]="bgmMode"
+                    name="bgmMode"
+                    (change)="onBgmModeChange()"
                   >
-                    <option value="">Auto</option>
-
-                    @if (bgmMode === 'specific') {
-                      @for (track of bgmTracks; track track) {
-                        <option [value]="track">{{ track }}</option>
-                      }
-                    }
-
-                    @if (bgmMode === 'freesound') {
-                      @for (preset of freesoundPresets; track preset) {
-                        <option [value]="preset">{{ preset }}</option>
-                      }
-
-                      @if (bgmTrack && !freesoundPresets.includes(bgmTrack)) {
-                        <option [value]="bgmTrack">{{ bgmTrack }}</option>
-                      }
+                    @for (mode of bgmModes; track mode.value) {
+                      <option [value]="mode.value">{{ mode.label }}</option>
                     }
                   </select>
+                </div>
 
-                  <button
-                    type="button"
-                    class="btn-secondary"
-                    (click)="playBgmPreview()"
-                    [disabled]="bgmMode === 'none' || loadingBgmPreview()"
-                    style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center; min-width: 38px;"
-                    [attr.data-tooltip]="isPlayingBgm() ? 'Pausar preview' : 'Probar pista'"
-                  >
-                    @if (loadingBgmPreview()) {
-                      <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
-                    } @else if (isPlayingBgm()) {
-                      <lucide-icon
-                        [img]="SquareIcon"
-                        size="14"
-                        style="color: #ef4444;"
-                      ></lucide-icon>
-                    } @else {
-                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
-                    }
-                  </button>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Pista / Búsqueda</label>
+
+                  <div style="display: flex; gap: 6px; align-items: center;">
+                    <select
+                      class="form-select"
+                      [(ngModel)]="bgmTrack"
+                      name="bgmTrack"
+                      [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
+                      style="flex: 1;"
+                    >
+                      <option value="">Auto</option>
+
+                      @if (bgmMode === 'specific') {
+                        @for (track of bgmTracks; track track) {
+                          <option [value]="track">{{ track }}</option>
+                        }
+                      }
+
+                      @if (bgmMode === 'freesound') {
+                        @for (preset of freesoundPresets; track preset) {
+                          <option [value]="preset">{{ preset }}</option>
+                        }
+
+                        @if (bgmTrack && !freesoundPresets.includes(bgmTrack)) {
+                          <option [value]="bgmTrack">{{ bgmTrack }}</option>
+                        }
+                      }
+                    </select>
+
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      (click)="playBgmPreview()"
+                      [disabled]="bgmMode === 'none' || loadingBgmPreview()"
+                      style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center; min-width: 38px;"
+                      [attr.data-tooltip]="isPlayingBgm() ? 'Pausar preview' : 'Probar pista'"
+                    >
+                      @if (loadingBgmPreview()) {
+                        <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
+                      } @else if (isPlayingBgm()) {
+                        <lucide-icon
+                          [img]="SquareIcon"
+                          size="14"
+                          style="color: #ef4444;"
+                        ></lucide-icon>
+                      } @else {
+                        <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                      }
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div style="margin-top: 10px;">
-              <label class="form-label" style="font-size: 0.78rem;"
-                >Volumen de música: {{ bgmVolume.toFixed(2) }}</label
-              >
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                [(ngModel)]="bgmVolume"
-                name="bgmVolume"
-                style="width: 100%; accent-color: var(--accent-1);"
-              />
-            </div>
-          </div>
-
-          <div style="border-top: 1px solid var(--border); margin-bottom: 20px;"></div>
-
-          <!-- Subtítulos -->
-          <div style="margin-bottom: 20px;">
-            <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
-            >
-              <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos (Re-renderizado
-              Rápido)
-            </div>
-
-            <!-- Visualizador de Subtítulos en Tiempo Real -->
-            <div style="display: flex; justify-content: center; margin-bottom: 16px;">
-              <div
-                style="position: relative; width: 280px; height: 498px; background: #07070c; border: 1px solid rgba(168, 85, 247, 0.25); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 16px 16px;"
-              >
-                <!-- Video real limpio (sin subtítulos) para preview -->
-                @if (jobId) {
-                  <video
-                    #previewVideo
-                    [src]="'/api/output/' + jobId + '/stream/clean'"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
-                    autoplay
-                    [muted]="true"
-                    muted="true"
-                    loop
-                    playsinline
-                    (timeupdate)="onTimeUpdate(previewVideo.currentTime)"
-                  ></video>
-                  <!-- Overlay oscuro sutil para mejorar legibilidad -->
-                  <div
-                    style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25); pointer-events: none;"
-                  ></div>
-                } @else {
-                  <div
-                    style="position: absolute; inset: 0; opacity: 0.2; background: linear-gradient(135deg, #a855f7, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 2.2rem;"
-                  >
-                    🎬
-                  </div>
-                }
-
-                <!-- Contenedor del subtítulo (Karaoke reactivo en tiempo real) -->
-                <div
-                  [style.top]="subPosition === 'top' ? '12%' : 'auto'"
-                  [style.bottom]="subPosition === 'bottom' ? '12%' : 'auto'"
-                  style="position: absolute; left: 0; right: 0; padding: 10px; text-align: center; pointer-events: none; display: flex; justify-content: center; z-index: 10;"
+              <div style="margin-top: 10px;">
+                <label class="form-label" style="font-size: 0.78rem;"
+                  >Volumen de música: {{ bgmVolume.toFixed(2) }}</label
                 >
-                  <div
-                    [style.font-family]="subFont"
-                    [style.font-size.px]="getScaledFontSize()"
-                    [style.text-shadow]="getPreviewTextShadow()"
-                    style="font-weight: 900; line-height: 1.2; word-wrap: break-word; text-align: center; max-width: 90%; display: flex; flex-direction: column; align-items: center;"
-                  >
-                    <!-- Línea 1 -->
-                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
-                      @for (w of activeLine1; track $index) {
-                        <span [style.color]="w.isActive ? subActiveColor : subPrimaryColor">{{
-                          w.text
-                        }}</span>
-                      }
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [(ngModel)]="bgmVolume"
+                  name="bgmVolume"
+                  style="width: 100%; accent-color: var(--accent-1);"
+                />
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); margin-bottom: 20px;"></div>
+
+            <!-- Subtítulos -->
+            <div style="margin-bottom: 20px;">
+              <div
+                style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos (Re-renderizado
+                Rápido)
+              </div>
+
+              <!-- Visualizador de Subtítulos en Tiempo Real -->
+              <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+                <div
+                  style="position: relative; width: 280px; height: 498px; background: #07070c; border: 1px solid rgba(168, 85, 247, 0.25); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 16px 16px;"
+                >
+                  <!-- Video real limpio (sin subtítulos) para preview -->
+                  @if (jobId) {
+                    <video
+                      #previewVideo
+                      [src]="'/api/output/' + jobId + '/stream/clean'"
+                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
+                      autoplay
+                      [muted]="true"
+                      muted="true"
+                      loop
+                      playsinline
+                      (timeupdate)="onTimeUpdate(previewVideo.currentTime)"
+                    ></video>
+                    <!-- Overlay oscuro sutil para mejorar legibilidad -->
+                    <div
+                      style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25); pointer-events: none;"
+                    ></div>
+                  } @else {
+                    <div
+                      style="position: absolute; inset: 0; opacity: 0.2; background: linear-gradient(135deg, #a855f7, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 2.2rem;"
+                    >
+                      🎬
                     </div>
-                    <!-- Línea 2 -->
-                    @if (activeLine2.length > 0) {
+                  }
+
+                  <!-- Contenedor del subtítulo (Karaoke reactivo en tiempo real) -->
+                  <div
+                    [style.top]="subPosition === 'top' ? '12%' : 'auto'"
+                    [style.bottom]="subPosition === 'bottom' ? '12%' : 'auto'"
+                    style="position: absolute; left: 0; right: 0; padding: 10px; text-align: center; pointer-events: none; display: flex; justify-content: center; z-index: 10;"
+                  >
+                    <div
+                      [style.font-family]="subFont"
+                      [style.font-size.px]="getScaledFontSize()"
+                      [style.text-shadow]="getPreviewTextShadow()"
+                      style="font-weight: 900; line-height: 1.2; word-wrap: break-word; text-align: center; max-width: 90%; display: flex; flex-direction: column; align-items: center;"
+                    >
+                      <!-- Línea 1 -->
                       <div
-                        style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 2px;"
+                        style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;"
                       >
-                        @for (w of activeLine2; track $index) {
+                        @for (w of activeLine1; track $index) {
                           <span [style.color]="w.isActive ? subActiveColor : subPrimaryColor">{{
                             w.text
                           }}</span>
                         }
                       </div>
-                    }
+                      <!-- Línea 2 -->
+                      @if (activeLine2.length > 0) {
+                        <div
+                          style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 2px;"
+                        >
+                          @for (w of activeLine2; track $index) {
+                            <span [style.color]="w.isActive ? subActiveColor : subPrimaryColor">{{
+                              w.text
+                            }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
-            >
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Fuente</label>
-                <select class="form-select" [(ngModel)]="subFont" name="subFont">
-                  @for (font of subtitleFonts; track font.value) {
-                    <option [value]="font.value">{{ font.label }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
-                <select class="form-select" [(ngModel)]="subSize" name="subSize">
-                  @for (size of subtitleSizes; track size.value) {
-                    <option [value]="size.value">{{ size.label }}</option>
-                  }
-                </select>
-              </div>
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Posición</label>
-                <select class="form-select" [(ngModel)]="subPosition" name="subPosition">
-                  @for (pos of subtitlePositions; track pos.value) {
-                    <option [value]="pos.value">{{ pos.label }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
-            >
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Color base</label>
-                <input
-                  type="color"
-                  class="form-input"
-                  [(ngModel)]="subPrimaryColor"
-                  name="subPrimaryColor"
-                  style="height: 36px; padding: 2px 4px;"
-                />
-              </div>
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Color activo</label>
-                <input
-                  type="color"
-                  class="form-input"
-                  [(ngModel)]="subActiveColor"
-                  name="subActiveColor"
-                  style="height: 36px; padding: 2px 4px;"
-                />
-              </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Outline</label>
-                <input
-                  type="number"
-                  class="form-input"
-                  [(ngModel)]="subOutlineSize"
-                  name="subOutlineSize"
-                  min="0"
-                  max="30"
-                  style="margin: 0;"
-                />
-              </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Palabras/bloque</label>
-                <input
-                  type="number"
-                  class="form-input"
-                  [(ngModel)]="subWords"
-                  name="subWords"
-                  min="1"
-                  max="6"
-                  style="margin: 0;"
-                  (ngModelChange)="onSubtitleConfigChange()"
-                />
-              </div>
-            </div>
-            <div style="margin-bottom: 10px;">
-              <label
-                style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
-                <input
-                  type="checkbox"
-                  [(ngModel)]="subUppercase"
-                  name="subUppercase"
-                  style="width: auto; margin: 0;"
-                  (ngModelChange)="onSubtitleConfigChange()"
-                />
-                Mayúsculas
-              </label>
-            </div>
-
-            <!-- Vista Previa de Subtítulos -->
-            <app-subtitle-preview
-              [font]="subFont"
-              [size]="subSize"
-              [position]="subPosition"
-              [primaryColor]="subPrimaryColor"
-              [activeColor]="subActiveColor"
-              [wordsPerBlock]="subWords"
-              [uppercase]="subUppercase"
-            ></app-subtitle-preview>
-          </div>
-
-          <div style="border-top: 1px solid var(--border); margin-bottom: 20px;"></div>
-
-          <!-- Voz y Narración -->
-          <div style="margin-bottom: 20px;">
-            <div
-              style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
-            >
-              <lucide-icon [img]="MicIcon" size="14"></lucide-icon> Voz y Narración
-            </div>
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;"
-            >
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Voz</label>
-                <div style="display: flex; gap: 6px; align-items: flex-end;">
-                  <select class="form-select" [(ngModel)]="rrVoice" name="rrVoice" style="flex: 1;">
-                    <option value="">Auto (config .env)</option>
-                    @for (voice of ttsVoices; track voice.value) {
-                      <option [value]="voice.value">{{ voice.label }}</option>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Fuente</label>
+                  <select class="form-select" [(ngModel)]="subFont" name="subFont">
+                    @for (font of subtitleFonts; track font.value) {
+                      <option [value]="font.value">{{ font.label }}</option>
                     }
                   </select>
-                  <button
-                    class="btn-secondary"
-                    type="button"
-                    (click)="previewRerenderVoice()"
-                    style="padding: 8px; display: flex; align-items: center; height: 38px; width: 38px; justify-content: center;"
-                    data-tooltip="Probar voz"
-                  >
-                    <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
-                  </button>
                 </div>
-                <audio #rrVoicePlayer style="display: none;"></audio>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
+                  <select class="form-select" [(ngModel)]="subSize" name="subSize">
+                    @for (size of subtitleSizes; track size.value) {
+                      <option [value]="size.value">{{ size.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Posición</label>
+                  <select class="form-select" [(ngModel)]="subPosition" name="subPosition">
+                    @for (pos of subtitlePositions; track pos.value) {
+                      <option [value]="pos.value">{{ pos.label }}</option>
+                    }
+                  </select>
+                </div>
               </div>
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Estilo Emocional</label>
-                <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
-                  <option value="">Normal</option>
-                  @for (style of ttsStyles; track style.value) {
-                    <option [value]="style.value">{{ style.label }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            <div style="margin-bottom: 10px;">
-              <label class="form-label" style="font-size: 0.78rem;"
-                >Instrucciones de Entonación / Acento</label
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
-              <input
-                type="text"
-                class="form-input"
-                [(ngModel)]="rrVoiceInstructions"
-                name="rrVoiceInstructions"
-                placeholder="Ej: tono misterioso, acento español..."
-                style="margin: 0;"
-              />
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Color base</label>
+                  <input
+                    type="color"
+                    class="form-input"
+                    [(ngModel)]="subPrimaryColor"
+                    name="subPrimaryColor"
+                    style="height: 36px; padding: 2px 4px;"
+                  />
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Color activo</label>
+                  <input
+                    type="color"
+                    class="form-input"
+                    [(ngModel)]="subActiveColor"
+                    name="subActiveColor"
+                    style="height: 36px; padding: 2px 4px;"
+                  />
+                </div>
+
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Outline</label>
+                  <input
+                    type="number"
+                    class="form-input"
+                    [(ngModel)]="subOutlineSize"
+                    name="subOutlineSize"
+                    min="0"
+                    max="30"
+                    style="margin: 0;"
+                  />
+                </div>
+
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Palabras/bloque</label>
+                  <input
+                    type="number"
+                    class="form-input"
+                    [(ngModel)]="subWords"
+                    name="subWords"
+                    min="1"
+                    max="6"
+                    style="margin: 0;"
+                    (ngModelChange)="onSubtitleConfigChange()"
+                  />
+                </div>
+              </div>
+              <div style="margin-bottom: 10px;">
+                <label
+                  style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
+                >
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="subUppercase"
+                    name="subUppercase"
+                    style="width: auto; margin: 0;"
+                    (ngModelChange)="onSubtitleConfigChange()"
+                  />
+                  Mayúsculas
+                </label>
+              </div>
+
+              <!-- Vista Previa de Subtítulos -->
+              <app-subtitle-preview
+                [font]="subFont"
+                [size]="subSize"
+                [position]="subPosition"
+                [primaryColor]="subPrimaryColor"
+                [activeColor]="subActiveColor"
+                [wordsPerBlock]="subWords"
+                [uppercase]="subUppercase"
+              ></app-subtitle-preview>
             </div>
 
-            <!-- Opciones de reconstrucción -->
-            <div
-              style="background: rgba(255,255,255,0.02); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
-            >
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <label
-                  style="font-size: 0.82rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
+            <div style="border-top: 1px solid var(--border); margin-bottom: 20px;"></div>
+
+            <!-- Voz y Narración -->
+            <div style="margin-bottom: 20px;">
+              <div
+                style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
+              >
+                <lucide-icon [img]="MicIcon" size="14"></lucide-icon> Voz y Narración
+              </div>
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;"
+              >
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Voz</label>
+                  <div style="display: flex; gap: 6px; align-items: flex-end;">
+                    <select
+                      class="form-select"
+                      [(ngModel)]="rrVoice"
+                      name="rrVoice"
+                      style="flex: 1;"
+                    >
+                      <option value="">Auto (config .env)</option>
+                      @for (voice of ttsVoices; track voice.value) {
+                        <option [value]="voice.value">{{ voice.label }}</option>
+                      }
+                    </select>
+                    <button
+                      class="btn-secondary"
+                      type="button"
+                      (click)="previewRerenderVoice()"
+                      style="padding: 8px; display: flex; align-items: center; height: 38px; width: 38px; justify-content: center;"
+                      data-tooltip="Probar voz"
+                    >
+                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                    </button>
+                  </div>
+                  <audio #rrVoicePlayer style="display: none;"></audio>
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem;">Estilo Emocional</label>
+                  <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
+                    <option value="">Normal</option>
+                    @for (style of ttsStyles; track style.value) {
+                      <option [value]="style.value">{{ style.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div style="margin-bottom: 10px;">
+                <label class="form-label" style="font-size: 0.78rem;"
+                  >Instrucciones de Entonación / Acento</label
                 >
-                  <input
-                    type="checkbox"
-                    [(ngModel)]="rrRegenerateAudio"
-                    name="rrRegenerateAudio"
-                    style="width: auto; margin: 0;"
-                    (change)="rrRegenerateAudio && (rrRebuildVideo = false)"
-                  />
-                  Regenerar voz (conservando material visual actual)
-                </label>
-                <label
-                  style="font-size: 0.82rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
-                >
-                  <input
-                    type="checkbox"
-                    [(ngModel)]="rrRebuildVideo"
-                    name="rrRebuildVideo"
-                    style="width: auto; margin: 0;"
-                    (change)="rrRebuildVideo && (rrRegenerateAudio = false)"
-                  />
-                  Reconstruir video completo (nueva voz + nuevos visuales)
-                </label>
+                <input
+                  type="text"
+                  class="form-input"
+                  [(ngModel)]="rrVoiceInstructions"
+                  name="rrVoiceInstructions"
+                  placeholder="Ej: tono misterioso, acento español..."
+                  style="margin: 0;"
+                />
+              </div>
+
+              <!-- Opciones de reconstrucción -->
+              <div
+                style="background: rgba(255,255,255,0.02); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
+              >
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <label
+                    style="font-size: 0.82rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
+                  >
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="rrRegenerateAudio"
+                      name="rrRegenerateAudio"
+                      style="width: auto; margin: 0;"
+                      (change)="rrRegenerateAudio && (rrRebuildVideo = false)"
+                    />
+                    Regenerar voz (conservando material visual actual)
+                  </label>
+                  <label
+                    style="font-size: 0.82rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
+                  >
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="rrRebuildVideo"
+                      name="rrRebuildVideo"
+                      style="width: auto; margin: 0;"
+                      (change)="rrRebuildVideo && (rrRegenerateAudio = false)"
+                    />
+                    Reconstruir video completo (nueva voz + nuevos visuales)
+                  </label>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Footer -->
+          <!-- Footer Fijo -->
           <div
-            style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px;"
+            style="flex-shrink: 0; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;"
           >
             <button class="btn-secondary" (click)="close()">Cancelar</button>
             <button

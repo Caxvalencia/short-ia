@@ -523,12 +523,12 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
       <div class="modal-overlay" (click)="close()" style="z-index: 99999;">
         <div
           class="card"
-          style="width: 100%; max-width: 640px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); max-height: 90vh; overflow-y: auto;"
+          style="width: 100%; max-width: 640px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); overflow: hidden;"
           (click)="$event.stopPropagation()"
         >
-          <!-- Header modal con degradado dinámico -->
+          <!-- Header modal con degradado dinámico (Fijo) -->
           <div
-            style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);"
+            style="flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);"
           >
             <div>
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
@@ -558,71 +558,78 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
             </button>
           </div>
 
-          <!-- Pasos de ayuda -->
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            @for (step of guide.steps; track step.number) {
-              <div style="display: flex; gap: 14px; align-items: flex-start;">
-                <!-- Número de paso en círculo -->
-                <div
-                  [style.background]="guide.colorGradient"
-                  style="color: white; font-weight: 700; font-size: 0.85rem; min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"
-                >
-                  {{ step.number }}
-                </div>
-
-                <div style="flex: 1;">
+          <!-- Cuerpo Con Scroll Interno -->
+          <div
+            style="flex: 1; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px;"
+          >
+            <!-- Pasos de ayuda -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              @for (step of guide.steps; track step.number) {
+                <div style="display: flex; gap: 14px; align-items: flex-start;">
+                  <!-- Número de paso en círculo -->
                   <div
-                    style="font-weight: 600; font-size: 0.9rem; color: var(--text-primary); margin-bottom: 4px;"
+                    [style.background]="guide.colorGradient"
+                    style="color: white; font-weight: 700; font-size: 0.85rem; min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"
                   >
-                    {{ step.title }}
+                    {{ step.number }}
                   </div>
 
-                  <div style="font-size: 0.83rem; color: var(--text-secondary); line-height: 1.5;">
-                    {{ step.desc }}
+                  <div style="flex: 1;">
+                    <div
+                      style="font-weight: 600; font-size: 0.9rem; color: var(--text-primary); margin-bottom: 4px;"
+                    >
+                      {{ step.title }}
+                    </div>
+
+                    <div
+                      style="font-size: 0.83rem; color: var(--text-secondary); line-height: 1.5;"
+                    >
+                      {{ step.desc }}
+                    </div>
+
+                    @if (step.link) {
+                      <a
+                        [href]="step.link.url"
+                        target="_blank"
+                        style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.82rem; color: #38bdf8; text-decoration: none; border: 1px solid rgba(56,189,248,0.3); border-radius: 6px; padding: 4px 10px; background: rgba(56,189,248,0.08);"
+                      >
+                        {{ step.link.label }}
+                        <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
+                      </a>
+                    }
+
+                    @if (step.code) {
+                      <code
+                        style="display: block; margin-top: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.83rem; color: #38bdf8; font-family: monospace; word-break: break-all;"
+                        >{{ step.code }}</code
+                      >
+                    }
                   </div>
-
-                  @if (step.link) {
-                    <a
-                      [href]="step.link.url"
-                      target="_blank"
-                      style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.82rem; color: #38bdf8; text-decoration: none; border: 1px solid rgba(56,189,248,0.3); border-radius: 6px; padding: 4px 10px; background: rgba(56,189,248,0.08);"
-                    >
-                      {{ step.link.label }}
-                      <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
-                    </a>
-                  }
-
-                  @if (step.code) {
-                    <code
-                      style="display: block; margin-top: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.83rem; color: #38bdf8; font-family: monospace; word-break: break-all;"
-                      >{{ step.code }}</code
-                    >
-                  }
                 </div>
+              }
+            </div>
+
+            <!-- Nota informativa opcional -->
+            @if (guide.note) {
+              <div
+                style="margin-top: 4px; padding: 12px 16px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; display: flex; align-items: flex-start; gap: 8px;"
+              >
+                <lucide-icon
+                  [img]="LightbulbIcon"
+                  size="16"
+                  style="color: #a855f7; flex-shrink: 0; margin-top: 2px;"
+                ></lucide-icon>
+                <span>
+                  <strong style="color: var(--text-primary);">Nota importante:</strong>
+                  {{ guide.note }}
+                </span>
               </div>
             }
           </div>
 
-          <!-- Nota informativa opcional -->
-          @if (guide.note) {
-            <div
-              style="margin-top: 20px; padding: 12px 16px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; display: flex; align-items: flex-start; gap: 8px;"
-            >
-              <lucide-icon
-                [img]="LightbulbIcon"
-                size="16"
-                style="color: #a855f7; flex-shrink: 0; margin-top: 2px;"
-              ></lucide-icon>
-              <span>
-                <strong style="color: var(--text-primary);">Nota importante:</strong>
-                {{ guide.note }}
-              </span>
-            </div>
-          }
-
-          <!-- Footer con botones -->
+          <!-- Footer con botones (Fijo) -->
           <div
-            style="margin-top: 22px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 14px;"
+            style="flex-shrink: 0; margin-top: 22px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 14px;"
           >
             @if (guide.externalUrl) {
               <a

@@ -98,7 +98,8 @@ export class GeminiTTSService implements ITTSService {
       parts.push(sceneStr);
 
       // [3] Director's Notes: instrucciones de acento, ritmo, emoción por escena o globales
-      const combinedNotes = [directorNotes, finalInstructions].filter(Boolean).join(' ');
+      const hookNote = sceneId === 1 ? 'VIRAL HOOK: Deliver with high excitement, enthusiasm, and attention-grabbing energy!' : '';
+      const combinedNotes = [directorNotes, finalInstructions, hookNote].filter(Boolean).join(' ');
       const pacingGuardrail =
         'Maintain a steady, fluent speaking rate (~160 WPM). Modulate emotion and tone expressively, avoiding extreme speed spikes or unnatural slow drags between phrases.';
       if (combinedNotes.trim()) {

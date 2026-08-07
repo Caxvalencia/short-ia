@@ -226,7 +226,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
       <!-- Estado de Conexión a Proveedores -->
       <div
         class="card"
-        style="margin-bottom: 24px; background: rgba(18, 18, 30, 0.7); border: 1px solid var(--border); padding: 16px 20px;"
+        style="margin-bottom: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 20px;"
       >
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
           <div
@@ -432,7 +432,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
       <!-- Flow Bridge — Google Flow Chrome Extension (siempre visible) -->
       <div
         class="card"
-        style="margin-bottom: 24px; background: rgba(18, 18, 30, 0.75); border: 1px solid rgba(6,182,212,0.25); padding: 18px 22px;"
+        style="margin-bottom: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 18px 22px;"
       >
         <!-- Header de la card -->
         <div
@@ -671,7 +671,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
       </div>
 
       <!-- Marketplace de Proveedores IA -->
-      <div class="card" style="margin-bottom: 24px;">
+      <div style="margin-bottom: 24px;">
         <h3
           style="font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: #38bdf8; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
         >
@@ -687,55 +687,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
         ></app-provider-marketplace>
       </div>
 
-      <!-- Ajustes de Render & Video -->
-      <div class="card" style="margin-bottom: 24px;">
-        <h3
-          style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: #a855f7; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
-        >
-          <lucide-icon [img]="SlidersIcon" size="20"></lucide-icon>
-          Parámetros de Video & Render por Defecto
-        </h3>
 
-        <div
-          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;"
-        >
-          <div>
-            <label
-              style="display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-              >Ancho (px)</label
-            >
-            <input type="number" class="form-input" [(ngModel)]="config.VIDEO_WIDTH" />
-          </div>
-
-          <div>
-            <label
-              style="display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-              >Alto (px)</label
-            >
-            <input type="number" class="form-input" [(ngModel)]="config.VIDEO_HEIGHT" />
-          </div>
-
-          <div>
-            <label
-              style="display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-              >FPS Video</label
-            >
-            <input type="number" class="form-input" [(ngModel)]="config.VIDEO_FPS" />
-          </div>
-
-          <div>
-            <label
-              style="display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-              >Duración Objetivo (s)</label
-            >
-            <input
-              type="number"
-              class="form-input"
-              [(ngModel)]="config.DEFAULT_TARGET_DURATION_SECONDS"
-            />
-          </div>
-        </div>
-      </div>
 
       <!-- Modal Reutilizable de Ayuda Paso a Paso para Proveedores/Keys -->
       <app-config-help-modal

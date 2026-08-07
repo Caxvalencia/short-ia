@@ -46,7 +46,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
         </h2>
 
         <button
-          class="btn-secondary"
+          class="btn-primary"
           (click)="loadGallery()"
           style="display: flex; align-items: center; gap: 6px;"
         >
