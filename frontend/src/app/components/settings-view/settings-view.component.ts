@@ -8,15 +8,20 @@ import {
   Cpu,
   ExternalLink,
   FolderOpen,
+  Globe,
   HelpCircle,
   Key,
   Lightbulb,
   LucideAngularModule,
+  Monitor,
+  Moon,
+  Palette,
   Plug2,
   RefreshCw,
   Save,
   Settings,
   Sliders,
+  Sun,
   WifiOff,
   Youtube,
   Zap,
@@ -24,12 +29,22 @@ import {
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
+import { AppLanguage, AppTheme, KeyConnectionStatus, KeyStatus } from '@short-ia/shared';
+import { I18nService } from '../../services/i18n.service';
+import { ThemeService } from '../../services/theme.service';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
+import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-marketplace.component';
 
 @Component({
   selector: 'app-settings-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, ConfigHelpModalComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    LucideAngularModule,
+    ConfigHelpModalComponent,
+    ProviderMarketplaceComponent,
+  ],
   template: `
     <div
       style="margin-top: 24px; max-width: 1050px; width: 100%; margin-left: auto; margin-right: auto;"
@@ -60,8 +75,152 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
           style="display: flex; align-items: center; gap: 8px; padding: 10px 20px;"
         >
           <lucide-icon [img]="SaveIcon" size="18"></lucide-icon>
-          {{ saving() ? 'Guardando...' : 'Guardar Ajustes' }}
+          {{ saving() ? i18n.t('common.saving') : i18n.t('common.save') }}
         </button>
+      </div>
+
+      <!-- Preferencias Generales del Sistema (Idioma, Tema, Output Dir) -->
+      <div class="card" style="margin-bottom: 24px; border: 1px solid var(--border);">
+        <h3
+          style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: var(--accent-1); border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+        >
+          <lucide-icon [img]="SlidersIcon" size="20"></lucide-icon>
+          {{ i18n.t('settings.preferences.title') }}
+        </h3>
+
+        <div
+          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;"
+        >
+          <!-- Idioma de la Interfaz -->
+          <div>
+            <label
+              style="display: flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;"
+            >
+              <lucide-icon
+                [img]="GlobeIcon"
+                size="16"
+                style="color: var(--accent-2);"
+              ></lucide-icon>
+              {{ i18n.t('settings.preferences.languageLabel') }}
+            </label>
+
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+              {{ i18n.t('settings.preferences.languageDesc') }}
+            </p>
+
+            <select
+              class="form-select"
+              [ngModel]="i18n.currentLanguage()"
+              (ngModelChange)="onLanguageChange($event)"
+              style="font-size: 0.88rem;"
+            >
+              <option value="es">Español (ES)</option>
+              <option value="en">English (US)</option>
+              <option value="pt">Português (BR)</option>
+            </select>
+          </div>
+
+          <!-- Tema Visual (Dark, Light, System) -->
+          <div>
+            <label
+              style="display: flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;"
+            >
+              <lucide-icon
+                [img]="PaletteIcon"
+                size="16"
+                style="color: var(--accent-1);"
+              ></lucide-icon>
+              {{ i18n.t('settings.preferences.themeLabel') }}
+            </label>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+              {{ i18n.t('settings.preferences.themeDesc') }}
+            </p>
+
+            <div style="display: flex; gap: 8px;">
+              <button
+                type="button"
+                (click)="onThemeChange(AppTheme.DARK)"
+                [style.background]="
+                  theme.themeMode() === AppTheme.DARK ? 'var(--accent-1)' : 'var(--bg-card)'
+                "
+                [style.color]="
+                  theme.themeMode() === AppTheme.DARK ? '#fff' : 'var(--text-secondary)'
+                "
+                style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+              >
+                <lucide-icon [img]="MoonIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.preferences.themeDark') }}
+              </button>
+
+              <button
+                type="button"
+                (click)="onThemeChange(AppTheme.LIGHT)"
+                [style.background]="
+                  theme.themeMode() === AppTheme.LIGHT ? 'var(--accent-1)' : 'var(--bg-card)'
+                "
+                [style.color]="
+                  theme.themeMode() === AppTheme.LIGHT ? '#fff' : 'var(--text-secondary)'
+                "
+                style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+              >
+                <lucide-icon [img]="SunIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.preferences.themeLight') }}
+              </button>
+
+              <button
+                type="button"
+                (click)="onThemeChange(AppTheme.SYSTEM)"
+                [style.background]="
+                  theme.themeMode() === AppTheme.SYSTEM ? 'var(--accent-1)' : 'var(--bg-card)'
+                "
+                [style.color]="
+                  theme.themeMode() === AppTheme.SYSTEM ? '#fff' : 'var(--text-secondary)'
+                "
+                style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+              >
+                <lucide-icon [img]="MonitorIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.preferences.themeSystem') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Carpeta de Salida (Output Dir) -->
+          <div style="grid-column: 1 / -1;">
+            <label
+              style="display: flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;"
+            >
+              <lucide-icon
+                [img]="FolderOpenIcon"
+                size="16"
+                style="color: var(--accent-3);"
+              ></lucide-icon>
+              {{ i18n.t('settings.preferences.outputDirLabel') }}
+            </label>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+              {{ i18n.t('settings.preferences.outputDirDesc') }}
+            </p>
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="text"
+                class="form-input"
+                [(ngModel)]="config.OUTPUT_DIR"
+                placeholder="./output"
+                style="flex: 1; font-family: monospace; font-size: 0.85rem;"
+              />
+
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="selectOutputFolder()"
+                style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; padding: 8px 16px; white-space: nowrap;"
+              >
+                <lucide-icon [img]="FolderOpenIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.preferences.browseBtn') }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Estado de Conexión a Proveedores -->
@@ -511,310 +670,21 @@ import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal
         </div>
       </div>
 
-      <!-- Llaves de APIs (API Keys) -->
+      <!-- Marketplace de Proveedores IA -->
       <div class="card" style="margin-bottom: 24px;">
         <h3
-          style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: #38bdf8; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+          style="font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: #38bdf8; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
         >
           <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
-          Llaves de API (Claves Secretas)
+          {{ i18n.t('settings.marketplace.title') }}
         </h3>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              Gemini API Key
-              <button
-                type="button"
-                (click)="openHelp('gemini')"
-                data-tooltip="Paso a paso para obtener Gemini API Key"
-                style="background: rgba(66,133,244,0.12); border: 1px solid rgba(66,133,244,0.3); color: #4285f4; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.GEMINI_API_KEY"
-                placeholder="AIzaSy..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('gemini', config.GEMINI_API_KEY)"
-                [disabled]="testingKey()['gemini']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['gemini'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #38bdf8;"
-                ></lucide-icon>
-                {{ testingKey()['gemini'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              OpenAI API Key
-              <button
-                type="button"
-                (click)="openHelp('openai')"
-                data-tooltip="Paso a paso para obtener OpenAI API Key"
-                style="background: rgba(16,163,127,0.12); border: 1px solid rgba(16,163,127,0.3); color: #10a37f; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.OPENAI_API_KEY"
-                placeholder="sk-..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('openai', config.OPENAI_API_KEY)"
-                [disabled]="testingKey()['openai']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['openai'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #10a37f;"
-                ></lucide-icon>
-
-                {{ testingKey()['openai'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              OpenRouter API Key
-              <button
-                type="button"
-                (click)="openHelp('openrouter')"
-                style="background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3); color: #818cf8; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-                data-tooltip="Paso a paso para obtener OpenRouter API Key"
-              >
-                ?
-              </button>
-            </label>
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.OPEN_ROUTER_API_KEY"
-                placeholder="sk-or-..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('openrouter', config.OPEN_ROUTER_API_KEY)"
-                [disabled]="testingKey()['openrouter']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['openrouter'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #818cf8;"
-                ></lucide-icon>
-
-                {{ testingKey()['openrouter'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              ElevenLabs API Key
-              <button
-                type="button"
-                (click)="openHelp('elevenlabs')"
-                data-tooltip="Paso a paso para obtener ElevenLabs API Key"
-                style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.ELEVENLABS_API_KEY"
-                placeholder="..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('elevenlabs', config.ELEVENLABS_API_KEY)"
-                [disabled]="testingKey()['elevenlabs']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['elevenlabs'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #f59e0b;"
-                ></lucide-icon>
-
-                {{ testingKey()['elevenlabs'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              Pexels API Key
-              <button
-                type="button"
-                (click)="openHelp('pexels')"
-                data-tooltip="Paso a paso para obtener Pexels API Key"
-                style="background: rgba(5,150,105,0.12); border: 1px solid rgba(5,150,105,0.3); color: #10b981; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.PEXELS_API_KEY"
-                placeholder="..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('pexels', config.PEXELS_API_KEY)"
-                [disabled]="testingKey()['pexels']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['pexels'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #10b981;"
-                ></lucide-icon>
-
-                {{ testingKey()['pexels'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              Pixabay API Key
-              <button
-                type="button"
-                (click)="openHelp('pixabay')"
-                data-tooltip="Paso a paso para obtener Pixabay API Key"
-                style="background: rgba(2,132,199,0.12); border: 1px solid rgba(2,132,199,0.3); color: #38bdf8; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="password"
-                class="form-input"
-                [(ngModel)]="config.PIXABAY_API_KEY"
-                placeholder="..."
-                style="flex: 1;"
-              />
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="testKey('pixabay', config.PIXABAY_API_KEY)"
-                [disabled]="testingKey()['pixabay']"
-                style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px;"
-              >
-                <lucide-icon
-                  [img]="testingKey()['pixabay'] ? RefreshCwIcon : ZapIcon"
-                  size="14"
-                  style="color: #38bdf8;"
-                ></lucide-icon>
-
-                {{ testingKey()['pixabay'] ? 'Probando...' : 'Probar' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              Unsplash API Key
-              <button
-                type="button"
-                (click)="openHelp('unsplash')"
-                data-tooltip="Paso a paso para obtener Unsplash Access Key"
-                style="background: rgba(156,163,175,0.12); border: 1px solid rgba(156,163,175,0.3); color: #9ca3af; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.UNSPLASH_API_KEY"
-              placeholder="..."
-            />
-          </div>
-
-          <div>
-            <label
-              style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
-            >
-              Freesound API Key
-              <button
-                type="button"
-                (click)="openHelp('freesound')"
-                data-tooltip="Paso a paso para obtener Freesound API Key"
-                style="background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.3); color: #f59e0b; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
-              >
-                ?
-              </button>
-            </label>
-            <input
-              type="password"
-              class="form-input"
-              [(ngModel)]="config.FREESOUND_API_KEY"
-              placeholder="..."
-            />
-          </div>
-        </div>
+        <app-provider-marketplace
+          [config]="config"
+          [keyStatusMap]="keyStatusMap()"
+          (onTestKey)="testKey($event.provider, $event.key)"
+          (onOpenHelp)="openHelp($event)"
+        ></app-provider-marketplace>
       </div>
 
       <!-- Ajustes de Render & Video -->
@@ -894,6 +764,11 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   WifiOffIcon = WifiOff;
   ArrowRightIcon = ArrowRight;
   ZapIcon = Zap;
+  GlobeIcon = Globe;
+  PaletteIcon = Palette;
+  MoonIcon = Moon;
+  SunIcon = Sun;
+  MonitorIcon = Monitor;
 
   config: any = {};
   saving = signal(false);
@@ -950,7 +825,42 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     private jobService: JobService,
     private toast: ToastService,
     private http: HttpClient,
+    public i18n: I18nService,
+    public theme: ThemeService,
   ) {}
+
+  AppTheme = AppTheme;
+  AppLanguage = AppLanguage;
+
+  onLanguageChange(lang: AppLanguage) {
+    this.i18n.setLanguage(lang);
+    this.config.APP_LANGUAGE = lang;
+  }
+
+  onThemeChange(mode: AppTheme) {
+    this.theme.setTheme(mode);
+    this.config.APP_THEME = mode;
+  }
+
+  selectOutputFolder() {
+    if ((window as any).electronAPI && (window as any).electronAPI.selectOutputFolder) {
+      (window as any).electronAPI.selectOutputFolder().then((folder: string | null) => {
+        if (folder) {
+          this.config.OUTPUT_DIR = folder;
+          this.toast.success(`Carpeta de salida: ${folder}`);
+        }
+      });
+    } else {
+      const folder = prompt(
+        'Ingresa la ruta de la carpeta de almacenamiento de salida (Output Dir):',
+        this.config.OUTPUT_DIR || './output',
+      );
+
+      if (folder) {
+        this.config.OUTPUT_DIR = folder;
+      }
+    }
+  }
 
   licenseStatus = signal<any>({ isActivated: false });
   verifyingLicense = signal(false);
@@ -1011,19 +921,26 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     });
   }
 
+  keyStatusMap = signal<Record<string, KeyConnectionStatus>>({});
+
   testKey(provider: string, key?: string) {
     this.testingKey.update((map) => ({ ...map, [provider]: true }));
+
     this.http.post<any>('/api/settings/test-key', { provider, key }).subscribe({
       next: (res) => {
         this.testingKey.update((map) => ({ ...map, [provider]: false }));
+
         if (res.success) {
+          this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.CONNECTED }));
           this.toast.success(res.message);
         } else {
+          this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.ERROR }));
           this.toast.error(res.message);
         }
       },
       error: (err) => {
         this.testingKey.update((map) => ({ ...map, [provider]: false }));
+        this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.ERROR }));
         this.toast.error(err.error?.message || `Error al validar key de ${provider}`);
       },
     });

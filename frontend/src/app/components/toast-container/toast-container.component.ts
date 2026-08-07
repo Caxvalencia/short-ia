@@ -18,7 +18,7 @@ import { Toast, ToastService } from '../../services/toast.service';
           [style.border-left]="'4px solid ' + getBorderColor(toast.type)"
           (mouseenter)="pauseToast(toast.id)"
           (mouseleave)="resumeToast(toast.id)"
-          style="pointer-events: auto; background: rgba(20, 20, 34, 0.96); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 14px 16px; color: var(--text-primary); font-size: 0.89rem; line-height: 1.45; word-break: break-word; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; gap: 12px; transition: transform 0.2s ease, box-shadow 0.2s ease; animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
+          style="pointer-events: auto; background: var(--toast-bg); backdrop-filter: blur(14px); border: 1px solid var(--toast-border); border-radius: 12px; padding: 14px 16px; color: var(--text-primary); font-size: 0.89rem; line-height: 1.45; word-break: break-word; box-shadow: var(--toast-shadow); display: flex; align-items: flex-start; gap: 12px; transition: transform 0.2s ease, box-shadow 0.2s ease; animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
         >
           <!-- Icono de Tipo -->
           <lucide-icon
@@ -39,7 +39,7 @@ import { Toast, ToastService } from '../../services/toast.service';
             (click)="remove(toast.id)"
             title="Cerrar notificación"
             style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; transition: color 0.2s, background 0.2s; flex-shrink: 0;"
-            onmouseover="this.style.color='#f1f5f9'; this.style.background='rgba(255,255,255,0.1)'"
+            onmouseover="this.style.color='var(--text-primary)'; this.style.background='var(--bg-card-hover)'"
             onmouseout="this.style.color='var(--text-muted)'; this.style.background='none'"
           >
             <lucide-icon [img]="XIcon" size="16"></lucide-icon>

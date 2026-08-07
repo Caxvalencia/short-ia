@@ -1,3 +1,4 @@
+import { AppLanguage, AppTheme } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
@@ -60,6 +61,11 @@ export interface AppConfig {
 
   // Limpieza
   CLEANUP_ON_COMPLETE?: boolean;
+
+  // Preferencias de Usuario & Sistema
+  APP_LANGUAGE?: AppLanguage;
+  APP_THEME?: AppTheme;
+  OUTPUT_DIR?: string;
 }
 
 // Lista de nombres de campos que contienen información confidencial (secretos/API keys)
@@ -182,6 +188,10 @@ class ConfigService {
         process.env['DEFAULT_VOICE_INSTRUCTIONS'] || 'acento paisa colombiano',
 
       CLEANUP_ON_COMPLETE: (process.env['CLEANUP_ON_COMPLETE'] || 'false') === 'true',
+
+      APP_LANGUAGE: (process.env['APP_LANGUAGE'] as AppLanguage) || AppLanguage.SPANISH,
+      APP_THEME: (process.env['APP_THEME'] as AppTheme) || AppTheme.DARK,
+      OUTPUT_DIR: process.env['OUTPUT_DIR'] || './output',
     };
   }
 

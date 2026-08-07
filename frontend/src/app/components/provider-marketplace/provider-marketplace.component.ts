@@ -1,0 +1,677 @@
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { KeyConnectionStatus, KeyStatus } from '@short-ia/shared';
+import {
+  Camera,
+  Cpu,
+  Film,
+  Globe,
+  Image,
+  Key,
+  Layers,
+  LucideAngularModule,
+  Mic,
+  Music,
+  RefreshCw,
+  Sliders,
+  Sparkles,
+  Volume2,
+  Waves,
+  X,
+  Zap,
+} from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
+
+export { KeyStatus };
+export type { KeyConnectionStatus };
+
+export interface AppConfig {
+  LLM_PROVIDER?: string;
+  TTS_PROVIDER?: string;
+  IMAGE_PROVIDER?: string;
+  [key: string]: any;
+}
+
+export interface ProviderItem {
+  id: string;
+  name: string;
+  category: 'llm' | 'tts' | 'visuals' | 'audio';
+  description: string;
+  badgeIcon: any;
+  color: string;
+  apiKeyField?: keyof AppConfig;
+  modelField?: keyof AppConfig;
+}
+
+@Component({
+  selector: 'app-provider-marketplace',
+  standalone: true,
+  imports: [CommonModule, FormsModule, LucideAngularModule],
+  template: `
+    <div class="marketplace-container" style="display: flex; flex-direction: column; gap: 20px;">
+      <!-- Barra de Filtros por Categoría -->
+      <div
+        class="filter-bar"
+        style="display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px;"
+      >
+        <button
+          type="button"
+          (click)="activeFilter.set('all')"
+          [style.background]="
+            activeFilter() === 'all' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+          "
+          [style.color]="activeFilter() === 'all' ? '#fff' : 'var(--text-secondary)'"
+          style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
+        >
+          <lucide-icon [img]="GlobeIcon" size="14"></lucide-icon>
+          {{ i18n.t('settings.marketplace.filterAll') }}
+        </button>
+
+        <button
+          type="button"
+          (click)="activeFilter.set('llm')"
+          [style.background]="
+            activeFilter() === 'llm' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+          "
+          [style.color]="activeFilter() === 'llm' ? '#fff' : 'var(--text-secondary)'"
+          style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
+        >
+          <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+          {{ i18n.t('settings.marketplace.filterLlm') }}
+        </button>
+
+        <button
+          type="button"
+          (click)="activeFilter.set('tts')"
+          [style.background]="
+            activeFilter() === 'tts' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+          "
+          [style.color]="activeFilter() === 'tts' ? '#fff' : 'var(--text-secondary)'"
+          style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
+        >
+          <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+          {{ i18n.t('settings.marketplace.filterTts') }}
+        </button>
+
+        <button
+          type="button"
+          (click)="activeFilter.set('visuals')"
+          [style.background]="
+            activeFilter() === 'visuals' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+          "
+          [style.color]="activeFilter() === 'visuals' ? '#fff' : 'var(--text-secondary)'"
+          style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
+        >
+          <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
+          {{ i18n.t('settings.marketplace.filterVisuals') }}
+        </button>
+      </div>
+
+      <!-- Grid de Tarjetas de Proveedores -->
+      <div
+        class="providers-grid"
+        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;"
+      >
+        @for (item of filteredProviders(); track item.id) {
+          <div
+            class="provider-card"
+            [style.border-color]="
+              isPrimaryLlm(item.id) || isPrimaryTts(item.id) || isPrimaryVisuals(item.id)
+                ? 'var(--accent-1)'
+                : 'var(--border)'
+            "
+            style="background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.25s ease;"
+          >
+            <div>
+              <!-- Header de la Tarjeta (Icono, Título y Badges) -->
+              <div
+                style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;"
+              >
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div
+                    [style.background]="item.color + '18'"
+                    [style.color]="item.color"
+                    style="width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center;"
+                  >
+                    <lucide-icon [img]="item.badgeIcon" size="22"></lucide-icon>
+                  </div>
+                  <div>
+                    <h4
+                      style="font-size: 1.02rem; font-weight: 700; color: var(--text-primary); margin: 0 0 2px 0; display: flex; align-items: center; gap: 6px;"
+                    >
+                      {{ item.name }}
+
+                      <button
+                        type="button"
+                        (click)="
+                          $event.stopPropagation();
+                          onOpenHelp.emit(item.id === 'googleflow' ? 'flow' : item.id)
+                        "
+                        [attr.data-tooltip]="'Guía paso a paso para ' + item.name"
+                        style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; cursor: pointer; transition: transform 0.15s ease;"
+                      >
+                        ?
+                      </button>
+                    </h4>
+                    <span style="font-size: 0.76rem; color: var(--text-muted);">
+                      {{ getCategoryLabel(item.category) }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Status Indicator (Badge Conectado / Sin Key / Error / Sin Verificar) -->
+                <span
+                  [style.color]="getStatusColor(item.id)"
+                  [style.border-color]="getStatusColor(item.id) + '40'"
+                  [style.background]="getStatusColor(item.id) + '12'"
+                  style="font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; border: 1px solid; display: inline-flex; align-items: center; gap: 5px;"
+                >
+                  <span
+                    [style.background]="getStatusColor(item.id)"
+                    style="width: 6px; height: 6px; border-radius: 50%; display: inline-block;"
+                  ></span>
+                  {{ getStatusText(item.id) }}
+                </span>
+              </div>
+
+              <!-- Descripción -->
+              <p
+                style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 16px 0; min-height: 2.9em;"
+              >
+                {{ item.description }}
+              </p>
+
+              <!-- Tags de Proveedor Principal Activo -->
+              <div
+                style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; min-height: 24px;"
+              >
+                @if (isPrimaryLlm(item.id)) {
+                  <span
+                    style="font-size: 0.72rem; font-weight: 700; background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;"
+                  >
+                    <lucide-icon [img]="SparklesIcon" size="12"></lucide-icon>
+                    {{ i18n.t('settings.marketplace.activeForLlm') }}
+                  </span>
+                }
+                @if (isPrimaryTts(item.id)) {
+                  <span
+                    style="font-size: 0.72rem; font-weight: 700; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;"
+                  >
+                    <lucide-icon [img]="VolumeIcon" size="12"></lucide-icon>
+                    {{ i18n.t('settings.marketplace.activeForTts') }}
+                  </span>
+                }
+                @if (isPrimaryVisuals(item.id)) {
+                  <span
+                    style="font-size: 0.72rem; font-weight: 700; background: rgba(6, 182, 212, 0.15); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.3); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;"
+                  >
+                    <lucide-icon [img]="ImageIcon" size="12"></lucide-icon>
+                    {{ i18n.t('settings.marketplace.activeForVisuals') }}
+                  </span>
+                }
+              </div>
+            </div>
+
+            <!-- Botones de Acción (Configurar & Testear) -->
+            <div style="display: flex; gap: 8px; margin-top: auto;">
+              <button
+                type="button"
+                (click)="openConfigModal(item)"
+                style="flex: 1; padding: 8px 12px; background: var(--bg-btn-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s;"
+              >
+                <lucide-icon [img]="SlidersIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.marketplace.configure') }}
+              </button>
+
+              @if (item.apiKeyField) {
+                <button
+                  type="button"
+                  (click)="testKey(item.id)"
+                  [disabled]="testingMap()[item.id]"
+                  [style.background]="item.color"
+                  style="padding: 8px 14px; color: #fff; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.2s;"
+                >
+                  @if (testingMap()[item.id]) {
+                    <lucide-icon [img]="RefreshIcon" size="14" class="spin"></lucide-icon>
+                    {{ i18n.t('settings.marketplace.testing') }}
+                  } @else {
+                    <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+                    {{ i18n.t('settings.marketplace.testConnection') }}
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Modal de Configuración Individual por Proveedor -->
+      @if (selectedModalProvider(); as item) {
+        <div
+          class="modal-backdrop"
+          (click)="closeModal()"
+          style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;"
+        >
+          <div
+            class="modal-content"
+            (click)="$event.stopPropagation()"
+            style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 520px; box-shadow: var(--shadow-glow); animation: modalIn 0.2s ease-out;"
+          >
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"
+            >
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div
+                  [style.background]="item.color + '18'"
+                  [style.color]="item.color"
+                  style="width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"
+                >
+                  <lucide-icon [img]="item.badgeIcon" size="20"></lucide-icon>
+                </div>
+                <h3
+                  style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                >
+                  Configurar {{ item.name }}
+                </h3>
+              </div>
+              <button
+                type="button"
+                (click)="closeModal()"
+                style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 6px;"
+              >
+                <lucide-icon [img]="XIcon" size="20"></lucide-icon>
+              </button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <!-- Input para API Key -->
+              @if (item.apiKeyField) {
+                <div>
+                  <label
+                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                  >
+                    <lucide-icon [img]="KeyIcon" size="14"></lucide-icon>
+                    API Key de {{ item.name }}
+
+                    <button
+                      type="button"
+                      (click)="onOpenHelp.emit(item.id === 'googleflow' ? 'flow' : item.id)"
+                      [attr.data-tooltip]="'Paso a paso para obtener ' + item.name + ' API Key'"
+                      style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; cursor: pointer; margin-left: 4px;"
+                    >
+                      ?
+                    </button>
+                  </label>
+                  <input
+                    type="password"
+                    [value]="getApiKeyValue(item.apiKeyField)"
+                    (input)="setApiKeyValue(item.apiKeyField, $any($event.target).value)"
+                    placeholder="sk-..."
+                    class="form-input"
+                    style="width: 100%; font-family: monospace;"
+                  />
+                  <p
+                    style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;"
+                  >
+                    La clave se almacena de forma segura encriptada localmente en SQLite.
+                  </p>
+                </div>
+              }
+
+              <!-- Selección de Modelo Específico del Proveedor -->
+              @if (item.id === 'openai') {
+                <div>
+                  <label
+                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                  >
+                    <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                    Modelo de OpenAI LLM
+                  </label>
+                  <select
+                    [value]="config['OPENAI_MODEL'] || 'gpt-4o'"
+                    (change)="
+                      config['OPENAI_MODEL'] = $any($event.target).value; configChange.emit(config)
+                    "
+                    class="form-input"
+                    style="width: 100%;"
+                  >
+                    <option value="gpt-4o">GPT-4o (Recomendado)</option>
+                    <option value="gpt-4o-mini">GPT-4o Mini (Ultra Rápido)</option>
+                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                  </select>
+                </div>
+              }
+
+              @if (item.id === 'gemini') {
+                <div>
+                  <label
+                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                  >
+                    <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                    Modelo de Google Gemini
+                  </label>
+                  <select
+                    [value]="config['GEMINI_TEXT_MODEL'] || 'gemini-2.5-flash'"
+                    (change)="
+                      config['GEMINI_TEXT_MODEL'] = $any($event.target).value;
+                      configChange.emit(config)
+                    "
+                    class="form-input"
+                    style="width: 100%; margin-bottom: 12px;"
+                  >
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultrarrápido)</option>
+                    <option value="gemini-2.5-pro">Gemini 2.5 Pro (Razonamiento Complejo)</option>
+                    <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                  </select>
+
+                  <label
+                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                  >
+                    <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                    Voz Sintetizada de Gemini TTS
+                  </label>
+                  <select
+                    [value]="config['GEMINI_TTS_VOICE'] || 'Puck'"
+                    (change)="
+                      config['GEMINI_TTS_VOICE'] = $any($event.target).value;
+                      configChange.emit(config)
+                    "
+                    class="form-input"
+                    style="width: 100%;"
+                  >
+                    <option value="Puck">Voz Masculina Juvenil (Puck)</option>
+                    <option value="Charon">Voz Masculina Grave (Charon)</option>
+                    <option value="Kore">Voz Femenina Cálida (Kore)</option>
+                    <option value="Fenrir">Voz Masculina Intensa (Fenrir)</option>
+                    <option value="Aoede">Voz Femenina Suave (Aoede)</option>
+                  </select>
+                </div>
+              }
+
+              @if (item.id === 'openrouter') {
+                <div>
+                  <label
+                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                  >
+                    <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                    Modelo de OpenRouter
+                  </label>
+                  <input
+                    type="text"
+                    [value]="config['OPEN_ROUTER_MODEL'] || 'deepseek/deepseek-r1:free'"
+                    (input)="
+                      config['OPEN_ROUTER_MODEL'] = $any($event.target).value;
+                      configChange.emit(config)
+                    "
+                    placeholder="deepseek/deepseek-r1:free"
+                    class="form-input"
+                    style="width: 100%;"
+                  />
+                  <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                    Identificador exacto del modelo en OpenRouter (ej.
+                    meta-llama/llama-3.3-70b-instruct)
+                  </p>
+                </div>
+              }
+
+              <!-- Botones de Acción Modal -->
+              <div
+                style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 16px;"
+              >
+                <button
+                  type="button"
+                  (click)="closeModal()"
+                  style="padding: 8px 18px; border-radius: 8px; background: var(--bg-btn-secondary); color: var(--text-primary); border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
+                >
+                  Guardar & Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  `,
+  styles: [
+    `
+      .spin {
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    `,
+  ],
+})
+export class ProviderMarketplaceComponent {
+  @Input({ required: true }) config!: AppConfig;
+  @Output() configChange = new EventEmitter<AppConfig>();
+  @Output() onTestKey = new EventEmitter<{ provider: string; key?: string }>();
+  @Output() onOpenHelp = new EventEmitter<string>();
+  @Input() keyStatusMap: Record<string, KeyConnectionStatus> = {};
+
+  getKeyStatus(id: string): KeyConnectionStatus {
+    if (this.keyStatusMap && this.keyStatusMap[id]) {
+      return this.keyStatusMap[id];
+    }
+
+    const fieldMap: Record<string, keyof AppConfig> = {
+      gemini: 'GEMINI_API_KEY',
+      openai: 'OPENAI_API_KEY',
+      openrouter: 'OPEN_ROUTER_API_KEY',
+      elevenlabs: 'ELEVENLABS_API_KEY',
+      pexels: 'PEXELS_API_KEY',
+      pixabay: 'PIXABAY_API_KEY',
+    };
+
+    const key = fieldMap[id] ? (this.config[fieldMap[id]] as string) : null;
+
+    if (!key || !key.trim()) {
+      return KeyStatus.NONE;
+    }
+
+    return KeyStatus.UNTESTED;
+  }
+
+  getStatusColor(id: string): string {
+    if (id === 'googleflow') {
+      return '#22c55e';
+    }
+
+    const status = this.getKeyStatus(id);
+
+    switch (status) {
+      case KeyStatus.CONNECTED:
+        return '#22c55e';
+      case KeyStatus.ERROR:
+        return '#ef4444';
+      case KeyStatus.UNTESTED:
+        return '#f59e0b';
+      default:
+        return '#64748b';
+    }
+  }
+
+  getStatusText(id: string): string {
+    if (id === 'googleflow') {
+      return 'Extensión Lista';
+    }
+
+    const status = this.getKeyStatus(id);
+
+    switch (status) {
+      case KeyStatus.CONNECTED:
+        return this.i18n.t('settings.marketplace.connected');
+      case KeyStatus.ERROR:
+        return this.i18n.t('settings.marketplace.errorStatus');
+      case KeyStatus.UNTESTED:
+        return this.i18n.t('settings.marketplace.untested');
+      default:
+        return this.i18n.t('settings.marketplace.notConfigured');
+    }
+  }
+
+  i18n = inject(I18nService);
+
+  activeFilter = signal<'all' | 'llm' | 'tts' | 'visuals' | 'audio'>('all');
+  selectedModalProvider = signal<ProviderItem | null>(null);
+  testingMap = signal<Record<string, boolean>>({});
+
+  SparklesIcon = Sparkles;
+  VolumeIcon = Volume2;
+  ImageIcon = Image;
+  SlidersIcon = Sliders;
+  ZapIcon = Zap;
+  RefreshIcon = RefreshCw;
+  XIcon = X;
+  KeyIcon = Key;
+  GlobeIcon = Globe;
+  CpuIcon = Cpu;
+  MicIcon = Mic;
+  FilmIcon = Film;
+  MusicIcon = Music;
+  CameraIcon = Camera;
+  LayersIcon = Layers;
+  WavesIcon = Waves;
+
+  providers: ProviderItem[] = [
+    {
+      id: 'gemini',
+      name: 'Google Gemini AI',
+      category: 'llm',
+      badgeIcon: Sparkles,
+      color: '#06b6d4',
+      description: 'Generación de guiones multiescena y voces sintetizadas en español e inglés.',
+      apiKeyField: 'GEMINI_API_KEY',
+    },
+    {
+      id: 'openai',
+      name: 'OpenAI (GPT-4o)',
+      category: 'llm',
+      badgeIcon: Cpu,
+      color: '#10b981',
+      description: 'Redacción avanzada de guiones y razonamiento conversacional.',
+      apiKeyField: 'OPENAI_API_KEY',
+    },
+    {
+      id: 'openrouter',
+      name: 'OpenRouter.ai',
+      category: 'llm',
+      badgeIcon: Layers,
+      color: '#a855f7',
+      description: 'Acceso unificado a DeepSeek-R1, Llama 3.3, Claude 3.5 y +100 modelos.',
+      apiKeyField: 'OPEN_ROUTER_API_KEY',
+    },
+    {
+      id: 'elevenlabs',
+      name: 'ElevenLabs Voices',
+      category: 'tts',
+      badgeIcon: Mic,
+      color: '#f59e0b',
+      description: 'Síntesis de voz hiperrealista con clonación y emociones ultra naturales.',
+      apiKeyField: 'ELEVENLABS_API_KEY',
+    },
+    {
+      id: 'pexels',
+      name: 'Pexels Stock Video',
+      category: 'visuals',
+      badgeIcon: Camera,
+      color: '#059669',
+      description: 'Catálogo de videos y fotografías stock 4K verticales libres de derechos.',
+      apiKeyField: 'PEXELS_API_KEY',
+    },
+    {
+      id: 'pixabay',
+      name: 'Pixabay Media',
+      category: 'visuals',
+      badgeIcon: Image,
+      color: '#2563eb',
+      description: 'Clips de video e ilustracionesHD para apoyo visual B-Roll.',
+      apiKeyField: 'PIXABAY_API_KEY',
+    },
+    {
+      id: 'googleflow',
+      name: 'Google Labs Flow',
+      category: 'visuals',
+      badgeIcon: Waves,
+      color: '#ec4899',
+      description: 'Generación gratuita de imágenes IA vía extensión Chrome Flow Bridge.',
+    },
+  ];
+
+  filteredProviders() {
+    const filter = this.activeFilter();
+
+    if (filter === 'all') {
+      return this.providers;
+    }
+
+    return this.providers.filter((p) => p.category === filter);
+  }
+
+  getCategoryLabel(category: ProviderItem['category']): string {
+    switch (category) {
+      case 'llm':
+        return 'Modelo de Lenguaje LLM';
+      case 'tts':
+        return 'Síntesis de Voz TTS';
+      case 'visuals':
+        return 'Imágenes & Video B-Roll';
+      case 'audio':
+        return 'Música & Efectos Audio';
+    }
+  }
+
+  getApiKeyValue(field: keyof AppConfig): string {
+    return (this.config[field] as string) || '';
+  }
+
+  setApiKeyValue(field: keyof AppConfig, value: string) {
+    (this.config as any)[field] = value;
+    this.configChange.emit(this.config);
+  }
+
+  isPrimaryLlm(id: string): boolean {
+    return this.config.LLM_PROVIDER === id;
+  }
+
+  isPrimaryTts(id: string): boolean {
+    return this.config.TTS_PROVIDER === id;
+  }
+
+  isPrimaryVisuals(id: string): boolean {
+    return this.config.IMAGE_PROVIDER === id;
+  }
+
+  testKey(providerId: string) {
+    const fieldMap: Record<string, keyof AppConfig> = {
+      gemini: 'GEMINI_API_KEY',
+      openai: 'OPENAI_API_KEY',
+      openrouter: 'OPEN_ROUTER_API_KEY',
+      elevenlabs: 'ELEVENLABS_API_KEY',
+      pexels: 'PEXELS_API_KEY',
+      pixabay: 'PIXABAY_API_KEY',
+    };
+
+    const keyField = fieldMap[providerId];
+    const rawKey = keyField ? (this.config[keyField] as string) : undefined;
+
+    this.testingMap.update((map) => ({ ...map, [providerId]: true }));
+    this.onTestKey.emit({ provider: providerId, key: rawKey });
+
+    setTimeout(() => {
+      this.testingMap.update((map) => ({ ...map, [providerId]: false }));
+    }, 4000);
+  }
+
+  openConfigModal(item: ProviderItem) {
+    this.selectedModalProvider.set(item);
+  }
+
+  closeModal() {
+    this.selectedModalProvider.set(null);
+  }
+}

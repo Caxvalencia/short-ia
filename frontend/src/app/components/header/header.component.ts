@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Image, List, LucideAngularModule, Play, Settings, Video, Youtube } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -26,7 +27,8 @@ import { JobService } from '../../services/job.service';
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
-            Crear
+
+            {{ i18n.t('header.tabs.create') }}
           </a>
 
           <a class="nav-pill" routerLink="/gallery" routerLinkActive="active">
@@ -35,7 +37,8 @@ import { JobService } from '../../services/job.service';
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
-            Galería
+
+            {{ i18n.t('header.tabs.gallery') }}
           </a>
 
           <a class="nav-pill" routerLink="/jobs" routerLinkActive="active">
@@ -44,7 +47,8 @@ import { JobService } from '../../services/job.service';
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
-            Mis Jobs
+
+            {{ i18n.t('header.tabs.jobs') }}
           </a>
 
           <a class="nav-pill" routerLink="/settings" routerLinkActive="active">
@@ -53,7 +57,8 @@ import { JobService } from '../../services/job.service';
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
-            Configuración
+
+            {{ i18n.t('header.tabs.settings') }}
           </a>
         </nav>
 
@@ -86,9 +91,13 @@ import { JobService } from '../../services/job.service';
         position: sticky;
         top: 0;
         z-index: 100;
-        background: rgba(5, 5, 8, 0.8);
+        background: var(--bg-header);
         backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         border-bottom: 1px solid var(--border);
+        transition:
+          background 0.3s ease,
+          border-color 0.3s ease;
       }
       .header-inner {
         max-width: 900px;
@@ -192,7 +201,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   private timer: any = null;
 
-  constructor(private jobService: JobService) {}
+  constructor(
+    private jobService: JobService,
+    public i18n: I18nService,
+  ) {}
 
   ngOnInit() {
     this.checkStatus();
