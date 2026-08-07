@@ -1,9 +1,10 @@
+import fs from 'fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'path';
-import fs from 'fs';
 import { logger } from '../utils/logger';
+import { getDataDir } from '../utils/paths';
 
-const DB_PATH = process.env['DB_PATH'] ?? './data/short-ia.db';
+const DB_PATH = process.env['DB_PATH'] ?? path.join(getDataDir(), 'short-ia.db');
 
 // Asegura que el directorio de la base de datos exista
 const dbDir = path.dirname(DB_PATH);
@@ -60,9 +61,7 @@ function initSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_media_library_broll ON media_library(text_key);
   `);
 
-  const columns = db
-    .prepare('PRAGMA table_info(jobs)')
-    .all() as unknown as Array<{ name: string }>;
+  const columns = db.prepare('PRAGMA table_info(jobs)').all() as unknown as Array<{ name: string }>;
   const columnNames = new Set(columns.map((column) => column.name));
 
   if (!columnNames.has('llm_provider')) {

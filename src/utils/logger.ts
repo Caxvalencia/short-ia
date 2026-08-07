@@ -1,12 +1,9 @@
-import winston from 'winston';
 import path from 'path';
-import fs from 'fs';
+import winston from 'winston';
+import { getLogsDir } from './paths';
 
 // Asegura que el directorio de logs exista
-const logsDir = path.join(process.cwd(), 'logs');
-if (!fs.existsSync(logsDir)) {
-  fs.mkdirSync(logsDir, { recursive: true });
-}
+const logsDir = getLogsDir();
 
 // Búfer en memoria para los logs en tiempo real por jobId
 export interface LogEntry {
