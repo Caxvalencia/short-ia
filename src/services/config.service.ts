@@ -1,4 +1,5 @@
 import { AppLanguage, AppTheme } from '@short-ia/shared';
+import path from 'path';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
@@ -192,7 +193,10 @@ class ConfigService {
 
       APP_LANGUAGE: (process.env['APP_LANGUAGE'] as AppLanguage) || AppLanguage.SPANISH,
       APP_THEME: (process.env['APP_THEME'] as AppTheme) || AppTheme.DARK,
-      OUTPUT_DIR: process.env['OUTPUT_DIR'] || getOutputDir(),
+      OUTPUT_DIR:
+        process.env['OUTPUT_DIR'] && path.isAbsolute(process.env['OUTPUT_DIR'])
+          ? process.env['OUTPUT_DIR']
+          : getOutputDir(),
     };
   }
 

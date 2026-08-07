@@ -9,16 +9,13 @@ import fs from 'fs';
  * utiliza la carpeta de datos del usuario (~/.short-ia o app.getPath('userData')).
  */
 export function getAppBaseDir(): string {
-  if (process.env['SHORTIA_DATA_DIR']) {
+  if (process.env['SHORTIA_DATA_DIR'] && path.isAbsolute(process.env['SHORTIA_DATA_DIR'])) {
     return process.env['SHORTIA_DATA_DIR'];
   }
 
-  const cwd = process.cwd();
-
-  // Si process.cwd() es la raíz del sistema ('/' o disco raíz en Windows), estamos en Electron GUI launch
-  if (cwd === '/' || cwd === '\\' || /^[a-zA-Z]:\\?$/.test(cwd)) {
+  // Si estamos ejecutando dentro de Electron
+  if (process.versions && process.versions['electron']) {
     try {
-      // Intentar obtener la ruta de userData de Electron si está disponible
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const { app } = require('electron');
 
@@ -26,9 +23,19 @@ export function getAppBaseDir(): string {
         return app.getPath('userData');
       }
     } catch {
-      // Ignorar si electron no está disponible
+      // Ignorar si electron no está disponible en este contexto
+    }
+    const defaultUserDir = path.join(os.homedir(), '.short-ia');
+
+    if (!fs.existsSync(defaultUserDir)) {
+      fs.mkdirSync(defaultUserDir, { recursive: true });
     }
 
+    return defaultUserDir;
+  }
+
+  const cwd = process.cwd();
+  if (cwd === '/' || cwd === '\\' || /^[a-zA-Z]:\\?$/.test(cwd)) {
     const defaultUserDir = path.join(os.homedir(), '.short-ia');
 
     if (!fs.existsSync(defaultUserDir)) {

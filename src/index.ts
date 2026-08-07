@@ -22,16 +22,18 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+import { getDataDir, getLogsDir, getOutputDir, getTempDir } from './utils/paths';
+
 // ── Directorios necesarios ───────────────────────────────────
 const requiredDirs = [
-  process.env['OUTPUT_DIR'] ?? './output',
-  process.env['TEMP_DIR'] ?? './temp',
-  './data',
-  './logs',
+  configService.getConfig().OUTPUT_DIR || getOutputDir(),
+  getTempDir(),
+  getDataDir(),
+  getLogsDir(),
 ];
 
 for (const dir of requiredDirs) {
-  if (!fs.existsSync(dir)) {
+  if (dir && !fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
     logger.debug(`Directorio creado: ${dir}`);
   }

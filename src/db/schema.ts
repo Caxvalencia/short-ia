@@ -4,7 +4,17 @@ import path from 'path';
 import { logger } from '../utils/logger';
 import { getDataDir } from '../utils/paths';
 
-const DB_PATH = process.env['DB_PATH'] ?? path.join(getDataDir(), 'short-ia.db');
+function resolveDbPath(): string {
+  const envPath = process.env['DB_PATH'];
+
+  if (envPath && path.isAbsolute(envPath)) {
+    return envPath;
+  }
+
+  return path.join(getDataDir(), 'short-ia.db');
+}
+
+const DB_PATH = resolveDbPath();
 
 // Asegura que el directorio de la base de datos exista
 const dbDir = path.dirname(DB_PATH);
