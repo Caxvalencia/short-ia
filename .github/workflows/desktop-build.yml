@@ -43,7 +43,9 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --prefix frontend install --frozen-lockfile
 
       - name: Build desktop distributable
         run: pnpm run dist
