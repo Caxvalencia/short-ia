@@ -58,6 +58,7 @@ jobs:
           name: ${{ matrix.artifact }}
           path: |
             dist-desktop/*.dmg
+            dist-desktop/*.zip
             dist-desktop/*.exe
             dist-desktop/*.AppImage
             dist-desktop/*.deb
@@ -84,6 +85,7 @@ jobs:
         with:
           files: |
             **/*.dmg
+            **/*.zip
             **/*.exe
             **/*.AppImage
             **/*.deb

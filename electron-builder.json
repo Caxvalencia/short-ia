@@ -10,9 +10,10 @@
   "asar": true,
   "mac": {
     "category": "public.app-category.video",
-    "target": ["dmg"],
+    "target": ["dmg", "zip"],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA-mac.dmg"
+    "artifactName": "Short-IA-mac.${ext}",
+    "identity": null
   },
   "win": {
     "target": ["nsis"],
