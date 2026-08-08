@@ -101,6 +101,18 @@ export const EN_LOGS: typeof ES_LOGS = {
     connected: '[FlowBridge] Google Flow extension connected successfully',
     taskTimeout: '[FlowBridge] Timeout expired for task {taskId}',
   },
+  verifier: {
+    success: 'Connection successful! The API Key for {provider} works properly.',
+    noKey: 'Please enter an API Key for {provider} before testing.',
+    unsupported: 'Unsupported provider: {provider}',
+    invalidKey:
+      'The API Key for {provider} is incorrect or lacks permissions. Please check that it is copied correctly.',
+    quotaExhausted:
+      'The account for {provider} has reached its quota limit or has no balance available.',
+    networkError: 'Could not connect to {provider} servers. Please check your internet connection.',
+    genericRejected: 'The key was rejected by the provider server.',
+    errorPrefix: 'Error in {provider}: {error}',
+  },
   pipeline: {
     step1Start: '[STEP-1] Generating narrative script...',
     step2Start: '[STEP-2] Synthesizing voice and audio...',

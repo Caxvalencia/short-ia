@@ -1,4 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { i18nBackend } from '@i18n';
+import { Provider } from '@short-ia/shared';
 import axios from 'axios';
 
 export interface KeyTestResult {
@@ -9,7 +11,7 @@ export interface KeyTestResult {
 
 export class ApiKeyVerifierService {
   /**
-   * Limpia y traduce mensajes de error técnicos a lenguaje claro para el usuario final.
+   * Limpia y traduce mensajes de error técnicos a lenguaje claro usando i18nBackend.
    */
   private static formatErrorMessage(err: unknown, providerName: string): string {
     let rawMsg = '';
@@ -36,7 +38,7 @@ export class ApiKeyVerifierService {
       lower.includes('unauthorized') ||
       lower.includes('forbidden')
     ) {
-      return `La clave API Key de ${providerName} es incorrecta o no tiene permisos. Revisa que esté bien copiada.`;
+      return i18nBackend.t('verifier.invalidKey', { provider: providerName });
     }
 
     // Detección de cuotas o saldo agotado (429, RESOURCE_EXHAUSTED, quota, insufficient_quota)
@@ -46,7 +48,7 @@ export class ApiKeyVerifierService {
       lower.includes('insufficient_quota') ||
       lower.includes('429')
     ) {
-      return `La cuenta de ${providerName} ha alcanzado su límite de cuotas o no tiene saldo disponible.`;
+      return i18nBackend.t('verifier.quotaExhausted', { provider: providerName });
     }
 
     // Detección de errores de red o tiempo de espera
@@ -56,7 +58,7 @@ export class ApiKeyVerifierService {
       lower.includes('timeout') ||
       lower.includes('network error')
     ) {
-      return `No se pudo conectar con los servidores de ${providerName}. Revisa tu conexión a internet.`;
+      return i18nBackend.t('verifier.networkError', { provider: providerName });
     }
 
     // Limpieza agresiva de URLs, JSONs RPC y prefijos de librerías
@@ -69,135 +71,169 @@ export class ApiKeyVerifierService {
       .trim();
 
     if (!cleaned || cleaned.length < 3) {
-      cleaned = 'La clave fue rechazada por el servidor del proveedor.';
+      cleaned = i18nBackend.t('verifier.genericRejected');
     }
 
-    return `Error en ${providerName}: ${cleaned}`;
+    return i18nBackend.t('verifier.errorPrefix', { provider: providerName, error: cleaned });
+  }
+
+  /**
+   * Pruebas individuales encapsuladas en métodos privados
+   */
+  private static async testGeminiKey(key: string): Promise<void> {
+    try {
+      const res = await axios.get(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        { timeout: 7000 },
+      );
+
+      if (res.status === 200) {
+        return;
+      }
+    } catch (apiErr: unknown) {
+      if (axios.isAxiosError(apiErr) && apiErr.response?.status === 400) {
+        throw apiErr;
+      }
+
+      const ai = new GoogleGenerativeAI(key);
+      const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash' });
+      await model.generateContent('Hola');
+
+      return;
+    }
+
+    throw new Error('Respuesta o formato de API no válido');
+  }
+
+  private static async testOpenAIKey(key: string): Promise<void> {
+    const res = await axios.get('https://api.openai.com/v1/models', {
+      headers: { Authorization: `Bearer ${key}` },
+      timeout: 6000,
+    });
+
+    if (res.status !== 200) {
+      throw new Error(`Respuesta HTTP ${res.status}`);
+    }
+  }
+
+  private static async testElevenLabsKey(key: string): Promise<void> {
+    const res = await axios.get('https://api.elevenlabs.io/v1/user', {
+      headers: { 'xi-api-key': key },
+      timeout: 6000,
+    });
+
+    if (res.status !== 200) {
+      throw new Error(`Respuesta HTTP ${res.status}`);
+    }
+  }
+
+  private static async testPexelsKey(key: string): Promise<void> {
+    const res = await axios.get('https://api.pexels.com/v1/search?query=nature&per_page=1', {
+      headers: { Authorization: key },
+      timeout: 6000,
+    });
+
+    if (res.status !== 200) {
+      throw new Error(`Respuesta HTTP ${res.status}`);
+    }
+  }
+
+  private static async testPixabayKey(key: string): Promise<void> {
+    const res = await axios.get(
+      `https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=nature&per_page=3`,
+      { timeout: 6000 },
+    );
+
+    if (res.status !== 200 || !res.data?.hits) {
+      throw new Error('Respuesta o formato de API no válido');
+    }
+  }
+
+  private static async testOpenRouterKey(key: string): Promise<void> {
+    const res = await axios.get('https://openrouter.ai/api/v1/auth/key', {
+      headers: { Authorization: `Bearer ${key}` },
+      timeout: 6000,
+    });
+
+    if (res.status !== 200) {
+      throw new Error(`Respuesta HTTP ${res.status}`);
+    }
+  }
+
+  private static async testUnsplashKey(key: string): Promise<void> {
+    const res = await axios.get('https://api.unsplash.com/photos?per_page=1', {
+      headers: { Authorization: `Client-ID ${key}` },
+      timeout: 6000,
+    });
+
+    if (res.status !== 200) {
+      throw new Error(`Respuesta HTTP ${res.status}`);
+    }
   }
 
   /**
    * Probar validez de una API key para un proveedor específico.
    */
   public static async testKey(provider: string, rawKey?: string): Promise<KeyTestResult> {
-    const key = rawKey?.trim();
+    let key = rawKey?.trim();
     const providerName = provider.charAt(0).toUpperCase() + provider.slice(1);
+
+    // Si la clave no viene, está vacía o viene enmascarada (ej. AIza...9876 o asteriscos), recuperar la clave real privada
+    if (!key || key.includes('...') || key.includes('*')) {
+      const { configService } = require('./config.service');
+      const fullConfig = configService.getConfig();
+
+      const keyFieldMap: Record<string, string | undefined> = {
+        gemini: fullConfig.GEMINI_API_KEY,
+        openai: fullConfig.OPENAI_API_KEY,
+        openrouter: fullConfig.OPEN_ROUTER_API_KEY,
+        elevenlabs: fullConfig.ELEVENLABS_API_KEY,
+        pexels: fullConfig.PEXELS_API_KEY,
+        pixabay: fullConfig.PIXABAY_API_KEY,
+        unsplash: fullConfig.UNSPLASH_API_KEY,
+      };
+
+      key = keyFieldMap[provider.toLowerCase()]?.trim();
+    }
 
     if (!key) {
       return {
         success: false,
-        message: `Por favor ingresa una API Key para ${providerName} antes de probar.`,
+        message: i18nBackend.t('verifier.noKey', { provider: providerName }),
         provider,
       };
     }
 
     try {
-      switch (provider.toLowerCase()) {
-        case 'gemini': {
-          const ai = new GoogleGenerativeAI(key);
-          const model = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
-          await model.generateContent('Hola');
+      const normalized = provider.toLowerCase();
 
-          return {
-            success: true,
-            message: '¡Conexión exitosa! La API Key de Gemini funciona correctamente.',
-            provider,
-          };
-        }
-
-        case 'openai': {
-          const res = await axios.get('https://api.openai.com/v1/models', {
-            headers: { Authorization: `Bearer ${key}` },
-            timeout: 6000,
-          });
-
-          if (res.status === 200) {
-            return {
-              success: true,
-              message: '¡Conexión exitosa! La API Key de OpenAI funciona correctamente.',
-              provider,
-            };
-          }
-
-          throw new Error(`Respuesta HTTP ${res.status}`);
-        }
-
-        case 'elevenlabs': {
-          const res = await axios.get('https://api.elevenlabs.io/v1/user', {
-            headers: { 'xi-api-key': key },
-            timeout: 6000,
-          });
-
-          if (res.status === 200) {
-            return {
-              success: true,
-              message: '¡Conexión exitosa! La API Key de ElevenLabs funciona correctamente.',
-              provider,
-            };
-          }
-
-          throw new Error(`Respuesta HTTP ${res.status}`);
-        }
-
-        case 'pexels': {
-          const res = await axios.get('https://api.pexels.com/v1/search?query=nature&per_page=1', {
-            headers: { Authorization: key },
-            timeout: 6000,
-          });
-
-          if (res.status === 200) {
-            return {
-              success: true,
-              message: '¡Conexión exitosa! La API Key de Pexels funciona correctamente.',
-              provider,
-            };
-          }
-
-          throw new Error(`Respuesta HTTP ${res.status}`);
-        }
-
-        case 'pixabay': {
-          const res = await axios.get(
-            `https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=nature&per_page=3`,
-            {
-              timeout: 6000,
-            },
-          );
-
-          if (res.status === 200 && res.data?.hits) {
-            return {
-              success: true,
-              message: '¡Conexión exitosa! La API Key de Pixabay funciona correctamente.',
-              provider,
-            };
-          }
-
-          throw new Error('Respuesta o formato de API no válido');
-        }
-
-        case 'openrouter': {
-          const res = await axios.get('https://openrouter.ai/api/v1/auth/key', {
-            headers: { Authorization: `Bearer ${key}` },
-            timeout: 6000,
-          });
-
-          if (res.status === 200) {
-            return {
-              success: true,
-              message: '¡Conexión exitosa! La API Key de OpenRouter funciona correctamente.',
-              provider,
-            };
-          }
-
-          throw new Error(`Respuesta HTTP ${res.status}`);
-        }
-
-        default:
-          return {
-            success: false,
-            message: `Proveedor no soportado: ${providerName}`,
-            provider,
-          };
+      if (normalized === Provider.GEMINI) {
+        await this.testGeminiKey(key);
+      } else if (normalized === Provider.OPENAI) {
+        await this.testOpenAIKey(key);
+      } else if (normalized === Provider.ELEVENLABS) {
+        await this.testElevenLabsKey(key);
+      } else if (normalized === Provider.PEXELS) {
+        await this.testPexelsKey(key);
+      } else if (normalized === Provider.PIXABAY) {
+        await this.testPixabayKey(key);
+      } else if (normalized === Provider.OPENROUTER) {
+        await this.testOpenRouterKey(key);
+      } else if (normalized === Provider.UNSPLASH) {
+        await this.testUnsplashKey(key);
+      } else {
+        return {
+          success: false,
+          message: i18nBackend.t('verifier.unsupported', { provider: providerName }),
+          provider,
+        };
       }
+
+      return {
+        success: true,
+        message: i18nBackend.t('verifier.success', { provider: providerName }),
+        provider,
+      };
     } catch (err: unknown) {
       return {
         success: false,
