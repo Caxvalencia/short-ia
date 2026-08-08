@@ -2,6 +2,7 @@ import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
+import { configService } from './config.service';
 import { buildSystemPrompt } from './openai.service';
 import { performWebResearch } from './web-search.service';
 
@@ -159,10 +160,15 @@ export class GeminiService implements ILLMService {
   private textModel: string;
 
   constructor() {
-    const apiKey = process.env['GEMINI_API_KEY'];
-    if (!apiKey) throw new Error('GEMINI_API_KEY no está configurada');
+    const config = configService.getConfig();
+    const apiKey = config.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY no está configurada');
+    }
+
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.textModel = process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash';
+    this.textModel = config.GEMINI_TEXT_MODEL!;
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {

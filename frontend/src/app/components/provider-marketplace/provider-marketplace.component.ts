@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { KeyConnectionStatus, KeyStatus } from '@short-ia/shared';
+import { KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
 import {
   Camera,
   Cpu,
@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
+import { ProviderStatusService } from '../../services/provider-status.service';
 
 export { KeyStatus };
 export type { KeyConnectionStatus };
@@ -473,28 +474,14 @@ export class ProviderMarketplaceComponent {
   @Output() onTestKey = new EventEmitter<{ provider: string; key?: string }>();
   @Output() onOpenHelp = new EventEmitter<string>();
   @Input() keyStatusMap: Record<string, KeyConnectionStatus> = {};
+  providerStatus = inject(ProviderStatusService);
 
   getKeyStatus(id: string): KeyConnectionStatus {
     if (this.keyStatusMap && this.keyStatusMap[id]) {
       return this.keyStatusMap[id];
     }
 
-    const fieldMap: Record<string, keyof AppConfig> = {
-      gemini: 'GEMINI_API_KEY',
-      openai: 'OPENAI_API_KEY',
-      openrouter: 'OPEN_ROUTER_API_KEY',
-      elevenlabs: 'ELEVENLABS_API_KEY',
-      pexels: 'PEXELS_API_KEY',
-      pixabay: 'PIXABAY_API_KEY',
-    };
-
-    const key = fieldMap[id] ? (this.config[fieldMap[id]] as string) : null;
-
-    if (!key || !key.trim()) {
-      return KeyStatus.NONE;
-    }
-
-    return KeyStatus.UNTESTED;
+    return this.providerStatus.getStatus(id, this.config);
   }
 
   getStatusColor(id: string): string {
@@ -560,7 +547,7 @@ export class ProviderMarketplaceComponent {
 
   providers: ProviderItem[] = [
     {
-      id: 'gemini',
+      id: Provider.GEMINI,
       name: 'Google Gemini AI',
       category: 'llm',
       badgeIcon: Sparkles,
@@ -569,7 +556,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'GEMINI_API_KEY',
     },
     {
-      id: 'openai',
+      id: Provider.OPENAI,
       name: 'OpenAI (GPT-4o)',
       category: 'llm',
       badgeIcon: Cpu,
@@ -578,7 +565,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'OPENAI_API_KEY',
     },
     {
-      id: 'openrouter',
+      id: Provider.OPENROUTER,
       name: 'OpenRouter.ai',
       category: 'llm',
       badgeIcon: Layers,
@@ -587,7 +574,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'OPEN_ROUTER_API_KEY',
     },
     {
-      id: 'elevenlabs',
+      id: Provider.ELEVENLABS,
       name: 'ElevenLabs Voices',
       category: 'tts',
       badgeIcon: Mic,
@@ -596,7 +583,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'ELEVENLABS_API_KEY',
     },
     {
-      id: 'pexels',
+      id: Provider.PEXELS,
       name: 'Pexels Stock Video',
       category: 'visuals',
       badgeIcon: Camera,
@@ -605,7 +592,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'PEXELS_API_KEY',
     },
     {
-      id: 'pixabay',
+      id: Provider.PIXABAY,
       name: 'Pixabay Media',
       category: 'visuals',
       badgeIcon: Image,
@@ -614,7 +601,7 @@ export class ProviderMarketplaceComponent {
       apiKeyField: 'PIXABAY_API_KEY',
     },
     {
-      id: 'googleflow',
+      id: Provider.GOOGLE_FLOW,
       name: 'Google Labs Flow',
       category: 'visuals',
       badgeIcon: Waves,

@@ -29,6 +29,15 @@ import {
   Volume2,
   Zap,
 } from 'lucide-angular';
+import {
+  ElevenLabsModels,
+  GeminiModels,
+  GeminiTtsModels,
+  OpenAIModels,
+  OpenAITtsModels,
+  OpenRouterModels,
+  Provider,
+} from '@short-ia/shared';
 import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
 import {
   SUBTITLE_FONTS,
@@ -37,6 +46,8 @@ import {
 } from '../../models/subtitle-constants';
 import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
 import { JobService } from '../../services/job.service';
+import { ProviderStatusService } from '../../services/provider-status.service';
+import { ToastService } from '../../services/toast.service';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
@@ -267,12 +278,81 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="llmProvider"
                 >
                   <option value="">Auto (config global)</option>
-                  <option value="gemini">Gemini 2.5 Flash</option>
-                  <option value="openai">OpenAI GPT-4o Mini</option>
-                  <option value="openrouter">OpenRouter</option>
+
+                  <option [value]="Providers.GEMINI">
+                    Gemini {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                  </option>
+
+                  <option [value]="Providers.OPENAI">
+                    OpenAI {{ providerStatus.getOptionBadge(Providers.OPENAI, serverConfig()) }}
+                  </option>
+
+                  <option [value]="Providers.OPENROUTER">
+                    OpenRouter
+                    {{ providerStatus.getOptionBadge(Providers.OPENROUTER, serverConfig()) }}
+                  </option>
                 </select>
 
-                @if (llmProvider === 'openrouter') {
+                <!-- Sub-selector Modelo Gemini -->
+                @if (llmProvider === Providers.GEMINI) {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Modelo Gemini (Costo / Beneficio)
+                    </label>
+                    <select
+                      class="form-select"
+                      [(ngModel)]="geminiModel"
+                      (ngModelChange)="saveSettings()"
+                      name="geminiModel"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option [value]="GeminiModels.FLASH_2_5">
+                        ⚡ Gemini 2.5 Flash (Rápido y recomendado)
+                      </option>
+
+                      <option [value]="GeminiModels.FLASH_LITE_2_5">
+                        🚀 Gemini 2.5 Flash Lite (Ultra económico)
+                      </option>
+
+                      <option [value]="GeminiModels.PRO_2_5">
+                        🧠 Gemini 2.5 Pro (Alta complejidad)
+                      </option>
+                    </select>
+                  </div>
+                }
+
+                <!-- Sub-selector Modelo OpenAI -->
+                @if (llmProvider === Providers.OPENAI) {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Modelo OpenAI (Costo / Beneficio)
+                    </label>
+
+                    <select
+                      class="form-select"
+                      [(ngModel)]="openaiModel"
+                      (ngModelChange)="saveSettings()"
+                      name="openaiModel"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option [value]="OpenAIModels.GPT_4O_MINI">
+                        ⚡ GPT-4o Mini (Económico y alta calidad - Recomendado)
+                      </option>
+                      <option [value]="OpenAIModels.GPT_4O">
+                        🌟 GPT-4o (Modelo insignia completo)
+                      </option>
+                      <option [value]="OpenAIModels.O3_MINI">
+                        🧠 o3-mini (Razonamiento rápido)
+                      </option>
+                    </select>
+                  </div>
+                }
+
+                @if (llmProvider === Providers.OPENROUTER) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -283,21 +363,30 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     <select
                       class="form-select"
                       [ngModel]="
-                        isPresetOpenRouterModel(openrouterModel) ? openrouterModel : 'custom'
+                        isPresetOpenRouterModel(openrouterModel)
+                          ? openrouterModel
+                          : OpenRouterModels.CUSTOM
                       "
                       (ngModelChange)="onOpenRouterModelSelect($event)"
                       name="openrouterModelSelect"
                       style="font-size: 0.82rem; padding: 6px 10px;"
                     >
                       <option value="">Predeterminado (Configuración)</option>
-                      <option value="google/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
-                      <option value="deepseek/deepseek-v4-flash">DeepSeek V4 Flash</option>
-                      <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
-                      <option value="deepseek/deepseek-r1">DeepSeek R1</option>
-                      <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
-                      <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
-                      <option value="openai/gpt-4o">GPT-4o</option>
-                      <option value="custom">Otro personalizado...</option>
+                      <option [value]="OpenRouterModels.GEMINI_FLASH_LITE">
+                        ⚡ Gemini 2.5 Flash Lite (Ultra económico)
+                      </option>
+                      <option [value]="OpenRouterModels.DEEPSEEK_V3">
+                        🌊 DeepSeek V3 (Excelente costo-beneficio)
+                      </option>
+                      <option [value]="OpenRouterModels.DEEPSEEK_R1">
+                        🧠 DeepSeek R1 (Razonamiento profundo)
+                      </option>
+                      <option [value]="OpenRouterModels.LLAMA_3_3_70B">
+                        🦙 Llama 3.3 70B (Código abierto)
+                      </option>
+                      <option [value]="OpenRouterModels.GPT_4O_MINI">🤖 GPT-4o Mini</option>
+                      <option [value]="OpenRouterModels.GPT_4O">🌟 GPT-4o</option>
+                      <option [value]="OpenRouterModels.CUSTOM">✏️ Otro personalizado...</option>
                     </select>
 
                     @if (
@@ -367,13 +456,98 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="ttsProvider"
                 >
                   <option value="">Auto (config .env)</option>
-                  <option value="gemini">Gemini TTS (Auto)</option>
-                  <option value="gemini-2.5-flash-tts">Gemini 2.5 Flash TTS</option>
-                  <option value="gemini-2.5-pro-tts">Gemini 2.5 Pro TTS</option>
-                  <option value="gemini-3.1-flash-tts-preview">Gemini 3.1 Flash TTS Preview</option>
-                  <option value="elevenlabs">ElevenLabs</option>
-                  <option value="openai">OpenAI TTS</option>
+                  <option [value]="Providers.GEMINI">
+                    Gemini TTS {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.ELEVENLABS">
+                    ElevenLabs
+                    {{ providerStatus.getOptionBadge(Providers.ELEVENLABS, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.OPENAI">
+                    OpenAI TTS {{ providerStatus.getOptionBadge(Providers.OPENAI, serverConfig()) }}
+                  </option>
                 </select>
+
+                <!-- Sub-selector Motor Gemini TTS -->
+                @if (ttsProvider === Providers.GEMINI) {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Motor Gemini TTS
+                    </label>
+                    <select
+                      class="form-select"
+                      [(ngModel)]="geminiTtsModel"
+                      (ngModelChange)="saveSettings()"
+                      name="geminiTtsModel"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option [value]="GeminiTtsModels.FLASH_TTS_2_5">
+                        ⚡ Gemini 2.5 Flash TTS (Rápido y fluido)
+                      </option>
+                      <option [value]="GeminiTtsModels.PRO_TTS_2_5">
+                        🧠 Gemini 2.5 Pro TTS (Alta calidad)
+                      </option>
+                      <option [value]="GeminiTtsModels.FLASH_TTS_3_1_PREVIEW">
+                        🚀 Gemini 3.1 Flash TTS Preview
+                      </option>
+                    </select>
+                  </div>
+                }
+
+                <!-- Sub-selector ElevenLabs -->
+                @if (ttsProvider === Providers.ELEVENLABS) {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Modelo ElevenLabs
+                    </label>
+                    <select
+                      class="form-select"
+                      [(ngModel)]="elevenlabsModel"
+                      (ngModelChange)="saveSettings()"
+                      name="elevenlabsModel"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option [value]="ElevenLabsModels.MULTILINGUAL_V2">
+                        🌍 Multilingual V2 (Recomendado para Español)
+                      </option>
+                      <option [value]="ElevenLabsModels.FLASH_V2_5">
+                        ⚡ Eleven Flash V2.5 (Ultra rápido y bajo costo)
+                      </option>
+                      <option [value]="ElevenLabsModels.TURBO_V2_5">
+                        🚀 Eleven Turbo V2.5 (Baja latencia)
+                      </option>
+                    </select>
+                  </div>
+                }
+
+                <!-- Sub-selector OpenAI TTS -->
+                @if (ttsProvider === Providers.OPENAI) {
+                  <div style="margin-top: 8px;">
+                    <label
+                      style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
+                    >
+                      Modelo OpenAI TTS
+                    </label>
+                    <select
+                      class="form-select"
+                      [(ngModel)]="openaiTtsModel"
+                      (ngModelChange)="saveSettings()"
+                      name="openaiTtsModel"
+                      style="font-size: 0.82rem; padding: 6px 10px;"
+                    >
+                      <option [value]="OpenAITtsModels.TTS_1">
+                        ⚡ TTS-1 (Estándar - Económico y rápido)
+                      </option>
+                      <option [value]="OpenAITtsModels.TTS_1_HD">
+                        🎨 TTS-1-HD (Alta definición)
+                      </option>
+                    </select>
+                  </div>
+                }
               </div>
             </div>
 
@@ -405,15 +579,33 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="imageProvider"
                 >
                   <option value="">Auto (config .env)</option>
-                  <option value="hybrid">Híbrido (Stock video, fallback IA imágenes)</option>
-                  <option value="google-flow">Google Flow Bridge (Chrome Ext)</option>
-                  <option value="gemini">Gemini IA — generar imágenes</option>
-                  <option value="pexels">Pexels Stock</option>
-                  <option value="pixabay">Pixabay Stock</option>
-                  <option value="unsplash">Unsplash Stock (Fotos HD)</option>
-                  <option value="nasa">NASA Library (Ciencia/Espacio)</option>
-                  <option value="coverr">Coverr Video HD</option>
-                  <option value="local">Local manual + fallback stock</option>
+                  <option [value]="Providers.HYBRID">
+                    Híbrido (Stock video, fallback IA)
+                    {{ providerStatus.getOptionBadge(Providers.HYBRID, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.GOOGLE_FLOW_ALT">
+                    Google Flow Bridge
+                    {{ providerStatus.getOptionBadge(Providers.GOOGLE_FLOW, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.GEMINI">
+                    Gemini IA (Imágenes)
+                    {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.PEXELS">
+                    Pexels Stock
+                    {{ providerStatus.getOptionBadge(Providers.PEXELS, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.PIXABAY">
+                    Pixabay Stock
+                    {{ providerStatus.getOptionBadge(Providers.PIXABAY, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.UNSPLASH">
+                    Unsplash Stock (Fotos HD)
+                    {{ providerStatus.getOptionBadge(Providers.UNSPLASH, serverConfig()) }}
+                  </option>
+                  <option [value]="Providers.NASA">NASA Library (Ciencia/Espacio)</option>
+                  <option [value]="Providers.COVERR">Coverr Video HD</option>
+                  <option [value]="Providers.LOCAL">Local manual + fallback stock</option>
                 </select>
               </div>
 
@@ -893,6 +1085,18 @@ export class CreateJobComponent implements OnInit {
   @ViewChild('bgmAudioPlayer') bgmAudioPlayer!: ElementRef<HTMLAudioElement>;
 
   jobService = inject(JobService);
+  toastService = inject(ToastService);
+  providerStatus = inject(ProviderStatusService);
+  serverConfig = signal<any>({});
+
+  Provider = Provider;
+  Providers = Provider;
+  GeminiModels = GeminiModels;
+  OpenAIModels = OpenAIModels;
+  OpenRouterModels = OpenRouterModels;
+  GeminiTtsModels = GeminiTtsModels;
+  ElevenLabsModels = ElevenLabsModels;
+  OpenAITtsModels = OpenAITtsModels;
 
   ZapIcon = Zap;
   SettingsIcon = Settings;
@@ -921,13 +1125,18 @@ export class CreateJobComponent implements OnInit {
   topic = '';
   webSearch = true;
   llmProvider = '';
+  geminiModel = 'gemini-2.5-flash';
+  openaiModel = 'gpt-4o-mini';
   openrouterModel = '';
   tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
+  geminiTtsModel = 'gemini-2.5-flash-tts';
+  elevenlabsModel = 'eleven_multilingual_v2';
+  openaiTtsModel = 'tts-1';
   geminiVoice = 'Sadaltager';
   voiceStyle = 'happy';
-  voiceInstructions = 'acento colombiano paisa';
+  voiceInstructions = '';
   imageProvider = '';
   aspectRatio = '9:16';
   targetDuration = 60;
@@ -1092,10 +1301,15 @@ export class CreateJobComponent implements OnInit {
       const settings = {
         webSearch: this.webSearch,
         llmProvider: this.llmProvider,
+        geminiModel: this.geminiModel,
+        openaiModel: this.openaiModel,
         openrouterModel: this.openrouterModel,
         tone: this.tone,
         language: this.language,
         ttsProvider: this.ttsProvider,
+        geminiTtsModel: this.geminiTtsModel,
+        elevenlabsModel: this.elevenlabsModel,
+        openaiTtsModel: this.openaiTtsModel,
         geminiVoice: this.geminiVoice,
         voiceStyle: this.voiceStyle,
         voiceInstructions: this.voiceInstructions,
@@ -1143,10 +1357,15 @@ export class CreateJobComponent implements OnInit {
         const s = JSON.parse(saved);
         if (s.webSearch !== undefined) this.webSearch = s.webSearch;
         if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
+        if (s.geminiModel !== undefined) this.geminiModel = s.geminiModel;
+        if (s.openaiModel !== undefined) this.openaiModel = s.openaiModel;
         if (s.openrouterModel !== undefined) this.openrouterModel = s.openrouterModel;
         if (s.tone) this.tone = s.tone;
         if (s.language) this.language = s.language;
         if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
+        if (s.geminiTtsModel !== undefined) this.geminiTtsModel = s.geminiTtsModel;
+        if (s.elevenlabsModel !== undefined) this.elevenlabsModel = s.elevenlabsModel;
+        if (s.openaiTtsModel !== undefined) this.openaiTtsModel = s.openaiTtsModel;
         if (s.geminiVoice !== undefined) this.geminiVoice = s.geminiVoice;
         if (s.voiceStyle !== undefined) this.voiceStyle = s.voiceStyle;
         if (s.voiceInstructions !== undefined) this.voiceInstructions = s.voiceInstructions;
@@ -1174,20 +1393,46 @@ export class CreateJobComponent implements OnInit {
     // Sincronizar desde la BD del backend si existen valores por defecto guardados
     this.jobService.getSettings().subscribe({
       next: (config) => {
+        this.serverConfig.set(config);
+
+        if (config.PROVIDER_STATUSES) {
+          this.providerStatus.loadStatuses(config.PROVIDER_STATUSES as any);
+        }
+
         if (!localStorage.getItem(STORAGE_KEY)) {
-          if (config.DEFAULT_VOICE_INSTRUCTIONS)
+          if (config.DEFAULT_VOICE_INSTRUCTIONS) {
             this.voiceInstructions = config.DEFAULT_VOICE_INSTRUCTIONS;
-          if (config.DEFAULT_SUBTITLE_FONT) this.subFont = config.DEFAULT_SUBTITLE_FONT;
-          if (config.DEFAULT_SUBTITLE_SIZE) this.subSize = String(config.DEFAULT_SUBTITLE_SIZE);
-          if (config.DEFAULT_SUBTITLE_POSITION) this.subPosition = config.DEFAULT_SUBTITLE_POSITION;
-          if (config.DEFAULT_SUBTITLE_PRIMARY_COLOR)
+          }
+
+          if (config.DEFAULT_SUBTITLE_FONT) {
+            this.subFont = config.DEFAULT_SUBTITLE_FONT;
+          }
+
+          if (config.DEFAULT_SUBTITLE_SIZE) {
+            this.subSize = String(config.DEFAULT_SUBTITLE_SIZE);
+          }
+
+          if (config.DEFAULT_SUBTITLE_POSITION) {
+            this.subPosition = config.DEFAULT_SUBTITLE_POSITION;
+          }
+
+          if (config.DEFAULT_SUBTITLE_PRIMARY_COLOR) {
             this.subPrimaryColor = config.DEFAULT_SUBTITLE_PRIMARY_COLOR;
-          if (config.DEFAULT_SUBTITLE_ACTIVE_COLOR)
+          }
+
+          if (config.DEFAULT_SUBTITLE_ACTIVE_COLOR) {
             this.subActiveColor = config.DEFAULT_SUBTITLE_ACTIVE_COLOR;
-          if (config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK)
+          }
+
+          if (config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK) {
             this.subWords = Number(config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK);
-          if (config.DEFAULT_SUBTITLE_UPPERCASE !== undefined)
+          }
+
+          if (config.DEFAULT_SUBTITLE_UPPERCASE !== undefined) {
             this.subUppercase = config.DEFAULT_SUBTITLE_UPPERCASE;
+          }
+
+          this.subUppercase = config.DEFAULT_SUBTITLE_UPPERCASE;
         }
       },
     });
@@ -1250,15 +1495,20 @@ export class CreateJobComponent implements OnInit {
       topic: this.creationMode === 'single' ? this.topic : parsedBatchTopics[0],
       web_search: this.webSearch,
       llm_provider: this.llmProvider || undefined,
+      gemini_text_model: this.llmProvider === Provider.GEMINI ? this.geminiModel : undefined,
+      openai_model: this.llmProvider === Provider.OPENAI ? this.openaiModel : undefined,
       openrouter_model:
-        this.llmProvider === 'openrouter' &&
+        this.llmProvider === Provider.OPENROUTER &&
         this.openrouterModel &&
-        this.openrouterModel !== 'custom'
+        this.openrouterModel !== OpenRouterModels.CUSTOM
           ? this.openrouterModel
           : undefined,
       tone: this.tone,
       language: this.language,
       tts_provider: this.ttsProvider || undefined,
+      gemini_tts_model: this.ttsProvider === Provider.GEMINI ? this.geminiTtsModel : undefined,
+      elevenlabs_model: this.ttsProvider === Provider.ELEVENLABS ? this.elevenlabsModel : undefined,
+      openai_tts_model: this.ttsProvider === Provider.OPENAI ? this.openaiTtsModel : undefined,
       gemini_voice: this.geminiVoice || undefined,
       voice_style: this.voiceStyle || undefined,
       voice_instructions: this.voiceInstructions.trim() || undefined,

@@ -1,6 +1,7 @@
-import { google } from 'googleapis';
 import fs from 'fs';
+import { google } from 'googleapis';
 import path from 'path';
+import { configService } from './config.service';
 import { logger } from '../utils/logger';
 import { getDataDir } from '../utils/paths';
 
@@ -22,19 +23,37 @@ export interface UploadStatus {
 }
 
 export class YoutubeService {
-  private oauth2Client;
+  private oauth2Client: any;
   private credentialsPath: string;
   private uploadsInProgress: Map<string, UploadStatus> = new Map();
 
-  constructor() {
-    const clientId = process.env['YOUTUBE_CLIENT_ID'];
-    const clientSecret = process.env['YOUTUBE_CLIENT_SECRET'];
-    const redirectUri =
-      process.env['YOUTUBE_REDIRECT_URI'] ?? 'http://localhost:3030/api/publish/youtube/callback';
+  private getRedirectUri(): string {
+    const config = configService.getConfig();
+    if (config.YOUTUBE_REDIRECT_URI && config.YOUTUBE_REDIRECT_URI.trim()) {
+      return config.YOUTUBE_REDIRECT_URI.trim();
+    }
 
+    const port = config.PORT || 3030;
+    return `http://localhost:${port}/api/publish/youtube/callback`;
+  }
+
+  private updateOAuthClient() {
+    const config = configService.getConfig();
+    const clientId = config.YOUTUBE_CLIENT_ID;
+    const clientSecret = config.YOUTUBE_CLIENT_SECRET;
+    const redirectUri = this.getRedirectUri();
+
+    const currentCreds = this.oauth2Client?.credentials;
     this.oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
-    this.credentialsPath = path.join(getDataDir(), 'youtube-credentials.json');
 
+    if (currentCreds && (currentCreds.access_token || currentCreds.refresh_token)) {
+      this.oauth2Client.setCredentials(currentCreds);
+    }
+  }
+
+  constructor() {
+    this.credentialsPath = path.join(getDataDir(), 'youtube-credentials.json');
+    this.updateOAuthClient();
     this.loadCredentials();
   }
 
@@ -88,6 +107,8 @@ export class YoutubeService {
    * Genera el enlace de autenticación de Google para que el usuario dé su consentimiento.
    */
   getAuthUrl(): string {
+    this.updateOAuthClient();
+
     return this.oauth2Client.generateAuthUrl({
       access_type: 'offline', // Muy importante para recibir el refresh_token
       scope: [
@@ -102,6 +123,7 @@ export class YoutubeService {
    * Intercambia el código de callback por los tokens definitivos.
    */
   async handleCallback(code: string): Promise<void> {
+    this.updateOAuthClient();
     const { tokens } = await this.oauth2Client.getToken(code);
     this.oauth2Client.setCredentials(tokens);
     this.saveCredentials(tokens);

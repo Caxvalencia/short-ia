@@ -68,6 +68,7 @@ export interface AppConfig {
   APP_LANGUAGE?: AppLanguage;
   APP_THEME?: AppTheme;
   OUTPUT_DIR?: string;
+  PROVIDER_STATUSES?: Record<string, string>;
 }
 
 // Lista de nombres de campos que contienen información confidencial (secretos/API keys)
@@ -84,12 +85,14 @@ const SECRET_KEYS = new Set([
 ]);
 
 class ConfigService {
+  private inMemoryConfig: Record<string, string> = {};
+
   constructor() {
     this.initDatabaseConfig();
   }
 
   /**
-   * Carga las configuraciones guardadas en la base de datos SQLite y las inyecta en process.env.
+   * Carga las configuraciones guardadas en la base de datos SQLite en un almacén en memoria privado.
    */
   public initDatabaseConfig(): void {
     try {
@@ -105,22 +108,102 @@ class ConfigService {
         }
 
         if (plainValue) {
-          process.env[key] = plainValue;
+          this.inMemoryConfig[key] = plainValue;
         }
       }
 
-      logger.debug(
-        '[ConfigService] Configuraciones cargadas desde la base de datos SQLite con éxito',
-      );
+      logger.debug('[ConfigService] Configuraciones cargadas en memoria privada con éxito');
     } catch (error) {
       logger.error(`[ConfigService] Error al inicializar configuraciones desde DB: ${error}`);
     }
   }
 
+  private get(key: string, defaultValue = ''): string {
+    return this.inMemoryConfig[key] ?? process.env[key] ?? defaultValue;
+  }
+
   /**
-   * Obtiene la configuración activa del sistema con enmascaramiento seguro para visualización pública.
+   * Obtiene la configuración activa completa del sistema para uso interno del backend.
    */
   public getConfig(): AppConfig {
+    return {
+      OPENAI_API_KEY: this.get('OPENAI_API_KEY'),
+      GEMINI_API_KEY: this.get('GEMINI_API_KEY'),
+      OPEN_ROUTER_API_KEY: this.get('OPEN_ROUTER_API_KEY'),
+      ELEVENLABS_API_KEY: this.get('ELEVENLABS_API_KEY'),
+      PEXELS_API_KEY: this.get('PEXELS_API_KEY'),
+      PIXABAY_API_KEY: this.get('PIXABAY_API_KEY'),
+      UNSPLASH_API_KEY: this.get('UNSPLASH_API_KEY'),
+      FREESOUND_API_KEY: this.get('FREESOUND_API_KEY'),
+
+      LLM_PROVIDER: this.get('LLM_PROVIDER', 'gemini'),
+      TTS_PROVIDER: this.get('TTS_PROVIDER', 'gemini'),
+      IMAGE_PROVIDER: this.get('IMAGE_PROVIDER', 'pexels'),
+
+      OPENAI_MODEL: this.get('OPENAI_MODEL', 'gpt-4o-mini'),
+      GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', 'gemini-2.5-flash'),
+      GEMINI_TTS_MODEL: this.get('GEMINI_TTS_MODEL', 'gemini-2.5-flash-tts'),
+      GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', 'Puck'),
+      OPEN_ROUTER_MODEL: this.get('OPEN_ROUTER_MODEL', 'google/gemini-2.5-flash-lite'),
+
+      METADATA_LLM_PROVIDER: this.get('METADATA_LLM_PROVIDER', 'openrouter'),
+      METADATA_OPENROUTER_MODEL: this.get(
+        'METADATA_OPENROUTER_MODEL',
+        'google/gemini-2.5-flash-lite',
+      ),
+      METADATA_OPENAI_MODEL: this.get('METADATA_OPENAI_MODEL', 'gpt-4o-mini'),
+      METADATA_GEMINI_MODEL: this.get('METADATA_GEMINI_MODEL', 'gemini-2.5-flash-lite'),
+
+      PORT: parseInt(this.get('PORT', '3030'), 10),
+      VIDEO_WIDTH: parseInt(this.get('VIDEO_WIDTH', '1080'), 10),
+      VIDEO_HEIGHT: parseInt(this.get('VIDEO_HEIGHT', '1920'), 10),
+      VIDEO_FPS: parseInt(this.get('VIDEO_FPS', '30'), 10),
+      DEFAULT_ASPECT_RATIO: this.get('DEFAULT_ASPECT_RATIO', '9:16'),
+      DEFAULT_TARGET_DURATION_SECONDS: parseInt(
+        this.get('DEFAULT_TARGET_DURATION_SECONDS', '60'),
+        10,
+      ),
+      DEFAULT_NUM_SCENES: parseInt(this.get('DEFAULT_NUM_SCENES', '6'), 10),
+      DEFAULT_CLIP_DURATION_SECONDS: parseInt(this.get('DEFAULT_CLIP_DURATION_SECONDS', '10'), 10),
+      BACKGROUND_MUSIC_VOLUME: parseFloat(this.get('BACKGROUND_MUSIC_VOLUME', '0.2')),
+      DEFAULT_BGM_MODE: this.get('DEFAULT_BGM_MODE', 'tone'),
+
+      YOUTUBE_CLIENT_ID: this.get('YOUTUBE_CLIENT_ID'),
+      YOUTUBE_CLIENT_SECRET: this.get('YOUTUBE_CLIENT_SECRET'),
+      YOUTUBE_REDIRECT_URI:
+        this.get('YOUTUBE_REDIRECT_URI') ||
+        `http://localhost:${this.get('PORT', '3030')}/api/publish/youtube/callback`,
+
+      DEFAULT_SUBTITLE_FONT: this.get('DEFAULT_SUBTITLE_FONT', 'Helvetica'),
+      DEFAULT_SUBTITLE_SIZE: parseInt(this.get('DEFAULT_SUBTITLE_SIZE', '120'), 10),
+      DEFAULT_SUBTITLE_POSITION: this.get('DEFAULT_SUBTITLE_POSITION', 'center'),
+      DEFAULT_SUBTITLE_PRIMARY_COLOR: this.get('DEFAULT_SUBTITLE_PRIMARY_COLOR', '#FFFFFF'),
+      DEFAULT_SUBTITLE_ACTIVE_COLOR: this.get('DEFAULT_SUBTITLE_ACTIVE_COLOR', '#FFFF00'),
+      DEFAULT_SUBTITLE_WORDS_PER_BLOCK: parseInt(
+        this.get('DEFAULT_SUBTITLE_WORDS_PER_BLOCK', '3'),
+        10,
+      ),
+      DEFAULT_SUBTITLE_UPPERCASE: this.get('DEFAULT_SUBTITLE_UPPERCASE', 'true') === 'true',
+      DEFAULT_VOICE_INSTRUCTIONS: this.get('DEFAULT_VOICE_INSTRUCTIONS', ''),
+
+      CLEANUP_ON_COMPLETE: this.get('CLEANUP_ON_COMPLETE', 'false') === 'true',
+
+      APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.SPANISH) as AppLanguage,
+      APP_THEME: this.get('APP_THEME', AppTheme.DARK) as AppTheme,
+      OUTPUT_DIR:
+        this.get('OUTPUT_DIR') && path.isAbsolute(this.get('OUTPUT_DIR'))
+          ? this.get('OUTPUT_DIR')
+          : getOutputDir(),
+      PROVIDER_STATUSES: this.getProviderStatuses(),
+    };
+  }
+
+  /**
+   * Obtiene la configuración con enmascaramiento seguro para visualización pública en el frontend.
+   */
+  public getPublicConfig(): AppConfig {
+    const config = this.getConfig();
+
     const maskedKey = (val?: string) => {
       if (!val) return '';
       if (val.length <= 8) return '********';
@@ -129,75 +212,35 @@ class ConfigService {
     };
 
     return {
-      OPENAI_API_KEY: maskedKey(process.env['OPENAI_API_KEY']),
-      GEMINI_API_KEY: maskedKey(process.env['GEMINI_API_KEY']),
-      OPEN_ROUTER_API_KEY: maskedKey(process.env['OPEN_ROUTER_API_KEY']),
-      ELEVENLABS_API_KEY: maskedKey(process.env['ELEVENLABS_API_KEY']),
-      PEXELS_API_KEY: maskedKey(process.env['PEXELS_API_KEY']),
-      PIXABAY_API_KEY: maskedKey(process.env['PIXABAY_API_KEY']),
-      UNSPLASH_API_KEY: maskedKey(process.env['UNSPLASH_API_KEY']),
-      FREESOUND_API_KEY: maskedKey(process.env['FREESOUND_API_KEY']),
-
-      LLM_PROVIDER: process.env['LLM_PROVIDER'] || 'gemini',
-      TTS_PROVIDER: process.env['TTS_PROVIDER'] || 'gemini',
-      IMAGE_PROVIDER: process.env['IMAGE_PROVIDER'] || 'pexels',
-
-      OPENAI_MODEL: process.env['OPENAI_MODEL'] || 'gpt-4o',
-      GEMINI_TEXT_MODEL: process.env['GEMINI_TEXT_MODEL'] || 'gemini-2.5-flash',
-      GEMINI_TTS_MODEL: process.env['GEMINI_TTS_MODEL'] || 'gemini-2.5-flash-preview-tts',
-      GEMINI_TTS_VOICE: process.env['GEMINI_TTS_VOICE'] || 'Puck',
-      OPEN_ROUTER_MODEL: process.env['OPEN_ROUTER_MODEL'] || 'google/gemini-2.5-flash-lite',
-
-      METADATA_LLM_PROVIDER: process.env['METADATA_LLM_PROVIDER'] || 'openrouter',
-      METADATA_OPENROUTER_MODEL:
-        process.env['METADATA_OPENROUTER_MODEL'] || 'google/gemini-2.5-flash-lite',
-      METADATA_OPENAI_MODEL: process.env['METADATA_OPENAI_MODEL'] || 'gpt-4o-mini',
-      METADATA_GEMINI_MODEL: process.env['METADATA_GEMINI_MODEL'] || 'gemini-2.5-flash-lite',
-
-      PORT: parseInt(process.env['PORT'] || '3030', 10),
-      VIDEO_WIDTH: parseInt(process.env['VIDEO_WIDTH'] || '1080', 10),
-      VIDEO_HEIGHT: parseInt(process.env['VIDEO_HEIGHT'] || '1920', 10),
-      VIDEO_FPS: parseInt(process.env['VIDEO_FPS'] || '30', 10),
-      DEFAULT_ASPECT_RATIO: process.env['DEFAULT_ASPECT_RATIO'] || '9:16',
-      DEFAULT_TARGET_DURATION_SECONDS: parseInt(
-        process.env['DEFAULT_TARGET_DURATION_SECONDS'] || '60',
-        10,
-      ),
-      DEFAULT_NUM_SCENES: parseInt(process.env['DEFAULT_NUM_SCENES'] || '6', 10),
-      DEFAULT_CLIP_DURATION_SECONDS: parseInt(
-        process.env['DEFAULT_CLIP_DURATION_SECONDS'] || '10',
-        10,
-      ),
-      BACKGROUND_MUSIC_VOLUME: parseFloat(process.env['BACKGROUND_MUSIC_VOLUME'] || '0.2'),
-      DEFAULT_BGM_MODE: process.env['DEFAULT_BGM_MODE'] || 'tone',
-
-      YOUTUBE_CLIENT_ID: process.env['YOUTUBE_CLIENT_ID'] || '',
-      YOUTUBE_CLIENT_SECRET: maskedKey(process.env['YOUTUBE_CLIENT_SECRET']),
-      YOUTUBE_REDIRECT_URI:
-        process.env['YOUTUBE_REDIRECT_URI'] || 'http://localhost:3030/api/publish/youtube/callback',
-
-      DEFAULT_SUBTITLE_FONT: process.env['DEFAULT_SUBTITLE_FONT'] || 'Helvetica',
-      DEFAULT_SUBTITLE_SIZE: parseInt(process.env['DEFAULT_SUBTITLE_SIZE'] || '120', 10),
-      DEFAULT_SUBTITLE_POSITION: process.env['DEFAULT_SUBTITLE_POSITION'] || 'center',
-      DEFAULT_SUBTITLE_PRIMARY_COLOR: process.env['DEFAULT_SUBTITLE_PRIMARY_COLOR'] || '#FFFFFF',
-      DEFAULT_SUBTITLE_ACTIVE_COLOR: process.env['DEFAULT_SUBTITLE_ACTIVE_COLOR'] || '#FFFF00',
-      DEFAULT_SUBTITLE_WORDS_PER_BLOCK: parseInt(
-        process.env['DEFAULT_SUBTITLE_WORDS_PER_BLOCK'] || '3',
-        10,
-      ),
-      DEFAULT_SUBTITLE_UPPERCASE: (process.env['DEFAULT_SUBTITLE_UPPERCASE'] || 'true') === 'true',
-      DEFAULT_VOICE_INSTRUCTIONS:
-        process.env['DEFAULT_VOICE_INSTRUCTIONS'] || 'acento paisa colombiano',
-
-      CLEANUP_ON_COMPLETE: (process.env['CLEANUP_ON_COMPLETE'] || 'false') === 'true',
-
-      APP_LANGUAGE: (process.env['APP_LANGUAGE'] as AppLanguage) || AppLanguage.SPANISH,
-      APP_THEME: (process.env['APP_THEME'] as AppTheme) || AppTheme.DARK,
-      OUTPUT_DIR:
-        process.env['OUTPUT_DIR'] && path.isAbsolute(process.env['OUTPUT_DIR'])
-          ? process.env['OUTPUT_DIR']
-          : getOutputDir(),
+      ...config,
+      OPENAI_API_KEY: maskedKey(config.OPENAI_API_KEY),
+      GEMINI_API_KEY: maskedKey(config.GEMINI_API_KEY),
+      OPEN_ROUTER_API_KEY: maskedKey(config.OPEN_ROUTER_API_KEY),
+      ELEVENLABS_API_KEY: maskedKey(config.ELEVENLABS_API_KEY),
+      PEXELS_API_KEY: maskedKey(config.PEXELS_API_KEY),
+      PIXABAY_API_KEY: maskedKey(config.PIXABAY_API_KEY),
+      UNSPLASH_API_KEY: maskedKey(config.UNSPLASH_API_KEY),
+      FREESOUND_API_KEY: maskedKey(config.FREESOUND_API_KEY),
+      YOUTUBE_CLIENT_SECRET: maskedKey(config.YOUTUBE_CLIENT_SECRET),
     };
+  }
+
+  public getProviderStatuses(): Record<string, string> {
+    try {
+      const all = settingsRepository.getAllSettings();
+      const result: Record<string, string> = {};
+
+      for (const [key, item] of Object.entries(all)) {
+        if (key.startsWith('STATUS_') && item.value) {
+          const provider = key.replace('STATUS_', '').toLowerCase();
+          result[provider] = item.value;
+        }
+      }
+
+      return result;
+    } catch {
+      return {};
+    }
   }
 
   /**
@@ -220,8 +263,13 @@ class ConfigService {
       // Guardar en la base de datos SQLite
       settingsRepository.setSetting(key, dbValue, isSecret);
 
-      // Actualizar en caliente process.env
-      process.env[key] = strVal;
+      // Actualizar en el objeto de memoria privado de la clase
+      this.inMemoryConfig[key] = strVal;
+
+      // Mantener process.env solo para variables NO secretas si fuera necesario
+      if (!isSecret) {
+        process.env[key] = strVal;
+      }
     }
 
     logger.info('[ConfigService] Configuraciones actualizadas y encriptadas en la base de datos');

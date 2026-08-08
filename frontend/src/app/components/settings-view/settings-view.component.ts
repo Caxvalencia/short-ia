@@ -29,8 +29,9 @@ import {
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
-import { AppLanguage, AppTheme, KeyConnectionStatus, KeyStatus } from '@short-ia/shared';
+import { AppLanguage, AppTheme, KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
 import { I18nService } from '../../services/i18n.service';
+import { ProviderStatusService } from '../../services/provider-status.service';
 import { ThemeService } from '../../services/theme.service';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
 import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-marketplace.component';
@@ -687,8 +688,6 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
         ></app-provider-marketplace>
       </div>
 
-
-
       <!-- Modal Reutilizable de Ayuda Paso a Paso para Proveedores/Keys -->
       <app-config-help-modal
         [guideKey]="activeHelpKey()"
@@ -779,10 +778,12 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     private http: HttpClient,
     public i18n: I18nService,
     public theme: ThemeService,
+    public providerStatus: ProviderStatusService,
   ) {}
 
   AppTheme = AppTheme;
   AppLanguage = AppLanguage;
+  Provider = Provider;
 
   onLanguageChange(lang: AppLanguage) {
     this.i18n.setLanguage(lang);
@@ -843,12 +844,16 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   verifyLicense() {
     if (!this.licenseKeyInput.trim()) {
       this.toast.error('Por favor ingresa la clave de licencia enviada por Gumroad.');
+
       return;
     }
+
     this.verifyingLicense.set(true);
+
     this.http.post<any>('/api/license/verify', { license_key: this.licenseKeyInput }).subscribe({
       next: (res) => {
         this.verifyingLicense.set(false);
+
         if (res.success) {
           this.toast.success(res.message);
           this.licenseStatus.set(res.status);
@@ -883,15 +888,18 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.testingKey.update((map) => ({ ...map, [provider]: false }));
 
         if (res.success) {
+          this.providerStatus.setStatus(provider, KeyStatus.CONNECTED);
           this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.CONNECTED }));
           this.toast.success(res.message);
         } else {
+          this.providerStatus.setStatus(provider, KeyStatus.ERROR);
           this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.ERROR }));
           this.toast.error(res.message);
         }
       },
       error: (err) => {
         this.testingKey.update((map) => ({ ...map, [provider]: false }));
+        this.providerStatus.setStatus(provider, KeyStatus.ERROR);
         this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.ERROR }));
         this.toast.error(err.error?.message || `Error al validar key de ${provider}`);
       },
@@ -924,6 +932,31 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     this.jobService.getSettings().subscribe({
       next: (res) => {
         this.config = res;
+        const savedLocalTheme = localStorage.getItem('shortia_theme') as AppTheme;
+
+        if (savedLocalTheme) {
+          this.config.APP_THEME = this.theme.themeMode();
+        } else if (res.APP_THEME) {
+          this.theme.setTheme(res.APP_THEME);
+        } else {
+          this.config.APP_THEME = this.theme.themeMode();
+        }
+
+        const savedLocalLang = localStorage.getItem('shortia_lang') as AppLanguage;
+
+        if (savedLocalLang) {
+          this.config.APP_LANGUAGE = this.i18n.currentLanguage();
+        } else if (res.APP_LANGUAGE) {
+          this.i18n.setLanguage(res.APP_LANGUAGE);
+        } else {
+          this.config.APP_LANGUAGE = this.i18n.currentLanguage();
+        }
+
+        if (res.PROVIDER_STATUSES) {
+          this.providerStatus.loadStatuses(res.PROVIDER_STATUSES as any);
+        }
+
+        this.keyStatusMap.set(this.providerStatus.statusMap());
       },
       error: (err) => this.toast.error('Error al cargar la configuración'),
     });

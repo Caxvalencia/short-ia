@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
+import { configService } from './config.service';
 import { performWebResearch } from './web-search.service';
 
 export function buildSystemPrompt(options?: ScriptOptions): string {
@@ -109,14 +110,20 @@ export class OpenAIService implements ILLMService {
   private model: string;
 
   constructor() {
-    const apiKey = process.env['OPENAI_API_KEY'];
-    if (!apiKey) throw new Error('OPENAI_API_KEY no está configurada');
+    const config = configService.getConfig();
+    const apiKey = config.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error('OPENAI_API_KEY no está configurada');
+    }
+
     this.client = new OpenAI({ apiKey });
-    this.model = process.env['OPENAI_MODEL'] ?? 'gpt-4o';
+    this.model = config.OPENAI_MODEL!;
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
-    logger.info(`[OpenAI] Generando guión para: "${topic}"`, { model: this.model });
+    const activeModel = this.model;
+    logger.info(`[OpenAI] Generando guión para: "${topic}"`, { model: activeModel });
 
     const targetDurationSeconds = options?.target_duration_seconds ?? 60;
     const numScenes = options?.num_scenes ?? 6;

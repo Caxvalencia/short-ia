@@ -9,13 +9,19 @@ import { performWebResearch } from './web-search.service';
  * OpenRouter es compatible con la API de OpenAI,
  * simplemente usa una base URL diferente y soporta cientos de modelos.
  */
+import { configService } from './config.service';
+
 export class OpenRouterService implements ILLMService {
   private client: OpenAI;
   private model: string;
 
   constructor() {
-    const apiKey = process.env['OPEN_ROUTER_API_KEY'];
-    if (!apiKey) throw new Error('OPEN_ROUTER_API_KEY no está configurada');
+    const config = configService.getConfig();
+    const apiKey = config.OPEN_ROUTER_API_KEY;
+
+    if (!apiKey) {
+      throw new Error('OPEN_ROUTER_API_KEY no está configurada');
+    }
 
     this.client = new OpenAI({
       apiKey,
@@ -26,14 +32,12 @@ export class OpenRouterService implements ILLMService {
       },
     });
 
-    this.model = process.env['OPEN_ROUTER_MODEL'] ?? 'google/gemini-2.5-flash-lite';
+    this.model = config.OPEN_ROUTER_MODEL!;
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
-    const activeModel =
-      options?.openrouter_model ||
-      process.env['OPEN_ROUTER_MODEL'] ||
-      'google/gemini-2.5-flash-lite';
+    const activeModel = options?.openrouter_model || this.model;
+
     logger.info(`[OpenRouter] Generando guión para: "${topic}"`, { model: activeModel });
 
     const targetDurationSeconds = options?.target_duration_seconds ?? 60;

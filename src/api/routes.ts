@@ -1893,7 +1893,8 @@ router.get('/flow-bridge/status', (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────────────
 router.get('/settings', (_req: Request, res: Response) => {
   const { configService } = require('../services/config.service');
-  res.json(configService.getConfig());
+
+  res.json(configService.getPublicConfig());
 });
 
 // ──────────────────────────────────────────────────────────────────
@@ -1932,6 +1933,15 @@ router.post('/settings/test-key', async (req: Request, res: Response) => {
     String(provider),
     key ? String(key) : undefined,
   );
+
+  if (result) {
+    try {
+      const { settingsRepository } = require('../db/repository');
+      const statusVal = result.success ? 'connected' : 'error';
+
+      settingsRepository.setSetting(`STATUS_${String(provider).toUpperCase()}`, statusVal);
+    } catch {}
+  }
 
   res.json(result);
 });
