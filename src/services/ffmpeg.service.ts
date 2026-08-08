@@ -1,7 +1,13 @@
-import { logger } from '../utils/logger';
 import ffmpeg from 'fluent-ffmpeg';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
+import { logger } from '../utils/logger';
+
+// Configurar ruta de ffmpeg: FFMPEG_PATH lo establece Electron en modo empaquetado
+if (process.env['FFMPEG_PATH']) {
+  ffmpeg.setFfmpegPath(process.env['FFMPEG_PATH']);
+  logger.debug(`[FFmpegService] Using ffmpeg from FFMPEG_PATH: ${process.env['FFMPEG_PATH']}`);
+}
 
 export class FFMpegService {
   private width: number;

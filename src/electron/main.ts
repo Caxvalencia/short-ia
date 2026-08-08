@@ -1,106 +1,49 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
-import ffmpegStatic from 'ffmpeg-static';
-import fluentFfmpeg from 'fluent-ffmpeg';
-import http from 'http';
 import { createRequire } from 'module';
 import path from 'path';
 
-// Crear require compatible con ESM y CommonJS apuntando al package.json de la raíz
-const projectRequire = createRequire(path.resolve(process.cwd(), 'package.json'));
+// createRequire basado en el archivo compilado para resolver módulos correctamente
+const projectRequire = createRequire(__filename);
 
 // Configurar nombre de la aplicación
 const appName = 'Short-IA Studio';
 app.setName(appName);
 
-// Asegurar ruta de FFmpeg nativo en modo Desktop
-if (ffmpegStatic && typeof ffmpegStatic === 'string') {
+// Configurar FFMPEG_PATH para que el backend pueda encontrar el binario nativo
+// (se establece antes de cargar el backend vía projectRequire)
+if (app.isPackaged) {
   const resourcesPath = (process as unknown as { resourcesPath?: string }).resourcesPath ?? '';
-  const resolvedFfmpeg = app.isPackaged ? path.join(resourcesPath, 'ffmpeg') : ffmpegStatic;
-  fluentFfmpeg.setFfmpegPath(resolvedFfmpeg);
+  const ffmpegBin = path.join(
+    resourcesPath,
+    'app.asar.unpacked',
+    'node_modules',
+    'ffmpeg-static',
+    'ffmpeg',
+  );
+  process.env['FFMPEG_PATH'] = ffmpegBin;
+  console.log('[Electron] FFMPEG_PATH configurado:', ffmpegBin);
 }
 
 let mainWindow: BrowserWindow | null = null;
 const DEFAULT_PORT = 3030;
-let activeServerPort = process.env['PORT'] ? parseInt(process.env['PORT'], 10) : DEFAULT_PORT;
-
-function waitForServer(
-  startPort = DEFAULT_PORT,
-  maxTries = 15,
-  timeoutMs = 15000,
-): Promise<number> {
-  const startTime = Date.now();
-
-  return new Promise((resolve) => {
-    const check = () => {
-      let resolved = false;
-
-      for (let port = startPort; port < startPort + maxTries; port++) {
-        const req = http.get(`http://localhost:${port}/health`, (res) => {
-          if (!resolved && res.statusCode && res.statusCode < 400) {
-            resolved = true;
-            activeServerPort = port;
-            console.log(`[Electron] Backend detectado y activo en http://localhost:${port}`);
-            resolve(port);
-          }
-        });
-
-        req.on('error', () => {
-          // Ignorar puerto inactivo
-        });
-
-        req.setTimeout(800, () => req.destroy());
-      }
-
-      if (!resolved) {
-        if (Date.now() - startTime > timeoutMs) {
-          resolve(startPort);
-        } else {
-          setTimeout(check, 400);
-        }
-      }
-    };
-
-    check();
-  });
-}
+let activeServerPort = DEFAULT_PORT;
 
 function createMenu() {
   const template: Electron.MenuItemConstructorOptions[] = [
     {
       label: appName,
       submenu: [
-        {
-          label: `Acerca de ${appName}`,
-          click: () => {
-            if (!mainWindow) {
-              return;
-            }
-
-            dialog.showMessageBox(mainWindow, {
-              type: 'info',
-              title: `Acerca de ${appName}`,
-              message: appName,
-              detail: `Versión ${app.getVersion()}\nGenerador automático de videos cortos (Shorts/Reels) con IA.\n\nLicencia Comercial BYOK`,
-              buttons: ['OK'],
-            });
-          },
-        },
+        { role: 'about', label: `Acerca de ${appName}` },
         { type: 'separator' },
-        { role: 'services' },
-        { type: 'separator' },
-        { role: 'hide', label: `Ocultar ${appName}` },
-        { role: 'hideOthers', label: 'Ocultar otras' },
+        { role: 'hide', label: 'Ocultar' },
+        { role: 'hideOthers', label: 'Ocultar otros' },
         { role: 'unhide', label: 'Mostrar todo' },
         { type: 'separator' },
-        { role: 'quit', label: `Salir de ${appName}` },
+        { role: 'quit', label: 'Salir' },
       ],
     },
     {
-      label: 'Archivo',
-      submenu: [{ role: 'close', label: 'Cerrar ventana' }],
-    },
-    {
-      label: 'Editar',
+      label: 'Edición',
       submenu: [
         { role: 'undo', label: 'Deshacer' },
         { role: 'redo', label: 'Rehacer' },
@@ -115,9 +58,10 @@ function createMenu() {
       label: 'Ver',
       submenu: [
         { role: 'reload', label: 'Recargar' },
+        { role: 'forceReload', label: 'Forzar recarga' },
         { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
         { type: 'separator' },
-        { role: 'resetZoom', label: 'Tamaño real' },
+        { role: 'resetZoom', label: 'Tamaño original' },
         { role: 'zoomIn', label: 'Acercar' },
         { role: 'zoomOut', label: 'Alejar' },
         { type: 'separator' },
@@ -137,8 +81,14 @@ function createMenu() {
 }
 
 function createWindow() {
-  const iconPath = path.resolve(process.cwd(), 'public/favicon.ico');
-  const preloadPath = path.resolve(process.cwd(), 'src/electron/preload.js');
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar', 'public', 'favicon.ico')
+    : path.resolve(process.cwd(), 'public', 'favicon.ico');
+
+  const preloadPath = path.join(__dirname, 'preload.js');
+
+  console.log('[Electron] Creando ventana. preloadPath:', preloadPath);
+  console.log('[Electron] activeServerPort:', activeServerPort);
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -147,6 +97,7 @@ function createWindow() {
     minHeight: 680,
     title: appName,
     icon: iconPath,
+    show: true,
     webPreferences: {
       preload: preloadPath,
       nodeIntegration: false,
@@ -154,46 +105,86 @@ function createWindow() {
     },
   });
 
-  const targetUrl = `http://localhost:${activeServerPort}`;
+  mainWindow.webContents.on('did-fail-load', (_e, code, desc) => {
+    console.error(`[Electron] did-fail-load: ${code} ${desc}`);
+  });
 
-  mainWindow.loadURL(targetUrl).catch((err: unknown) => {
-    console.error('Error al cargar la aplicación en Electron:', err);
-    setTimeout(() => {
-      mainWindow?.loadURL(targetUrl);
-    }, 1000);
+  mainWindow.webContents.on('did-finish-load', () => {
+    console.log('[Electron] did-finish-load OK');
+    mainWindow?.show();
+    mainWindow?.focus();
+  });
+
+  mainWindow.webContents.on('render-process-gone', (_e, details) => {
+    console.error('[Electron] render-process-gone:', details.reason, details.exitCode);
   });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+
+  // Reintentar loadURL hasta que el backend esté disponible
+  let attempts = 0;
+  const tryLoadUrl = () => {
+    const targetUrl = `http://localhost:${activeServerPort}`;
+
+    attempts++;
+    console.log(`[Electron] loadURL intento ${attempts}: ${targetUrl}`);
+
+    mainWindow
+      ?.loadURL(targetUrl)
+      .then(() => {
+        console.log('[Electron] loadURL exitoso en intento', attempts);
+      })
+      .catch((err: unknown) => {
+        console.log(`[Electron] loadURL falló: ${String(err)}`);
+
+        if (attempts < 40) {
+          setTimeout(tryLoadUrl, 500);
+        } else {
+          console.error('[Electron] No se pudo cargar la app después de 40 intentos.');
+        }
+      });
+  };
+
+  tryLoadUrl();
 }
 
 // Iniciar Express Server
-async function startBackend() {
+function startBackend() {
   try {
     const indexPath = app.isPackaged
-      ? path.resolve(process.resourcesPath, 'app.asar/dist/index.js')
+      ? path.join(__dirname, '..', 'index.js')
       : path.resolve(process.cwd(), 'src/index.ts');
 
+    console.log('[Electron] Cargando backend desde:', indexPath);
     projectRequire(indexPath);
-    console.log('[Electron] Servidor Express backend inicializado desde:', indexPath);
+    console.log('[Electron] Backend cargado.');
+
+    // Leer el puerto que Express asignó
+    setTimeout(() => {
+      const envPort = process.env['PORT'];
+
+      if (envPort) {
+        activeServerPort = parseInt(envPort, 10);
+        console.log(`[Electron] Puerto del backend detectado: ${activeServerPort}`);
+      }
+    }, 2000);
   } catch (err: unknown) {
     const errorMsg = (err as { code?: string; message?: string })?.message ?? String(err);
 
     if (errorMsg.includes('EADDRINUSE')) {
-      console.log('[Electron] Servidor Express activo en puerto ocupado');
+      console.log('[Electron] Puerto ya en uso - backend ya activo.');
     } else {
-      console.error('[Electron] Error al iniciar backend Express:', errorMsg);
+      console.error('[Electron] Error al iniciar backend:', errorMsg);
     }
   }
 }
 
-app.whenReady().then(async () => {
+app.whenReady().then(() => {
+  console.log('[Electron] App lista.');
   createMenu();
-
-  await startBackend();
-  // Escanear y esperar a que el servidor HTTP responda en el puerto activo
-  await waitForServer(3030, 15);
+  startBackend();
   createWindow();
 
   app.on('activate', () => {
@@ -209,7 +200,7 @@ app.on('window-all-closed', () => {
   }
 });
 
-// ── IPC Handlers Nativo (Reutilizado de audit-e14 & optimizado) ──
+// ── IPC Handlers Nativo ──
 
 ipcMain.handle('desktop:select-output-folder', async () => {
   if (!mainWindow) {

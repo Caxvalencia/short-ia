@@ -6,8 +6,15 @@
     "output": "dist-desktop",
     "buildResources": "build"
   },
-  "files": ["dist/**/*", "public/**/*", "data/**/*", "package.json"],
+  "files": ["dist/**/*", "frontend/dist/**/*", "public/**/*", "data/**/*", "package.json"],
+  "extraMetadata": {
+    "main": "dist/electron/main.js"
+  },
   "asar": true,
+  "asarUnpack": [
+    "node_modules/ffmpeg-static/**/*",
+    "node_modules/fluent-ffmpeg/**/*"
+  ],
   "mac": {
     "category": "public.app-category.video",
     "target": ["dmg", "zip"],
