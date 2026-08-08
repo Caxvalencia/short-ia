@@ -86,8 +86,8 @@ export interface AppConfig {
   DEFAULT_SUBTITLE_UPPERCASE?: boolean;
   DEFAULT_VOICE_INSTRUCTIONS?: string;
 
-  // Limpieza
   CLEANUP_ON_COMPLETE?: boolean;
+  ONBOARDING_COMPLETED?: boolean;
 
   // Preferencias de Usuario & Sistema
   APP_LANGUAGE?: AppLanguage;
@@ -221,6 +221,7 @@ class ConfigService {
       DEFAULT_VOICE_INSTRUCTIONS: this.get('DEFAULT_VOICE_INSTRUCTIONS', ''),
 
       CLEANUP_ON_COMPLETE: this.get('CLEANUP_ON_COMPLETE', 'false') === 'true',
+      ONBOARDING_COMPLETED: this.get('ONBOARDING_COMPLETED', 'false') === 'true',
 
       APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.SPANISH) as AppLanguage,
       APP_THEME: this.get('APP_THEME', AppTheme.DARK) as AppTheme,

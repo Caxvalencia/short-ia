@@ -762,7 +762,7 @@ export class ConfigHelpModalComponent {
   }
 
   get showModal(): boolean {
-    return (this.isOpen || !!this.guideKey) && !!this.guide;
+    return this.isOpen && !!this.guideKey && !!this.guide;
   }
 
   close() {

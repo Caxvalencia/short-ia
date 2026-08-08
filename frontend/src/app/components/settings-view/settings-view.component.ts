@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ArrowRight,
@@ -21,6 +21,7 @@ import {
   Save,
   Settings,
   Sliders,
+  Sparkles,
   Sun,
   WifiOff,
   Youtube,
@@ -69,15 +70,27 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
           </p>
         </div>
 
-        <button
-          class="btn-primary"
-          (click)="saveSettings()"
-          [disabled]="saving()"
-          style="display: flex; align-items: center; gap: 8px; padding: 10px 20px;"
-        >
-          <lucide-icon [img]="SaveIcon" size="18"></lucide-icon>
-          {{ saving() ? i18n.t('common.saving') : i18n.t('common.save') }}
-        </button>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button
+            type="button"
+            (click)="openOnboarding.emit()"
+            class="btn-secondary"
+            style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-color: rgba(168, 85, 247, 0.4); color: var(--accent-1); font-size: 0.85rem;"
+          >
+            <lucide-icon [img]="SparklesIcon" size="18"></lucide-icon>
+            {{ i18n.t('header.initialGuide') }}
+          </button>
+
+          <button
+            class="btn-primary"
+            (click)="saveSettings()"
+            [disabled]="saving()"
+            style="display: flex; align-items: center; gap: 8px; padding: 10px 20px;"
+          >
+            <lucide-icon [img]="SaveIcon" size="18"></lucide-icon>
+            {{ saving() ? i18n.t('common.saving') : i18n.t('common.save') }}
+          </button>
+        </div>
       </div>
 
       <!-- Preferencias Generales del Sistema (Idioma, Tema, Output Dir) -->
@@ -411,6 +424,10 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             >
             <input
               type="password"
+              autocomplete="new-password"
+              name="youtube_client_secret_input"
+              data-lpignore="true"
+              data-1p-ignore="true"
               class="form-input"
               [(ngModel)]="config.YOUTUBE_CLIENT_SECRET"
               placeholder="GOCSPX-..."
@@ -816,8 +833,11 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
   `,
 })
 export class SettingsViewComponent implements OnInit, OnDestroy {
+  @Output() openOnboarding = new EventEmitter<void>();
+
   SettingsIcon = Settings;
   SaveIcon = Save;
+  SparklesIcon = Sparkles;
   YoutubeIcon = Youtube;
   CpuIcon = Cpu;
   KeyIcon = Key;

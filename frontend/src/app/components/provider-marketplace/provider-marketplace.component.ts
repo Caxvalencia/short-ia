@@ -314,6 +314,10 @@ export interface ProviderItem {
                   </label>
                   <input
                     type="password"
+                    autocomplete="new-password"
+                    name="api_key_marketplace_input"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
                     [value]="getApiKeyValue(item.apiKeyField)"
                     (input)="setApiKeyValue(item.apiKeyField, $any($event.target).value)"
                     placeholder="sk-..."

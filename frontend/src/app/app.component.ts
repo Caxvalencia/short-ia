@@ -1,18 +1,22 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { AppLanguage } from '@short-ia/shared';
 import { CreateJobComponent } from './components/create-job/create-job.component';
 import { GalleryComponent } from './components/gallery/gallery.component';
 import { HeaderComponent } from './components/header/header.component';
 import { ProgressPanelComponent } from './components/progress-panel/progress-panel.component';
 import { ScriptEditorComponent } from './components/script-editor/script-editor.component';
 import { YoutubeModalComponent } from './components/youtube-modal/youtube-modal.component';
+import { I18nService } from './services/i18n.service';
 import { JobService } from './services/job.service';
 import { ToastService } from './services/toast.service';
 
+import { HttpClient } from '@angular/common/http';
 import { Download, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
+import { OnboardingWizardComponent } from './components/onboarding-wizard/onboarding-wizard.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
 import { ToastContainerComponent } from './components/toast-container/toast-container.component';
 
@@ -32,6 +36,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     IaBrollModalComponent,
     SettingsViewComponent,
     ToastContainerComponent,
+    OnboardingWizardComponent,
   ],
   template: `
     <div class="bg-grid"></div>
@@ -39,7 +44,10 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     <div class="bg-glow bg-glow-2"></div>
     <div class="bg-glow bg-glow-3"></div>
 
-    <app-header (tabChange)="onTabChange($event)"></app-header>
+    <app-header
+      (tabChange)="onTabChange($event)"
+      (openOnboarding)="isOnboardingOpen = true"
+    ></app-header>
 
     <main
       class="main"
@@ -87,8 +95,9 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
             <h2
               style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; margin: 0; color: var(--text-primary);"
             >
-              Mis Jobs
+              {{ i18n.t('jobs.title') }}
             </h2>
+
             <button
               (click)="refreshJobs()"
               class="btn-primary"
@@ -187,7 +196,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       }
 
       @if (activeTab() === 'settings') {
-        <app-settings-view></app-settings-view>
+        <app-settings-view (openOnboarding)="isOnboardingOpen = true"></app-settings-view>
       }
     </main>
 
@@ -218,6 +227,14 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       (generated)="onIaBrollGenerated()"
     ></app-ia-broll-modal>
 
+    <!-- Modal de Onboarding Asistente Inicial -->
+    <app-onboarding-wizard
+      [isOpen]="isOnboardingOpen"
+      [config]="appConfig"
+      (closeEvent)="isOnboardingOpen = false"
+      (completed)="onOnboardingCompleted()"
+    ></app-onboarding-wizard>
+
     <!-- Contenedor Global de Notificaciones Toast (Con pause-on-hover) -->
     <app-toast-container></app-toast-container>
   `,
@@ -226,9 +243,16 @@ export class AppComponent {
   activeTab = signal<'create' | 'gallery' | 'jobs' | 'settings'>('create');
   jobService = inject(JobService);
   toastService = inject(ToastService);
+  i18n = inject(I18nService);
   router = inject(Router);
+  http = inject(HttpClient);
+
+  isOnboardingOpen = false;
+  appConfig: any = {};
 
   constructor() {
+    this.checkOnboardingStatus();
+
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
         const rawUrl = event.urlAfterRedirects.split('?')[0].replace('#', '');
@@ -243,6 +267,29 @@ export class AppComponent {
         }
       }
     });
+  }
+
+  checkOnboardingStatus() {
+    this.http.get<any>('/api/settings').subscribe({
+      next: (config) => {
+        this.appConfig = config || {};
+
+        const theme = config?.APP_THEME || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+
+        const lang = config?.APP_LANGUAGE || AppLanguage.ENGLISH;
+        this.i18n.setLanguage(lang);
+
+        if (!config?.ONBOARDING_COMPLETED) {
+          this.isOnboardingOpen = true;
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  onOnboardingCompleted() {
+    this.checkOnboardingStatus();
   }
 
   navigateToTab(tab: 'create' | 'gallery' | 'jobs' | 'settings') {
@@ -291,21 +338,22 @@ export class AppComponent {
   deleteJob(id: string, event: Event) {
     event.stopPropagation();
 
-    if (confirm('¿Estás seguro de que deseas eliminar este trabajo?')) {
+    if (confirm(this.i18n.t('jobs.confirmDelete'))) {
       this.jobService.deleteJob(id).subscribe({
         next: () => {
-          this.toastService.success('Trabajo eliminado correctamente');
+          this.toastService.success(this.i18n.t('jobs.deleteSuccess'));
           this.refreshJobs();
         },
-        error: (err) => this.toastService.error(err.error?.error || 'Error al eliminar el trabajo'),
+        error: (err) =>
+          this.toastService.error(err.error?.error || this.i18n.t('jobs.deleteError')),
       });
     }
   }
 
   refreshJobs() {
     this.jobService.getJobs().subscribe({
-      next: () => this.toastService.success('Historial de trabajos actualizado'),
-      error: () => this.toastService.error('Error al actualizar el historial'),
+      next: () => this.toastService.success(this.i18n.t('jobs.refreshSuccess')),
+      error: () => this.toastService.error(this.i18n.t('jobs.refreshError')),
     });
   }
 
@@ -334,6 +382,7 @@ export class AppComponent {
       const ampm = hours >= 12 ? 'p.m.' : 'a.m.';
       hours = hours % 12;
       hours = hours ? hours : 12;
+
       return `${day}-${month}, ${hours.toString().padStart(2, '0')}:${minutes} ${ampm}`;
     } catch (e) {
       return dateStr;
@@ -345,24 +394,33 @@ export class AppComponent {
     if (s === 'done' || s === 'completed') return '#10b981';
     if (s === 'failed' || s === 'error') return '#ef4444';
     if (s === 'processing' || s === 'step1_done' || s === 'generating') return '#3b82f6';
+
     return '#9ca3af';
   }
 
   getStatusBg(status: string): string {
     const s = (status || '').toLowerCase();
+
     if (s === 'done' || s === 'completed') return 'rgba(16, 185, 129, 0.1)';
     if (s === 'failed' || s === 'error') return 'rgba(239, 68, 68, 0.1)';
-    if (s === 'processing' || s === 'step1_done' || s === 'generating')
+
+    if (s === 'processing' || s === 'step1_done' || s === 'generating') {
       return 'rgba(59, 130, 246, 0.1)';
+    }
+
     return 'rgba(156, 163, 175, 0.1)';
   }
 
   getStatusBorderColor(status: string): string {
     const s = (status || '').toLowerCase();
+
     if (s === 'done' || s === 'completed') return 'rgba(16, 185, 129, 0.25)';
     if (s === 'failed' || s === 'error') return 'rgba(239, 68, 68, 0.25)';
-    if (s === 'processing' || s === 'step1_done' || s === 'generating')
+
+    if (s === 'processing' || s === 'step1_done' || s === 'generating') {
       return 'rgba(59, 130, 246, 0.25)';
+    }
+
     return 'rgba(156, 163, 175, 0.25)';
   }
 
@@ -421,7 +479,9 @@ export class AppComponent {
 
   handleRegenerateScript(feedback: string) {
     const job = this.currentJob();
+
     if (!job) return;
+
     this.jobService.regenerateScript(job.id, feedback).subscribe({
       next: () => {
         this.toastService.success('Regenerando guión con IA...');
@@ -439,6 +499,7 @@ export class AppComponent {
 
   onIaBrollGenerated() {
     this.isIaBrollOpen = false;
+
     if (this.currentJobId()) {
       this.jobService.getJob(this.currentJobId()!).subscribe({
         next: () => this.toastService.success('B-Roll generado correctamente'),
@@ -448,6 +509,7 @@ export class AppComponent {
 
   onJobStatusChange(status: string) {
     this.currentJobStatus.set(status);
+
     if (this.currentJobId()) {
       this.jobService.getJob(this.currentJobId()!).subscribe();
     }
@@ -455,6 +517,7 @@ export class AppComponent {
 
   openJob(id: string) {
     this.currentJobId.set(id);
+
     this.jobService.getJob(id).subscribe(() => {
       this.navigateToTab('create');
     });
@@ -476,6 +539,7 @@ export class AppComponent {
       warn: 'rgba(245, 158, 11, 0.4)',
       info: 'rgba(168, 85, 247, 0.4)',
     };
+
     return map[type] || 'var(--border)';
   }
 }

@@ -1,7 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Image, List, LucideAngularModule, Play, Settings, Video, Youtube } from 'lucide-angular';
+import {
+  Image,
+  List,
+  LucideAngularModule,
+  Play,
+  Settings,
+  Sparkles,
+  Video,
+  Youtube,
+} from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
@@ -62,7 +71,7 @@ import { JobService } from '../../services/job.service';
           </a>
         </nav>
 
-        <div style="width: 200px; text-align: right;">
+        <div style="display: flex; align-items: center; gap: 12px;">
           <!-- YouTube Status -->
           <div
             class="youtube-status tooltip-bottom-left"
@@ -190,6 +199,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ListIcon = List;
   YoutubeIcon = Youtube;
   SettingsIcon = Settings;
+  SparklesIcon = Sparkles;
+
+  @Output() openOnboarding = new EventEmitter<void>();
 
   activeTab = signal<'create' | 'gallery' | 'jobs' | 'settings'>('create');
   serverOnline = signal<boolean>(false);
