@@ -5,12 +5,14 @@ import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
+import { configService } from './config.service';
 
 export class UnsplashService implements IImageService {
   private apiKey?: string;
 
   constructor() {
-    const key = process.env['UNSPLASH_API_KEY'];
+    const key = configService.getConfig().UNSPLASH_API_KEY;
+
     if (key && key !== '...' && key.trim() !== '') {
       this.apiKey = key;
     }

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
+import { configService } from './config.service';
 
 /**
  * Servicio para búsqueda y descarga de recursos multimedias (Videos y Fotos) desde Pixabay.
@@ -13,7 +14,8 @@ export class PixabayService implements IImageService {
   private apiKey?: string;
 
   constructor() {
-    const key = process.env['PIXABAY_API_KEY'];
+    const key = configService.getConfig().PIXABAY_API_KEY;
+
     if (key && key !== '...' && key.trim() !== '') {
       this.apiKey = key;
     }

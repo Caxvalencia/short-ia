@@ -7,6 +7,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
+import { configService } from './config.service';
 
 export class PexelsService implements IImageService {
   private genAI?: GoogleGenerativeAI;
@@ -14,15 +15,15 @@ export class PexelsService implements IImageService {
   private pexelsApiKey?: string;
 
   constructor() {
-    const geminiKey = process.env['GEMINI_API_KEY'];
+    const config = configService.getConfig();
+    const geminiKey = config.GEMINI_API_KEY;
 
     if (geminiKey) {
       this.genAI = new GoogleGenerativeAI(geminiKey);
     }
 
-    this.geminiModel = process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash';
-
-    const pexelsKey = process.env['PEXELS_API_KEY'];
+    this.geminiModel = config.GEMINI_TEXT_MODEL!;
+    const pexelsKey = config.PEXELS_API_KEY;
 
     if (pexelsKey && pexelsKey !== '...' && pexelsKey.trim() !== '') {
       this.pexelsApiKey = pexelsKey;

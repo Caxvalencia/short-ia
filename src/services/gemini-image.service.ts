@@ -4,17 +4,21 @@ import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
+import { configService } from './config.service';
 
 export class GeminiImageService implements IImageService {
   private apiKey?: string;
   private imageModel: string;
 
   constructor() {
-    const key = process.env['GEMINI_API_KEY'];
+    const config = configService.getConfig();
+    const key = config.GEMINI_API_KEY;
+
     if (key && key.trim() !== '' && key !== 'AIza...') {
       this.apiKey = key;
     }
-    this.imageModel = process.env['GEMINI_IMAGE_MODEL'] ?? 'gemini-3.1-flash-image';
+
+    this.imageModel = config.GEMINI_IMAGE_MODEL;
   }
 
   async getBroll(
@@ -32,6 +36,7 @@ export class GeminiImageService implements IImageService {
       logger.warn(
         `[GeminiImageService] [Job:${jobId.substring(0, 8)}] GEMINI_API_KEY no configurada. Usando fallback stock.`,
       );
+
       return this.stockFallback(description, sceneId, jobId, durationSeconds);
     }
 
@@ -73,6 +78,7 @@ export class GeminiImageService implements IImageService {
       logger.warn(
         `[GeminiImageService] [Job:${jobId.substring(0, 8)}] Error generando imagen con Gemini SDK: ${error}. Usando fallback stock.`,
       );
+
       return this.stockFallback(description, sceneId, jobId, durationSeconds);
     }
   }
@@ -102,6 +108,7 @@ export class GeminiImageService implements IImageService {
     const { PexelsService } = require('./pexels.service') as {
       PexelsService: new () => IImageService;
     };
+
     return new PexelsService().getBroll(description, sceneId, jobId, durationSeconds);
   }
 }

@@ -7,12 +7,13 @@ import {
   resolvePresetForTone,
 } from '../shared/bgm-constants';
 import { logger } from '../utils/logger';
+import { configService } from './config.service';
 
 export class FreesoundService {
   private apiKey?: string;
 
   constructor() {
-    const key = process.env['FREESOUND_API_KEY'];
+    const key = configService.getConfig().FREESOUND_API_KEY;
 
     if (key && key.trim() !== '' && key !== '...') {
       this.apiKey = key;

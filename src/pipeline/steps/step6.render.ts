@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
+import { configService } from '../../services/config.service';
 import { FFMpegService } from '../../services/ffmpeg.service';
 import { Guion } from '../../types/script.types';
 import { cleanupJobTemp } from '../../utils/cleanup';
@@ -160,7 +161,8 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     log.info(`¡RENDER FINALIZADO EXITOSAMENTE! Video guardado en: ${finalVideoPath}`);
 
     // Limpiar archivos temporales del Job de forma segura
-    const cleanupOnComplete = process.env['CLEANUP_ON_COMPLETE'] !== 'false';
+    const cleanupOnComplete = configService.getConfig().CLEANUP_ON_COMPLETE ?? false;
+
     if (cleanupOnComplete) {
       log.info('Limpiando archivos temporales del Job...');
       await cleanupJobTemp(jobId);

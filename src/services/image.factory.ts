@@ -1,13 +1,14 @@
 import { IImageService, ImageProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { configService } from './config.service';
 
 /**
  * Factory que instancia el servicio de B-Roll (imagen/video) correcto
- * según la variable de entorno IMAGE_PROVIDER.
+ * según la configuración del sistema.
  */
 export function createImageService(provider?: ImageProvider): IImageService {
   const activeProvider: ImageProvider =
-    provider ?? (process.env['IMAGE_PROVIDER'] as ImageProvider) ?? 'pexels';
+    provider ?? (configService.getConfig().IMAGE_PROVIDER as ImageProvider);
 
   logger.info(`[ImageFactory] Usando proveedor de B-Roll: ${activeProvider}`);
 
@@ -94,6 +95,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       const { PexelsService } = require('./pexels.service') as {
         PexelsService: new () => IImageService;
       };
+
       return new PexelsService();
     }
   }
@@ -103,5 +105,5 @@ export function createImageService(provider?: ImageProvider): IImageService {
  * Retorna el nombre del proveedor de imágenes activo.
  */
 export function getActiveImageProvider(): string {
-  return process.env['IMAGE_PROVIDER'] ?? 'pexels';
+  return configService.getConfig().IMAGE_PROVIDER ?? 'pexels';
 }

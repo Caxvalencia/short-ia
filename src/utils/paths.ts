@@ -1,6 +1,7 @@
-import path from 'path';
-import os from 'os';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { configService } from '../services/config.service';
 
 /**
  * Retorna el directorio base seguro para los archivos y datos de la aplicación.
@@ -79,7 +80,7 @@ export function getDataDir(): string {
 }
 
 export function getOutputDir(): string {
-  const envDir = process.env['OUTPUT_DIR'];
+  const envDir = configService.getConfig().OUTPUT_DIR;
   const dir = envDir
     ? path.isAbsolute(envDir)
       ? envDir

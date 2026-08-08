@@ -221,6 +221,54 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               </button>
             </div>
           </div>
+
+          <!-- Limpieza automática de archivos temporales (CLEANUP_ON_COMPLETE) -->
+          <div
+            style="grid-column: 1 / -1; margin-top: 6px; border-top: 1px solid var(--border); padding-top: 16px;"
+          >
+            <div
+              style="display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--bg-btn-secondary); padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border);"
+            >
+              <div>
+                <div
+                  style="font-size: 0.88rem; font-weight: 600; color: var(--text-primary); margin-bottom: 2px;"
+                >
+                  Limpieza automática de archivos temporales
+                </div>
+                <div
+                  style="font-size: 0.78rem; color: var(--text-secondary); max-width: 520px; line-height: 1.4;"
+                >
+                  Elimina automáticamente los audios y fragmentos de video temporales tras finalizar
+                  el renderizado para ahorrar espacio en disco. Desactívalo si deseas mantener
+                  temporales para re-ediciones instantáneas.
+                </div>
+              </div>
+
+              <label
+                class="toggle-switch"
+                style="position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0;"
+              >
+                <input
+                  type="checkbox"
+                  [(ngModel)]="config.CLEANUP_ON_COMPLETE"
+                  style="opacity: 0; width: 0; height: 0;"
+                />
+                <span
+                  [style.background]="
+                    config.CLEANUP_ON_COMPLETE ? 'var(--accent-1)' : 'var(--border)'
+                  "
+                  style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; border-radius: 24px; transition: 0.3s; display: block;"
+                >
+                  <span
+                    [style.transform]="
+                      config.CLEANUP_ON_COMPLETE ? 'translateX(20px)' : 'translateX(2px)'
+                    "
+                    style="position: absolute; content: ''; height: 20px; width: 20px; left: 0; bottom: 2px; background-color: white; border-radius: 50%; transition: 0.3s; display: block; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"
+                  ></span>
+                </span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -410,7 +458,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
         </div>
 
         <div
-          style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+          style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
         >
           <span style="font-size: 0.82rem; color: var(--text-muted); font-family: monospace;">
             Redirect URI:
@@ -667,6 +715,28 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               <option value="gemini">Gemini Image (Generativo)</option>
               <option value="google-flow">Google Flow Bridge (Chrome Ext)</option>
             </select>
+
+            @if (config.IMAGE_PROVIDER === 'gemini' || config.IMAGE_PROVIDER === 'hybrid') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Modelo de Imagen Generativa (IA)
+                </label>
+
+                <select class="form-select" [(ngModel)]="config.GEMINI_IMAGE_MODEL">
+                  <option value="gemini-3.1-flash-image">
+                    Gemini 3.1 Flash Image (Recomendado)
+                  </option>
+                  <option value="imagen-3.0-generate-002">
+                    Imagen 3.0 Generate (Alta Calidad HD)
+                  </option>
+                  <option value="imagen-3.0-fast-generate-001">
+                    Imagen 3.0 Fast (Baja Latencia)
+                  </option>
+                </select>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -753,6 +823,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   onOpenRouterModelSelect(value: string) {
     if (value === 'custom') {
       this.customModelSelected.set(true);
+
       if (this.presetOpenRouterModels.includes(this.config.OPEN_ROUTER_MODEL)) {
         this.config.OPEN_ROUTER_MODEL = '';
       }

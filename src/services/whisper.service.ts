@@ -6,12 +6,14 @@ import { SubtitleResult, SubtitleStyleOptions, WordTimestamp } from '../types/sc
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { hexToAssColor, normalizeSubtitleStyle } from '../utils/render-options';
+import { configService } from './config.service';
 
 export class WhisperService {
   private openai?: OpenAI;
 
   constructor() {
-    const apiKey = process.env['OPENAI_API_KEY'];
+    const apiKey = configService.getConfig().OPENAI_API_KEY;
+
     if (apiKey && apiKey !== 'sk-...' && apiKey.trim() !== '') {
       this.openai = new OpenAI({ apiKey });
     }

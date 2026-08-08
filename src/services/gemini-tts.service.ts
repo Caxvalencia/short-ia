@@ -5,6 +5,7 @@ import * as path from 'path';
 import { AudioResult, ITTSService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
+import { configService } from './config.service';
 
 export class GeminiTTSService implements ITTSService {
   private genAI: GoogleGenerativeAI;
@@ -12,15 +13,16 @@ export class GeminiTTSService implements ITTSService {
   private voiceName: string;
 
   constructor(overrideModel?: string) {
-    const apiKey = process.env['GEMINI_API_KEY'];
+    const config = configService.getConfig();
+    const apiKey = config.GEMINI_API_KEY;
+
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY no está configurada en las variables de entorno');
     }
+
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.ttsModel =
-      overrideModel ?? process.env['GEMINI_TTS_MODEL'] ?? 'gemini-2.5-flash-preview-tts';
-    // Puck es una voz masculina neutra y de buena calidad. Otras opciones: Charon, Kore, Fenrir, Aoede.
-    this.voiceName = process.env['GEMINI_TTS_VOICE'] ?? 'Puck';
+    this.ttsModel = overrideModel ?? config.GEMINI_TTS_MODEL!;
+    this.voiceName = config.GEMINI_TTS_VOICE!;
   }
 
   async generateAudio(
@@ -106,6 +108,7 @@ export class GeminiTTSService implements ITTSService {
       const combinedNotes = [directorNotes, finalInstructions, hookNote].filter(Boolean).join(' ');
       const pacingGuardrail =
         'Maintain a steady, fluent speaking rate (~160 WPM). Modulate emotion and tone expressively, avoiding extreme speed spikes or unnatural slow drags between phrases.';
+
       if (combinedNotes.trim()) {
         parts.push(`Director's Notes: ${pacingGuardrail} Scene direction: ${combinedNotes}`);
       } else {

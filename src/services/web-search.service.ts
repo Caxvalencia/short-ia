@@ -1,4 +1,5 @@
-import { logger, createJobLogger } from '../utils/logger';
+import { createJobLogger, logger } from '../utils/logger';
+import { configService } from './config.service';
 
 /**
  * Servicio centralizado de búsqueda e investigación en internet.
@@ -6,7 +7,7 @@ import { logger, createJobLogger } from '../utils/logger';
  * sobre cualquier tema antes de redactar el guión con el LLM activo.
  */
 export async function performWebResearch(topic: string, jobId?: string): Promise<string> {
-  const apiKey = process.env['GEMINI_API_KEY'];
+  const apiKey = configService.getConfig().GEMINI_API_KEY;
 
   if (!apiKey) {
     logger.warn(

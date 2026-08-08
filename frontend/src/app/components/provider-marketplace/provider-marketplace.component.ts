@@ -398,6 +398,35 @@ export interface ProviderItem {
                       <option value="Aoede">Voz Femenina Suave (Aoede)</option>
                     </select>
                   </div>
+
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="ImageIcon" size="14"></lucide-icon>
+                      Modelo de Imagen Generativa (B-Roll IA)
+                    </label>
+
+                    <select
+                      [value]="config['GEMINI_IMAGE_MODEL'] || 'gemini-3.1-flash-image'"
+                      (change)="
+                        config['GEMINI_IMAGE_MODEL'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="gemini-3.1-flash-image">
+                        Gemini 3.1 Flash Image (Recomendado)
+                      </option>
+                      <option value="imagen-3.0-generate-002">
+                        Imagen 3.0 Generate (Alta Calidad HD)
+                      </option>
+                      <option value="imagen-3.0-fast-generate-001">
+                        Imagen 3.0 Fast (Baja Latencia)
+                      </option>
+                    </select>
+                  </div>
                 </div>
               }
 

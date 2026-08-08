@@ -67,6 +67,12 @@ export enum GeminiTtsModels {
   FLASH_TTS_3_1_PREVIEW = 'gemini-3.1-flash-tts-preview',
 }
 
+export enum GeminiImageModels {
+  FLASH_IMAGE_3_1 = 'gemini-3.1-flash-image',
+  IMAGEN_3_GENERATE_002 = 'imagen-3.0-generate-002',
+  IMAGEN_3_FAST = 'imagen-3.0-fast-generate-001',
+}
+
 export enum ElevenLabsModels {
   MULTILINGUAL_V2 = 'eleven_multilingual_v2',
   FLASH_V2_5 = 'eleven_flash_v2_5',

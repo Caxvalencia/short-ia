@@ -17,14 +17,15 @@ export interface AppConfig {
   FREESOUND_API_KEY?: string;
 
   // Proveedores Activos
-  LLM_PROVIDER?: string;
-  TTS_PROVIDER?: string;
+  LLM_PROVIDER: string;
+  TTS_PROVIDER: string;
   IMAGE_PROVIDER?: string;
 
   // Modelos
   OPENAI_MODEL?: string;
   GEMINI_TEXT_MODEL?: string;
   GEMINI_TTS_MODEL?: string;
+  GEMINI_IMAGE_MODEL: string;
   GEMINI_TTS_VOICE?: string;
   OPEN_ROUTER_MODEL?: string;
 
@@ -143,6 +144,7 @@ class ConfigService {
       OPENAI_MODEL: this.get('OPENAI_MODEL', 'gpt-4o-mini'),
       GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', 'gemini-2.5-flash'),
       GEMINI_TTS_MODEL: this.get('GEMINI_TTS_MODEL', 'gemini-2.5-flash-tts'),
+      GEMINI_IMAGE_MODEL: this.get('GEMINI_IMAGE_MODEL', 'gemini-3.1-flash-image'),
       GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', 'Puck'),
       OPEN_ROUTER_MODEL: this.get('OPEN_ROUTER_MODEL', 'google/gemini-2.5-flash-lite'),
 

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { configService } from '../services/config.service';
 import { FreesoundService } from '../services/freesound.service';
 import { resolvePresetForTone } from '../shared/bgm-constants';
 import {
@@ -34,7 +35,10 @@ const DEFAULT_SUBTITLE_STYLE: Required<SubtitleStyleOptions> = {
 const DEFAULT_BGM: Required<BgmOptions> = {
   mode: 'tone',
   filename: '',
-  volume: parseFloat(process.env['BACKGROUND_MUSIC_VOLUME'] || '0.2'),
+
+  get volume() {
+    return configService.getConfig().BACKGROUND_MUSIC_VOLUME!;
+  },
 };
 
 export function normalizeVideoOptions(input?: VideoPresetOptions): Required<VideoPresetOptions> {
@@ -159,19 +163,26 @@ export function selectBgmPath(
   resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm'),
 ): string | null {
   const options = normalizeBgmOptions(bgm);
-  if (options.mode === 'none') return null;
+
+  if (options.mode === 'none') {
+    return null;
+  }
 
   const files = listBgmFiles(resourcesDir);
-  if (files.length === 0) return null;
+  if (files.length === 0) {
+    return null;
+  }
 
   if (options.mode === 'specific' && options.filename) {
     const safeFilename = path.basename(options.filename);
     const found = files.find((file) => path.basename(file) === safeFilename);
+
     return found ?? null;
   }
 
   if (options.mode === 'random') {
     const index = Math.floor(Math.random() * files.length);
+
     return files[index] ?? null;
   }
 
@@ -203,7 +214,10 @@ export function selectBgmPath(
 
   if (preferred) {
     const found = files.find((file) => path.basename(file) === preferred);
-    if (found) return found;
+
+    if (found) {
+      return found;
+    }
   }
 
   // Si no hay preferencia específica de tono o el archivo no existe, seleccionar una pista aleatoria entre las disponibles
@@ -215,7 +229,10 @@ export function selectBgmPath(
 export function listBgmFiles(
   resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm'),
 ): string[] {
-  if (!fs.existsSync(resourcesDir)) return [];
+  if (!fs.existsSync(resourcesDir)) {
+    return [];
+  }
+
   return fs
     .readdirSync(resourcesDir)
     .filter((file) => file.toLowerCase().endsWith('.mp3'))
@@ -228,6 +245,7 @@ export function hexToAssColor(hex: string): string {
   const rr = normalized.slice(0, 2).toUpperCase();
   const gg = normalized.slice(2, 4).toUpperCase();
   const bb = normalized.slice(4, 6).toUpperCase();
+
   return `&H00${bb}${gg}${rr}`;
 }
 
@@ -236,19 +254,27 @@ function normalizeAspectRatio(aspectRatio?: VideoAspectRatio): VideoAspectRatio 
 }
 
 function normalizeHexColor(value: string | undefined, fallback: string): string {
-  if (!value) return fallback;
+  if (!value) {
+    return fallback;
+  }
+
   const trimmed = value.trim();
   const match = trimmed.match(/^#?([0-9a-fA-F]{6})$/);
+
   return match ? `#${match[1].toLowerCase()}` : fallback;
 }
 
 function cleanString(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
+
   return trimmed || undefined;
 }
 
 function clampInt(value: number | undefined, min: number, max: number, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
@@ -258,6 +284,9 @@ function clampNumber(
   max: number,
   fallback: number,
 ): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+
   return Math.min(max, Math.max(min, value));
 }

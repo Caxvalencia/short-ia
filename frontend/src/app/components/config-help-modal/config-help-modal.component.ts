@@ -521,11 +521,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
   template: `
     @if (showModal && guide) {
       <div class="modal-overlay" (click)="close()" style="z-index: 99999;">
-        <div
-          class="card"
-          style="width: 100%; max-width: 640px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); overflow: hidden;"
-          (click)="$event.stopPropagation()"
-        >
+        <div class="card modal-card" (click)="$event.stopPropagation()">
           <!-- Header modal con degradado dinámico (Fijo) -->
           <div
             style="flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);"
@@ -537,6 +533,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
                   size="20"
                   [style.color]="guide.accentColor"
                 ></lucide-icon>
+
                 <h3
                   [style.color]="guide.accentColor"
                   style="margin:0; font-size: 1.25rem; font-weight: 700; font-family: var(--font-display); line-height: 1.3;"
@@ -544,6 +541,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
                   {{ guide.title }}
                 </h3>
               </div>
+
               <p style="font-size: 0.83rem; color: var(--text-muted); margin: 0; line-height: 1.4;">
                 {{ guide.subtitle }}
               </p>
@@ -569,7 +567,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
                   <!-- Número de paso en círculo -->
                   <div
                     [style.background]="guide.colorGradient"
-                    style="color: white; font-weight: 700; font-size: 0.85rem; min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"
+                    style="color: white; font-weight: 700; font-size: 0.85rem; min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);"
                   >
                     {{ step.number }}
                   </div>
@@ -588,21 +586,14 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
                     </div>
 
                     @if (step.link) {
-                      <a
-                        [href]="step.link.url"
-                        target="_blank"
-                        style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.82rem; color: #38bdf8; text-decoration: none; border: 1px solid rgba(56,189,248,0.3); border-radius: 6px; padding: 4px 10px; background: rgba(56,189,248,0.08);"
-                      >
+                      <a [href]="step.link.url" target="_blank" class="help-link-pill">
                         {{ step.link.label }}
                         <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
                       </a>
                     }
 
                     @if (step.code) {
-                      <code
-                        style="display: block; margin-top: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.83rem; color: #38bdf8; font-family: monospace; word-break: break-all;"
-                        >{{ step.code }}</code
-                      >
+                      <code class="help-code-block">{{ step.code }}</code>
                     }
                   </div>
                 </div>
@@ -669,6 +660,87 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
       </div>
     }
   `,
+  styles: [
+    `
+      .modal-card {
+        width: 100%;
+        max-width: 640px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-card-sub, #171727);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 26px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+      }
+
+      .help-code-block {
+        display: block;
+        margin-top: 8px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        font-family:
+          'Fira Code', 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        word-break: break-all;
+        letter-spacing: -0.01em;
+        transition: all 0.2s ease;
+        border: 1px solid var(--border);
+      }
+
+      [data-theme='light'] .help-code-block {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        color: #0284c7;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+      }
+
+      [data-theme='dark'] .help-code-block {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        color: #38bdf8;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+      }
+
+      .help-link-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+        font-size: 0.82rem;
+        text-decoration: none;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: 6px;
+        padding: 4px 10px;
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      [data-theme='light'] .help-link-pill {
+        color: #0284c7;
+        background: rgba(2, 132, 199, 0.08);
+        border: 1px solid rgba(2, 132, 199, 0.25);
+      }
+
+      [data-theme='light'] .help-link-pill:hover {
+        background: rgba(2, 132, 199, 0.16);
+        border-color: #0284c7;
+      }
+
+      [data-theme='dark'] .help-link-pill {
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+      }
+
+      [data-theme='dark'] .help-link-pill:hover {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: #38bdf8;
+      }
+    `,
+  ],
 })
 export class ConfigHelpModalComponent {
   HelpCircleIcon = HelpCircle;

@@ -1,5 +1,6 @@
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { configService } from './config.service';
 import { CoverrService } from './coverr.service';
 import { FlowImageService } from './flow-image.service';
 import { GeminiImageService } from './gemini-image.service';
@@ -34,7 +35,7 @@ export class HybridImageService implements IImageService {
    * Clasifica la escena en una categoría estratégica (AI, NASA o STOCK) usando el LLM de Gemini.
    */
   private async classifyScene(description: string, jobId: string): Promise<SceneCategory> {
-    const apiKey = process.env['GEMINI_API_KEY'];
+    const apiKey = configService.getConfig().GEMINI_API_KEY;
 
     if (!apiKey) {
       // Heurística de respaldo si no hay API key de Gemini configurada
@@ -54,8 +55,9 @@ export class HybridImageService implements IImageService {
     try {
       const { GoogleGenerativeAI } = require('@google/generative-ai');
       const genAI = new GoogleGenerativeAI(apiKey);
+
       const model = genAI.getGenerativeModel({
-        model: process.env['GEMINI_TEXT_MODEL'] ?? 'gemini-2.5-flash',
+        model: configService.getConfig().GEMINI_TEXT_MODEL,
         systemInstruction:
           'Eres un clasificador inteligente de recursos visuales para producción de video. Tu objetivo es analizar la descripción de una escena y clasificarla en una de las siguientes 3 categorías:\n' +
           '1. "AI": Conceptos abstractos, fantasía, partículas subatómicas/cuánticas, ciencia ficción, diagramas teóricos, criaturas ficticias, representaciones simbólicas o cosas no grabables físicamente.\n' +
