@@ -63,10 +63,12 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               size="24"
               style="color: var(--accent-1);"
             ></lucide-icon>
-            Configuración Global del Sistema
+
+            {{ i18n.t('settings.title') }}
           </h2>
+
           <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
-            Gestiona las credenciales de APIs, proveedores por defecto e integración de YouTube.
+            {{ i18n.t('settings.subtitle') }}
           </p>
         </div>
 
@@ -128,9 +130,9 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               (ngModelChange)="onLanguageChange($event)"
               style="font-size: 0.88rem;"
             >
-              <option value="es">Español (ES)</option>
-              <option value="en">English (US)</option>
-              <option value="pt">Português (BR)</option>
+              <option value="es">{{ i18n.t('settings.preferences.langEs') }}</option>
+              <option value="en">{{ i18n.t('settings.preferences.langEn') }}</option>
+              <option value="pt">{{ i18n.t('settings.preferences.langPt') }}</option>
             </select>
           </div>
 
@@ -146,6 +148,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               ></lucide-icon>
               {{ i18n.t('settings.preferences.themeLabel') }}
             </label>
+
             <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
               {{ i18n.t('settings.preferences.themeDesc') }}
             </p>
@@ -163,6 +166,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
                 style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
               >
                 <lucide-icon [img]="MoonIcon" size="14"></lucide-icon>
+
                 {{ i18n.t('settings.preferences.themeDark') }}
               </button>
 
@@ -178,6 +182,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
                 style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
               >
                 <lucide-icon [img]="SunIcon" size="14"></lucide-icon>
+
                 {{ i18n.t('settings.preferences.themeLight') }}
               </button>
 
@@ -246,14 +251,13 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
                 <div
                   style="font-size: 0.88rem; font-weight: 600; color: var(--text-primary); margin-bottom: 2px;"
                 >
-                  Limpieza automática de archivos temporales
+                  {{ i18n.t('settings.preferences.cleanupLabel') }}
                 </div>
+
                 <div
                   style="font-size: 0.78rem; color: var(--text-secondary); max-width: 520px; line-height: 1.4;"
                 >
-                  Elimina automáticamente los audios y fragmentos de video temporales tras finalizar
-                  el renderizado para ahorrar espacio en disco. Desactívalo si deseas mantener
-                  temporales para re-ediciones instantáneas.
+                  {{ i18n.t('settings.preferences.cleanupDesc') }}
                 </div>
               </div>
 
@@ -297,7 +301,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0; color: #ec4899;"
           >
             <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
-            Licencia Comercial de Producto
+            {{ i18n.t('settings.gumroad.cardTitle') }}
           </h3>
 
           <span
@@ -310,7 +314,11 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             "
             style="padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid;"
           >
-            {{ licenseStatus().isActivated ? '✓ Licencia Activada' : 'Modo Evaluación / BYOK' }}
+            {{
+              licenseStatus().isActivated
+                ? '✓ ' + i18n.t('settings.gumroad.activated')
+                : i18n.t('settings.gumroad.evalMode')
+            }}
           </span>
         </div>
 
@@ -320,12 +328,14 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
           >
             <div>
               <div style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary);">
-                Licencia vinculada a: <strong>{{ licenseStatus().email }}</strong>
+                {{ i18n.t('settings.gumroad.linkedTo') }}
+                <strong>{{ licenseStatus().email }}</strong>
               </div>
 
               <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
-                Producto: {{ licenseStatus().productName }}
-                <span style="margin: 0 4px;">·</span> Serial: {{ licenseStatus().licenseKey }}
+                {{ i18n.t('settings.gumroad.product') }} {{ licenseStatus().productName }}
+                <span style="margin: 0 4px;">·</span> {{ i18n.t('settings.gumroad.serial') }}
+                {{ licenseStatus().licenseKey }}
               </div>
             </div>
 
@@ -334,13 +344,12 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               (click)="deactivateLicense()"
               style="font-size: 0.78rem; padding: 6px 12px; color: #f87171; border-color: rgba(248, 113, 113, 0.3);"
             >
-              Desactivar Licencia
+              {{ i18n.t('settings.gumroad.deactivateBtn') }}
             </button>
           </div>
         } @else {
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">
-            Ingresa la clave de licencia que recibiste al comprar la aplicación en Gumroad para
-            registrar tu copia comercial.
+            {{ i18n.t('settings.gumroad.helpText') }}
           </p>
 
           <div style="display: flex; gap: 10px;">
@@ -358,7 +367,11 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               [disabled]="verifyingLicense()"
               style="white-space: nowrap; padding: 8px 18px;"
             >
-              {{ verifyingLicense() ? 'Validando...' : 'Activar Licencia' }}
+              {{
+                verifyingLicense()
+                  ? i18n.t('settings.gumroad.validatingBtn')
+                  : i18n.t('settings.gumroad.activateLicenseBtn')
+              }}
             </button>
           </div>
         }
@@ -373,7 +386,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0; color: #ef4444;"
           >
             <lucide-icon [img]="YoutubeIcon" size="20"></lucide-icon>
-            Integración de YouTube
+            {{ i18n.t('settings.youtube.title') }}
 
             <button
               type="button"
@@ -400,8 +413,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
         </div>
 
         <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
-          Configura tus credenciales de Google OAuth 2.0 para publicar videos directamente desde la
-          aplicación a tu canal de YouTube Shorts.
+          {{ i18n.t('settings.youtube.desc') }}
         </p>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
@@ -417,11 +429,13 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               placeholder="xxxx.apps.googleusercontent.com"
             />
           </div>
+
           <div>
             <label
               style="display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
               >YouTube Client Secret</label
             >
+
             <input
               type="password"
               autocomplete="new-password"
@@ -451,7 +465,11 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             style="padding: 8px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;"
           >
             <lucide-icon [img]="YoutubeIcon" size="16"></lucide-icon>
-            {{ youtubeConnected() ? 'Reconectar Canal' : 'Conectar Canal con OAuth' }}
+            {{
+              youtubeConnected()
+                ? i18n.t('settings.youtube.reconnectBtn')
+                : i18n.t('settings.youtube.connectBtn')
+            }}
           </button>
         </div>
       </div>
@@ -471,12 +489,14 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               size="20"
               style="color: #06b6d4; flex-shrink: 0;"
             ></lucide-icon>
+
             <div>
               <div style="font-size: 0.97rem; font-weight: 700; color: var(--text-primary);">
                 Google Flow Bridge
               </div>
+
               <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 1px;">
-                Generación gratuita de imágenes con IA vía extensión de Chrome
+                {{ i18n.t('settings.flowBridge.desc') }}
               </div>
             </div>
           </div>
@@ -509,30 +529,29 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
           <div>
             @if (flowBridgeOnline()) {
               <div style="font-size: 0.87rem; font-weight: 600; color: #22c55e;">
-                Extensión conectada y activa
+                {{ i18n.t('settings.flowBridge.connected') }}
               </div>
 
               <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
-                {{ flowBridgeQueue }} tarea(s) en cola
-                <span style="margin: 0 6px; opacity: 0.4;">·</span>
+                {{ flowBridgeQueue }} {{ i18n.t('settings.flowBridge.tasksQueue') }}
+                <span style="margin: 0 6px; opacity: 0.4;">&#183;</span>
 
-                Selecciona <strong>Google Flow Bridge</strong> como proveedor de imágenes para
-                usarla
+                <span [innerHTML]="i18n.t('settings.flowBridge.selectProviderHint')"></span>
               </div>
             } @else {
               <div style="font-size: 0.87rem; font-weight: 600; color: #ef4444;">
-                Extensión no detectada
+                {{ i18n.t('settings.flowBridge.notDetected') }}
               </div>
 
               <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
-                Instala la extensión y abre
+                {{ i18n.t('settings.flowBridge.installHint') }}
                 <a
                   href="https://labs.google/fx/tools/flow"
                   target="_blank"
                   style="color: #06b6d4; text-decoration: underline;"
                   >Google Flow</a
                 >
-                en una pestaña de Chrome
+                {{ i18n.t('settings.flowBridge.inTabHint') }}
               </div>
             }
           </div>
@@ -544,7 +563,8 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             style="margin-left: auto; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px; flex-shrink: 0;"
           >
             <lucide-icon [img]="RefreshCwIcon" size="13" style="flex-shrink:0;"></lucide-icon>
-            Verificar
+
+            {{ i18n.t('settings.flowBridge.verifyBtn') }}
           </button>
         </div>
 
@@ -553,7 +573,9 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
           style="font-size: 0.76rem; color: var(--text-muted); background: rgba(255,255,255,0.04); border-radius: 6px; padding: 8px 12px; font-family: monospace; border: 1px solid var(--border); display: flex; align-items: center; gap: 6px;"
         >
           <lucide-icon [img]="FolderOpenIcon" size="13" style="flex-shrink:0;"></lucide-icon>
-          <span style="opacity:0.5;">Carpeta de la extensión:</span>
+
+          <span style="opacity:0.5;">{{ i18n.t('settings.flowBridge.extensionFolder') }}</span>
+
           &nbsp;tools/chrome-extension/
         </div>
       </div>
@@ -564,7 +586,8 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
           style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0 0 16px 0; color: var(--accent-1); border-bottom: 1px solid var(--border); padding-bottom: 12px;"
         >
           <lucide-icon [img]="CpuIcon" size="20"></lucide-icon>
-          Selección de proveedores predeterminados
+
+          {{ i18n.t('settings.providers.sectionTitle') }}
         </h3>
 
         <div
@@ -574,7 +597,8 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             <label
               style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
             >
-              Proveedor LLM (Redacción)
+              {{ i18n.t('settings.providers.llmLabel') }}
+
               <button
                 type="button"
                 (click)="openHelp('llm')"
@@ -584,19 +608,21 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
                 ?
               </button>
             </label>
+
             <select class="form-select" [(ngModel)]="config.LLM_PROVIDER">
               <option value="gemini">Google Gemini</option>
               <option value="openai">OpenAI (ChatGPT)</option>
               <option value="openrouter">OpenRouter</option>
             </select>
 
-            @if (config.LLM_PROVIDER === 'openai') {
+            @if (config.LLM_PROVIDER === Provider.OPENAI) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Modelo de OpenAI LLM
+                  {{ i18n.t('settings.providers.llmModelOpenai') }}
                 </label>
+
                 <select
                   class="form-select"
                   [(ngModel)]="config.OPENAI_MODEL"
@@ -610,13 +636,14 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               </div>
             }
 
-            @if (config.LLM_PROVIDER === 'gemini') {
+            @if (config.LLM_PROVIDER === Provider.GEMINI) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Modelo de Gemini LLM
+                  {{ i18n.t('settings.providers.llmModelGemini') }}
                 </label>
+
                 <select
                   class="form-select"
                   [(ngModel)]="config.GEMINI_TEXT_MODEL"
@@ -629,12 +656,12 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               </div>
             }
 
-            @if (config.LLM_PROVIDER === 'openrouter') {
+            @if (config.LLM_PROVIDER === Provider.OPENROUTER) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Modelo de OpenRouter Predeterminado
+                  {{ i18n.t('settings.providers.llmModelOpenrouter') }}
                 </label>
 
                 <select
@@ -658,7 +685,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
                   </option>
                   <option value="openai/gpt-4o-mini">OpenAI GPT-4o Mini</option>
                   <option value="openai/gpt-4o">OpenAI GPT-4o</option>
-                  <option value="custom">Otro modelo personalizado...</option>
+                  <option value="custom">{{ i18n.t('settings.providers.llmCustomModel') }}</option>
                 </select>
 
                 @if (
@@ -681,7 +708,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             <label
               style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
             >
-              Proveedor TTS (Voz / Audio)
+              {{ i18n.t('settings.providers.ttsLabel') }}
               <button
                 type="button"
                 (click)="openHelp('tts')"
@@ -700,12 +727,12 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               <option value="openai">OpenAI Speech</option>
             </select>
 
-            @if (config.TTS_PROVIDER === 'openai') {
+            @if (config.TTS_PROVIDER === Provider.OPENAI) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Voz de OpenAI Speech
+                  {{ i18n.t('settings.providers.ttsVoiceOpenai') }}
                 </label>
                 <select
                   class="form-select"
@@ -722,12 +749,12 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               </div>
             }
 
-            @if (config.TTS_PROVIDER === 'elevenlabs') {
+            @if (config.TTS_PROVIDER === Provider.ELEVENLABS) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Voz Predeterminada ElevenLabs
+                  {{ i18n.t('settings.providers.ttsVoiceElevenlabs') }}
                 </label>
                 <select
                   class="form-select"
@@ -752,7 +779,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
             <label
               style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px;"
             >
-              Proveedor Img/Video B-Roll
+              {{ i18n.t('settings.providers.brollLabel') }}
               <button
                 type="button"
                 (click)="
@@ -780,12 +807,14 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               <option value="google-flow">Google Flow Bridge (Chrome Ext)</option>
             </select>
 
-            @if (config.IMAGE_PROVIDER === 'gemini' || config.IMAGE_PROVIDER === 'hybrid') {
+            @if (
+              config.IMAGE_PROVIDER === Provider.GEMINI || config.IMAGE_PROVIDER === Provider.HYBRID
+            ) {
               <div style="margin-top: 10px;">
                 <label
                   style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
                 >
-                  Modelo de Imagen Generativa (IA)
+                  {{ i18n.t('settings.providers.imgModelGenai') }}
                 </label>
 
                 <select class="form-select" [(ngModel)]="config.GEMINI_IMAGE_MODEL">

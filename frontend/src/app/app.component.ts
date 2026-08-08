@@ -196,7 +196,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       }
 
       @if (activeTab() === 'settings') {
-        <app-settings-view (openOnboarding)="isOnboardingOpen = true"></app-settings-view>
+        <app-settings-view (openOnboarding)="openOnboardingWizard()"></app-settings-view>
       }
     </main>
 
@@ -285,6 +285,18 @@ export class AppComponent {
         }
       },
       error: () => {},
+    });
+  }
+
+  openOnboardingWizard() {
+    this.http.get<any>('/api/settings').subscribe({
+      next: (config) => {
+        this.appConfig = config || {};
+        this.isOnboardingOpen = true;
+      },
+      error: () => {
+        this.isOnboardingOpen = true;
+      },
     });
   }
 

@@ -877,10 +877,6 @@ export class OnboardingWizardComponent implements OnChanges {
           this.applyTheme(this.localTheme);
         }
 
-        if (config['APP_LANGUAGE']) {
-          this.i18n.setLanguage(config['APP_LANGUAGE']);
-        }
-
         if (config['LLM_PROVIDER']) {
           this.selectedLlmProvider = config['LLM_PROVIDER'];
         }
