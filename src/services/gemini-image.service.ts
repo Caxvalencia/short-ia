@@ -1,8 +1,9 @@
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as fs from 'fs';
 import * as path from 'path';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 
 export class GeminiImageService implements IImageService {
   private apiKey?: string;
@@ -23,7 +24,7 @@ export class GeminiImageService implements IImageService {
     durationSeconds: number,
     aspectRatio: VideoAspectRatio = '9:16',
   ): Promise<BrollResult> {
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, jobId, 'broll');
     await fs.promises.mkdir(brollDir, { recursive: true });
 
@@ -52,7 +53,9 @@ export class GeminiImageService implements IImageService {
       const imageData = inlineData?.data;
 
       if (!imageData) {
-        throw new Error('La respuesta del SDK de Gemini no incluyó una imagen válida en formato base64');
+        throw new Error(
+          'La respuesta del SDK de Gemini no incluyó una imagen válida en formato base64',
+        );
       }
 
       await fs.promises.writeFile(outputPath, Buffer.from(imageData, 'base64'));

@@ -6,6 +6,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 
 export class PexelsService implements IImageService {
   private genAI?: GoogleGenerativeAI;
@@ -176,7 +177,7 @@ export class PexelsService implements IImageService {
       `[PexelsService] [Job:${jobId.substring(0, 8)}] Iniciando búsqueda de B-Roll para escena ${sceneId}`,
     );
 
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, jobId, 'broll');
 
     if (!fs.existsSync(brollDir)) {
@@ -384,7 +385,14 @@ export class PexelsService implements IImageService {
 
       const nasa = new NasaService();
 
-      return await nasa.getBroll(description, sceneId, jobId, durationSeconds, aspectRatio, keywords);
+      return await nasa.getBroll(
+        description,
+        sceneId,
+        jobId,
+        durationSeconds,
+        aspectRatio,
+        keywords,
+      );
     } catch (nasaErr) {
       logger.warn(
         `[PexelsService] [Job:${jobId.substring(0, 8)}] NASA fallback falló: ${nasaErr}. Intentando Unsplash.`,

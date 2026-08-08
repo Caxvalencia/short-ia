@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { SubtitleResult, SubtitleStyleOptions, WordTimestamp } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 import { hexToAssColor, normalizeSubtitleStyle } from '../utils/render-options';
 
 export class WhisperService {
@@ -32,7 +33,7 @@ export class WhisperService {
       `[WhisperService] [Job:${jobId.substring(0, 8)}] Generando timestamps para escena ${sceneId}`,
     );
 
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
 
     if (!fs.existsSync(subtitleDir)) {

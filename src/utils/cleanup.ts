@@ -1,16 +1,14 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from './logger';
+import { getOutputDir, getTempDir } from './paths';
 
 /**
  * Elimina todos los archivos temporales de un job.
  * Se llama cuando un paso falla para dejar el sistema limpio.
  */
 export async function cleanupJobTemp(jobId: string): Promise<void> {
-  const tempDir = path.join(
-    process.env['TEMP_DIR'] ?? './temp',
-    jobId
-  );
+  const tempDir = path.join(getTempDir(), jobId);
 
   try {
     if (fs.existsSync(tempDir)) {
@@ -35,8 +33,8 @@ export function ensureJobDirs(jobId: string): {
   processedDir: string;
   outputDir: string;
 } {
-  const baseTemp = process.env['TEMP_DIR'] ?? './temp';
-  const baseOutput = process.env['OUTPUT_DIR'] ?? './output';
+  const baseTemp = getTempDir();
+  const baseOutput = getOutputDir();
 
   const dirs = {
     tempDir: path.join(baseTemp, jobId),

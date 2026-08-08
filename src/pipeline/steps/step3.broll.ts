@@ -5,6 +5,7 @@ import { jobRepository } from '../../db/repository';
 import { createImageService } from '../../services/image.factory';
 import { Guion, ImageProvider } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
+import { getTempDir } from '../../utils/paths';
 
 export interface Step3Result {
   guion: Guion;
@@ -76,7 +77,7 @@ export async function runStep3Broll(
             `[Escena ${escena.id}] [Librería] Encontrado recurso B-Roll coincidente en librería: ${cachedItem.file_path}.`,
           );
 
-          const baseTemp = process.env['TEMP_DIR'] ?? './temp';
+          const baseTemp = getTempDir();
           const jobBrollDir = path.resolve(baseTemp, jobId, 'broll');
           if (!fs.existsSync(jobBrollDir)) {
             fs.mkdirSync(jobBrollDir, { recursive: true });

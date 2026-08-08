@@ -49,7 +49,12 @@ export function getAppBaseDir(): string {
 }
 
 export function getLogsDir(): string {
-  const dir = path.join(getAppBaseDir(), 'logs');
+  const envDir = process.env['LOGS_DIR'];
+  const dir = envDir
+    ? path.isAbsolute(envDir)
+      ? envDir
+      : path.join(getAppBaseDir(), envDir)
+    : path.join(getAppBaseDir(), 'logs');
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -59,7 +64,12 @@ export function getLogsDir(): string {
 }
 
 export function getDataDir(): string {
-  const dir = path.join(getAppBaseDir(), 'data');
+  const envDir = process.env['DATA_DIR'] || process.env['SHORTIA_DATA_DIR'];
+  const dir = envDir
+    ? path.isAbsolute(envDir)
+      ? envDir
+      : path.join(getAppBaseDir(), envDir)
+    : path.join(getAppBaseDir(), 'data');
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -69,7 +79,12 @@ export function getDataDir(): string {
 }
 
 export function getOutputDir(): string {
-  const dir = path.join(getAppBaseDir(), 'output');
+  const envDir = process.env['OUTPUT_DIR'];
+  const dir = envDir
+    ? path.isAbsolute(envDir)
+      ? envDir
+      : path.join(getAppBaseDir(), envDir)
+    : path.join(getAppBaseDir(), 'output');
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -79,7 +94,12 @@ export function getOutputDir(): string {
 }
 
 export function getTempDir(): string {
-  const dir = path.join(getAppBaseDir(), 'temp');
+  const envDir = process.env['TEMP_DIR'];
+  const dir = envDir
+    ? path.isAbsolute(envDir)
+      ? envDir
+      : path.join(getAppBaseDir(), envDir)
+    : path.join(getAppBaseDir(), 'temp');
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });

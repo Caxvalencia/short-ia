@@ -2,6 +2,7 @@ import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
 import { logger } from '../utils/logger';
+import { getAppBaseDir, getTempDir } from '../utils/paths';
 
 // Configurar ruta de ffmpeg: FFMPEG_PATH lo establece Electron en modo empaquetado
 if (process.env['FFMPEG_PATH']) {
@@ -302,7 +303,7 @@ export class FFMpegService {
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Concatenando ${clipPaths.length} clips de video...`,
     );
 
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const listFilePath = path.join(tempDir, `concat_${jobId}.txt`);
 
     // Crear el archivo de lista de clips para el demuxer concat
@@ -363,9 +364,9 @@ export class FFMpegService {
       );
     }
 
-    // Obtener la ruta relativa de los subtítulos desde la perspectiva del proceso actual de Node (raíz del proyecto)
+    // Obtener la ruta relativa de los subtítulos desde la perspectiva del proceso principal
     // para evitar fallos de escape de caracteres de FFmpeg
-    const relativeSrtPath = path.relative(process.cwd(), srtPath);
+    const relativeSrtPath = path.relative(getAppBaseDir(), srtPath);
     logger.debug(
       `[FFMpegService] [Job:${jobId.substring(0, 8)}] Ruta relativa subtítulos para FFmpeg: "${relativeSrtPath}"`,
     );

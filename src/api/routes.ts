@@ -12,6 +12,7 @@ import { WhisperService } from '../services/whisper.service';
 import { YoutubeService } from '../services/youtube.service';
 import { JobCreateInput, TTSProvider } from '../types/script.types';
 import { jobLogsMemory, logger } from '../utils/logger';
+import { getAppBaseDir, getLogsDir, getOutputDir, getTempDir } from '../utils/paths';
 import {
   listBgmFiles,
   normalizeBgmOptions,
@@ -217,7 +218,7 @@ router.get('/jobs/:id/logs', (req: Request, res: Response) => {
 
   // De respaldo, leer el archivo app.log
   try {
-    const logFilePath = path.join(process.cwd(), 'logs', 'app.log');
+    const logFilePath = path.join(getLogsDir(), 'app.log');
 
     if (fs.existsSync(logFilePath)) {
       const fileContent = fs.readFileSync(logFilePath, 'utf8');
@@ -661,7 +662,7 @@ router.get('/output/:id/stream/clean', (req: Request, res: Response) => {
     return;
   }
 
-  const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
+  const outputDirConf = getOutputDir();
   const cleanVideoPath = path.resolve(outputDirConf, `${job.id}_clean.mp4`);
 
   if (!fs.existsSync(cleanVideoPath)) {
@@ -1085,7 +1086,7 @@ router.post('/bgm/preview', async (req: Request, res: Response) => {
     // 1. Si se especificó una pista local específica
     if (mode === 'specific' && track) {
       const safeFilename = path.basename(track);
-      const resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm');
+      const resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm');
       const localFilePath = path.join(resourcesDir, safeFilename);
 
       if (fs.existsSync(localFilePath)) {
@@ -1184,7 +1185,7 @@ router.post('/tts/preview', async (req: Request, res: Response) => {
     const errMsg = error instanceof Error ? error.message : String(error);
     res.status(500).json({ error: `Error al generar preview TTS: ${errMsg}` });
   } finally {
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     await fs.promises
       .rm(path.resolve(tempDir, jobId), { recursive: true, force: true })
       .catch(() => {});
@@ -1213,7 +1214,7 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
     return;
   }
 
-  const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
+  const outputDirConf = getOutputDir();
   const cleanVideoPath = path.resolve(outputDirConf, `${job.id}_clean.mp4`);
   const finalVideoPath = path.resolve(outputDirConf, `${job.id}.mp4`);
 
@@ -1272,7 +1273,7 @@ router.post('/jobs/:id/subtitles', async (req: Request, res: Response) => {
     }
 
     // Escribir archivo ASS temporal
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const tempAssDir = path.resolve(tempDir, job.id, 'subtitles');
     if (!fs.existsSync(tempAssDir)) {
       fs.mkdirSync(tempAssDir, { recursive: true });
@@ -1458,7 +1459,7 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
 
   try {
     // 1. Asegurar directorios temporales
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, job.id, 'broll');
     if (!fs.existsSync(brollDir)) {
       fs.mkdirSync(brollDir, { recursive: true });
@@ -1550,7 +1551,7 @@ router.post(
     }
 
     try {
-      const tempDir = process.env['TEMP_DIR'] ?? './temp';
+      const tempDir = getTempDir();
       const brollDir = path.resolve(tempDir, job.id, 'broll');
       await fs.promises.mkdir(brollDir, { recursive: true });
       const localBrollPath = path.join(brollDir, `escena_${targetSceneId}_local${ext}`);

@@ -4,6 +4,7 @@ import { jobRepository } from '../../db/repository';
 import { createTTSService } from '../../services/tts.factory';
 import { Guion, TTSProvider } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
+import { getTempDir } from '../../utils/paths';
 import { sanitizeSceneTexts } from '../../utils/validator';
 
 export interface Step2Result {
@@ -50,7 +51,7 @@ export async function runStep2Audio(
       let audioPathCandidate = escena.audio_path;
 
       if (!audioPathCandidate) {
-        const baseTemp = process.env['TEMP_DIR'] ?? './temp';
+        const baseTemp = getTempDir();
         const expectedMp3 = path.resolve(baseTemp, jobId, 'audio', `escena_${escena.id}.mp3`);
 
         if (fs.existsSync(expectedMp3) && fs.statSync(expectedMp3).size > 0) {

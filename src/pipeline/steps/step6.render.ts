@@ -5,6 +5,7 @@ import { FFMpegService } from '../../services/ffmpeg.service';
 import { Guion } from '../../types/script.types';
 import { cleanupJobTemp } from '../../utils/cleanup';
 import { createJobLogger } from '../../utils/logger';
+import { getOutputDir, getTempDir } from '../../utils/paths';
 import {
   dimensionsForAspectRatio,
   normalizeBgmOptions,
@@ -36,8 +37,8 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step6_render');
 
-  const tempDir = process.env['TEMP_DIR'] ?? './temp';
-  const outputDirConf = process.env['OUTPUT_DIR'] ?? './output';
+  const tempDir = getTempDir();
+  const outputDirConf = getOutputDir();
 
   const brollPreprocessDir = path.resolve(tempDir, jobId, 'preprocess');
   const subtitlesDir = path.resolve(tempDir, jobId, 'subtitles');

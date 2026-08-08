@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 
 /**
  * Servicio para búsqueda y descarga de recursos multimedias (Videos y Fotos) desde Pixabay.
@@ -26,7 +27,7 @@ export class PixabayService implements IImageService {
     aspectRatio?: '9:16' | '16:9' | '1:1',
     keywords?: string,
   ): Promise<BrollResult> {
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, jobId, 'broll');
 
     if (!fs.existsSync(brollDir)) {

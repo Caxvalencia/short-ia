@@ -119,6 +119,17 @@ function createWindow() {
     console.error('[Electron] render-process-gone:', details.reason, details.exitCode);
   });
 
+  // Abrir enlaces externos y ventanas emergentes (p. ej. OAuth de Youtube) en el navegador predeterminado del sistema
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      void shell.openExternal(url);
+
+      return { action: 'deny' };
+    }
+
+    return { action: 'allow' };
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -231,6 +242,16 @@ ipcMain.handle('desktop:show-item-in-folder', async (_event: unknown, targetPath
   }
 
   shell.showItemInFolder(targetPath);
+
+  return { ok: true };
+});
+
+ipcMain.handle('desktop:open-external', async (_event: unknown, targetUrl: string) => {
+  if (!targetUrl) {
+    return { ok: false, error: 'URL vacía' };
+  }
+
+  await shell.openExternal(targetUrl);
 
   return { ok: true };
 });

@@ -1,11 +1,11 @@
-import { FFMpegService } from '../../services/ffmpeg.service';
-import { jobRepository } from '../../db/repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
-import { Guion } from '../../types/script.types';
-import { dimensionsForAspectRatio } from '../../utils/render-options';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
+import { jobRepository } from '../../db/repository';
+import { FFMpegService } from '../../services/ffmpeg.service';
+import { Guion } from '../../types/script.types';
+import { createJobLogger } from '../../utils/logger';
+import { getTempDir } from '../../utils/paths';
+import { dimensionsForAspectRatio } from '../../utils/render-options';
 
 export interface Step5Result {
   guion: Guion;
@@ -34,7 +34,7 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
     const ffmpegService = new FFMpegService(dimensions);
     const escenasActualizadas = [...guion.escenas];
 
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const preprocessDir = path.resolve(tempDir, jobId, 'preprocess');
 
     if (!fs.existsSync(preprocessDir)) {

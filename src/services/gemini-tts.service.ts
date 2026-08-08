@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AudioResult, ITTSService } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 
 export class GeminiTTSService implements ITTSService {
   private genAI: GoogleGenerativeAI;
@@ -39,7 +40,7 @@ export class GeminiTTSService implements ITTSService {
     );
 
     // Directorio de salida temporal para el Job
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const audioDir = path.resolve(tempDir, jobId, 'audio');
 
     // Asegurar que el directorio de salida existe
@@ -98,7 +99,10 @@ export class GeminiTTSService implements ITTSService {
       parts.push(sceneStr);
 
       // [3] Director's Notes: instrucciones de acento, ritmo, emoción por escena o globales
-      const hookNote = sceneId === 1 ? 'VIRAL HOOK: Deliver with high excitement, enthusiasm, and attention-grabbing energy!' : '';
+      const hookNote =
+        sceneId === 1
+          ? 'VIRAL HOOK: Deliver with high excitement, enthusiasm, and attention-grabbing energy!'
+          : '';
       const combinedNotes = [directorNotes, finalInstructions, hookNote].filter(Boolean).join(' ');
       const pacingGuardrail =
         'Maintain a steady, fluent speaking rate (~160 WPM). Modulate emotion and tone expressively, avoiding extreme speed spikes or unnatural slow drags between phrases.';

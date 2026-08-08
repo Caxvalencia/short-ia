@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 import { flowBridgeService } from './flow-bridge.service';
 
 /**
@@ -19,7 +20,7 @@ export class FlowImageService implements IImageService {
     aspectRatio: VideoAspectRatio = '9:16',
     keywords?: string,
   ): Promise<BrollResult> {
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, jobId, 'broll');
     await fs.promises.mkdir(brollDir, { recursive: true });
 

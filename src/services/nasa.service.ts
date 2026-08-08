@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
+import { getTempDir } from '../utils/paths';
 
 export class NasaService implements IImageService {
   /**
@@ -61,7 +62,7 @@ export class NasaService implements IImageService {
     _aspectRatio?: VideoAspectRatio,
     keywords?: string,
   ): Promise<BrollResult> {
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const brollDir = path.resolve(tempDir, jobId, 'broll');
 
     if (!fs.existsSync(brollDir)) {

@@ -10,6 +10,7 @@ import {
   VideoAspectRatio,
   VideoPresetOptions,
 } from '../types/script.types';
+import { getAppBaseDir, getTempDir } from './paths';
 
 export { resolvePresetForTone };
 
@@ -106,7 +107,7 @@ export async function resolveBgmPath(
   jobId: string,
   tone: string | undefined,
   bgm: BgmOptions | undefined,
-  tempDir = process.env['TEMP_DIR'] ?? './temp',
+  tempDir = getTempDir(),
 ): Promise<string | null> {
   const options = normalizeBgmOptions(bgm);
 
@@ -155,7 +156,7 @@ export function dimensionsForAspectRatio(aspectRatio?: VideoAspectRatio): VideoD
 export function selectBgmPath(
   tone: string | undefined,
   bgm: BgmOptions | undefined,
-  resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm'),
+  resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm'),
 ): string | null {
   const options = normalizeBgmOptions(bgm);
   if (options.mode === 'none') return null;
@@ -212,7 +213,7 @@ export function selectBgmPath(
 }
 
 export function listBgmFiles(
-  resourcesDir = path.resolve(process.cwd(), 'resources', 'bgm'),
+  resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm'),
 ): string[] {
   if (!fs.existsSync(resourcesDir)) return [];
   return fs

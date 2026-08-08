@@ -2,6 +2,7 @@ import { google } from 'googleapis';
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../utils/logger';
+import { getDataDir } from '../utils/paths';
 
 export interface YoutubeCredentials {
   access_token?: string | null;
@@ -32,7 +33,7 @@ export class YoutubeService {
       process.env['YOUTUBE_REDIRECT_URI'] ?? 'http://localhost:3030/api/publish/youtube/callback';
 
     this.oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
-    this.credentialsPath = path.resolve(process.cwd(), 'data', 'youtube-credentials.json');
+    this.credentialsPath = path.join(getDataDir(), 'youtube-credentials.json');
 
     this.loadCredentials();
   }

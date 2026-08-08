@@ -4,6 +4,7 @@ import { jobRepository } from '../../db/repository';
 import { WhisperService } from '../../services/whisper.service';
 import { Guion, SubtitleStyleOptions } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
+import { getTempDir } from '../../utils/paths';
 import { normalizeSubtitleStyle } from '../../utils/render-options';
 import { sanitizeSceneTexts } from '../../utils/validator';
 
@@ -100,7 +101,7 @@ export async function runStep4Subtitles(
 
     // 2. Consolidar los archivos SRT y ASS globales del video con offsets
     log.info('Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...');
-    const tempDir = process.env['TEMP_DIR'] ?? './temp';
+    const tempDir = getTempDir();
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
     const consolidatedAssPath = path.join(subtitleDir, 'consolidado.ass');
