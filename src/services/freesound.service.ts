@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -45,12 +46,9 @@ export class FreesoundService {
 
     // Traducir o mapear tono a términos de búsqueda efectivos en inglés
     const query =
-      customQuery && customQuery.trim() !== ''
-        ? this.getQueryForTone(customQuery)
-        : this.getQueryForTone(tone);
-    logger.info(
-      `[FreesoundService] [Job:${jobId.substring(0, 8)}] Buscando música en Freesound para tono "${tone}" con query "${query}"...`,
-    );
+      customQuery && customQuery.trim() !== '' ? customQuery : this.getQueryForTone(tone);
+
+    logger.info(i18nBackend.t('freesound.searching', { tags: query }));
 
     try {
       const response = await axios.get('https://freesound.org/apiv2/search/text/', {

@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
@@ -35,7 +36,7 @@ export async function runStep4Subtitles(
   options?: Step4Options,
 ): Promise<Step4Result> {
   const log = createJobLogger(jobId, 'PASO-4');
-  log.info('Iniciando generación de subtítulos y timestamps...');
+  log.info(i18nBackend.t('pipeline.step3Start'));
 
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step4_subtitles');
@@ -49,9 +50,7 @@ export async function runStep4Subtitles(
       const escena = escenasActualizadas[i];
 
       if (!escena.audio_path || !escena.duracion_audio_real_ms) {
-        throw new Error(
-          `Faltan datos de audio para la escena ${escena.id}. Por favor verifica el paso 2.`,
-        );
+        throw new Error(i18nBackend.t('pipeline.step4MissingAudio', { sceneId: escena.id }));
       }
 
       let result;
@@ -67,7 +66,10 @@ export async function runStep4Subtitles(
         !hasStaleBracketTags
       ) {
         log.info(
-          `[Escena ${escena.id}] Subtítulos ya existen en ${escena.timestamps_srt}. Saltando transcripción.`,
+          i18nBackend.t('pipeline.step4SubtitlesExist', {
+            sceneId: escena.id,
+            path: escena.timestamps_srt,
+          }),
         );
         result = {
           srt_path: escena.timestamps_srt,
@@ -75,9 +77,7 @@ export async function runStep4Subtitles(
         };
       } else {
         if (hasStaleBracketTags) {
-          log.warn(
-            `[Escena ${escena.id}] Los subtítulos anteriores contenían etiquetas entre corchetes desactualizadas. Regenerando subtítulos limpios...`,
-          );
+          log.warn(i18nBackend.t('pipeline.step4SubtitlesOutdated', { sceneId: escena.id }));
         }
 
         const sanitized = sanitizeSceneTexts(escena);
@@ -100,7 +100,7 @@ export async function runStep4Subtitles(
     }
 
     // 2. Consolidar los archivos SRT y ASS globales del video con offsets
-    log.info('Consolidando subtítulos globales (SRT y ASS) con offsets de tiempo...');
+    log.info(i18nBackend.t('pipeline.step4Consolidating'));
     const tempDir = getTempDir();
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
     const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
@@ -168,8 +168,8 @@ export async function runStep4Subtitles(
     // Escribir los consolidados en disco
     await fs.promises.writeFile(consolidatedSrtPath, consolidatedSrtContent, 'utf-8');
     await fs.promises.writeFile(consolidatedAssPath, consolidatedAssContent, 'utf-8');
-    log.info(`Archivo SRT consolidado guardado en: ${consolidatedSrtPath}`);
-    log.info(`Archivo ASS consolidado guardado en: ${consolidatedAssPath}`);
+    log.info(i18nBackend.t('pipeline.step4ConsolidatedSrt', { path: consolidatedSrtPath }));
+    log.info(i18nBackend.t('pipeline.step4ConsolidatedAss', { path: consolidatedAssPath }));
 
     const guionActualizado: Guion = {
       ...guion,
@@ -184,7 +184,7 @@ export async function runStep4Subtitles(
     jobRepository.updateScript(jobId, guionActualizado);
     jobRepository.updateStatus(jobId, 'step4_done');
 
-    log.info('Paso 4 completado exitosamente ✓');
+    log.info(i18nBackend.t('pipeline.stepSuccess', { step: 4 }));
 
     return {
       guion: guionActualizado,
@@ -193,11 +193,19 @@ export async function runStep4Subtitles(
     };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    log.error(`Paso 4 FALLIDO: ${errMsg}`);
+    log.error(i18nBackend.t('pipeline.stepFailed', { step: 4, error: errMsg }));
 
-    jobRepository.markFailed(jobId, `[Paso 4] ${errMsg}`);
-    // await cleanupJobTemp(jobId);
+    jobRepository.markFailed(
+      jobId,
+      i18nBackend.t('pipeline.stepError', { step: 4, name: 'Subtítulos', error: errMsg }),
+    );
 
-    throw new Error(`[Paso 4 - Generación de Subtítulos] ${errMsg}`);
+    throw new Error(
+      i18nBackend.t('pipeline.stepError', {
+        step: 4,
+        name: 'Generación de Subtítulos',
+        error: errMsg,
+      }),
+    );
   }
 }

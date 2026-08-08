@@ -1,3 +1,4 @@
+import { LLMProviderOption } from '@short-ia/shared';
 import { ILLMService, LLMProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
@@ -16,28 +17,31 @@ export function createLLMService(provider?: LLMProvider): ILLMService {
   logger.info(`[LLMFactory] Usando proveedor LLM: ${activeProvider}`);
 
   switch (activeProvider) {
-    case 'openai': {
+    case LLMProviderOption.OPENAI: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { OpenAIService } = require('./openai.service') as {
         OpenAIService: new () => ILLMService;
       };
+
       return new OpenAIService();
     }
 
-    case 'openrouter': {
+    case LLMProviderOption.OPENROUTER: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { OpenRouterService } = require('./openrouter.service') as {
         OpenRouterService: new () => ILLMService;
       };
+
       return new OpenRouterService();
     }
 
-    case 'gemini':
+    case LLMProviderOption.GEMINI:
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiService } = require('./gemini.service') as {
         GeminiService: new () => ILLMService;
       };
+
       return new GeminiService();
     }
   }

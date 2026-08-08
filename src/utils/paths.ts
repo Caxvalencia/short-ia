@@ -80,12 +80,13 @@ export function getDataDir(): string {
 }
 
 export function getOutputDir(): string {
-  const envDir = configService.getConfig().OUTPUT_DIR;
-  const dir = envDir
-    ? path.isAbsolute(envDir)
-      ? envDir
-      : path.join(getAppBaseDir(), envDir)
-    : path.join(getAppBaseDir(), 'output');
+  const envDir = configService.get('OUTPUT_DIR');
+  const dir =
+    envDir && envDir.trim() !== ''
+      ? path.isAbsolute(envDir)
+        ? envDir
+        : path.join(getAppBaseDir(), envDir)
+      : path.join(getAppBaseDir(), 'output');
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });

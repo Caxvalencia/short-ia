@@ -1,5 +1,21 @@
-import { AppLanguage, AppTheme } from '@short-ia/shared';
-import path from 'path';
+import {
+  AppLanguage,
+  AppTheme,
+  DEFAULT_ELEVENLABS_MODEL_ID,
+  DEFAULT_ELEVENLABS_VOICE_ID,
+  DEFAULT_GEMINI_IMAGE_MODEL,
+  DEFAULT_GEMINI_TEXT_MODEL,
+  DEFAULT_GEMINI_TTS_MODEL,
+  DEFAULT_GEMINI_TTS_VOICE,
+  DEFAULT_IMAGE_PROVIDER,
+  DEFAULT_LLM_PROVIDER,
+  DEFAULT_OPENAI_IMAGE_MODEL,
+  DEFAULT_OPENAI_MODEL,
+  DEFAULT_OPENAI_TTS_MODEL,
+  DEFAULT_OPENAI_TTS_VOICE,
+  DEFAULT_OPEN_ROUTER_MODEL,
+  DEFAULT_TTS_PROVIDER,
+} from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
@@ -19,14 +35,22 @@ export interface AppConfig {
   // Proveedores Activos
   LLM_PROVIDER: string;
   TTS_PROVIDER: string;
-  IMAGE_PROVIDER?: string;
+  IMAGE_PROVIDER: string;
 
   // Modelos
   OPENAI_MODEL?: string;
+  OPENAI_TTS_MODEL?: string;
+  OPENAI_TTS_VOICE?: string;
+  OPENAI_IMAGE_MODEL?: string;
+
   GEMINI_TEXT_MODEL?: string;
   GEMINI_TTS_MODEL?: string;
   GEMINI_IMAGE_MODEL: string;
   GEMINI_TTS_VOICE?: string;
+
+  ELEVENLABS_MODEL_ID: string;
+  ELEVENLABS_VOICE_ID: string;
+
   OPEN_ROUTER_MODEL?: string;
 
   // Metadatos
@@ -119,7 +143,7 @@ class ConfigService {
     }
   }
 
-  private get(key: string, defaultValue = ''): string {
+  public get(key: string, defaultValue = ''): string {
     return this.inMemoryConfig[key] ?? process.env[key] ?? defaultValue;
   }
 
@@ -137,16 +161,24 @@ class ConfigService {
       UNSPLASH_API_KEY: this.get('UNSPLASH_API_KEY'),
       FREESOUND_API_KEY: this.get('FREESOUND_API_KEY'),
 
-      LLM_PROVIDER: this.get('LLM_PROVIDER', 'gemini'),
-      TTS_PROVIDER: this.get('TTS_PROVIDER', 'gemini'),
-      IMAGE_PROVIDER: this.get('IMAGE_PROVIDER', 'pexels'),
+      LLM_PROVIDER: this.get('LLM_PROVIDER', DEFAULT_LLM_PROVIDER),
+      TTS_PROVIDER: this.get('TTS_PROVIDER', DEFAULT_TTS_PROVIDER),
+      IMAGE_PROVIDER: this.get('IMAGE_PROVIDER', DEFAULT_IMAGE_PROVIDER),
 
-      OPENAI_MODEL: this.get('OPENAI_MODEL', 'gpt-4o-mini'),
-      GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', 'gemini-2.5-flash'),
-      GEMINI_TTS_MODEL: this.get('GEMINI_TTS_MODEL', 'gemini-2.5-flash-tts'),
-      GEMINI_IMAGE_MODEL: this.get('GEMINI_IMAGE_MODEL', 'gemini-3.1-flash-image'),
-      GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', 'Puck'),
-      OPEN_ROUTER_MODEL: this.get('OPEN_ROUTER_MODEL', 'google/gemini-2.5-flash-lite'),
+      OPENAI_MODEL: this.get('OPENAI_MODEL', DEFAULT_OPENAI_MODEL),
+      OPENAI_TTS_MODEL: this.get('OPENAI_TTS_MODEL', DEFAULT_OPENAI_TTS_MODEL),
+      OPENAI_TTS_VOICE: this.get('OPENAI_TTS_VOICE', DEFAULT_OPENAI_TTS_VOICE),
+      OPENAI_IMAGE_MODEL: this.get('OPENAI_IMAGE_MODEL', DEFAULT_OPENAI_IMAGE_MODEL),
+
+      GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', DEFAULT_GEMINI_TEXT_MODEL),
+      GEMINI_TTS_MODEL: this.get('GEMINI_TTS_MODEL', DEFAULT_GEMINI_TTS_MODEL),
+      GEMINI_IMAGE_MODEL: this.get('GEMINI_IMAGE_MODEL', DEFAULT_GEMINI_IMAGE_MODEL),
+      GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', DEFAULT_GEMINI_TTS_VOICE),
+
+      ELEVENLABS_MODEL_ID: this.get('ELEVENLABS_MODEL_ID', DEFAULT_ELEVENLABS_MODEL_ID),
+      ELEVENLABS_VOICE_ID: this.get('ELEVENLABS_VOICE_ID', DEFAULT_ELEVENLABS_VOICE_ID),
+
+      OPEN_ROUTER_MODEL: this.get('OPEN_ROUTER_MODEL', DEFAULT_OPEN_ROUTER_MODEL),
 
       METADATA_LLM_PROVIDER: this.get('METADATA_LLM_PROVIDER', 'openrouter'),
       METADATA_OPENROUTER_MODEL: this.get(
@@ -192,10 +224,7 @@ class ConfigService {
 
       APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.SPANISH) as AppLanguage,
       APP_THEME: this.get('APP_THEME', AppTheme.DARK) as AppTheme,
-      OUTPUT_DIR:
-        this.get('OUTPUT_DIR') && path.isAbsolute(this.get('OUTPUT_DIR'))
-          ? this.get('OUTPUT_DIR')
-          : getOutputDir(),
+      OUTPUT_DIR: getOutputDir(),
       PROVIDER_STATUSES: this.getProviderStatuses(),
     };
   }

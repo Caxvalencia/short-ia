@@ -1,3 +1,4 @@
+import { ImageProviderOption } from '@short-ia/shared';
 import { IImageService, ImageProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
@@ -13,7 +14,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
   logger.info(`[ImageFactory] Usando proveedor de B-Roll: ${activeProvider}`);
 
   switch (activeProvider) {
-    case 'hybrid': {
+    case ImageProviderOption.HYBRID: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { HybridImageService } = require('./hybrid-image.service') as {
         HybridImageService: new () => IImageService;
@@ -22,7 +23,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new HybridImageService();
     }
 
-    case 'gemini': {
+    case ImageProviderOption.GEMINI: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiImageService } = require('./gemini-image.service') as {
         GeminiImageService: new () => IImageService;
@@ -31,7 +32,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new GeminiImageService();
     }
 
-    case 'google-flow': {
+    case ImageProviderOption.GOOGLE_FLOW: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { FlowImageService } = require('./flow-image.service') as {
         FlowImageService: new () => IImageService;
@@ -40,7 +41,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new FlowImageService();
     }
 
-    case 'pixabay': {
+    case ImageProviderOption.PIXABAY: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { PixabayService } = require('./pixabay.service') as {
         PixabayService: new () => IImageService;
@@ -49,7 +50,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new PixabayService();
     }
 
-    case 'nasa': {
+    case ImageProviderOption.NASA: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { NasaService } = require('./nasa.service') as {
         NasaService: new () => IImageService;
@@ -58,7 +59,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new NasaService();
     }
 
-    case 'unsplash': {
+    case ImageProviderOption.UNSPLASH: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { UnsplashService } = require('./unsplash.service') as {
         UnsplashService: new () => IImageService;
@@ -67,7 +68,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new UnsplashService();
     }
 
-    case 'coverr': {
+    case ImageProviderOption.COVERR: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { CoverrService } = require('./coverr.service') as {
         CoverrService: new () => IImageService;
@@ -76,7 +77,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
       return new CoverrService();
     }
 
-    case 'local':
+    case ImageProviderOption.LOCAL:
       logger.warn(
         '[ImageFactory] IMAGE_PROVIDER=local solo aplica a uploads manuales. Usando cadena Pexels/Pixabay para generación automática.',
       );
@@ -89,7 +90,7 @@ export function createImageService(provider?: ImageProvider): IImageService {
 
         return new PexelsService();
       }
-    case 'pexels':
+    case ImageProviderOption.PEXELS:
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { PexelsService } = require('./pexels.service') as {
@@ -105,5 +106,5 @@ export function createImageService(provider?: ImageProvider): IImageService {
  * Retorna el nombre del proveedor de imágenes activo.
  */
 export function getActiveImageProvider(): string {
-  return configService.getConfig().IMAGE_PROVIDER ?? 'pexels';
+  return configService.getConfig().IMAGE_PROVIDER;
 }

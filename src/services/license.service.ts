@@ -105,6 +105,7 @@ export class LicenseService {
   public static deactivate(): { success: boolean; message: string } {
     settingsRepository.setSetting('APP_ACTIVATED', 'false', false);
     settingsRepository.setSetting('GUMROAD_LICENSE_KEY', '', true);
+
     return { success: true, message: 'Licencia desactivada correctamente.' };
   }
 }

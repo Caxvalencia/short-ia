@@ -23,6 +23,11 @@ import {
 } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
+import {
+  ProviderItemConfig,
+  getCategoryLabel as getCategoryLabelFromConfig,
+  getProvidersList,
+} from './provider-marketplace.config';
 
 export { KeyStatus };
 export type { KeyConnectionStatus };
@@ -117,11 +122,7 @@ export interface ProviderItem {
         @for (item of filteredProviders(); track item.id) {
           <div
             class="provider-card"
-            [style.border-color]="
-              isPrimaryLlm(item.id) || isPrimaryTts(item.id) || isPrimaryVisuals(item.id)
-                ? 'var(--accent-1)'
-                : 'var(--border)'
-            "
+            [style.border-color]="getCardBorderColor(item.id)"
             style="background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.25s ease;"
           >
             <div>
@@ -147,7 +148,7 @@ export interface ProviderItem {
                         type="button"
                         (click)="
                           $event.stopPropagation();
-                          onOpenHelp.emit(item.id === 'googleflow' ? 'flow' : item.id)
+                          onOpenHelp.emit(item.id === Provider.GOOGLE_FLOW ? 'flow' : item.id)
                         "
                         [attr.data-tooltip]="'Guía paso a paso para ' + item.name"
                         style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; cursor: pointer; transition: transform 0.15s ease;"
@@ -304,7 +305,7 @@ export interface ProviderItem {
 
                     <button
                       type="button"
-                      (click)="onOpenHelp.emit(item.id === 'googleflow' ? 'flow' : item.id)"
+                      (click)="onOpenHelp.emit(item.id === Provider.GOOGLE_FLOW ? 'flow' : item.id)"
                       [attr.data-tooltip]="'Paso a paso para obtener ' + item.name + ' API Key'"
                       style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; cursor: pointer; margin-left: 4px;"
                     >
@@ -328,30 +329,136 @@ export interface ProviderItem {
               }
 
               <!-- Selección de Modelo Específico del Proveedor -->
-              @if (item.id === 'openai') {
-                <div class="form-group">
-                  <label
-                    style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
-                  >
-                    <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
-                    Modelo de OpenAI LLM
-                  </label>
-                  <select
-                    [value]="config['OPENAI_MODEL'] || 'gpt-4o'"
-                    (change)="
-                      config['OPENAI_MODEL'] = $any($event.target).value; configChange.emit(config)
-                    "
-                    class="form-select"
-                    style="width: 100%;"
-                  >
-                    <option value="gpt-4o">GPT-4o (Recomendado)</option>
-                    <option value="gpt-4o-mini">GPT-4o Mini (Ultra Rápido)</option>
-                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
-                  </select>
+              @if (item.id === Provider.OPENAI) {
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 14px;">
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                      Modelo de OpenAI LLM (Redacción)
+                    </label>
+                    <select
+                      [value]="config['OPENAI_MODEL'] || 'gpt-4o-mini'"
+                      (change)="
+                        config['OPENAI_MODEL'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="gpt-4o-mini">GPT-4o Mini (Recomendado / Rápido)</option>
+                      <option value="gpt-4o">GPT-4o (Máxima Inteligencia)</option>
+                      <option value="o3-mini">o3-Mini (Razonamiento Lógico)</option>
+                      <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                      Voz Sintetizada de OpenAI TTS
+                    </label>
+                    <select
+                      [value]="config['OPENAI_TTS_VOICE'] || 'alloy'"
+                      (change)="
+                        config['OPENAI_TTS_VOICE'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="alloy">Alloy (Neutra / Equilibrada)</option>
+                      <option value="echo">Echo (Masculina Cálida)</option>
+                      <option value="fable">Fable (Narrativa Versátil)</option>
+                      <option value="onyx">Onyx (Masculina Profunda)</option>
+                      <option value="nova">Nova (Femenina Enérgica)</option>
+                      <option value="shimmer">Shimmer (Femenina Expresiva)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="ImageIcon" size="14"></lucide-icon>
+                      Modelo de Imagen Generativa (DALL-E)
+                    </label>
+                    <select
+                      [value]="config['OPENAI_IMAGE_MODEL'] || 'dall-e-3'"
+                      (change)="
+                        config['OPENAI_IMAGE_MODEL'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="dall-e-3">DALL-E 3 (Alta Definición HD)</option>
+                      <option value="dall-e-2">DALL-E 2 (Estándar)</option>
+                    </select>
+                  </div>
                 </div>
               }
 
-              @if (item.id === 'gemini') {
+              @if (item.id === Provider.ELEVENLABS) {
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 14px;">
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                      Modelo de Voz ElevenLabs
+                    </label>
+                    <select
+                      [value]="config['ELEVENLABS_MODEL_ID'] || 'eleven_multilingual_v2'"
+                      (change)="
+                        config['ELEVENLABS_MODEL_ID'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="eleven_multilingual_v2">
+                        Eleven Multilingual v2 (Natural)
+                      </option>
+                      <option value="eleven_flash_v2_5">Eleven Flash v2.5 (Baja Latencia)</option>
+                      <option value="eleven_turbo_v2_5">Eleven Turbo v2.5 (Rápido)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
+                    >
+                      <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                      Voz Sintetizada Predeterminada (Voice ID)
+                    </label>
+                    <select
+                      [value]="config['ELEVENLABS_VOICE_ID'] || '21m00Tcm4TlvDq8ikWAM'"
+                      (change)="
+                        config['ELEVENLABS_VOICE_ID'] = $any($event.target).value;
+                        configChange.emit(config)
+                      "
+                      class="form-select"
+                      style="width: 100%;"
+                    >
+                      <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Femenina Profesional)</option>
+                      <option value="AZnzlk1XvdvUeBnXmlld">Domi (Femenina Enérgica)</option>
+                      <option value="EXAVITQu4vr4xnSDxMaL">Bella (Femenina Suave)</option>
+                      <option value="ErXwobaYiN019PkySvjV">Antoni (Masculino Joven)</option>
+                      <option value="MF3mGyEYCl7XYWbV9V6O">Elli (Femenina Narrativa)</option>
+                      <option value="TxGEqnScnAW6rJJIhmI5">Josh (Masculino Profundo)</option>
+                      <option value="VR6AewLTigWG4xVJgXi7">Arnold (Masculino Resonante)</option>
+                      <option value="pNInz6obpgDQGcFmaJgB">Adam (Masculino Estándar)</option>
+                      <option value="yoZ06a61x3lmErQVoT5t">Sam (Masculino Dinámico)</option>
+                    </select>
+                  </div>
+                </div>
+              }
+
+              @if (item.id === Provider.GEMINI) {
                 <div class="form-group" style="display: flex; flex-direction: column; gap: 14px;">
                   <div>
                     <label
@@ -430,7 +537,7 @@ export interface ProviderItem {
                 </div>
               }
 
-              @if (item.id === 'openrouter') {
+              @if (item.id === Provider.OPENROUTER) {
                 <div class="form-group">
                   <label
                     style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;"
@@ -498,6 +605,8 @@ export interface ProviderItem {
   ],
 })
 export class ProviderMarketplaceComponent {
+  Provider = Provider;
+
   @Input({ required: true }) config!: AppConfig;
   @Output() configChange = new EventEmitter<AppConfig>();
   @Output() onTestKey = new EventEmitter<{ provider: string; key?: string }>();
@@ -513,8 +622,22 @@ export class ProviderMarketplaceComponent {
     return this.providerStatus.getStatus(id, this.config);
   }
 
+  getCardBorderColor(id: string): string {
+    if (id === Provider.GOOGLE_FLOW) {
+      return '#22c55e';
+    }
+
+    const status = this.getKeyStatus(id);
+
+    if (status === KeyStatus.CONNECTED) {
+      return '#22c55e';
+    }
+
+    return 'var(--border)';
+  }
+
   getStatusColor(id: string): string {
-    if (id === 'googleflow') {
+    if (id === Provider.GOOGLE_FLOW) {
       return '#22c55e';
     }
 
@@ -533,7 +656,7 @@ export class ProviderMarketplaceComponent {
   }
 
   getStatusText(id: string): string {
-    if (id === 'googleflow') {
+    if (id === Provider.GOOGLE_FLOW) {
       return 'Extensión Lista';
     }
 
@@ -574,92 +697,21 @@ export class ProviderMarketplaceComponent {
   LayersIcon = Layers;
   WavesIcon = Waves;
 
-  providers: ProviderItem[] = [
-    {
-      id: Provider.GEMINI,
-      name: 'Google Gemini AI',
-      category: 'llm',
-      badgeIcon: Sparkles,
-      color: '#06b6d4',
-      description: 'Generación de guiones multiescena y voces sintetizadas en español e inglés.',
-      apiKeyField: 'GEMINI_API_KEY',
-    },
-    {
-      id: Provider.OPENAI,
-      name: 'OpenAI (GPT-4o)',
-      category: 'llm',
-      badgeIcon: Cpu,
-      color: '#10b981',
-      description: 'Redacción avanzada de guiones y razonamiento conversacional.',
-      apiKeyField: 'OPENAI_API_KEY',
-    },
-    {
-      id: Provider.OPENROUTER,
-      name: 'OpenRouter.ai',
-      category: 'llm',
-      badgeIcon: Layers,
-      color: '#a855f7',
-      description: 'Acceso unificado a DeepSeek-R1, Llama 3.3, Claude 3.5 y +100 modelos.',
-      apiKeyField: 'OPEN_ROUTER_API_KEY',
-    },
-    {
-      id: Provider.ELEVENLABS,
-      name: 'ElevenLabs Voices',
-      category: 'tts',
-      badgeIcon: Mic,
-      color: '#f59e0b',
-      description: 'Síntesis de voz hiperrealista con clonación y emociones ultra naturales.',
-      apiKeyField: 'ELEVENLABS_API_KEY',
-    },
-    {
-      id: Provider.PEXELS,
-      name: 'Pexels Stock Video',
-      category: 'visuals',
-      badgeIcon: Camera,
-      color: '#059669',
-      description: 'Catálogo de videos y fotografías stock 4K verticales libres de derechos.',
-      apiKeyField: 'PEXELS_API_KEY',
-    },
-    {
-      id: Provider.PIXABAY,
-      name: 'Pixabay Media',
-      category: 'visuals',
-      badgeIcon: Image,
-      color: '#2563eb',
-      description: 'Clips de video e ilustracionesHD para apoyo visual B-Roll.',
-      apiKeyField: 'PIXABAY_API_KEY',
-    },
-    {
-      id: Provider.GOOGLE_FLOW,
-      name: 'Google Labs Flow',
-      category: 'visuals',
-      badgeIcon: Waves,
-      color: '#ec4899',
-      description: 'Generación gratuita de imágenes IA vía extensión Chrome Flow Bridge.',
-    },
-  ];
+  providers: ProviderItemConfig[] = getProvidersList();
 
   filteredProviders() {
     const filter = this.activeFilter();
+    const providersList = getProvidersList(this.i18n);
 
     if (filter === 'all') {
-      return this.providers;
+      return providersList;
     }
 
-    return this.providers.filter((p) => p.category === filter);
+    return providersList.filter((p) => p.category === filter);
   }
 
-  getCategoryLabel(category: ProviderItem['category']): string {
-    switch (category) {
-      case 'llm':
-        return 'Modelo de Lenguaje LLM';
-      case 'tts':
-        return 'Síntesis de Voz TTS';
-      case 'visuals':
-        return 'Imágenes & Video B-Roll';
-      case 'audio':
-        return 'Música & Efectos Audio';
-    }
+  getCategoryLabel(category: ProviderItemConfig['category']): string {
+    return getCategoryLabelFromConfig(category, this.i18n);
   }
 
   getApiKeyValue(field: keyof AppConfig): string {

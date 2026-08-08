@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import { logger } from '../utils/logger';
 
 /**
@@ -159,7 +160,7 @@ class FlowBridgeService {
     const entry = this.pending.get(taskId);
 
     if (!entry) {
-      logger.warn(`[FlowBridge] ACK recibido para tarea desconocida o expirada: ${taskId}`);
+      logger.warn(i18nBackend.t('flowBridge.unknownTask', { taskId }));
 
       return false;
     }

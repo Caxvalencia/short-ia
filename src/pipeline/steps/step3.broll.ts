@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { libraryRepository } from '../../db/library.repository';
@@ -31,7 +32,7 @@ export async function runStep3Broll(
   options?: Step3Options,
 ): Promise<Step3Result> {
   const log = createJobLogger(jobId, 'PASO-3');
-  log.info('Iniciando adquisición de clips visuales (B-Roll)...');
+  log.info(i18nBackend.t('pipeline.step4Start'));
 
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step3_broll');

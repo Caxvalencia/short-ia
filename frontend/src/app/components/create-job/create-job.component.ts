@@ -11,6 +11,15 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  ElevenLabsModels,
+  GeminiModels,
+  GeminiTtsModels,
+  OpenAIModels,
+  OpenAITtsModels,
+  OpenRouterModels,
+  Provider,
+} from '@short-ia/shared';
+import {
   ChevronDown,
   ChevronUp,
   FileText,
@@ -29,25 +38,19 @@ import {
   Volume2,
   Zap,
 } from 'lucide-angular';
-import {
-  ElevenLabsModels,
-  GeminiModels,
-  GeminiTtsModels,
-  OpenAIModels,
-  OpenAITtsModels,
-  OpenRouterModels,
-  Provider,
-} from '@short-ia/shared';
-import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
-import {
-  SUBTITLE_FONTS,
-  SUBTITLE_POSITIONS,
-  SUBTITLE_SIZES,
-} from '../../models/subtitle-constants';
-import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
 import { JobService } from '../../services/job.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
 import { ToastService } from '../../services/toast.service';
+import {
+  BGM_MODES,
+  FREESOUND_PRESETS,
+  PRESET_OPENROUTER_MODELS,
+  SUBTITLE_FONTS,
+  SUBTITLE_POSITIONS,
+  SUBTITLE_SIZES,
+  TTS_STYLES,
+  TTS_VOICES,
+} from './create-job.config';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
@@ -279,22 +282,22 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 >
                   <option value="">Auto (config global)</option>
 
-                  <option [value]="Providers.GEMINI">
-                    Gemini {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                  <option [value]="Provider.GEMINI">
+                    Gemini {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
                   </option>
 
-                  <option [value]="Providers.OPENAI">
-                    OpenAI {{ providerStatus.getOptionBadge(Providers.OPENAI, serverConfig()) }}
+                  <option [value]="Provider.OPENAI">
+                    OpenAI {{ providerStatus.getOptionBadge(Provider.OPENAI, serverConfig()) }}
                   </option>
 
-                  <option [value]="Providers.OPENROUTER">
+                  <option [value]="Provider.OPENROUTER">
                     OpenRouter
-                    {{ providerStatus.getOptionBadge(Providers.OPENROUTER, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.OPENROUTER, serverConfig()) }}
                   </option>
                 </select>
 
                 <!-- Sub-selector Modelo Gemini -->
-                @if (llmProvider === Providers.GEMINI) {
+                @if (llmProvider === Provider.GEMINI) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -324,7 +327,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 }
 
                 <!-- Sub-selector Modelo OpenAI -->
-                @if (llmProvider === Providers.OPENAI) {
+                @if (llmProvider === Provider.OPENAI) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -352,7 +355,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </div>
                 }
 
-                @if (llmProvider === Providers.OPENROUTER) {
+                @if (llmProvider === Provider.OPENROUTER) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -456,20 +459,20 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="ttsProvider"
                 >
                   <option value="">Auto (config .env)</option>
-                  <option [value]="Providers.GEMINI">
-                    Gemini TTS {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                  <option [value]="Provider.GEMINI">
+                    Gemini TTS {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.ELEVENLABS">
+                  <option [value]="Provider.ELEVENLABS">
                     ElevenLabs
-                    {{ providerStatus.getOptionBadge(Providers.ELEVENLABS, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.ELEVENLABS, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.OPENAI">
-                    OpenAI TTS {{ providerStatus.getOptionBadge(Providers.OPENAI, serverConfig()) }}
+                  <option [value]="Provider.OPENAI">
+                    OpenAI TTS {{ providerStatus.getOptionBadge(Provider.OPENAI, serverConfig()) }}
                   </option>
                 </select>
 
                 <!-- Sub-selector Motor Gemini TTS -->
-                @if (ttsProvider === Providers.GEMINI) {
+                @if (ttsProvider === Provider.GEMINI) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -497,7 +500,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 }
 
                 <!-- Sub-selector ElevenLabs -->
-                @if (ttsProvider === Providers.ELEVENLABS) {
+                @if (ttsProvider === Provider.ELEVENLABS) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -525,7 +528,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 }
 
                 <!-- Sub-selector OpenAI TTS -->
-                @if (ttsProvider === Providers.OPENAI) {
+                @if (ttsProvider === Provider.OPENAI) {
                   <div style="margin-top: 8px;">
                     <label
                       style="font-size: 0.76rem; color: var(--text-secondary); display: block; margin-bottom: 4px;"
@@ -579,33 +582,33 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="imageProvider"
                 >
                   <option value="">Auto (config .env)</option>
-                  <option [value]="Providers.HYBRID">
+                  <option [value]="Provider.HYBRID">
                     Híbrido (Stock video, fallback IA)
-                    {{ providerStatus.getOptionBadge(Providers.HYBRID, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.HYBRID, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.GOOGLE_FLOW_ALT">
+                  <option [value]="Provider.GOOGLE_FLOW_ALT">
                     Google Flow Bridge
-                    {{ providerStatus.getOptionBadge(Providers.GOOGLE_FLOW, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.GOOGLE_FLOW, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.GEMINI">
+                  <option [value]="Provider.GEMINI">
                     Gemini IA (Imágenes)
-                    {{ providerStatus.getOptionBadge(Providers.GEMINI, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.PEXELS">
+                  <option [value]="Provider.PEXELS">
                     Pexels Stock
-                    {{ providerStatus.getOptionBadge(Providers.PEXELS, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.PEXELS, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.PIXABAY">
+                  <option [value]="Provider.PIXABAY">
                     Pixabay Stock
-                    {{ providerStatus.getOptionBadge(Providers.PIXABAY, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.PIXABAY, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.UNSPLASH">
+                  <option [value]="Provider.UNSPLASH">
                     Unsplash Stock (Fotos HD)
-                    {{ providerStatus.getOptionBadge(Providers.UNSPLASH, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.UNSPLASH, serverConfig()) }}
                   </option>
-                  <option [value]="Providers.NASA">NASA Library (Ciencia/Espacio)</option>
-                  <option [value]="Providers.COVERR">Coverr Video HD</option>
-                  <option [value]="Providers.LOCAL">Local manual + fallback stock</option>
+                  <option [value]="Provider.NASA">NASA Library (Ciencia/Espacio)</option>
+                  <option [value]="Provider.COVERR">Coverr Video HD</option>
+                  <option [value]="Provider.LOCAL">Local manual + fallback stock</option>
                 </select>
               </div>
 
@@ -1090,7 +1093,6 @@ export class CreateJobComponent implements OnInit {
   serverConfig = signal<any>({});
 
   Provider = Provider;
-  Providers = Provider;
   GeminiModels = GeminiModels;
   OpenAIModels = OpenAIModels;
   OpenRouterModels = OpenRouterModels;
@@ -1157,16 +1159,7 @@ export class CreateJobComponent implements OnInit {
   bgmMode = 'freesound';
   bgmTrack = '';
 
-  presetOpenRouterModels = [
-    '',
-    'google/gemini-2.5-flash-lite',
-    'deepseek/deepseek-v4-flash',
-    'google/gemini-2.5-pro',
-    'deepseek/deepseek-r1',
-    'meta-llama/llama-3.3-70b-instruct',
-    'openai/gpt-4o-mini',
-    'openai/gpt-4o',
-  ];
+  presetOpenRouterModels = PRESET_OPENROUTER_MODELS;
 
   isPresetOpenRouterModel(model?: string): boolean {
     if (model === undefined || model === null) {

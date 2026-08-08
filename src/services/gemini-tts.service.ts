@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { i18nBackend } from '@i18n';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -37,8 +38,11 @@ export class GeminiTTSService implements ITTSService {
     directorNotes?: string,
   ): Promise<AudioResult> {
     logger.info(
-      `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Generando audio para escena ${sceneId}`,
-      { text: text.substring(0, 60) + '...' },
+      i18nBackend.t('geminiTts.generating', {
+        model: this.ttsModel,
+        voice: voiceName ?? this.voiceName,
+        sceneId,
+      }),
     );
 
     // Directorio de salida temporal para el Job

@@ -5,6 +5,7 @@ import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
+import { i18nBackend } from '@i18n';
 
 /**
  * Servicio para búsqueda y descarga de recursos multimedias (Videos y Fotos) desde Pixabay.
@@ -79,9 +80,7 @@ export class PixabayService implements IImageService {
         const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.jpg`);
         await this.downloadFile(imageResult.download_url, outputPath, jobId);
 
-        logger.info(
-          `[PixabayService] [Job:${jobId.substring(0, 8)}] Imagen descargada de Pixabay para la escena ${sceneId} ("${query}")`,
-        );
+        logger.info(i18nBackend.t('pixabay.downloaded', { jobId: jobId.substring(0, 8), sceneId }));
 
         return {
           scene_id: sceneId,
@@ -92,14 +91,15 @@ export class PixabayService implements IImageService {
         };
       }
 
-      logger.warn(
-        `[PixabayService] [Job:${jobId.substring(0, 8)}] Sin resultados en Pixabay para "${query}". Usando Picsum.`,
-      );
+      logger.warn(i18nBackend.t('pixabay.error', { jobId: jobId.substring(0, 8), error: query }));
 
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);
-    } catch (error) {
+    } catch (error: any) {
       logger.warn(
-        `[PixabayService] [Job:${jobId.substring(0, 8)}] Error al consultar Pixabay: ${error}. Usando Picsum.`,
+        i18nBackend.t('pixabay.error', {
+          jobId: jobId.substring(0, 8),
+          error: error.message ?? String(error),
+        }),
       );
 
       return this.downloadPicsumFallback(sceneId, jobId, brollDir);

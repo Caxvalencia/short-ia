@@ -272,45 +272,6 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
         </div>
       </div>
 
-      <!-- Estado de Conexión a Proveedores -->
-      <div
-        class="card"
-        style="margin-bottom: 24px; background: var(--bg-card); border: 1px solid var(--border); padding: 16px 20px;"
-      >
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <div
-            style="position: relative; display: flex; align-items: center; justify-content: center;"
-          >
-            <span
-              [style.background]="serverOnline() ? '#22c55e' : '#ef4444'"
-              [style.box-shadow]="serverOnline() ? '0 0 12px rgba(34, 197, 94, 0.8)' : 'none'"
-              style="width: 12px; height: 12px; border-radius: 50%; display: inline-block;"
-            ></span>
-          </div>
-
-          <div>
-            <div
-              style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;"
-            >
-              Conexión a Proveedores Activos
-            </div>
-
-            <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 3px;">
-              LLM: <strong style="color: var(--accent-1);">{{ activeLlmProvider() }}</strong>
-              <span style="margin: 0 6px; color: var(--border);">•</span>
-
-              TTS (Voz): <strong style="color: var(--accent-1);">{{ activeTtsProvider() }}</strong>
-              <span style="margin: 0 6px; color: var(--border);">•</span>
-
-              B-Roll:
-              <strong style="color: var(--accent-1);">{{
-                (config.IMAGE_PROVIDER || 'pexels').toUpperCase()
-              }}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Licencia Comercial Gumroad -->
       <div
         class="card"
@@ -612,6 +573,45 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               <option value="openrouter">OpenRouter</option>
             </select>
 
+            @if (config.LLM_PROVIDER === 'openai') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Modelo de OpenAI LLM
+                </label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="config.OPENAI_MODEL"
+                  style="font-size: 0.85rem;"
+                >
+                  <option value="gpt-4o-mini">GPT-4o Mini (Recomendado / Rápido)</option>
+                  <option value="gpt-4o">GPT-4o (Máxima Inteligencia)</option>
+                  <option value="o3-mini">o3-Mini (Razonamiento Lógico)</option>
+                  <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                </select>
+              </div>
+            }
+
+            @if (config.LLM_PROVIDER === 'gemini') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Modelo de Gemini LLM
+                </label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="config.GEMINI_TEXT_MODEL"
+                  style="font-size: 0.85rem;"
+                >
+                  <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado / Rápido)</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro (Razonamiento Complejo)</option>
+                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                </select>
+              </div>
+            }
+
             @if (config.LLM_PROVIDER === 'openrouter') {
               <div style="margin-top: 10px;">
                 <label
@@ -682,6 +682,53 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
               <option value="elevenlabs">ElevenLabs</option>
               <option value="openai">OpenAI Speech</option>
             </select>
+
+            @if (config.TTS_PROVIDER === 'openai') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Voz de OpenAI Speech
+                </label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="config.OPENAI_TTS_VOICE"
+                  style="font-size: 0.85rem;"
+                >
+                  <option value="alloy">Alloy (Neutra / Equilibrada)</option>
+                  <option value="echo">Echo (Masculina Cálida)</option>
+                  <option value="fable">Fable (Narrativa Versátil)</option>
+                  <option value="onyx">Onyx (Masculina Profunda)</option>
+                  <option value="nova">Nova (Femenina Enérgica)</option>
+                  <option value="shimmer">Shimmer (Femenina Expresiva)</option>
+                </select>
+              </div>
+            }
+
+            @if (config.TTS_PROVIDER === 'elevenlabs') {
+              <div style="margin-top: 10px;">
+                <label
+                  style="display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px;"
+                >
+                  Voz Predeterminada ElevenLabs
+                </label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="config.ELEVENLABS_VOICE_ID"
+                  style="font-size: 0.85rem;"
+                >
+                  <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Femenina Profesional)</option>
+                  <option value="AZnzlk1XvdvUeBnXmlld">Domi (Femenina Enérgica)</option>
+                  <option value="EXAVITQu4vr4xnSDxMaL">Bella (Femenina Suave)</option>
+                  <option value="ErXwobaYiN019PkySvjV">Antoni (Masculino Joven)</option>
+                  <option value="MF3mGyEYCl7XYWbV9V6O">Elli (Femenina Narrativa)</option>
+                  <option value="TxGEqnScnAW6rJJIhmI5">Josh (Masculino Profundo)</option>
+                  <option value="VR6AewLTigWG4xVJgXi7">Arnold (Masculino Resonante)</option>
+                  <option value="pNInz6obpgDQGcFmaJgB">Adam (Masculino Estándar)</option>
+                  <option value="yoZ06a61x3lmErQVoT5t">Sam (Masculino Dinámico)</option>
+                </select>
+              </div>
+            }
           </div>
 
           <div>

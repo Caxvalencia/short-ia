@@ -91,3 +91,74 @@ export const SUPPORTED_LANGUAGES: AppLanguage[] = [
 ];
 
 export const SUPPORTED_THEMES: AppTheme[] = [AppTheme.DARK, AppTheme.LIGHT, AppTheme.SYSTEM];
+
+export enum LLMProviderOption {
+  OPENAI = 'openai',
+  GEMINI = 'gemini',
+  OPENROUTER = 'openrouter',
+}
+
+export enum TTSProviderOption {
+  ELEVENLABS = 'elevenlabs',
+  GEMINI = 'gemini',
+  OPENAI = 'openai',
+  GEMINI_2_5_FLASH = 'gemini-2.5-flash-tts',
+  GEMINI_2_5_PRO = 'gemini-2.5-pro-tts',
+  GEMINI_3_1_FLASH_PREVIEW = 'gemini-3.1-flash-tts-preview',
+}
+
+export enum ImageProviderOption {
+  GEMINI = 'gemini',
+  PEXELS = 'pexels',
+  PIXABAY = 'pixabay',
+  LOCAL = 'local',
+  HYBRID = 'hybrid',
+  GOOGLE_FLOW = 'google-flow',
+  UNSPLASH = 'unsplash',
+  NASA = 'nasa',
+  COVERR = 'coverr',
+}
+
+export const DEFAULT_LLM_PROVIDER: LLMProviderOption = LLMProviderOption.GEMINI;
+export const DEFAULT_TTS_PROVIDER: TTSProviderOption = TTSProviderOption.GEMINI;
+export const DEFAULT_IMAGE_PROVIDER: ImageProviderOption = ImageProviderOption.PEXELS;
+
+export enum OpenAIImageModels {
+  DALL_E_3 = 'dall-e-3',
+  DALL_E_2 = 'dall-e-2',
+}
+
+export enum OpenAITtsVoices {
+  ALLOY = 'alloy',
+  ECHO = 'echo',
+  FABLE = 'fable',
+  ONYX = 'onyx',
+  NOVA = 'nova',
+  SHIMMER = 'shimmer',
+}
+
+export enum ElevenLabsDefaultVoices {
+  RACHEL = '21m00Tcm4TlvDq8ikWAM',
+  DOMI = 'AZnzlk1XvdvUeBnXmlld',
+  BELLA = 'EXAVITQu4vr4xnSDxMaL',
+  ANTONI = 'ErXwobaYiN019PkySvjV',
+  ELLI = 'MF3mGyEYCl7XYWbV9V6O',
+  JOSH = 'TxGEqnScnAW6rJJIhmI5',
+  ARNOLD = 'VR6AewLTigWG4xVJgXi7',
+  ADAM = 'pNInz6obpgDQGcFmaJgB',
+  SAM = 'yoZ06a61x3lmErQVoT5t',
+}
+
+export const DEFAULT_OPENAI_MODEL = OpenAIModels.GPT_4O_MINI;
+export const DEFAULT_OPENAI_TTS_MODEL = OpenAITtsModels.TTS_1;
+export const DEFAULT_OPENAI_TTS_VOICE = OpenAITtsVoices.ALLOY;
+export const DEFAULT_OPENAI_IMAGE_MODEL = OpenAIImageModels.DALL_E_3;
+
+export const DEFAULT_ELEVENLABS_MODEL_ID = ElevenLabsModels.MULTILINGUAL_V2;
+export const DEFAULT_ELEVENLABS_VOICE_ID = ElevenLabsDefaultVoices.RACHEL;
+
+export const DEFAULT_GEMINI_TEXT_MODEL = GeminiModels.FLASH_2_5;
+export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModels.FLASH_TTS_2_5;
+export const DEFAULT_GEMINI_IMAGE_MODEL = GeminiImageModels.FLASH_IMAGE_3_1;
+export const DEFAULT_GEMINI_TTS_VOICE = 'Puck';
+export const DEFAULT_OPEN_ROUTER_MODEL = OpenRouterModels.GEMINI_FLASH_LITE;

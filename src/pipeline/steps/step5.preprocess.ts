@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
@@ -24,7 +25,7 @@ export interface Step5Result {
  */
 export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<Step5Result> {
   const log = createJobLogger(jobId, 'PASO-5');
-  log.info('Iniciando preprocesamiento de clips de video e imagen...');
+  log.info(i18nBackend.t('pipeline.step5Start'));
 
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step5_preprocess');
@@ -46,9 +47,7 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
       const escena = escenasActualizadas[i];
 
       if (!escena.broll_path) {
-        throw new Error(
-          `Falta el archivo de B-Roll en la escena ${escena.id}. Por favor verifica el paso 3.`,
-        );
+        throw new Error(i18nBackend.t('pipeline.step5MissingBroll', { sceneId: escena.id }));
       }
 
       const outputClipPath = path.join(preprocessDir, `escena_${escena.id}.mp4`);
@@ -77,14 +76,22 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
 
       if (canSkip && !brollPathChanged) {
         log.info(
-          `[Escena ${escena.id}] Clip ya preprocesado en ${outputClipPath}. Saltando preprocesamiento.`,
+          i18nBackend.t('pipeline.step5ClipPreprocessed', {
+            sceneId: escena.id,
+            path: outputClipPath,
+          }),
         );
       } else {
         if (fs.existsSync(outputClipPath)) {
           fs.unlinkSync(outputClipPath); // eliminar el clip antiguo para forzar regeneración
         }
 
-        log.info(`[Escena ${escena.id}] Formateando clip: ${path.basename(escena.broll_path)}`);
+        log.info(
+          i18nBackend.t('pipeline.step5FormattingClip', {
+            sceneId: escena.id,
+            filename: path.basename(escena.broll_path),
+          }),
+        );
 
         await ffmpegService.preprocessClip(
           escena.broll_path,
@@ -111,16 +118,24 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
     jobRepository.updateScript(jobId, guionActualizado);
     jobRepository.updateStatus(jobId, 'step5_done');
 
-    log.info('Paso 5 completado exitosamente ✓');
+    log.info(i18nBackend.t('pipeline.stepSuccess', { step: 5 }));
 
     return { guion: guionActualizado };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    log.error(`Paso 5 FALLIDO: ${errMsg}`);
+    log.error(i18nBackend.t('pipeline.stepFailed', { step: 5, error: errMsg }));
 
-    jobRepository.markFailed(jobId, `[Paso 5] ${errMsg}`);
-    // await cleanupJobTemp(jobId);
+    jobRepository.markFailed(
+      jobId,
+      i18nBackend.t('pipeline.stepError', { step: 5, name: 'Pre-procesamiento', error: errMsg }),
+    );
 
-    throw new Error(`[Paso 5 - Pre-procesamiento de Video] ${errMsg}`);
+    throw new Error(
+      i18nBackend.t('pipeline.stepError', {
+        step: 5,
+        name: 'Pre-procesamiento de Video',
+        error: errMsg,
+      }),
+    );
   }
 }

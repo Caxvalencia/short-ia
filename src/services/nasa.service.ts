@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
@@ -70,9 +71,7 @@ export class NasaService implements IImageService {
     }
 
     const query = this.sanitizeQuery(keywords && keywords.trim() ? keywords : description);
-    logger.info(
-      `[NasaService] [Job:${jobId.substring(0, 8)}] Buscando recurso libre en la NASA para: "${query}"`,
-    );
+    logger.info(i18nBackend.t('nasa.searching', { jobId: jobId.substring(0, 8), query }));
 
     try {
       const searchUrl = `https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=video,image`;
@@ -102,9 +101,11 @@ export class NasaService implements IImageService {
 
             if (mp4Url) {
               const outputPath = path.join(brollDir, `escena_${sceneId}_nasa.mp4`);
+
               logger.info(
-                `[NasaService] [Job:${jobId.substring(0, 8)}] Video NASA encontrado para escena ${sceneId}`,
+                i18nBackend.t('nasa.downloaded', { jobId: jobId.substring(0, 8), sceneId }),
               );
+
               await this.downloadFile(mp4Url, outputPath, jobId);
 
               return {
@@ -139,9 +140,11 @@ export class NasaService implements IImageService {
 
             if (imgUrl) {
               const outputPath = path.join(brollDir, `escena_${sceneId}_nasa.jpg`);
+
               logger.info(
-                `[NasaService] [Job:${jobId.substring(0, 8)}] Imagen NASA encontrada para escena ${sceneId}`,
+                i18nBackend.t('nasa.imageFound', { jobId: jobId.substring(0, 8), sceneId }),
               );
+
               await this.downloadFile(imgUrl, outputPath, jobId);
 
               return {
@@ -156,11 +159,15 @@ export class NasaService implements IImageService {
         }
       }
 
-      throw new Error(`Sin archivos multimedia descargables en resultados NASA para "${query}"`);
+      throw new Error(i18nBackend.t('nasa.noMediaFound', { query }));
     } catch (err: any) {
       logger.warn(
-        `[NasaService] [Job:${jobId.substring(0, 8)}] Error al consultar la NASA: ${err.message ?? err}`,
+        i18nBackend.t('nasa.error', {
+          jobId: jobId.substring(0, 8),
+          error: err.message ?? String(err),
+        }),
       );
+
       throw err;
     }
   }

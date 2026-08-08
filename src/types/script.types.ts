@@ -247,30 +247,17 @@ export interface ScriptOptions {
   openrouter_model?: string;
 }
 
+import { ImageProviderOption, LLMProviderOption, TTSProviderOption } from '../shared/app-constants';
+
 // -------------------------
 // Tipos de config de proveedores
 // -------------------------
 
-export type LLMProvider = 'openai' | 'gemini' | 'openrouter';
+export type LLMProvider = `${LLMProviderOption}`;
 
-export type TTSProvider =
-  | 'elevenlabs'
-  | 'gemini'
-  | 'openai'
-  | 'gemini-2.5-flash-tts'
-  | 'gemini-2.5-pro-tts'
-  | 'gemini-3.1-flash-tts-preview';
+export type TTSProvider = `${TTSProviderOption}`;
 
-export type ImageProvider =
-  | 'gemini'
-  | 'pexels'
-  | 'pixabay'
-  | 'local'
-  | 'hybrid'
-  | 'google-flow'
-  | 'unsplash'
-  | 'nasa'
-  | 'coverr';
+export type ImageProvider = `${ImageProviderOption}`;
 
 export interface ProviderConfig {
   llm: LLMProvider;

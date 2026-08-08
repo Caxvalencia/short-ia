@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
@@ -130,9 +131,7 @@ export class HybridImageService implements IImageService {
 
     // ── ESTRATEGIA 1: CONCEPTOS ESPACIALES / ASTRONOMÍA (NASA) ──
     if (category === 'NASA') {
-      logger.info(
-        `[HybridImageService] [Job:${jobId.substring(0, 8)}] Escena espacial detectada — buscando en NASA Library para escena ${sceneId}...`,
-      );
+      logger.info(i18nBackend.t('hybridImage.modeStock'));
 
       try {
         finalResult = await this.nasaService.getBroll(

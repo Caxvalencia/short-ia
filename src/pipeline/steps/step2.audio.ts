@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
@@ -35,7 +36,7 @@ export async function runStep2Audio(
   options?: Step2Options,
 ): Promise<Step2Result> {
   const log = createJobLogger(jobId, 'PASO-2');
-  log.info('Iniciando generación de audio TTS...');
+  log.info(i18nBackend.t('pipeline.step2Start'));
 
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step2_audio');
@@ -96,7 +97,11 @@ export async function runStep2Audio(
         Math.abs(durationRealSeconds - durationPlanificadaSeconds) / durationPlanificadaSeconds;
 
       log.info(
-        `[Escena ${escena.id}] Duración planeada: ${durationPlanificadaSeconds}s | Duración real: ${durationRealSeconds.toFixed(2)}s`,
+        i18nBackend.t('pipeline.step2SceneDuration', {
+          sceneId: escena.id,
+          plan: durationPlanificadaSeconds,
+          real: durationRealSeconds.toFixed(2),
+        }),
       );
 
       const diferenciaAbsoluta = Math.abs(durationRealSeconds - durationPlanificadaSeconds);
@@ -106,11 +111,19 @@ export async function runStep2Audio(
       // Solo advertimos si supera tanto el 25% de desviación como 1.5s absolutos.
       if (diferenciaPorcentual > 0.25 && diferenciaAbsoluta > 1.5) {
         log.warn(
-          `[Escena ${escena.id}] Desviación significativa de duración: ${durationPlanificadaSeconds}s planificados vs ${durationRealSeconds.toFixed(2)}s reales (+${diferenciaAbsoluta.toFixed(2)}s / ${(diferenciaPorcentual * 100).toFixed(1)}%). Sincronizando escena a ${durationRealSeconds.toFixed(2)}s`,
+          i18nBackend.t('pipeline.step2VoiceCadence', {
+            sceneId: escena.id,
+            diff: diferenciaAbsoluta.toFixed(2),
+            duration: durationRealSeconds.toFixed(2),
+          }),
         );
       } else {
         log.info(
-          `[Escena ${escena.id}] Cadencia de voz dentro del rango esperado (+${diferenciaAbsoluta.toFixed(2)}s). Duración ajustada a ${durationRealSeconds.toFixed(2)}s`,
+          i18nBackend.t('pipeline.step2VoiceCadence', {
+            sceneId: escena.id,
+            diff: diferenciaAbsoluta.toFixed(2),
+            duration: durationRealSeconds.toFixed(2),
+          }),
         );
       }
 
@@ -143,17 +156,23 @@ export async function runStep2Audio(
     jobRepository.updateStatus(jobId, 'step2_done');
 
     log.info(
-      `Paso 2 completado exitosamente ✓. Nueva duración total del video: ${nuevaDuracionTotal.toFixed(2)}s`,
+      i18nBackend.t('pipeline.step2VideoDuration', {
+        duration: nuevaDuracionTotal.toFixed(2),
+      }),
     );
 
     return { guion: guionActualizado };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    log.error(`Paso 2 FALLIDO: ${errMsg}`);
+    log.error(i18nBackend.t('pipeline.stepFailed', { step: 2, error: errMsg }));
 
-    jobRepository.markFailed(jobId, `[Paso 2] ${errMsg}`);
-    // await cleanupJobTemp(jobId);
+    jobRepository.markFailed(
+      jobId,
+      i18nBackend.t('pipeline.stepError', { step: 2, name: 'Audio', error: errMsg }),
+    );
 
-    throw new Error(`[Paso 2 - Generación de Audio] ${errMsg}`);
+    throw new Error(
+      i18nBackend.t('pipeline.stepError', { step: 2, name: 'Generación de Audio', error: errMsg }),
+    );
   }
 }

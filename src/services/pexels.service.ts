@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
@@ -310,7 +311,7 @@ export class PexelsService implements IImageService {
       );
     } catch (err: any) {
       logger.warn(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al consultar Pexels: ${err.message ?? err}. Probando Pixabay/Picsum.`,
+        i18nBackend.t('pexels.error', { jobId: jobId.substring(0, 8), error: err.message ?? err }),
       );
 
       return this.tryPixabayFallback(
@@ -352,7 +353,10 @@ export class PexelsService implements IImageService {
       );
     } catch (pixabayErr) {
       logger.warn(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Pixabay fallback falló: ${pixabayErr}. Intentando Coverr.`,
+        i18nBackend.t('pexels.pixabayFallbackFailed', {
+          jobId: jobId.substring(0, 8),
+          error: String(pixabayErr),
+        }),
       );
     }
 
@@ -364,17 +368,13 @@ export class PexelsService implements IImageService {
 
       const coverr = new CoverrService();
 
-      return await coverr.getBroll(
-        description,
-        sceneId,
-        jobId,
-        durationSeconds,
-        aspectRatio,
-        keywords,
-      );
+      return await coverr.getBroll(description, sceneId, jobId, durationSeconds);
     } catch (coverrErr) {
       logger.warn(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Coverr fallback falló: ${coverrErr}. Intentando NASA.`,
+        i18nBackend.t('pexels.coverrFallbackFailed', {
+          jobId: jobId.substring(0, 8),
+          error: String(coverrErr),
+        }),
       );
     }
 
@@ -396,7 +396,10 @@ export class PexelsService implements IImageService {
       );
     } catch (nasaErr) {
       logger.warn(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] NASA fallback falló: ${nasaErr}. Intentando Unsplash.`,
+        i18nBackend.t('pexels.nasaFallbackFailed', {
+          jobId: jobId.substring(0, 8),
+          error: String(nasaErr),
+        }),
       );
     }
 

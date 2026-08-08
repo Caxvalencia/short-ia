@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
@@ -51,6 +52,7 @@ export class UnsplashService implements IImageService {
       });
     } catch (err: any) {
       writer.close();
+
       throw new Error(`Error descargando imagen de Unsplash desde ${url}: ${err.message ?? err}`);
     }
   }
@@ -71,16 +73,13 @@ export class UnsplashService implements IImageService {
     }
 
     if (!this.apiKey) {
-      logger.warn(
-        `[UnsplashService] [Job:${jobId.substring(0, 8)}] UNSPLASH_API_KEY no configurada.`,
-      );
-      throw new Error('UNSPLASH_API_KEY no está configurada');
+      logger.warn(i18nBackend.t('unsplash.noApiKey'));
+
+      throw new Error(i18nBackend.t('unsplash.noApiKey'));
     }
 
     const query = this.sanitizeQuery(keywords && keywords.trim() ? keywords : description);
-    logger.info(
-      `[UnsplashService] [Job:${jobId.substring(0, 8)}] Buscando fotografía en Unsplash para: "${query}"`,
-    );
+    logger.info(i18nBackend.t('unsplash.searching', { jobId: jobId.substring(0, 8), query }));
 
     try {
       const searchUrl = 'https://api.unsplash.com/search/photos';
@@ -95,6 +94,7 @@ export class UnsplashService implements IImageService {
       });
 
       const photos = res.data?.results ?? [];
+
       if (photos.length === 0) {
         throw new Error(`No se encontraron fotografías en Unsplash para "${query}"`);
       }
@@ -109,9 +109,7 @@ export class UnsplashService implements IImageService {
       const outputPath = path.join(brollDir, `escena_${sceneId}_unsplash.jpg`);
       await this.downloadFile(downloadUrl, outputPath, jobId);
 
-      logger.info(
-        `[UnsplashService] [Job:${jobId.substring(0, 8)}] Fotografía Unsplash descargada para escena ${sceneId}`,
-      );
+      logger.info(i18nBackend.t('unsplash.downloaded', { jobId: jobId.substring(0, 8), sceneId }));
 
       return {
         scene_id: sceneId,
@@ -122,8 +120,12 @@ export class UnsplashService implements IImageService {
       };
     } catch (err: any) {
       logger.warn(
-        `[UnsplashService] [Job:${jobId.substring(0, 8)}] Error al consultar Unsplash: ${err.message ?? err}`,
+        i18nBackend.t('unsplash.error', {
+          jobId: jobId.substring(0, 8),
+          error: err.message ?? String(err),
+        }),
       );
+
       throw err;
     }
   }

@@ -1,3 +1,4 @@
+import { TTSProviderOption } from '@short-ia/shared';
 import { ITTSService, TTSProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
@@ -16,7 +17,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
   logger.info(`[TTSFactory] Usando proveedor TTS: ${activeProvider}`);
 
   switch (activeProvider) {
-    case 'elevenlabs': {
+    case TTSProviderOption.ELEVENLABS: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ElevenLabsService } = require('./elevenlabs.service') as {
         ElevenLabsService: new () => ITTSService;
@@ -25,7 +26,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
       return new ElevenLabsService();
     }
 
-    case 'openai': {
+    case TTSProviderOption.OPENAI: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { OpenAITTSService } = require('./openai-tts.service') as {
         OpenAITTSService: new () => ITTSService;
@@ -34,7 +35,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
       return new OpenAITTSService();
     }
 
-    case 'gemini-2.5-flash-tts': {
+    case TTSProviderOption.GEMINI_2_5_FLASH: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiTTSService } = require('./gemini-tts.service') as {
         GeminiTTSService: new (model?: string) => ITTSService;
@@ -43,7 +44,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
       return new GeminiTTSService('gemini-2.5-flash-preview-tts');
     }
 
-    case 'gemini-2.5-pro-tts': {
+    case TTSProviderOption.GEMINI_2_5_PRO: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiTTSService } = require('./gemini-tts.service') as {
         GeminiTTSService: new (model?: string) => ITTSService;
@@ -52,7 +53,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
       return new GeminiTTSService('gemini-2.5-pro-preview-tts');
     }
 
-    case 'gemini-3.1-flash-tts-preview': {
+    case TTSProviderOption.GEMINI_3_1_FLASH_PREVIEW: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiTTSService } = require('./gemini-tts.service') as {
         GeminiTTSService: new (model?: string) => ITTSService;
@@ -61,7 +62,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
       return new GeminiTTSService('gemini-3.1-flash-tts-preview');
     }
 
-    case 'gemini':
+    case TTSProviderOption.GEMINI:
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiTTSService } = require('./gemini-tts.service') as {

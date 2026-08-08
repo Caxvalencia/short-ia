@@ -25,12 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 import { getDataDir, getLogsDir, getOutputDir, getTempDir } from './utils/paths';
 
 // ── Directorios necesarios ───────────────────────────────────
-const requiredDirs = [
-  configService.getConfig().OUTPUT_DIR || getOutputDir(),
-  getTempDir(),
-  getDataDir(),
-  getLogsDir(),
-];
+const requiredDirs = [getOutputDir(), getTempDir(), getDataDir(), getLogsDir()];
 
 for (const dir of requiredDirs) {
   if (dir && !fs.existsSync(dir)) {

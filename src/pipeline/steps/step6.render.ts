@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
@@ -33,7 +34,7 @@ export interface Step6Result {
  */
 export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6Result> {
   const log = createJobLogger(jobId, 'PASO-6');
-  log.info('Iniciando renderizado final del video vertical...');
+  log.info(i18nBackend.t('pipeline.step6Start'));
 
   // Actualizar estado del Job
   jobRepository.updateStatus(jobId, 'step6_render');
@@ -158,18 +159,16 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     // Actualizar base de datos
     jobRepository.markDone(jobId, finalVideoPath);
 
-    log.info(`¡RENDER FINALIZADO EXITOSAMENTE! Video guardado en: ${finalVideoPath}`);
+    log.info(i18nBackend.t('pipeline.renderSuccess', { finalVideoPath }));
 
     // Limpiar archivos temporales del Job de forma segura
     const cleanupOnComplete = configService.getConfig().CLEANUP_ON_COMPLETE ?? false;
 
     if (cleanupOnComplete) {
-      log.info('Limpiando archivos temporales del Job...');
+      log.info(i18nBackend.t('pipeline.cleanupTemp'));
       await cleanupJobTemp(jobId);
     } else {
-      log.info(
-        'Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura.',
-      );
+      log.info(i18nBackend.t('pipeline.skipCleanup'));
     }
 
     return {

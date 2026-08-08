@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
@@ -33,9 +34,7 @@ export class GeminiImageService implements IImageService {
     await fs.promises.mkdir(brollDir, { recursive: true });
 
     if (!this.apiKey) {
-      logger.warn(
-        `[GeminiImageService] [Job:${jobId.substring(0, 8)}] GEMINI_API_KEY no configurada. Usando fallback stock.`,
-      );
+      logger.warn(i18nBackend.t('geminiImage.noApiKey'));
 
       return this.stockFallback(description, sceneId, jobId, durationSeconds);
     }
@@ -44,9 +43,7 @@ export class GeminiImageService implements IImageService {
       const outputPath = path.join(brollDir, `escena_${sceneId}_gemini.png`);
       const prompt = this.buildPrompt(description, aspectRatio);
 
-      logger.info(
-        `[GeminiImageService] [Job:${jobId.substring(0, 8)}] Generando imagen con el SDK de Gemini para escena ${sceneId}...`,
-      );
+      logger.info(i18nBackend.t('geminiImage.generating', { model: this.imageModel, sceneId }));
 
       const genAI = new GoogleGenerativeAI(this.apiKey);
       const model = genAI.getGenerativeModel({ model: this.imageModel });
@@ -58,14 +55,15 @@ export class GeminiImageService implements IImageService {
       const imageData = inlineData?.data;
 
       if (!imageData) {
-        throw new Error(
-          'La respuesta del SDK de Gemini no incluyó una imagen válida en formato base64',
-        );
+        throw new Error(i18nBackend.t('geminiImage.invalidImage'));
       }
 
       await fs.promises.writeFile(outputPath, Buffer.from(imageData, 'base64'));
       logger.info(
-        `[GeminiImageService] [Job:${jobId.substring(0, 8)}] Imagen generada con éxito: ${outputPath}`,
+        i18nBackend.t('geminiImage.generatedSuccess', {
+          jobId: jobId.substring(0, 8),
+          path: outputPath,
+        }),
       );
 
       return {
@@ -76,7 +74,10 @@ export class GeminiImageService implements IImageService {
       };
     } catch (error) {
       logger.warn(
-        `[GeminiImageService] [Job:${jobId.substring(0, 8)}] Error generando imagen con Gemini SDK: ${error}. Usando fallback stock.`,
+        i18nBackend.t('geminiImage.errorFallback', {
+          jobId: jobId.substring(0, 8),
+          error: String(error),
+        }),
       );
 
       return this.stockFallback(description, sceneId, jobId, durationSeconds);

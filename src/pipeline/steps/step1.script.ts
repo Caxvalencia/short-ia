@@ -1,9 +1,10 @@
+import { i18nBackend } from '@i18n';
+import { jobRepository } from '../../db/repository';
 import { createLLMService } from '../../services/llm.factory';
 import { metadataService } from '../../services/metadata.service';
-import { jobRepository } from '../../db/repository';
-import { createJobLogger } from '../../utils/logger';
-import { cleanupJobTemp } from '../../utils/cleanup';
 import { Guion, JobRuntimeOptions, ScriptOptions } from '../../types/script.types';
+import { cleanupJobTemp } from '../../utils/cleanup';
+import { createJobLogger } from '../../utils/logger';
 
 export interface Step1Result {
   guion: Guion;
@@ -26,7 +27,7 @@ export async function runStep1Script(
   runtimeOptions?: JobRuntimeOptions,
 ): Promise<Step1Result> {
   const log = createJobLogger(jobId, 'PASO-1');
-  log.info(`Iniciando generación de guión para: "${topic}"`);
+  log.info(i18nBackend.t('pipeline.step1Start'));
 
   // Actualizar estado a "generando guión"
   jobRepository.updateStatus(jobId, 'step1_script');
