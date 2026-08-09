@@ -1,6 +1,6 @@
-import { EN_LOGS } from '../i18n/en';
-import { ES_LOGS } from '../i18n/es';
-import { PT_LOGS } from '../i18n/pt';
+import { EN_TRANSLATIONS } from '../i18n/en';
+import { ES_TRANSLATIONS } from '../i18n/es';
+import { PT_TRANSLATIONS } from '../i18n/pt';
 import { AppLanguage } from '../shared/app-constants';
 import { configService } from './config.service';
 
@@ -10,17 +10,17 @@ export interface BackendTranslations {
 
 export class BackendI18nService {
   private getLanguage(): AppLanguage {
-    return (configService.getConfig().APP_LANGUAGE as AppLanguage) || AppLanguage.SPANISH;
+    return (configService.getConfig().APP_LANGUAGE as AppLanguage) || AppLanguage.ENGLISH;
   }
 
   public t(key: string, params?: Record<string, string | number>): string {
     const lang = this.getLanguage();
-    let dict: any = ES_LOGS;
+    let dict: any = ES_TRANSLATIONS;
 
     if (lang === AppLanguage.ENGLISH) {
-      dict = EN_LOGS;
+      dict = EN_TRANSLATIONS;
     } else if (lang === AppLanguage.PORTUGUESE) {
-      dict = PT_LOGS;
+      dict = PT_TRANSLATIONS;
     }
 
     const keys = key.split('.');
@@ -30,8 +30,7 @@ export class BackendI18nService {
       if (current && typeof current === 'object' && k in current) {
         current = current[k];
       } else {
-        // Fallback a Español si falta la clave en otro idioma
-        let fallback: any = ES_LOGS;
+        let fallback: any = EN_TRANSLATIONS;
 
         for (const fk of keys) {
           if (fallback && typeof fallback === 'object' && fk in fallback) {

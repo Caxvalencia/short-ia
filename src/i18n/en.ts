@@ -1,6 +1,6 @@
-import { ES_LOGS } from './es';
+import { ES_TRANSLATIONS } from './es';
 
-export const EN_LOGS: typeof ES_LOGS = {
+export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   coverr: {
     noVideosFound: 'No videos found on Coverr for "{query}"',
     invalidUrl: 'Invalid video URL in Coverr response',
@@ -142,5 +142,40 @@ export const EN_LOGS: typeof ES_LOGS = {
     cleanupTemp: 'Cleaning up temporary job files...',
     skipCleanup:
       'Skipping temporary file cleanup (CLEANUP_ON_COMPLETE=false) to allow future editing.',
+  },
+  electron: {
+    menu: {
+      about: 'About {appName}',
+      hide: 'Hide',
+      hideOthers: 'Hide Others',
+      unhide: 'Show All',
+      quit: 'Quit',
+      edit: 'Edit',
+      undo: 'Undo',
+      redo: 'Redo',
+      cut: 'Cut',
+      copy: 'Copy',
+      paste: 'Paste',
+      selectAll: 'Select All',
+      view: 'View',
+      reload: 'Reload',
+      forceReload: 'Force Reload',
+      devTools: 'Developer Tools',
+      resetZoom: 'Actual Size',
+      zoomIn: 'Zoom In',
+      zoomOut: 'Zoom Out',
+      fullScreen: 'Toggle Full Screen',
+      window: 'Window',
+      minimize: 'Minimize',
+      zoom: 'Zoom',
+      bringToFront: 'Bring All to Front',
+      help: 'Help',
+      aboutApp: 'About {appName}',
+    },
+    dialogs: {
+      aboutDetail:
+        'Platform for automated generation of short videos with artificial intelligence.',
+      selectOutputFolder: 'Select output folder for videos',
+    },
   },
 };

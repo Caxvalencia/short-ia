@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
 import { createRequire } from 'module';
 import path from 'path';
+import { i18nBackend } from '../services/i18n.service';
 
 // createRequire basado en el archivo compilado para resolver módulos correctamente
 const projectRequire = createRequire(__filename);
@@ -29,50 +30,81 @@ const DEFAULT_PORT = 3030;
 let activeServerPort = DEFAULT_PORT;
 
 function createMenu() {
+  const isDev = !app.isPackaged;
+
+  const viewSubmenu: Electron.MenuItemConstructorOptions[] = [];
+
+  if (isDev) {
+    viewSubmenu.push(
+      { role: 'reload', label: i18nBackend.t('electron.menu.reload') },
+      { role: 'forceReload', label: i18nBackend.t('electron.menu.forceReload') },
+      { role: 'toggleDevTools', label: i18nBackend.t('electron.menu.devTools') },
+      { type: 'separator' },
+    );
+  }
+
+  viewSubmenu.push(
+    { role: 'resetZoom', label: i18nBackend.t('electron.menu.resetZoom') },
+    { role: 'zoomIn', label: i18nBackend.t('electron.menu.zoomIn') },
+    { role: 'zoomOut', label: i18nBackend.t('electron.menu.zoomOut') },
+    { type: 'separator' },
+    { role: 'togglefullscreen', label: i18nBackend.t('electron.menu.fullScreen') },
+  );
+
   const template: Electron.MenuItemConstructorOptions[] = [
     {
       label: appName,
       submenu: [
-        { role: 'about', label: `Acerca de ${appName}` },
+        { role: 'about', label: i18nBackend.t('electron.menu.about', { appName }) },
         { type: 'separator' },
-        { role: 'hide', label: 'Ocultar' },
-        { role: 'hideOthers', label: 'Ocultar otros' },
-        { role: 'unhide', label: 'Mostrar todo' },
+        { role: 'hide', label: i18nBackend.t('electron.menu.hide') },
+        { role: 'hideOthers', label: i18nBackend.t('electron.menu.hideOthers') },
+        { role: 'unhide', label: i18nBackend.t('electron.menu.unhide') },
         { type: 'separator' },
-        { role: 'quit', label: 'Salir' },
+        { role: 'quit', label: i18nBackend.t('electron.menu.quit') },
       ],
     },
     {
-      label: 'Edición',
+      label: i18nBackend.t('electron.menu.edit'),
       submenu: [
-        { role: 'undo', label: 'Deshacer' },
-        { role: 'redo', label: 'Rehacer' },
+        { role: 'undo', label: i18nBackend.t('electron.menu.undo') },
+        { role: 'redo', label: i18nBackend.t('electron.menu.redo') },
         { type: 'separator' },
-        { role: 'cut', label: 'Cortar' },
-        { role: 'copy', label: 'Copiar' },
-        { role: 'paste', label: 'Pegar' },
-        { role: 'selectAll', label: 'Seleccionar todo' },
+        { role: 'cut', label: i18nBackend.t('electron.menu.cut') },
+        { role: 'copy', label: i18nBackend.t('electron.menu.copy') },
+        { role: 'paste', label: i18nBackend.t('electron.menu.paste') },
+        { role: 'selectAll', label: i18nBackend.t('electron.menu.selectAll') },
       ],
     },
     {
-      label: 'Ver',
+      label: i18nBackend.t('electron.menu.view'),
+      submenu: viewSubmenu,
+    },
+    {
+      label: i18nBackend.t('electron.menu.window'),
       submenu: [
-        { role: 'reload', label: 'Recargar' },
-        { role: 'forceReload', label: 'Forzar recarga' },
-        { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
+        { role: 'minimize', label: i18nBackend.t('electron.menu.minimize') },
+        { role: 'zoom', label: i18nBackend.t('electron.menu.zoom') },
         { type: 'separator' },
-        { role: 'resetZoom', label: 'Tamaño original' },
-        { role: 'zoomIn', label: 'Acercar' },
-        { role: 'zoomOut', label: 'Alejar' },
-        { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Pantalla completa' },
+        { role: 'front', label: i18nBackend.t('electron.menu.bringToFront') },
       ],
     },
     {
-      label: 'Ventana',
+      label: i18nBackend.t('electron.menu.help'),
       submenu: [
-        { role: 'minimize', label: 'Minimizar' },
-        { role: 'zoom', label: 'Zoom' },
+        {
+          label: i18nBackend.t('electron.menu.aboutApp', { appName }),
+          click: async () => {
+            if (mainWindow) {
+              await dialog.showMessageBox(mainWindow, {
+                type: 'info',
+                title: appName,
+                message: appName,
+                detail: i18nBackend.t('electron.dialogs.aboutDetail'),
+              });
+            }
+          },
+        },
       ],
     },
   ];
@@ -219,11 +251,17 @@ ipcMain.handle('desktop:select-output-folder', async () => {
   }
 
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Seleccionar carpeta de salida para videos',
+    title: i18nBackend.t('electron.dialogs.selectOutputFolder'),
     properties: ['openDirectory', 'createDirectory'],
   });
 
   return result.canceled ? null : result.filePaths[0];
+});
+
+ipcMain.handle('desktop:reload-menu', () => {
+  createMenu();
+
+  return { ok: true };
 });
 
 ipcMain.handle('desktop:open-path', async (_event: unknown, targetPath: string) => {

@@ -1,10 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "./dist/electron",
-    "rootDir": "./src/electron",
-    "baseUrl": ".",
-    "paths": {}
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": "."
   },
   "include": ["src/electron/**/*"],
   "exclude": ["node_modules", "dist"]

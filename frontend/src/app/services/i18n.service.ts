@@ -11,7 +11,7 @@ const ES_TRANSLATIONS: Translations = {
     subtitle: 'Generador de Videos Cortos con IA',
     initialGuide: 'Guía Inicial',
     tabs: {
-      create: 'Crear Short',
+      create: 'Crear',
       gallery: 'Galería',
       jobs: 'Tareas',
       settings: 'Configuración',

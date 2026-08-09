@@ -1,6 +1,6 @@
-import { ES_LOGS } from './es';
+import { ES_TRANSLATIONS } from './es';
 
-export const PT_LOGS: typeof ES_LOGS = {
+export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   coverr: {
     noVideosFound: 'Nenhum vídeo encontrado no Coverr para "{query}"',
     invalidUrl: 'URL de vídeo inválido na resposta do Coverr',
@@ -145,5 +145,40 @@ export const PT_LOGS: typeof ES_LOGS = {
     cleanupTemp: 'Limpando arquivos temporários do Job...',
     skipCleanup:
       'Ignorando a limpeza de arquivos temporários (CLEANUP_ON_COMPLETE=false) para permitir edição futura.',
+  },
+  electron: {
+    menu: {
+      about: 'Sobre o {appName}',
+      hide: 'Ocultar',
+      hideOthers: 'Ocultar outros',
+      unhide: 'Mostrar tudo',
+      quit: 'Sair',
+      edit: 'Edição',
+      undo: 'Desfazer',
+      redo: 'Refazer',
+      cut: 'Cortar',
+      copy: 'Copiar',
+      paste: 'Colar',
+      selectAll: 'Selecionar tudo',
+      view: 'Exibir',
+      reload: 'Recarregar',
+      forceReload: 'Forçar recarga',
+      devTools: 'Ferramentas de desenvolvedor',
+      resetZoom: 'Tamanho original',
+      zoomIn: 'Aumentar zoom',
+      zoomOut: 'Reduzir zoom',
+      fullScreen: 'Tela cheia',
+      window: 'Janela',
+      minimize: 'Minimizar',
+      zoom: 'Zoom',
+      bringToFront: 'Traz tudo para a frente',
+      help: 'Ajuda',
+      aboutApp: 'Sobre o {appName}',
+    },
+    dialogs: {
+      aboutDetail:
+        'Plataforma para geração automatizada de vídeos curtos com inteligência artificial.',
+      selectOutputFolder: 'Selecionar pasta de saída para vídeos',
+    },
   },
 };

@@ -1,4 +1,4 @@
-export const ES_LOGS = {
+export const ES_TRANSLATIONS = {
   coverr: {
     noVideosFound: 'No se encontraron videos en Coverr para "{query}"',
     invalidUrl: 'URL de video inválida en respuesta de Coverr',
@@ -145,5 +145,40 @@ export const ES_LOGS = {
     cleanupTemp: 'Limpiando archivos temporales del Job...',
     skipCleanup:
       'Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura.',
+  },
+  electron: {
+    menu: {
+      about: 'Acerca de {appName}',
+      hide: 'Ocultar',
+      hideOthers: 'Ocultar otros',
+      unhide: 'Mostrar todo',
+      quit: 'Salir',
+      edit: 'Edición',
+      undo: 'Deshacer',
+      redo: 'Rehacer',
+      cut: 'Cortar',
+      copy: 'Copiar',
+      paste: 'Pegar',
+      selectAll: 'Seleccionar todo',
+      view: 'Ver',
+      reload: 'Recargar',
+      forceReload: 'Forzar recarga',
+      devTools: 'Herramientas de desarrollo',
+      resetZoom: 'Tamaño original',
+      zoomIn: 'Acercar',
+      zoomOut: 'Alejar',
+      fullScreen: 'Pantalla completa',
+      window: 'Ventana',
+      minimize: 'Minimizar',
+      zoom: 'Zoom',
+      bringToFront: 'Traer todo al frente',
+      help: 'Ayuda',
+      aboutApp: 'Acerca de {appName}',
+    },
+    dialogs: {
+      aboutDetail:
+        'Plataforma para la generación automatizada de videos cortos con inteligencia artificial.',
+      selectOutputFolder: 'Seleccionar carpeta de salida para videos',
+    },
   },
 };
