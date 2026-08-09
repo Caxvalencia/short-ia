@@ -79,7 +79,7 @@ import { JobService } from '../../services/job.service';
             [class.error]="!youtubeConnected()"
             style="cursor: pointer;"
             (click)="toggleYoutubeAuth()"
-            data-tooltip="Haz clic para conectar tu canal de YouTube"
+            [attr.data-tooltip]="i18n.t('header.youtubeTooltip')"
           >
             <lucide-icon
               [img]="YoutubeIcon"
@@ -241,7 +241,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.serverOnline.set(false);
-        this.serverStatusText.set('Sin conexión');
+        this.serverStatusText.set(this.i18n.t('header.serverOffline'));
       },
     });
 
@@ -249,15 +249,17 @@ export class HeaderComponent implements OnInit, OnDestroy {
       next: (data) => {
         if (data.authenticated) {
           this.youtubeConnected.set(true);
-          this.youtubeStatusText.set(`${data.channelName || 'Conectado'}`);
+          this.youtubeStatusText.set(
+            `${data.channelName || this.i18n.t('header.youtubeConnected')}`,
+          );
         } else {
           this.youtubeConnected.set(false);
-          this.youtubeStatusText.set('YouTube: Desconectado');
+          this.youtubeStatusText.set(this.i18n.t('header.youtubeDisconnected'));
         }
       },
       error: () => {
         this.youtubeConnected.set(false);
-        this.youtubeStatusText.set('YouTube: Error');
+        this.youtubeStatusText.set(this.i18n.t('header.youtubeError'));
       },
     });
   }

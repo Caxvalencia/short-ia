@@ -12,6 +12,7 @@ import {
   Type,
   Youtube,
 } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 import { BrollSearchModalComponent } from '../broll-search-modal/broll-search-modal.component';
@@ -42,7 +43,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
         <h2
           style="font-family: var(--font-display); font-size: 1.5rem; display: flex; align-items: center; gap: 8px; margin: 0;"
         >
-          Galería de Videos
+          {{ i18n.t('gallery.title') }}
         </h2>
 
         <button
@@ -51,18 +52,18 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
           style="display: flex; align-items: center; gap: 6px;"
         >
           <lucide-icon [img]="RefreshCwIcon" size="14"></lucide-icon>
-          Actualizar
+          {{ i18n.t('gallery.refreshBtn') }}
         </button>
       </div>
 
       <p style="color: var(--text-secondary); font-size: 0.88rem; margin: 0 0 20px;">
-        Todos tus videos generados, listos para reproducir y descargar.
+        {{ i18n.t('gallery.subtitle') }}
       </p>
 
       @if (loading()) {
         <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
           <lucide-icon [img]="RefreshCwIcon" size="14"></lucide-icon>
-          Cargando videos de la galería...
+          {{ i18n.t('gallery.loading') }}
         </div>
       } @else {
         <div class="gallery-grid">
@@ -114,10 +115,10 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   download
                   class="btn-primary"
                   style="flex: 1; min-width: 90px; text-decoration: none; text-align: center; font-size: 0.78rem; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 4px;"
-                  title="Descargar MP4"
+                  [title]="i18n.t('gallery.downloadTitle')"
                 >
                   <lucide-icon [img]="DownloadIcon" size="14"></lucide-icon>
-                  Descargar
+                  {{ i18n.t('gallery.downloadBtn') }}
                 </a>
                 <span
                   style="font-size: 0.72rem; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);"
@@ -126,7 +127,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                 </span>
               </div>
 
-              <!-- Barra de 6 Botones de Acciones (Paridad con app.js y Pantallazo 5) -->
+              <!-- Barra de 6 Botones de Acciones -->
               <div
                 style="display: flex; gap: 6px; align-items: center; justify-content: space-between;"
               >
@@ -134,7 +135,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openJobDetail(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); color: var(--accent-1);"
-                  data-tooltip="Personalizar Subtítulos / Editar Guión"
+                  [attr.data-tooltip]="i18n.t('gallery.subtitlesTooltip')"
                 >
                   <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
                 </button>
@@ -143,7 +144,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openRerenderModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(236, 72, 153, 0.08); border-color: rgba(236, 72, 153, 0.25); color: #ec4899;"
-                  data-tooltip="Re-renderizar: cambiar música o subtítulos"
+                  [attr.data-tooltip]="i18n.t('gallery.rerenderTooltip')"
                 >
                   <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
                 </button>
@@ -152,7 +153,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openMetadataModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center;"
-                  data-tooltip="Copys de Redes Sociales"
+                  [attr.data-tooltip]="i18n.t('gallery.socialTooltip')"
                 >
                   <lucide-icon [img]="Share2Icon" size="14"></lucide-icon>
                 </button>
@@ -161,7 +162,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openYoutubeModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); color: #ef4444;"
-                  data-tooltip="Publicar en YouTube"
+                  [attr.data-tooltip]="i18n.t('gallery.youtubeTooltip')"
                 >
                   <lucide-icon [img]="YoutubeIcon" size="14"></lucide-icon>
                 </button>
@@ -170,7 +171,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="openResourcesModal(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.25); color: var(--accent-2);"
-                  data-tooltip="Ver y editar recursos (audios, B-roll)"
+                  [attr.data-tooltip]="i18n.t('gallery.resourcesTooltip')"
                 >
                   <lucide-icon [img]="FolderIcon" size="14"></lucide-icon>
                 </button>
@@ -179,7 +180,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
                   class="btn-secondary"
                   (click)="deleteJob(video.id)"
                   style="padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; color: #ef4444;"
-                  data-tooltip="Eliminar Video"
+                  [attr.data-tooltip]="i18n.t('gallery.deleteTooltip')"
                 >
                   <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
                 </button>
@@ -191,8 +192,8 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
               style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);"
             >
               <div style="font-size: 2rem; margin-bottom: 8px;">🎬</div>
-              Aún no tienes videos generados en la galería.<br />
-              ¡Crea tu primer video en la pestaña principal!
+              {{ i18n.t('gallery.emptyTitle') }}<br />
+              {{ i18n.t('gallery.emptySubtitle') }}
             </div>
           }
         </div>
@@ -262,6 +263,7 @@ export class GalleryComponent implements OnInit {
 
   jobService = inject(JobService);
   toast = inject(ToastService);
+  i18n = inject(I18nService);
 
   galleryVideos = signal<any[]>([]);
   loading = signal<boolean>(false);
@@ -298,7 +300,7 @@ export class GalleryComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.toast.error('Error al cargar la galería');
+        this.toast.error(this.i18n.t('gallery.loadError'));
         this.loading.set(false);
       },
     });
@@ -362,13 +364,13 @@ export class GalleryComponent implements OnInit {
   }
 
   deleteJob(jobId: string) {
-    if (confirm('¿Estás seguro de eliminar este video? Esta acción no se puede deshacer.')) {
+    if (confirm(this.i18n.t('gallery.confirmDelete'))) {
       this.jobService.deleteJob(jobId).subscribe({
         next: () => {
-          this.toast.info('Video eliminado');
+          this.toast.info(this.i18n.t('gallery.deleteSuccess'));
           this.loadGallery();
         },
-        error: (err) => this.toast.error(err.error?.error || 'Error al eliminar el video'),
+        error: (err) => this.toast.error(err.error?.error || this.i18n.t('gallery.deleteError')),
       });
     }
   }

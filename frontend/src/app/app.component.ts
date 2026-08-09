@@ -104,7 +104,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
               style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem;"
             >
               <lucide-icon [img]="RefreshCwIcon" size="16"></lucide-icon>
-              Actualizar
+              {{ i18n.t('jobs.refreshBtn') }}
             </button>
           </div>
 
@@ -125,7 +125,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                     [style.border-color]="getStatusBorderColor(j.status)"
                     style="font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid; min-width: 70px; text-align: center; text-transform: uppercase; letter-spacing: 0.05em;"
                   >
-                    {{ j.status === 'step1_done' ? 'Guión listo' : j.status }}
+                    {{ j.status === 'step1_done' ? i18n.t('jobs.scriptReady') : j.status }}
                   </span>
 
                   <!-- Detalles: Título y Fecha -->
@@ -158,7 +158,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                       target="_blank"
                       (click)="$event.stopPropagation()"
                       style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; border-radius: 8px; transition: all 0.2s;"
-                      data-tooltip="Descargar Video"
+                      [attr.data-tooltip]="i18n.t('jobs.downloadTooltip')"
                       class="tooltip-left"
                     >
                       <lucide-icon [img]="DownloadIcon" size="18"></lucide-icon>
@@ -166,7 +166,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                   } @else {
                     <div
                       style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); color: var(--text-muted); border-radius: 8px; cursor: not-allowed;"
-                      data-tooltip="Video no disponible"
+                      [attr.data-tooltip]="i18n.t('jobs.unavailableTooltip')"
                       class="tooltip-left"
                     >
                       <lucide-icon [img]="DownloadIcon" size="18"></lucide-icon>
@@ -177,7 +177,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
                     type="button"
                     (click)="deleteJob(j.id, $event)"
                     style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
-                    data-tooltip="Eliminar Job"
+                    [attr.data-tooltip]="i18n.t('jobs.deleteTooltip')"
                     class="tooltip-left"
                   >
                     <lucide-icon [img]="Trash2Icon" size="18"></lucide-icon>
@@ -188,7 +188,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
               <div
                 style="padding: 40px; text-align: center; color: var(--text-secondary); background: rgba(18, 18, 30, 0.35); border: 1px dashed var(--border); border-radius: 12px;"
               >
-                No hay trabajos registrados todavía.
+                {{ i18n.t('jobs.empty') }}
               </div>
             }
           </div>
@@ -444,13 +444,13 @@ export class AppComponent {
     if (evt.isBatch) {
       this.jobService.createBatchJob(evt.payload).subscribe({
         next: (res) => {
-          this.toastService.success(`Batch creado: ${res.total} jobs en cola secuencial`);
+          this.toastService.success(this.i18n.t('jobs.batchCreated', { total: res.total }));
           this.navigateToTab('jobs');
           this.jobService.getJobs().subscribe();
           evt.onComplete?.();
         },
         error: (err) => {
-          this.toastService.error(err.error?.error || 'Error al crear el lote');
+          this.toastService.error(err.error?.error || this.i18n.t('jobs.batchError'));
           evt.onComplete?.();
         },
       });
@@ -458,11 +458,11 @@ export class AppComponent {
       this.jobService.createJob(evt.payload).subscribe({
         next: (res) => {
           this.currentJobId.set(res.job_id);
-          this.toastService.success(`Job creado: ${res.job_id.slice(0, 8)}...`);
+          this.toastService.success(this.i18n.t('jobs.created', { id: res.job_id.slice(0, 8) }));
           evt.onComplete?.();
         },
         error: (err) => {
-          this.toastService.error(err.error?.error || 'Error al crear el video');
+          this.toastService.error(err.error?.error || this.i18n.t('jobs.createError'));
           evt.onComplete?.();
         },
       });
@@ -478,14 +478,15 @@ export class AppComponent {
 
     this.jobService.continuePipeline(job.id, payload).subscribe({
       next: () => {
-        this.toastService.success('¡Generación de video continuada!');
+        this.toastService.success(this.i18n.t('jobs.continueSuccess'));
         this.currentJobStatus.set('step2_audio');
 
         if (this.progressPanel) {
           this.progressPanel.startPolling();
         }
       },
-      error: (err) => this.toastService.error(err.error?.error || 'Error al continuar'),
+      error: (err) =>
+        this.toastService.error(err.error?.error || this.i18n.t('jobs.continueError')),
     });
   }
 
@@ -496,10 +497,11 @@ export class AppComponent {
 
     this.jobService.regenerateScript(job.id, feedback).subscribe({
       next: () => {
-        this.toastService.success('Regenerando guión con IA...');
+        this.toastService.success(this.i18n.t('jobs.regenerateScript'));
         this.currentJobId.set(job.id);
       },
-      error: (err) => this.toastService.error(err.error?.error || 'Error al regenerar guión'),
+      error: (err) =>
+        this.toastService.error(err.error?.error || this.i18n.t('jobs.regenerateError')),
     });
   }
 
@@ -514,7 +516,7 @@ export class AppComponent {
 
     if (this.currentJobId()) {
       this.jobService.getJob(this.currentJobId()!).subscribe({
-        next: () => this.toastService.success('B-Roll generado correctamente'),
+        next: () => this.toastService.success(this.i18n.t('jobs.brollSuccess')),
       });
     }
   }

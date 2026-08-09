@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Copy, LucideAngularModule, RefreshCw, X } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -22,7 +23,7 @@ import { JobService } from '../../services/job.service';
             <h3
               style="font-family: var(--font-display); font-size: 1.25rem; display: flex; align-items: center; gap: 8px; margin: 0;"
             >
-              📱 Entregables para Redes Sociales
+              📱 {{ i18n.t('metadataModal.title') }}
             </h3>
             <button
               (click)="close()"
@@ -57,7 +58,7 @@ import { JobService } from '../../services/job.service';
           <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
             @if (loading) {
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                ⏳ Cargando entregables de la IA...
+                ⏳ {{ i18n.t('metadataModal.loading') }}
               </div>
             } @else if (currentDeliverable) {
               <!-- Título -->
@@ -69,7 +70,7 @@ import { JobService } from '../../services/job.service';
                 >
                   <span
                     style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700;"
-                    >Título Sugerido</span
+                    >{{ i18n.t('metadataModal.titleSuggested') }}</span
                   >
                   <button
                     class="btn-secondary"
@@ -77,7 +78,7 @@ import { JobService } from '../../services/job.service';
                     style="padding: 4px 10px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px; border-radius: 999px;"
                   >
                     <lucide-icon [img]="CopyIcon" size="12"></lucide-icon>
-                    Copiar
+                    {{ i18n.t('metadataModal.copyBtn') }}
                   </button>
                 </div>
                 <div style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary);">
@@ -94,7 +95,7 @@ import { JobService } from '../../services/job.service';
                 >
                   <span
                     style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700;"
-                    >Descripción / Copy</span
+                    >{{ i18n.t('metadataModal.descCopy') }}</span
                   >
                   <button
                     class="btn-secondary"
@@ -102,7 +103,7 @@ import { JobService } from '../../services/job.service';
                     style="padding: 4px 10px; font-size: 0.75rem; display: flex; align-items: center; gap: 4px; border-radius: 999px;"
                   >
                     <lucide-icon [img]="CopyIcon" size="12"></lucide-icon>
-                    Copiar
+                    {{ i18n.t('metadataModal.copyBtn') }}
                   </button>
                 </div>
                 <div
@@ -179,7 +180,10 @@ export class MetadataModalComponent {
   loading = false;
   regenerating = false;
 
-  constructor(private jobService: JobService) {}
+  constructor(
+    private jobService: JobService,
+    public i18n: I18nService,
+  ) {}
 
   get currentDeliverable() {
     return this.entregables?.[this.activeTab];

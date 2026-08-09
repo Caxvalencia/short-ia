@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Puzzle, Sparkles, X } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -25,7 +26,7 @@ import { ToastService } from '../../services/toast.service';
             <h3
               style="font-family: var(--font-display); font-size: 1.15rem; background: linear-gradient(135deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;"
             >
-              🤖 Generar Imagen de Fondo con IA
+              🤖 {{ i18n.t('iaBroll.title') }}
             </h3>
             <button
               (click)="close()"
@@ -41,7 +42,7 @@ import { ToastService } from '../../services/toast.service';
             <label
               style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;"
             >
-              Motor de Generación
+              {{ i18n.t('iaBroll.engineLabel') }}
             </label>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -63,7 +64,7 @@ import { ToastService } from '../../services/toast.service';
                   Gemini Image
                 </div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">
-                  Genera vía API de Google
+                  {{ i18n.t('iaBroll.geminiSub') }}
                 </div>
               </button>
 
@@ -89,7 +90,7 @@ import { ToastService } from '../../services/toast.service';
                   Google Flow
                 </div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">
-                  Genera vía Chrome Ext (gratis)
+                  {{ i18n.t('iaBroll.flowSub') }}
                 </div>
 
                 <!-- Badge de estado -->
@@ -192,6 +193,7 @@ export class IaBrollModalComponent implements OnChanges {
     private jobService: JobService,
     private toast: ToastService,
     private http: HttpClient,
+    public i18n: I18nService,
   ) {}
 
   ngOnChanges() {

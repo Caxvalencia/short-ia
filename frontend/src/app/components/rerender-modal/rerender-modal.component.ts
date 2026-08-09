@@ -31,6 +31,7 @@ import {
   SUBTITLE_SIZES,
 } from '../../models/subtitle-constants';
 import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
@@ -55,7 +56,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               style="font-family: var(--font-display); font-size: 1.2rem; background: linear-gradient(135deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; display: flex; align-items: center; gap: 8px;"
             >
               <lucide-icon [img]="FilmIcon" size="20" style="color: #a855f7;"></lucide-icon>
-              Re-render del Video
+              {{ i18n.t('rerenderModal.title') }}
             </h3>
             <button
               (click)="close()"
@@ -73,8 +74,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             <p
               style="color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 20px; padding: 10px 12px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 8px;"
             >
-              Vuelve a generar el video final aplicando nuevas opciones de música de fondo y
-              subtítulos, sin necesidad de regenerar el audio ni el B-roll.
+              {{ i18n.t('rerenderModal.desc') }}
             </p>
 
             <!-- Música de fondo -->
@@ -532,6 +532,7 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   constructor(
     private jobService: JobService,
     private toast: ToastService,
+    public i18n: I18nService,
   ) {}
 
   ngOnInit() {

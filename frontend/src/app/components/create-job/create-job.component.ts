@@ -38,6 +38,7 @@ import {
   Volume2,
   Zap,
 } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
 import { ToastService } from '../../services/toast.service';
@@ -71,16 +72,16 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
     <section class="hero">
       <div class="hero-badge" style="display: inline-flex; align-items: center; gap: 6px;">
         <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
-        IMPULSADO POR IA
+        {{ i18n.t('createJob.aiPowered') }}
       </div>
 
       <h1 class="hero-title">
-        Genera Videos Virales<br />
-        <span class="gradient-text">en Segundos</span>
+        {{ i18n.t('createJob.heroTitleMain') }}<br />
+        <span class="gradient-text">{{ i18n.t('createJob.heroTitleAccent') }}</span>
       </h1>
 
       <p class="hero-subtitle">
-        Escribe tu idea. La IA genera el guión, la voz, el B-roll y edita el video automáticamente.
+        {{ i18n.t('createJob.heroSubtitle') }}
       </p>
     </section>
 
@@ -105,7 +106,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             style="flex: 1; padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;"
           >
             <lucide-icon [img]="FileTextIcon" size="16"></lucide-icon>
-            Tema Único
+            {{ i18n.t('createJob.modeSingle') }}
           </button>
 
           <button
@@ -123,7 +124,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             style="flex: 1; padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;"
           >
             <lucide-icon [img]="LayersIcon" size="16"></lucide-icon>
-            Generación por Bloques en Lote
+            {{ i18n.t('createJob.modeBatch') }}
           </button>
         </div>
 
@@ -140,14 +141,14 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 size="15"
                 style="color: var(--accent-1);"
               ></lucide-icon>
-              Tema del Video
+              {{ i18n.t('createJob.topicLabel') }}
             </label>
 
             <textarea
               id="topic-input"
               class="form-textarea"
               rows="3"
-              placeholder="Ej: Los 5 errores que cometen los emprendedores novatos..."
+              [placeholder]="i18n.t('createJob.topicPlaceholder')"
               [(ngModel)]="topic"
               name="topic"
               [required]="creationMode === 'single'"
@@ -1090,6 +1091,7 @@ export class CreateJobComponent implements OnInit {
   jobService = inject(JobService);
   toastService = inject(ToastService);
   providerStatus = inject(ProviderStatusService);
+  i18n = inject(I18nService);
   serverConfig = signal<any>({});
 
   Provider = Provider;

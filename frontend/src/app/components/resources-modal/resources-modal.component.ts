@@ -13,6 +13,7 @@ import {
   Video,
   X,
 } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -36,7 +37,7 @@ import { ToastService } from '../../services/toast.service';
               style="font-family: var(--font-display); font-size: 1.2rem; background: linear-gradient(135deg, #06b6d4, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; display: flex; align-items: center; gap: 8px;"
             >
               <lucide-icon [img]="FolderIcon" size="20" style="color: #06b6d4;"></lucide-icon>
-              Recursos del Video (Assets por Escena)
+              {{ i18n.t('resourcesModal.title') }}
             </h3>
             <button
               (click)="close()"
@@ -51,7 +52,7 @@ import { ToastService } from '../../services/toast.service';
           <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
             @if (loading) {
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                ⏳ Cargando recursos de las escenas...
+                ⏳ {{ i18n.t('resourcesModal.loading') }}
               </div>
             } @else if (job && escenas.length > 0) {
               <!-- BGM General Header -->
@@ -61,7 +62,7 @@ import { ToastService } from '../../services/toast.service';
                 <h4
                   style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 6px;"
                 >
-                  Música de Fondo General (BGM)
+                  {{ i18n.t('resourcesModal.bgmHeader') }}
                 </h4>
                 <div style="font-family: monospace; font-size: 0.85rem; color: var(--accent-2);">
                   {{ getBgmTitle() }}
@@ -290,10 +291,12 @@ export class ResourcesModalComponent {
   constructor(
     private jobService: JobService,
     private toast: ToastService,
+    public i18n: I18nService,
   ) {}
 
   get escenas(): any[] {
     if (!this.job) return [];
+
     return this.job.script?.escenas || this.job.script_json?.escenas || [];
   }
 

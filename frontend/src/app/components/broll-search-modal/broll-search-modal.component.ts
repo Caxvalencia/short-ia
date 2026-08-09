@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExternalLink, LucideAngularModule, Search, X } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -23,7 +24,7 @@ import { ToastService } from '../../services/toast.service';
             <h3
               style="font-family: var(--font-display); font-size: 1.15rem; background: linear-gradient(135deg, #a855f7, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;"
             >
-              Buscar Video de Stock
+              {{ i18n.t('brollSearch.title') }}
             </h3>
             <button
               (click)="close()"
@@ -52,7 +53,7 @@ import { ToastService } from '../../services/toast.service';
               (change)="search()"
               style="width: 170px; margin: 0; cursor: pointer;"
             >
-              <option value="all">Todos los Proveedores</option>
+              <option value="all">{{ i18n.t('brollSearch.allProviders') }}</option>
               <option value="pexels">Pexels Stock</option>
               <option value="pixabay">Pixabay Stock</option>
               <option value="coverr">Coverr Video HD</option>
@@ -67,7 +68,7 @@ import { ToastService } from '../../services/toast.service';
               style="width: auto; padding: 0 20px; display: flex; align-items: center; gap: 6px;"
             >
               <lucide-icon [img]="SearchIcon" size="16"></lucide-icon>
-              {{ searching ? 'Buscando...' : 'Buscar' }}
+              {{ searching ? i18n.t('brollSearch.searching') : i18n.t('brollSearch.searchBtn') }}
             </button>
           </div>
 
@@ -77,20 +78,19 @@ import { ToastService } from '../../services/toast.service';
               <div
                 style="text-align: center; padding: 40px 20px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;"
               >
-                <span>No se encontraron resultados en el proveedor seleccionado.</span>
+                <span>{{ i18n.t('brollSearch.noResults') }}</span>
 
                 <span
                   style="font-size: 0.82rem; opacity: 0.75; max-width: 480px; margin: 0 auto; line-height: 1.4;"
                 >
-                  <strong>Consejo:</strong> Prueba cambiando el filtro a
-                  <em>"Todos los Proveedores"</em> o usa términos sencillos en inglés como
-                  <em>"city night"</em> o <em>"galaxy space"</em>.
+                  <strong>{{ i18n.t('brollSearch.tipPrefix') }}</strong>
+                  {{ i18n.t('brollSearch.tipBody') }}
                 </span>
               </div>
             }
             @if (searching) {
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                ⏳ Buscando recursos multimedias de stock...
+                ⏳ {{ i18n.t('brollSearch.loadingMsg') }}
               </div>
             }
             <div
@@ -227,6 +227,8 @@ export class BrollSearchModalComponent {
   XIcon = X;
   SearchIcon = Search;
   ExternalLinkIcon = ExternalLink;
+
+  i18n = inject(I18nService);
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;

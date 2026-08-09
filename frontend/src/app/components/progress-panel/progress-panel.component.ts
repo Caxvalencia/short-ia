@@ -9,6 +9,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -22,6 +23,7 @@ import {
   Youtube,
   Zap,
 } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
 @Component({
@@ -134,12 +136,12 @@ import { JobService } from '../../services/job.service';
               style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);"
             >
               <lucide-icon [img]="TerminalIcon" size="13"></lucide-icon>
-              Consola de Proceso en Tiempo Real
+              {{ i18n.t('progress.realtimeConsole') }}
             </span>
             <button
               (click)="clearLogs()"
               style="background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; padding: 2px;"
-              data-tooltip="Limpiar consola"
+              [attr.data-tooltip]="i18n.t('progress.clearTooltip')"
             >
               <lucide-icon [img]="TrashIcon" size="13"></lucide-icon>
             </button>
@@ -150,7 +152,7 @@ import { JobService } from '../../services/job.service';
           >
             @if (logs.length === 0) {
               <div style="color: rgba(255,255,255,0.3);">
-                Consola lista. Esperando eventos del pipeline...
+                {{ i18n.t('progress.consoleReady') }}
               </div>
             }
             @for (log of logs; track $index) {
@@ -179,11 +181,10 @@ import { JobService } from '../../services/job.service';
               style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;"
             >
               <lucide-icon [img]="ZapIcon" size="18" style="color: var(--accent-1);"></lucide-icon>
-              ¡Guión listo! Revisa y edita las escenas antes de generar el video.
+              {{ i18n.t('progress.scriptReadyTitle') }}
             </div>
             <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 14px;">
-              Haz clic en "Guardar Cambios y Generar Video" en el editor de abajo, o usa la IA para
-              ajustar el guión.
+              {{ i18n.t('progress.scriptReadyDesc') }}
             </div>
           </div>
         }
@@ -195,7 +196,7 @@ import { JobService } from '../../services/job.service';
               style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #22c55e; font-size: 1rem;"
             >
               <lucide-icon [img]="CheckIcon" size="20" style="color: #22c55e;"></lucide-icon>
-              ¡Video generado con éxito!
+              {{ i18n.t('progress.videoSuccessTitle') }}
             </div>
 
             <!-- Reproductor de Video -->
@@ -219,7 +220,7 @@ import { JobService } from '../../services/job.service';
                 style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
               >
                 <lucide-icon [img]="DownloadIcon" size="16"></lucide-icon>
-                Descargar Video
+                {{ i18n.t('progress.downloadBtn') }}
               </a>
 
               <button
@@ -228,7 +229,7 @@ import { JobService } from '../../services/job.service';
                 style="background: #e50914; border: none; box-shadow: 0 4px 12px rgba(229,9,20,0.3); display: flex; align-items: center; gap: 6px;"
               >
                 <lucide-icon [img]="YoutubeIcon" size="16"></lucide-icon>
-                Publicar en YouTube
+                {{ i18n.t('progress.publishYoutube') }}
               </button>
 
               <button
@@ -237,7 +238,7 @@ import { JobService } from '../../services/job.service';
                 style="display: flex; align-items: center; gap: 6px;"
               >
                 <lucide-icon [img]="FilmIcon" size="16"></lucide-icon>
-                Ver Galería
+                {{ i18n.t('progress.viewGallery') }}
               </button>
             </div>
           </div>
@@ -431,6 +432,8 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   YoutubeIcon = Youtube;
   FilmIcon = Film;
   RefreshIcon = RefreshCw;
+
+  i18n = inject(I18nService);
 
   @Input() jobId: string | null = null;
   @Output() statusChange = new EventEmitter<string>();
