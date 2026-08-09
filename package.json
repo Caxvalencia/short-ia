@@ -1,6 +1,6 @@
 {
   "name": "short-ia",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Generador automático de videos cortos (Shorts/Reels) con IA",
   "author": "Cax <caxvalencia@gmail.com>",
   "main": "dist/index.js",
