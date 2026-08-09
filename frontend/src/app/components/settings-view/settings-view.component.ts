@@ -954,12 +954,36 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
   onLanguageChange(lang: AppLanguage) {
     this.i18n.setLanguage(lang);
+    localStorage.setItem('shortia_lang', lang);
     this.config.APP_LANGUAGE = lang;
+
+    this.jobService.saveSettings(this.config).subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('settings.saveSuccess'));
+
+        if ((window as any).electronAPI && (window as any).electronAPI.reloadMenu) {
+          (window as any).electronAPI.reloadMenu();
+        }
+      },
+      error: (err) => {
+        this.toast.error(err.error?.error || this.i18n.t('settings.saveError'));
+      },
+    });
   }
 
   onThemeChange(mode: AppTheme) {
     this.theme.setTheme(mode);
+    localStorage.setItem('shortia_theme', mode);
     this.config.APP_THEME = mode;
+
+    this.jobService.saveSettings(this.config).subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('settings.saveSuccess'));
+      },
+      error: (err) => {
+        this.toast.error(err.error?.error || this.i18n.t('settings.saveError'));
+      },
+    });
   }
 
   selectOutputFolder() {
