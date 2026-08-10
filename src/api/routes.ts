@@ -1759,7 +1759,7 @@ router.post('/jobs/:id/regenerate-metadata', async (req: Request, res: Response)
 
   try {
     const { metadataService } = require('../services/metadata.service');
-    const entregables = await metadataService.generateDeliverables(job.script_json);
+    const entregables = await metadataService.generateDeliverables(job.script_json, job.topic);
 
     const updatedScript = {
       ...job.script_json,

@@ -1,7 +1,6 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { configService } from '../services/config.service';
 
 /**
  * Retorna el directorio base seguro para los archivos y datos de la aplicación.
@@ -80,7 +79,16 @@ export function getDataDir(): string {
 }
 
 export function getOutputDir(): string {
-  const envDir = configService.get('OUTPUT_DIR');
+  let envDir = process.env['OUTPUT_DIR'];
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { configService } = require('../services/config.service');
+    envDir = configService.get('OUTPUT_DIR') || envDir;
+  } catch {
+    // Fallback if configService is not initialized yet
+  }
+
   const dir =
     envDir && envDir.trim() !== ''
       ? path.isAbsolute(envDir)

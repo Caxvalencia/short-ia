@@ -55,7 +55,7 @@ export async function runStep1Script(
     // Generar entregables de redes sociales síncronamente usando la LLM configurada para metadatos
     try {
       log.info('Generando entregables de redes sociales (YouTube, TikTok, Instagram, Facebook)...');
-      const entregables = await metadataService.generateDeliverables(guion);
+      const entregables = await metadataService.generateDeliverables(guion, topic);
       guion.entregables = entregables;
     } catch (metaErr) {
       log.warn(`Error no crítico al generar entregables: ${metaErr}`);
