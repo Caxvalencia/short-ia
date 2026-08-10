@@ -1,0 +1,59 @@
+# ==============================================================================
+# Makefile — Short-IA Desktop Multiplatform Builder
+# ==============================================================================
+
+.PHONY: help build build-mac build-win build-desktop-all dist-linux dist-all clean
+
+# Imagen de Docker para Linux packaging
+IMAGE_NAME = short-ia-builder
+
+help:
+	@echo "🛠️ Short-IA Desktop Build Commands:"
+	@echo "  make build         - Compila la app web/backend (TypeScript + Angular)"
+	@echo "  make build-mac     - Compila el instalador nativo para macOS (.dmg y .zip)"
+	@echo "  make build-win     - Compila el instalador para Windows (.exe)"
+	@echo "  make build-desktop - Compila macOS + Windows directamente en tu Mac"
+	@echo "  make dist-linux    - Compila los paquetes para Linux (.AppImage y .deb) usando Docker"
+	@echo "  make dist-all      - Compila para TODOS los sistemas (macOS + Windows nativos, Linux en Docker)"
+	@echo "  make clean         - Limpia las carpetas de dist y dist-desktop"
+
+# 🏗️ Compilar código fuente web & backend
+build:
+	@echo "🏗️ Compilando frontend y backend..."
+	pnpm build
+
+# 🍎 Compilar nativamente para macOS (.dmg / .zip)
+build-mac: build
+	@echo "🍏 Compilando aplicación para macOS (.dmg / .zip)..."
+	pnpm exec electron-builder --mac
+
+# 🪟 Compilar nativamente para Windows (.exe)
+build-win: build
+	@echo "🪟 Compilando instalador para Windows (.exe)..."
+	pnpm exec electron-builder --win
+
+# 🍏🪟 Compilar macOS y Windows directamente en Mac (sin Docker)
+build-desktop: build
+	@echo "🍏🪟 Compilando instaladores para macOS y Windows..."
+	pnpm exec electron-builder --mac --win
+
+# 🐳 Construir imagen contenedora Docker para Linux packaging
+build-docker-image:
+	@echo "🐳 Construyendo imagen Docker para Linux packaging..."
+	docker build -t $(IMAGE_NAME) -f Dockerfile.builder .
+
+# 🐧 Compilar paquetes de Linux dentro de Docker
+dist-linux: build-docker-image
+	@echo "🐧 Compilando instaladores para Linux (.AppImage y .deb) con Docker..."
+	mkdir -p dist-desktop
+	docker run --rm -v "$(PWD)/dist-desktop:/app/dist-desktop" $(IMAGE_NAME) pnpm exec electron-builder --linux
+
+# 🌍 Compilar para TODOS los sistemas (macOS + Windows nativos en Mac + Linux vía Docker)
+dist-all: build-desktop dist-linux
+	@echo "🎉 ¡Compilación multiplataforma completada para macOS, Windows y Linux!"
+	@echo "📁 Revisa la carpeta dist-desktop/ para ver todos los binarios."
+
+# 🧹 Limpiar artefactos compilados
+clean:
+	@echo "🧹 Limpiando artefactos de compilación..."
+	rm -rf dist dist-desktop frontend/dist
