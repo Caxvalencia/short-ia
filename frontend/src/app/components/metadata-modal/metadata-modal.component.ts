@@ -186,12 +186,22 @@ export class MetadataModalComponent {
   ) {}
 
   get currentDeliverable() {
-    return this.entregables?.[this.activeTab];
+    const raw = this.entregables?.[this.activeTab];
+
+    if (!raw) {
+      return null;
+    }
+
+    return {
+      titulo: raw.titulo || raw.title || '',
+      descripcion: raw.descripcion || raw.description || raw.caption || raw.post_text || '',
+    };
   }
 
   get currentTags(): string[] {
-    const d = this.currentDeliverable;
-    return d?.tags || d?.hashtags || [];
+    const raw = this.entregables?.[this.activeTab];
+
+    return raw?.tags || raw?.hashtags || [];
   }
 
   close() {

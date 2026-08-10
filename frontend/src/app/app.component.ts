@@ -471,9 +471,16 @@ export class AppComponent {
 
   handleContinue(job: any) {
     const scriptObj = job.script || job.script_json;
+    const optionsObj = job.options || job.options_json;
 
     const payload = {
       ...(scriptObj ? { script: scriptObj } : {}),
+      ...(optionsObj?.subtitle_style ? { subtitle_style: optionsObj.subtitle_style } : {}),
+      ...(optionsObj?.bgm ? { bgm: optionsObj.bgm } : {}),
+      ...(optionsObj?.tts_provider ? { tts_provider: optionsObj.tts_provider } : {}),
+      ...(optionsObj?.llm_provider ? { llm_provider: optionsObj.llm_provider } : {}),
+      ...(optionsObj?.image_provider ? { image_provider: optionsObj.image_provider } : {}),
+      ...(optionsObj?.video ? { ...optionsObj.video } : {}),
     };
 
     this.jobService.continuePipeline(job.id, payload).subscribe({

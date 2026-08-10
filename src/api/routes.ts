@@ -593,18 +593,24 @@ router.get('/output/:id', (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.get('/output', (_req: Request, res: Response) => {
   const jobs = jobRepository.findAll();
+
   const videos = jobs
-    .filter((j) => j.output_path && fs.existsSync(j.output_path))
-    .map((j) => ({
-      id: j.id,
-      topic: j.topic,
-      title: j.script_json?.entregables?.youtube?.titulo || j.topic || 'Video de Short-IA',
-      status: j.status,
-      created_at: j.created_at,
-      updated_at: j.updated_at,
-      stream_url: `/api/output/${j.id}/stream`,
-      download_url: `/api/output/${j.id}`,
-    }));
+    .filter((job) => job.output_path && fs.existsSync(job.output_path))
+    .map((job) => {
+      const yt = job.script_json?.entregables?.youtube as any;
+      const title = yt?.titulo || yt?.title || job.topic || 'Video de Short-IA';
+
+      return {
+        id: job.id,
+        topic: job.topic,
+        title,
+        status: job.status,
+        created_at: job.created_at,
+        updated_at: job.updated_at,
+        stream_url: `/api/output/${job.id}/stream`,
+        download_url: `/api/output/${job.id}`,
+      };
+    });
 
   res.json({ total: videos.length, videos });
 });
@@ -1673,12 +1679,17 @@ router.post('/jobs/:id/publish/youtube', async (req: Request, res: Response) => 
     return;
   }
 
-  // Extraer metadatos generados
-  const title = job.script_json?.entregables?.youtube?.titulo || job.topic || 'Video de Short-IA';
+  // Extraer metadatos generados (soportando nombres en inglés o español)
+  const yt = job.script_json?.entregables?.youtube as any;
+  const title = yt?.titulo || yt?.title || job.topic || 'Video de Short-IA';
+
   const description =
-    job.script_json?.entregables?.youtube?.descripcion ||
+    yt?.descripcion ||
+    yt?.description ||
+    yt?.caption ||
+    yt?.post_text ||
     'Video corto creado automáticamente por Short-IA.';
-  const tags = job.script_json?.entregables?.youtube?.tags || [];
+  const tags = yt?.tags || yt?.hashtags || [];
 
   // Iniciar la subida de forma asíncrona (background) para no bloquear la request HTTP
   void (async () => {
