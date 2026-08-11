@@ -14,13 +14,16 @@ app.setName(appName);
 // (se establece antes de cargar el backend vía projectRequire)
 if (app.isPackaged) {
   const resourcesPath = (process as unknown as { resourcesPath?: string }).resourcesPath ?? '';
+  const ffmpegExe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+
   const ffmpegBin = path.join(
     resourcesPath,
     'app.asar.unpacked',
     'node_modules',
     'ffmpeg-static',
-    'ffmpeg',
+    ffmpegExe,
   );
+
   process.env['FFMPEG_PATH'] = ffmpegBin;
   console.log('[Electron] FFMPEG_PATH configurado:', ffmpegBin);
 }
