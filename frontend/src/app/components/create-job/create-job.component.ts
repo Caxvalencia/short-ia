@@ -1031,8 +1031,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
         <button
           type="submit"
           class="btn-primary"
-          style="width: 100%; padding: 14px; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #a855f7, #8b5cf6); box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);"
-          [disabled]="loading()"
+          style="width: 100%; padding: 14px; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #a855f7, #5ccdf6ff); box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4); transition: all 0.2s ease;"
+          [style.opacity]="canSubmit ? '1' : '0.45'"
+          [style.cursor]="canSubmit ? 'pointer' : 'not-allowed'"
+          [style.pointerEvents]="canSubmit ? 'auto' : 'none'"
+          [disabled]="!canSubmit"
         >
           <lucide-icon [img]="ZapIcon" size="18"></lucide-icon>
           {{ loading() ? 'Generando Guión...' : 'Generar Video' }}
@@ -1447,6 +1450,16 @@ export class CreateJobComponent implements OnInit {
 
   getActiveBatchBlocksCount(): number {
     return this.batchTopicBlocks.filter((t) => t.trim() !== '').length;
+  }
+
+  get canSubmit(): boolean {
+    if (this.loading()) return false;
+
+    if (this.creationMode === 'single') {
+      return !!this.topic?.trim();
+    }
+
+    return this.getActiveBatchBlocksCount() > 0 || !!this.batchTopics?.trim();
   }
 
   onSubmit() {

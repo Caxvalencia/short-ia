@@ -440,6 +440,19 @@ export class AppComponent {
     this.navigateToTab(tab);
   }
 
+  scrollToProgressPanel() {
+    setTimeout(() => {
+      const target =
+        document.querySelector('app-progress-panel') || document.querySelector('app-script-editor');
+
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }
+    }, 150);
+  }
+
   handleCreateJob(evt: { payload: any; isBatch: boolean; onComplete?: () => void }) {
     if (evt.isBatch) {
       this.jobService.createBatchJob(evt.payload).subscribe({
@@ -460,6 +473,7 @@ export class AppComponent {
           this.currentJobId.set(res.job_id);
           this.toastService.success(this.i18n.t('jobs.created', { id: res.job_id.slice(0, 8) }));
           evt.onComplete?.();
+          this.scrollToProgressPanel();
         },
         error: (err) => {
           this.toastService.error(err.error?.error || this.i18n.t('jobs.createError'));

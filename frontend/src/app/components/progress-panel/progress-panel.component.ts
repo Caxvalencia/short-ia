@@ -14,12 +14,17 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   Check,
+  Cpu,
   Download,
+  FileText,
   Film,
   LucideAngularModule,
+  Mic,
+  PlayCircle,
   RefreshCw,
   Terminal,
   Trash2,
+  Type,
   Youtube,
   Zap,
 } from 'lucide-angular';
@@ -73,12 +78,18 @@ import { JobService } from '../../services/job.service';
                     <div class="active-conic-ring"></div>
                     <div class="active-pulse-ring ring-1"></div>
                     <div class="active-pulse-ring ring-2"></div>
-                    <span
-                      style="color: #ffffff; font-weight: 800; font-size: 0.85rem; z-index: 2; position: relative;"
-                      >{{ step.num }}</span
-                    >
+
+                    <lucide-icon
+                      [img]="step.icon"
+                      size="16"
+                      style="color: #ffffff; z-index: 2; position: relative;"
+                    ></lucide-icon>
                   } @else {
-                    <span style="color: var(--text-muted);">{{ step.num }}</span>
+                    <lucide-icon
+                      [img]="step.icon"
+                      size="16"
+                      style="color: var(--text-muted);"
+                    ></lucide-icon>
                   }
                 </div>
 
@@ -469,12 +480,12 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   }
 
   steps = [
-    { key: 'step1', num: 1, name: 'Guión IA' },
-    { key: 'step2', num: 2, name: 'Audio TTS' },
-    { key: 'step3', num: 3, name: 'B-Roll' },
-    { key: 'step4', num: 4, name: 'Subtítulos' },
-    { key: 'step5', num: 5, name: 'Procesar' },
-    { key: 'step6', num: 6, name: 'Renderizar' },
+    { key: 'step1', num: 1, name: 'Guión IA', icon: FileText },
+    { key: 'step2', num: 2, name: 'Audio TTS', icon: Mic },
+    { key: 'step3', num: 3, name: 'B-Roll', icon: Film },
+    { key: 'step4', num: 4, name: 'Subtítulos', icon: Type },
+    { key: 'step5', num: 5, name: 'Procesar', icon: Cpu },
+    { key: 'step6', num: 6, name: 'Renderizar', icon: PlayCircle },
   ];
 
   private pollInterval: any = null;
