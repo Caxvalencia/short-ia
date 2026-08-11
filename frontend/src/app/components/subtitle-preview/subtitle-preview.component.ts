@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, Input, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
+import { I18nService } from '../../services/i18n.service';
 
 @Component({
   selector: 'app-subtitle-preview',
@@ -10,16 +11,20 @@ import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
   template: `
     <div class="subtitle-preview-container">
       <div class="preview-header">
-        <div class="preview-title"><span class="live-badge"></span> VISTA PREVIA EN VIVO</div>
+        <div class="preview-title">
+          <span class="live-badge"></span> {{ i18n.t('subtitlePreview.livePreview') }}
+        </div>
         <div class="preview-actions">
           <button
             type="button"
             class="cycle-btn"
             (click)="toggleAnimation()"
-            [title]="isPlaying ? 'Pausar animación' : 'Reproducir animación'"
+            [title]="
+              isPlaying ? i18n.t('subtitlePreview.pause') : i18n.t('subtitlePreview.animate')
+            "
           >
             <lucide-icon [img]="isPlaying ? PauseIcon : PlayIcon" size="13"></lucide-icon>
-            {{ isPlaying ? 'Pausar' : 'Animar' }}
+            {{ isPlaying ? i18n.t('subtitlePreview.pause') : i18n.t('subtitlePreview.animate') }}
           </button>
         </div>
       </div>
@@ -57,13 +62,13 @@ import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
 
       <!-- Quick sample text switcher -->
       <div class="sample-text-bar">
-        <span class="sample-label">Texto de prueba:</span>
+        <span class="sample-label">{{ i18n.t('subtitlePreview.sampleLabel') }}</span>
         <input
           type="text"
           class="sample-input"
           [(ngModel)]="sampleText"
           (ngModelChange)="onSampleTextChange()"
-          placeholder="Escribe un texto de prueba..."
+          [placeholder]="i18n.t('subtitlePreview.samplePlaceholder')"
         />
       </div>
     </div>
@@ -303,6 +308,8 @@ import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
   ],
 })
 export class SubtitlePreviewComponent implements OnInit, OnDestroy {
+  i18n = inject(I18nService);
+
   @Input() font: string = 'Arial Black';
   @Input() size: number | string = 120;
   @Input() position: string = 'center';

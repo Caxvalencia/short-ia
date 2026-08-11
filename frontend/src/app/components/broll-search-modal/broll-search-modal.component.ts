@@ -216,7 +216,7 @@ import { ToastService } from '../../services/toast.service';
           <div
             style="display: flex; justify-content: flex-end; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;"
           >
-            <button class="btn-secondary" (click)="close()">Cerrar</button>
+            <button class="btn-secondary" (click)="close()">{{ i18n.t('common.close') }}</button>
           </div>
         </div>
       </div>

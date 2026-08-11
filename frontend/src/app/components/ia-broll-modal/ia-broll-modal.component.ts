@@ -131,7 +131,7 @@ import { ToastService } from '../../services/toast.service';
           <!-- Prompt -->
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <label style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;">
-              Prompt / Descripción para la imagen:
+              {{ i18n.t('iaBroll.promptLabel') }}
             </label>
             <textarea
               [(ngModel)]="prompt"
@@ -139,7 +139,7 @@ import { ToastService } from '../../services/toast.service';
               rows="4"
               class="form-textarea"
               style="resize: vertical;"
-              placeholder="Ej: Una vista aérea de una ciudad futurista al atardecer con luces neón..."
+              [placeholder]="i18n.t('iaBroll.promptPlaceholder')"
             ></textarea>
           </div>
 
@@ -147,7 +147,7 @@ import { ToastService } from '../../services/toast.service';
           <div
             style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;"
           >
-            <button class="btn-secondary" (click)="close()">Cancelar</button>
+            <button class="btn-secondary" (click)="close()">{{ i18n.t('common.cancel') }}</button>
             <button
               class="btn-primary"
               (click)="submit()"
@@ -164,7 +164,7 @@ import { ToastService } from '../../services/toast.service';
               } @else {
                 <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
               }
-              {{ generating ? 'Generando...' : 'Generar Imagen' }}
+              {{ generating ? i18n.t('iaBroll.generating') : i18n.t('iaBroll.generateBtn') }}
             </button>
           </div>
         </div>

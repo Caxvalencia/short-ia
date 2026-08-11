@@ -1,10 +1,12 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
+import { I18nService } from './i18n.service';
 
 const STORAGE_KEY = 'shortia_provider_statuses';
 
 @Injectable({ providedIn: 'root' })
 export class ProviderStatusService {
+  i18n = inject(I18nService);
   statusMap = signal<Record<string, KeyConnectionStatus>>({});
 
   constructor() {
@@ -98,13 +100,13 @@ export class ProviderStatusService {
 
     switch (status) {
       case KeyStatus.CONNECTED:
-        return '🟢 (Listo)';
+        return `🟢 (${this.i18n.t('common.badgeReady')})`;
       case KeyStatus.UNTESTED:
-        return '🟡 (Sin probar)';
+        return `🟡 (${this.i18n.t('common.badgeUntested')})`;
       case KeyStatus.ERROR:
-        return '🔴 (Error de Key)';
+        return `🔴 (${this.i18n.t('common.badgeError')})`;
       default:
-        return '⚪ (Sin configurar)';
+        return `⚪ (${this.i18n.t('common.badgeNotConfigured')})`;
     }
   }
 
