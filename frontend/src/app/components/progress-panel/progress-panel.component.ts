@@ -104,7 +104,7 @@ import { JobService } from '../../services/job.service';
                     @if (getStepStatus(step.key) === 'active') {
                       <span class="active-live-dot"></span>
                     }
-                    PASO {{ step.num }}
+                    {{ i18n.t('progress.stepPrefix') }} {{ step.num }}
                   </div>
                   <div
                     [class.active-step-title]="getStepStatus(step.key) === 'active'"
@@ -117,7 +117,7 @@ import { JobService } from '../../services/job.service';
                     "
                     style="font-size: 0.78rem; white-space: nowrap; margin-top: 1px; transition: all 0.3s;"
                   >
-                    {{ step.name }}
+                    {{ i18n.t('progress.step' + step.num + 'Name') }}
                   </div>
                 </div>
               </div>
@@ -754,26 +754,26 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   getStatusText(status: string): string {
     const map: Record<string, string> = {
-      pending: 'En cola...',
-      step1_script: 'Generando guión con IA...',
-      processing_step1: 'Generando guión con IA...',
-      step1_done: '¡Guión listo! Esperando confirmación',
-      step2_audio: 'Generando audio TTS...',
-      generating_audio: 'Generando audio TTS...',
-      step2_done: 'Audio generado',
-      step3_broll: 'Buscando y procesando B-Roll...',
-      processing_broll: 'Buscando y procesando B-Roll...',
-      step3_done: 'B-Roll listo',
-      step4_subtitles: 'Generando subtítulos...',
-      generating_subtitles: 'Generando subtítulos...',
-      step4_done: 'Subtítulos listos',
-      step5_preprocess: 'Preprocesando clips...',
-      preprocessing: 'Preprocesando clips...',
-      step5_done: 'Clips procesados',
-      step6_render: 'Renderizando video final...',
-      rendering: 'Renderizando video final...',
-      done: '¡Video listo!',
-      failed: 'Error en el proceso',
+      pending: this.i18n.t('progress.statusPending'),
+      step1_script: this.i18n.t('progress.statusStep1Script'),
+      processing_step1: this.i18n.t('progress.statusStep1Script'),
+      step1_done: this.i18n.t('progress.statusStep1Done'),
+      step2_audio: this.i18n.t('progress.statusStep2Audio'),
+      generating_audio: this.i18n.t('progress.statusStep2Audio'),
+      step2_done: this.i18n.t('progress.statusStep2Done'),
+      step3_broll: this.i18n.t('progress.statusStep3Broll'),
+      processing_broll: this.i18n.t('progress.statusStep3Broll'),
+      step3_done: this.i18n.t('progress.statusStep3Done'),
+      step4_subtitles: this.i18n.t('progress.statusStep4Subtitles'),
+      generating_subtitles: this.i18n.t('progress.statusStep4Subtitles'),
+      step4_done: this.i18n.t('progress.statusStep4Done'),
+      step5_preprocess: this.i18n.t('progress.statusStep5Preprocess'),
+      preprocessing: this.i18n.t('progress.statusStep5Preprocess'),
+      step5_done: this.i18n.t('progress.statusStep5Done'),
+      step6_render: this.i18n.t('progress.statusStep6Render'),
+      rendering: this.i18n.t('progress.statusStep6Render'),
+      done: this.i18n.t('progress.statusDone'),
+      failed: this.i18n.t('progress.statusFailed'),
     };
 
     return map[status] || status.replace(/_/g, ' ');

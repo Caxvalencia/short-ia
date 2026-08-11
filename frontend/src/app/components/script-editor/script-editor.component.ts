@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Bot,
@@ -16,6 +16,7 @@ import {
   Video,
 } from 'lucide-angular';
 import { Guion, Job } from '../../models/script.models';
+import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -37,10 +38,10 @@ import { ToastService } from '../../services/toast.service';
               size="20"
               style="color: var(--accent-1);"
             ></lucide-icon>
-            Guión y Hub de Edición de Escenas
+            {{ i18n.t('scriptEditor.headerTitle') }}
           </h2>
           <span style="font-size: 0.85rem; color: var(--text-secondary);">
-            {{ script?.escenas?.length || 0 }} escenas · ~{{
+            {{ script?.escenas?.length || 0 }} {{ i18n.t('scriptEditor.scenes') }} · ~{{
               script?.meta?.duracion_estimada_segundos
             }}s
           </span>
@@ -58,7 +59,7 @@ import { ToastService } from '../../services/toast.service';
                 <span
                   class="scene-id"
                   style="font-size: 0.85rem; font-weight: 700; color: var(--accent-1);"
-                  >Escena {{ escena.id }}</span
+                  >{{ i18n.t('scriptEditor.sceneLabel', { id: escena.id }) }}</span
                 >
 
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -69,14 +70,22 @@ import { ToastService } from '../../services/toast.service';
                     style="font-size: 0.78rem; padding: 6px 14px; gap: 5px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.35);"
                   >
                     <lucide-icon [img]="SaveIcon" size="13"></lucide-icon>
-                    {{ savingScene.has(escena.id) ? 'Guardando...' : 'Guardar Escena' }}
+                    {{
+                      savingScene.has(escena.id)
+                        ? i18n.t('scriptEditor.savingScene')
+                        : i18n.t('scriptEditor.saveSceneBtn')
+                    }}
                   </button>
 
                   <span style="font-size: 0.8rem; color: var(--text-secondary);">
-                    {{ escena.duracion_escena_segundos }}s planificados
+                    {{ escena.duracion_escena_segundos }}s {{ i18n.t('scriptEditor.planned') }}
                     {{
                       escena.duracion_audio_real_ms
-                        ? '(' + (escena.duracion_audio_real_ms / 1000).toFixed(2) + 's real)'
+                        ? '(' +
+                          (escena.duracion_audio_real_ms / 1000).toFixed(2) +
+                          's ' +
+                          i18n.t('scriptEditor.real') +
+                          ')'
                         : ''
                     }}
                   </span>
@@ -94,7 +103,7 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
-                      Texto de voz (narración)
+                      {{ i18n.t('scriptEditor.voiceTextLabel') }}
                     </label>
                     <textarea
                       class="form-textarea"
@@ -120,10 +129,10 @@ import { ToastService } from '../../services/toast.service';
                             style="display:inline-block;animation:spin 1s linear infinite;font-size:12px;"
                             >↻</span
                           >
-                          Regenerando audio...
+                          {{ i18n.t('scriptEditor.regeneratingAudio') }}
                         } @else {
                           <lucide-icon [img]="RotateCwIcon" size="12"></lucide-icon>
-                          Regenerar audio
+                          {{ i18n.t('scriptEditor.regenerateAudioBtn') }}
                         }
                       </button>
                     }
@@ -134,14 +143,14 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="FileTextIcon" size="14"></lucide-icon>
-                      Texto para subtítulos (limpio sin tags)
+                      {{ i18n.t('scriptEditor.subtitlesTextLabel') }}
                     </label>
 
                     <textarea
                       class="form-textarea"
                       rows="2"
                       [(ngModel)]="escena.texto_subtitulo"
-                      placeholder="Texto hablado limpio sin etiquetas entre corchetes..."
+                      [placeholder]="i18n.t('scriptEditor.subtitlesPlaceholder')"
                       style="font-size: 0.85rem; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);"
                     ></textarea>
                   </div>
@@ -151,7 +160,7 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="SmartphoneIcon" size="14"></lucide-icon>
-                      Texto en pantalla (Titular / Gancho visual)
+                      {{ i18n.t('scriptEditor.screenTextLabel') }}
                     </label>
 
                     <input
@@ -166,7 +175,7 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="ClapperboardIcon" size="14"></lucide-icon>
-                      Prompt B-Roll
+                      {{ i18n.t('scriptEditor.brollPromptLabel') }}
                     </label>
                     <textarea
                       class="form-textarea"
@@ -179,12 +188,12 @@ import { ToastService } from '../../services/toast.service';
                       style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-bottom: 4px;"
                     >
                       <lucide-icon [img]="SearchIcon" size="14"></lucide-icon>
-                      Keywords Stock (Pexels/Pixabay)
+                      {{ i18n.t('scriptEditor.keywordsLabel') }}
                     </label>
                     <input
                       class="form-input"
                       [(ngModel)]="escena.broll_keywords"
-                      placeholder="Ej: cyberpunk neon hacking"
+                      [placeholder]="i18n.t('scriptEditor.keywordsPlaceholder')"
                       style="font-size: 0.85rem; color: var(--accent-1); font-weight: 600; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25);"
                     />
                   </div>
@@ -213,7 +222,7 @@ import { ToastService } from '../../services/toast.service';
                       <div
                         style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); font-size: 0.8rem;"
                       >
-                        Sin preview
+                        {{ i18n.t('scriptEditor.noPreview') }}
                       </div>
                     }
                   </div>
@@ -224,7 +233,7 @@ import { ToastService } from '../../services/toast.service';
                     style="width: 100%; justify-content: center; background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; gap: 6px; margin-bottom: 6px; padding: 7px 12px; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.35);"
                   >
                     <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
-                    Generar IA
+                    {{ i18n.t('scriptEditor.generateIaBtn') }}
                   </button>
                   <div style="display: flex; gap: 6px;">
                     <button
@@ -233,7 +242,7 @@ import { ToastService } from '../../services/toast.service';
                       style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 6px 10px; background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%); color: white !important; border: none; border-radius: 999px; font-weight: 700; gap: 4px; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.35);"
                     >
                       <lucide-icon [img]="VideoIcon" size="12"></lucide-icon>
-                      Stock
+                      {{ i18n.t('scriptEditor.stockBtn') }}
                     </button>
 
                     <button
@@ -242,7 +251,7 @@ import { ToastService } from '../../services/toast.service';
                       style="flex: 1; justify-content: center; font-size: 0.75rem; padding: 6px 10px; gap: 4px; border-radius: 999px; background: var(--bg-btn-secondary); border: 1px solid var(--border); color: var(--text-primary);"
                     >
                       <lucide-icon [img]="UploadIcon" size="12"></lucide-icon>
-                      Local
+                      {{ i18n.t('scriptEditor.localBtn') }}
                     </button>
 
                     <input
@@ -265,13 +274,13 @@ import { ToastService } from '../../services/toast.service';
             style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;"
           >
             <lucide-icon [img]="BotIcon" size="16" style="color: var(--accent-1);"></lucide-icon>
-            Indicar error o ajuste a la IA para corregir el guión:
+            {{ i18n.t('scriptEditor.feedbackLabel') }}
           </label>
           <textarea
             class="form-textarea"
             rows="2"
             [(ngModel)]="feedback"
-            placeholder="Ej. 'se ha equivocado y puso harán para un evento pasado, cámbialo por hicieron'"
+            [placeholder]="i18n.t('scriptEditor.feedbackPlaceholder')"
           ></textarea>
         </div>
 
@@ -282,7 +291,7 @@ import { ToastService } from '../../services/toast.service';
             style="flex: 1; padding: 14px; gap: 8px;"
           >
             <lucide-icon [img]="SaveIcon" size="16"></lucide-icon>
-            Guardar Cambios y Generar Video
+            {{ i18n.t('scriptEditor.saveAndGenerateBtn') }}
           </button>
 
           <button
@@ -291,7 +300,7 @@ import { ToastService } from '../../services/toast.service';
             style="padding: 14px 24px; gap: 8px;"
           >
             <lucide-icon [img]="RotateCwIcon" size="16"></lucide-icon>
-            Regenerar Guión con IA
+            {{ i18n.t('scriptEditor.regenerateScriptBtn') }}
           </button>
         </div>
       </div>
@@ -299,6 +308,7 @@ import { ToastService } from '../../services/toast.service';
   `,
 })
 export class ScriptEditorComponent {
+  i18n = inject(I18nService);
   FileTextIcon = FileText;
   MicIcon = Mic;
   SmartphoneIcon = Smartphone;

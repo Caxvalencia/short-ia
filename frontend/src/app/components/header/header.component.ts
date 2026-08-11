@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
+  Film,
   Image,
   List,
   LucideAngularModule,
@@ -42,7 +43,7 @@ import { JobService } from '../../services/job.service';
 
           <a class="nav-pill" routerLink="/gallery" routerLinkActive="active">
             <lucide-icon
-              [img]="ImageIcon"
+              [img]="FilmIcon"
               size="15"
               style="display: inline-block; vertical-align: middle; margin-right: 4px;"
             ></lucide-icon>
@@ -196,6 +197,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   PlayIcon = Play;
   VideoIcon = Video;
   ImageIcon = Image;
+  FilmIcon = Film;
   ListIcon = List;
   YoutubeIcon = Youtube;
   SettingsIcon = Settings;

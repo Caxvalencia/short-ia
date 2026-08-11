@@ -243,11 +243,10 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             />
 
             <span style="font-size: 0.9rem; color: var(--text-primary); font-weight: 500;">
-              Investigar en Internet (Google Search Grounding)
+              {{ i18n.t('createJob.webSearchLabel') }}
               <small
                 style="color: var(--text-muted); display: block; margin-top: 2px; font-weight: 400;"
-                >Permite a Gemini realizar búsquedas web en tiempo real para respaldar y validar la
-                información del guión.</small
+                >{{ i18n.t('createJob.webSearchDesc') }}</small
               >
             </span>
           </label>
@@ -263,7 +262,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             [img]="showAdvanced() ? ChevronUpIcon : ChevronDownIcon"
             size="16"
           ></lucide-icon>
-          {{ showAdvanced() ? 'Ocultar Opciones Avanzadas' : 'Opciones Avanzadas' }}
+          {{ showAdvanced() ? i18n.t('createJob.hideAdvanced') : i18n.t('createJob.showAdvanced') }}
         </div>
 
         @if (showAdvanced()) {
@@ -1016,12 +1015,10 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               style="width: 18px; height: 18px; margin-top: 2px; accent-color: #a855f7;"
             />
             <span style="font-size: 0.88rem; color: var(--text-primary); font-weight: 500;">
-              Pausar en el Paso 1 para revisar y editar el guión antes de generar el video (Modo
-              Manual).
+              {{ i18n.t('createJob.manualModeLabel') }}
               <small
                 style="color: var(--text-muted); display: block; margin-top: 2px; font-weight: 400;"
-                >Si lo desmarcas, el video se generará completo automáticamente sin
-                interrupciones.</small
+                >{{ i18n.t('createJob.manualModeDesc') }}</small
               >
             </span>
           </label>
@@ -1038,7 +1035,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
           [disabled]="!canSubmit"
         >
           <lucide-icon [img]="ZapIcon" size="18"></lucide-icon>
-          {{ loading() ? 'Generando Guión...' : 'Generar Video' }}
+          {{ loading() ? i18n.t('createJob.generatingBtn') : i18n.t('createJob.generateBtn') }}
         </button>
       </form>
     </div>
