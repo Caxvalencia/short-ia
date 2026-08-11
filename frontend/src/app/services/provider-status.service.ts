@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
 import { I18nService } from './i18n.service';
@@ -6,11 +7,30 @@ const STORAGE_KEY = 'shortia_provider_statuses';
 
 @Injectable({ providedIn: 'root' })
 export class ProviderStatusService {
+  private http = inject(HttpClient);
   i18n = inject(I18nService);
   statusMap = signal<Record<string, KeyConnectionStatus>>({});
 
   constructor() {
     this.loadFromStorage();
+    this.checkFlowBridge();
+
+    setInterval(() => this.checkFlowBridge(), 10000);
+  }
+
+  checkFlowBridge() {
+    this.http.get<any>('/api/flow-bridge/status').subscribe({
+      next: (res) => {
+        const isOnline = res?.extensionOnline ?? false;
+        const status = isOnline ? KeyStatus.CONNECTED : KeyStatus.NONE;
+        this.setStatus(Provider.GOOGLE_FLOW, status);
+        this.setStatus(Provider.GOOGLE_FLOW_ALT, status);
+      },
+      error: () => {
+        this.setStatus(Provider.GOOGLE_FLOW, KeyStatus.NONE);
+        this.setStatus(Provider.GOOGLE_FLOW_ALT, KeyStatus.NONE);
+      },
+    });
   }
 
   private loadFromStorage() {

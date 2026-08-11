@@ -597,7 +597,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
 
                   <option [value]="Provider.GOOGLE_FLOW_ALT">
                     Google Flow Bridge
-                    {{ providerStatus.getOptionBadge(Provider.GOOGLE_FLOW, serverConfig()) }}
+                    {{ providerStatus.getOptionBadge(Provider.GOOGLE_FLOW_ALT, serverConfig()) }}
                   </option>
 
                   <option [value]="Provider.GEMINI">
