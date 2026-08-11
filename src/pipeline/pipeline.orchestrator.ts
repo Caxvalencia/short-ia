@@ -3,7 +3,12 @@ import { jobRepository } from '../db/repository';
 import type { Job } from '../types/script.types';
 import { Guion, JobCreateInput, JobRuntimeOptions } from '../types/script.types';
 import { createJobLogger } from '../utils/logger';
-import { normalizeRuntimeOptions } from '../utils/render-options';
+import {
+  normalizeBgmOptions,
+  normalizeRuntimeOptions,
+  normalizeSubtitleStyle,
+  normalizeVideoOptions,
+} from '../utils/render-options';
 import { runStep1Script } from './steps/step1.script';
 import { runStep2Audio } from './steps/step2.audio';
 import { runStep3Broll } from './steps/step3.broll';
@@ -84,7 +89,11 @@ export class PipelineOrchestrator {
    * Reanuda el pipeline desde el Paso 2 al 6 usando el guión confirmado.
    * Se llama cuando el usuario aprueba (y opcionalmente edita) el guión.
    */
-  async resume(jobId: string, guion: Guion, options?: JobCreateInput): Promise<void> {
+  async resume(
+    jobId: string,
+    guion: Guion,
+    options?: JobCreateInput | JobRuntimeOptions,
+  ): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
     log.info(`=== Reanudando pipeline desde Paso 2 para job: ${jobId} ===`);
 
@@ -147,33 +156,54 @@ export class PipelineOrchestrator {
   private mergeRuntimeOptions(
     persisted?: JobRuntimeOptions | null,
     scriptOptions?: JobRuntimeOptions,
-    input?: JobCreateInput,
+    input?: JobCreateInput | JobRuntimeOptions,
     fallbackTopic = '',
   ): JobRuntimeOptions {
-    const normalizedInput = normalizeRuntimeOptions({
-      topic: input?.topic ?? fallbackTopic,
-      ...input,
-    });
+    const inputVideo = (input as JobRuntimeOptions)?.video;
+    const inputCreate = input as JobCreateInput;
+
+    const rawVideo = {
+      ...persisted?.video,
+      ...scriptOptions?.video,
+      ...inputVideo,
+      ...(inputCreate?.aspect_ratio ? { aspect_ratio: inputCreate.aspect_ratio } : {}),
+      ...(inputCreate?.target_duration_seconds
+        ? { target_duration_seconds: inputCreate.target_duration_seconds }
+        : {}),
+      ...(inputCreate?.num_scenes ? { num_scenes: inputCreate.num_scenes } : {}),
+      ...(inputCreate?.clip_duration_seconds
+        ? { clip_duration_seconds: inputCreate.clip_duration_seconds }
+        : {}),
+    };
+
+    const rawSubtitleStyle = {
+      ...persisted?.subtitle_style,
+      ...scriptOptions?.subtitle_style,
+      ...input?.subtitle_style,
+    };
+
+    const rawBgm = {
+      ...persisted?.bgm,
+      ...scriptOptions?.bgm,
+      ...input?.bgm,
+    };
 
     return {
-      ...persisted,
-      ...scriptOptions,
-      ...normalizedInput,
-      video: {
-        ...persisted?.video,
-        ...scriptOptions?.video,
-        ...normalizedInput.video,
-      },
-      subtitle_style: {
-        ...persisted?.subtitle_style,
-        ...scriptOptions?.subtitle_style,
-        ...normalizedInput.subtitle_style,
-      },
-      bgm: {
-        ...persisted?.bgm,
-        ...scriptOptions?.bgm,
-        ...normalizedInput.bgm,
-      },
+      llm_provider: input?.llm_provider ?? persisted?.llm_provider ?? scriptOptions?.llm_provider,
+      tts_provider: input?.tts_provider ?? persisted?.tts_provider ?? scriptOptions?.tts_provider,
+      image_provider:
+        input?.image_provider ?? persisted?.image_provider ?? scriptOptions?.image_provider,
+      language: input?.language ?? persisted?.language ?? scriptOptions?.language,
+      tone: input?.tone ?? persisted?.tone ?? scriptOptions?.tone,
+      gemini_voice: input?.gemini_voice ?? persisted?.gemini_voice ?? scriptOptions?.gemini_voice,
+      voice_instructions:
+        input?.voice_instructions ??
+        persisted?.voice_instructions ??
+        scriptOptions?.voice_instructions,
+      voice_style: input?.voice_style ?? persisted?.voice_style ?? scriptOptions?.voice_style,
+      video: normalizeVideoOptions(rawVideo),
+      subtitle_style: normalizeSubtitleStyle(rawSubtitleStyle),
+      bgm: normalizeBgmOptions(rawBgm),
     };
   }
 }

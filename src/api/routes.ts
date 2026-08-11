@@ -10,14 +10,14 @@ import { getActiveLLMProvider } from '../services/llm.factory';
 import { createTTSService } from '../services/tts.factory';
 import { WhisperService } from '../services/whisper.service';
 import { YoutubeService } from '../services/youtube.service';
-import { JobCreateInput, TTSProvider } from '../types/script.types';
+import { JobCreateInput, JobRuntimeOptions, TTSProvider } from '../types/script.types';
 import { jobLogsMemory, logger } from '../utils/logger';
 import { getAppBaseDir, getLogsDir, getOutputDir, getTempDir } from '../utils/paths';
 import {
   listBgmFiles,
   normalizeBgmOptions,
-  normalizeRuntimeOptions,
   normalizeSubtitleStyle,
+  normalizeVideoOptions,
   resolveBgmPath,
 } from '../utils/render-options';
 
@@ -473,31 +473,51 @@ router.post('/jobs/:id/continue', (req: Request, res: Response) => {
   }
 
   const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
-  const normalizedContinueOptions = normalizeRuntimeOptions(continueOptions);
 
-  const runtimeOptions = {
-    topic: job.topic,
+  const rawSubtitleStyle = {
+    ...job.options_json?.subtitle_style,
+    ...effectiveGuion.options?.subtitle_style,
+    ...continueOptions.subtitle_style,
+  };
+
+  const rawBgm = {
+    ...job.options_json?.bgm,
+    ...effectiveGuion.options?.bgm,
+    ...continueOptions.bgm,
+  };
+
+  const rawVideo = {
+    ...job.options_json?.video,
+    ...effectiveGuion.options?.video,
+    ...(req.body?.video ?? {}),
+    ...(continueOptions.aspect_ratio ? { aspect_ratio: continueOptions.aspect_ratio } : {}),
+    ...(continueOptions.target_duration_seconds
+      ? { target_duration_seconds: continueOptions.target_duration_seconds }
+      : {}),
+    ...(continueOptions.num_scenes ? { num_scenes: continueOptions.num_scenes } : {}),
+    ...(continueOptions.clip_duration_seconds
+      ? { clip_duration_seconds: continueOptions.clip_duration_seconds }
+      : {}),
+  };
+
+  const runtimeOptions: JobRuntimeOptions = {
     ...job.options_json,
     ...effectiveGuion.options,
-    ...normalizedContinueOptions,
-    ...(req.body?.tts_provider ? { tts_provider: req.body.tts_provider } : {}),
-    ...(req.body?.llm_provider ? { llm_provider: req.body.llm_provider } : {}),
-    ...(req.body?.image_provider ? { image_provider: req.body.image_provider } : {}),
-    video: {
-      ...job.options_json?.video,
-      ...effectiveGuion.options?.video,
-      ...normalizedContinueOptions.video,
-    },
-    subtitle_style: {
-      ...job.options_json?.subtitle_style,
-      ...effectiveGuion.options?.subtitle_style,
-      ...(req.body?.subtitle_style ? normalizeSubtitleStyle(req.body.subtitle_style) : {}),
-    },
-    bgm: {
-      ...job.options_json?.bgm,
-      ...effectiveGuion.options?.bgm,
-      ...(req.body?.bgm ? normalizeBgmOptions(req.body.bgm) : {}),
-    },
+    llm_provider:
+      continueOptions.llm_provider ||
+      job.options_json?.llm_provider ||
+      effectiveGuion.options?.llm_provider,
+    tts_provider:
+      continueOptions.tts_provider ||
+      job.options_json?.tts_provider ||
+      effectiveGuion.options?.tts_provider,
+    image_provider:
+      continueOptions.image_provider ||
+      job.options_json?.image_provider ||
+      effectiveGuion.options?.image_provider,
+    video: normalizeVideoOptions(rawVideo),
+    subtitle_style: normalizeSubtitleStyle(rawSubtitleStyle),
+    bgm: normalizeBgmOptions(rawBgm),
   };
 
   const currentTtsProvider =

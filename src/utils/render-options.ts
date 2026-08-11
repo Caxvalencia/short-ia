@@ -20,26 +20,25 @@ export interface VideoDimensions {
   height: number;
 }
 
-const DEFAULT_SUBTITLE_STYLE: Required<SubtitleStyleOptions> = {
-  font_name: 'Arial Black',
-  font_size: 150,
-  position: 'center',
-  primary_color: '#ffffff',
-  active_color: '#ffff00',
-  outline_color: '#000000',
-  outline_size: 14,
-  uppercase: true,
-  words_per_block: 3,
-};
-
-const DEFAULT_BGM: Required<BgmOptions> = {
-  mode: 'tone',
-  filename: '',
-
-  get volume() {
-    return configService.getConfig().BACKGROUND_MUSIC_VOLUME!;
-  },
-};
+function getSubtitleDefaults(): Required<SubtitleStyleOptions> {
+  const conf = configService.getConfig();
+  return {
+    font_name: conf.DEFAULT_SUBTITLE_FONT || 'Arial Black',
+    font_size: conf.DEFAULT_SUBTITLE_SIZE || 150,
+    position:
+      conf.DEFAULT_SUBTITLE_POSITION === 'top' ||
+      conf.DEFAULT_SUBTITLE_POSITION === 'center' ||
+      conf.DEFAULT_SUBTITLE_POSITION === 'bottom'
+        ? conf.DEFAULT_SUBTITLE_POSITION
+        : 'center',
+    primary_color: conf.DEFAULT_SUBTITLE_PRIMARY_COLOR || '#ffffff',
+    active_color: conf.DEFAULT_SUBTITLE_ACTIVE_COLOR || '#ffff00',
+    outline_color: '#000000',
+    outline_size: 14,
+    uppercase: conf.DEFAULT_SUBTITLE_UPPERCASE ?? true,
+    words_per_block: conf.DEFAULT_SUBTITLE_WORDS_PER_BLOCK || 3,
+  };
+}
 
 export function normalizeVideoOptions(input?: VideoPresetOptions): Required<VideoPresetOptions> {
   return {
@@ -74,21 +73,32 @@ export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOption
 export function normalizeSubtitleStyle(
   input?: SubtitleStyleOptions,
 ): Required<SubtitleStyleOptions> {
+  const defaults = getSubtitleDefaults();
+
   return {
-    font_name: cleanString(input?.font_name) || DEFAULT_SUBTITLE_STYLE.font_name,
-    font_size: clampInt(input?.font_size, 48, 220, DEFAULT_SUBTITLE_STYLE.font_size),
+    font_name: cleanString(input?.font_name) || defaults.font_name,
+    font_size: clampInt(input?.font_size, 48, 280, defaults.font_size),
     position:
       input?.position === 'top' || input?.position === 'center' || input?.position === 'bottom'
         ? input.position
-        : DEFAULT_SUBTITLE_STYLE.position,
-    primary_color: normalizeHexColor(input?.primary_color, DEFAULT_SUBTITLE_STYLE.primary_color),
-    active_color: normalizeHexColor(input?.active_color, DEFAULT_SUBTITLE_STYLE.active_color),
-    outline_color: normalizeHexColor(input?.outline_color, DEFAULT_SUBTITLE_STYLE.outline_color),
-    outline_size: clampInt(input?.outline_size, 0, 30, DEFAULT_SUBTITLE_STYLE.outline_size),
-    uppercase: input?.uppercase ?? DEFAULT_SUBTITLE_STYLE.uppercase,
-    words_per_block: clampInt(input?.words_per_block, 1, 6, DEFAULT_SUBTITLE_STYLE.words_per_block),
+        : defaults.position,
+    primary_color: normalizeHexColor(input?.primary_color, defaults.primary_color),
+    active_color: normalizeHexColor(input?.active_color, defaults.active_color),
+    outline_color: normalizeHexColor(input?.outline_color, defaults.outline_color),
+    outline_size: clampInt(input?.outline_size, 0, 30, defaults.outline_size),
+    uppercase: input?.uppercase ?? defaults.uppercase,
+    words_per_block: clampInt(input?.words_per_block, 1, 6, defaults.words_per_block),
   };
 }
+
+const DEFAULT_BGM: Required<BgmOptions> = {
+  mode: 'tone',
+  filename: '',
+
+  get volume() {
+    return configService.getConfig().BACKGROUND_MUSIC_VOLUME!;
+  },
+};
 
 export function normalizeBgmOptions(input?: BgmOptions): Required<BgmOptions> {
   const mode =

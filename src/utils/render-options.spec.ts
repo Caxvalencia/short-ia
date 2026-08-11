@@ -31,7 +31,7 @@ describe('render-options', () => {
     expect(options.video?.target_duration_seconds).toBe(180);
     expect(options.video?.num_scenes).toBe(1);
     expect(options.video?.clip_duration_seconds).toBe(2);
-    expect(options.subtitle_style?.font_size).toBe(220);
+    expect(options.subtitle_style?.font_size).toBe(280);
     expect(options.subtitle_style?.words_per_block).toBe(6);
     expect(options.bgm?.volume).toBe(1);
   });
