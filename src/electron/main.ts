@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } from 'electron';
 import { createRequire } from 'module';
 import path from 'path';
 import { i18nBackend } from '../services/i18n.service';
@@ -134,6 +134,8 @@ function createWindow() {
       preload: preloadPath,
       nodeIntegration: false,
       contextIsolation: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
   });
 
@@ -151,15 +153,35 @@ function createWindow() {
     console.error('[Electron] render-process-gone:', details.reason, details.exitCode);
   });
 
-  // Abrir enlaces externos y ventanas emergentes (p. ej. OAuth de Youtube) en el navegador predeterminado del sistema
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      void shell.openExternal(url);
+  // Prevenir navegación fuera del origen local permitido
+  mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
+    try {
+      const parsed = new URL(navigationUrl);
 
-      return { action: 'deny' };
+      if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+        event.preventDefault();
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          void shell.openExternal(navigationUrl);
+        }
+      }
+    } catch {
+      event.preventDefault();
+    }
+  });
+
+  // Abrir enlaces externos (p. ej. OAuth de Youtube) en el navegador predeterminado del sistema y denegar popup windows no autorizadas
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        void shell.openExternal(url);
+      }
+    } catch {
+      // URL inválida ignorada
     }
 
-    return { action: 'allow' };
+    return { action: 'deny' };
   });
 
   mainWindow.on('closed', () => {
@@ -226,6 +248,12 @@ function startBackend() {
 
 app.whenReady().then(() => {
   console.log('[Electron] App lista.');
+
+  // Bloquear solicitudes de permisos no explícitos (cámara, micro, geolocalización, etc.)
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
+  });
+
   createMenu();
   startBackend();
   createWindow();
@@ -289,9 +317,22 @@ ipcMain.handle('desktop:open-external', async (_event: unknown, targetUrl: strin
     return { ok: false, error: 'URL vacía' };
   }
 
-  await shell.openExternal(targetUrl);
+  try {
+    const parsed = new URL(targetUrl);
 
-  return { ok: true };
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return {
+        ok: false,
+        error: 'Protocolo no permitido. Solo se permiten URLs http:// o https://',
+      };
+    }
+
+    await shell.openExternal(targetUrl);
+
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'URL inválida' };
+  }
 });
 
 // ── IPC Handlers para almacenamiento seguro de credenciales ──────
