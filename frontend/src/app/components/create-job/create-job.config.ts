@@ -101,36 +101,146 @@ export function getTtsProviderOptions(i18n?: I18nService): SelectOption[] {
 }
 
 export function getGeminiTtsModelOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: GeminiTtsModels.FLASH_TTS_2_5, label: 'Gemini 2.5 Flash TTS' },
+      { key: GeminiTtsModels.PRO_TTS_2_5, label: 'Gemini 2.5 Pro TTS' },
+      { key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW, label: 'Gemini 3.1 Flash TTS Preview' },
+    ];
+  }
+
   return [
-    { key: GeminiTtsModels.FLASH_TTS_2_5, label: 'Gemini 2.5 Flash TTS (Rápido y fluido)' },
-    { key: GeminiTtsModels.PRO_TTS_2_5, label: 'Gemini 2.5 Pro TTS (Alta calidad)' },
-    { key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW, label: 'Gemini 3.1 Flash TTS Preview' },
+    { key: GeminiTtsModels.FLASH_TTS_2_5, label: i18n.t('createJob.geminiTtsFlash') },
+    { key: GeminiTtsModels.PRO_TTS_2_5, label: i18n.t('createJob.geminiTtsPro') },
+    { key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW, label: i18n.t('createJob.geminiTtsPreview') },
   ];
 }
 
 export function getElevenLabsModelOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: ElevenLabsModels.MULTILINGUAL_V2, label: 'Multilingual V2' },
+      { key: ElevenLabsModels.FLASH_V2_5, label: 'Eleven Flash V2.5' },
+      { key: ElevenLabsModels.TURBO_V2_5, label: 'Eleven Turbo V2.5' },
+    ];
+  }
+
   return [
-    {
-      key: ElevenLabsModels.MULTILINGUAL_V2,
-      label: 'Multilingual V2 (Recomendado para Español)',
-    },
-    { key: ElevenLabsModels.FLASH_V2_5, label: 'Eleven Flash V2.5 (Ultra rápido y bajo costo)' },
-    { key: ElevenLabsModels.TURBO_V2_5, label: 'Eleven Turbo V2.5 (Baja latencia)' },
+    { key: ElevenLabsModels.MULTILINGUAL_V2, label: i18n.t('createJob.elevenMultilingual') },
+    { key: ElevenLabsModels.FLASH_V2_5, label: i18n.t('createJob.elevenFlash') },
+    { key: ElevenLabsModels.TURBO_V2_5, label: i18n.t('createJob.elevenTurbo') },
+  ];
+}
+
+export function getOpenAiTtsModelOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: OpenAITtsModels.TTS_1, label: 'TTS-1' },
+      { key: OpenAITtsModels.TTS_1_HD, label: 'TTS-1-HD' },
+    ];
+  }
+
+  return [
+    { key: OpenAITtsModels.TTS_1, label: i18n.t('createJob.openaiTtsStandard') },
+    { key: OpenAITtsModels.TTS_1_HD, label: i18n.t('createJob.openaiTtsHd') },
+  ];
+}
+
+export function getSubtitleSizeOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return SUBTITLE_SIZES.map((s) => ({ key: s.value, label: s.label }));
+  }
+
+  return [
+    { key: '60', label: i18n.t('createJob.subSizeVerySmall') },
+    { key: '80', label: i18n.t('createJob.subSizeSmall') },
+    { key: '100', label: i18n.t('createJob.subSizeNormal') },
+    { key: '120', label: i18n.t('createJob.subSizeMedium') },
+    { key: '150', label: i18n.t('createJob.subSizeLarge') },
+    { key: '180', label: i18n.t('createJob.subSizeExtraLarge') },
+    { key: '200', label: i18n.t('createJob.subSizeVeryLarge') },
+    { key: '240', label: i18n.t('createJob.subSizeGiant') },
+    { key: '280', label: i18n.t('createJob.subSizeSuperGiant') },
+  ];
+}
+
+export function getSubtitlePositionOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return SUBTITLE_POSITIONS.map((p) => ({ key: p.value, label: p.label }));
+  }
+
+  return [
+    { key: 'bottom', label: i18n.t('createJob.subPosBottom') },
+    { key: 'center', label: i18n.t('createJob.subPosCenter') },
+    { key: 'top', label: i18n.t('createJob.subPosTop') },
+  ];
+}
+
+export function getTtsStyleOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return TTS_STYLES.map((s) => ({ key: s.value, label: s.label }));
+  }
+
+  return [
+    { key: '', label: i18n.t('createJob.ttsStyleNormal') },
+    { key: 'happy', label: i18n.t('createJob.ttsStyleHappy') },
+    { key: 'excited', label: i18n.t('createJob.ttsStyleExcited') },
+    { key: 'whispers', label: i18n.t('createJob.ttsStyleWhispers') },
+    { key: 'shouting', label: i18n.t('createJob.ttsStyleShouting') },
+    { key: 'very fast', label: i18n.t('createJob.ttsStyleVeryFast') },
+    { key: 'slow', label: i18n.t('createJob.ttsStyleSlow') },
+    { key: 'serious', label: i18n.t('createJob.ttsStyleSerious') },
+    { key: 'sad', label: i18n.t('createJob.ttsStyleSad') },
+    { key: 'poetic', label: i18n.t('createJob.ttsStylePoetic') },
+    { key: 'horror', label: i18n.t('createJob.ttsStyleHorror') },
+    { key: 'funny_female', label: i18n.t('createJob.ttsStyleFunnyFemale') },
+  ];
+}
+
+export function getBgmModeOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return BGM_MODES.map((b) => ({ key: b.value, label: b.label }));
+  }
+
+  return [
+    { key: 'freesound', label: i18n.t('createJob.bgmFreesound') },
+    { key: 'tone', label: i18n.t('createJob.bgmAutoTone') },
+    { key: 'none', label: i18n.t('createJob.bgmNone') },
+    { key: 'random', label: i18n.t('createJob.bgmRandom') },
+    { key: 'specific', label: i18n.t('createJob.bgmSpecific') },
   ];
 }
 
 export function getImageProviderOptions(i18n?: I18nService): SelectOption[] {
   return [
-    { key: '', label: 'Auto (config .env)' },
-    { key: Provider.HYBRID, label: 'Híbrido (Stock video, fallback IA)' },
+    { key: '', label: i18n ? i18n.t('createJob.autoConfigEnv') : 'Auto (config .env)' },
+    {
+      key: Provider.HYBRID,
+      label: i18n ? i18n.t('createJob.brollHybridOption') : 'Híbrido (Stock video, fallback IA)',
+    },
     { key: Provider.GOOGLE_FLOW_ALT, label: 'Google Flow Bridge' },
-    { key: Provider.GEMINI, label: 'Gemini IA (Imágenes)' },
+    {
+      key: Provider.GEMINI,
+      label: i18n ? i18n.t('createJob.brollGeminiOption') : 'Gemini IA (Imágenes)',
+    },
     { key: Provider.PEXELS, label: 'Pexels Stock' },
     { key: Provider.PIXABAY, label: 'Pixabay Stock' },
-    { key: Provider.UNSPLASH, label: 'Unsplash Stock (Fotos HD)' },
-    { key: Provider.NASA, label: 'NASA Library (Ciencia/Espacio)' },
-    { key: Provider.COVERR, label: 'Coverr Video HD' },
-    { key: Provider.LOCAL, label: 'Local manual + fallback stock' },
+    {
+      key: Provider.UNSPLASH,
+      label: i18n ? i18n.t('createJob.brollUnsplashOption') : 'Unsplash Stock (Fotos HD)',
+    },
+    {
+      key: Provider.NASA,
+      label: i18n ? i18n.t('createJob.brollNasaOption') : 'NASA Library (Ciencia/Espacio)',
+    },
+    {
+      key: Provider.COVERR,
+      label: i18n ? i18n.t('createJob.brollCoverrOption') : 'Coverr Video HD',
+    },
+    {
+      key: Provider.LOCAL,
+      label: i18n ? i18n.t('createJob.brollLocalOption') : 'Local manual + fallback stock',
+    },
   ];
 }
 

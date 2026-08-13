@@ -24,13 +24,20 @@ import {
   Type,
   X,
 } from 'lucide-angular';
-import { BGM_MODES, FREESOUND_PRESETS, resolvePresetForTone } from '../../models/bgm-constants';
 import {
+  BGM_MODES,
+  FREESOUND_PRESETS,
   SUBTITLE_FONTS,
   SUBTITLE_POSITIONS,
   SUBTITLE_SIZES,
-} from '../../models/subtitle-constants';
-import { TTS_STYLES, TTS_VOICES } from '../../models/tts-constants';
+  TTS_STYLES,
+  TTS_VOICES,
+  getBgmModeOptions,
+  getSubtitlePositionOptions,
+  getSubtitleSizeOptions,
+  getTtsStyleOptions,
+} from '../create-job/create-job.config';
+import { resolvePresetForTone } from '../../models/bgm-constants';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
@@ -93,8 +100,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     name="bgmMode"
                     (change)="onBgmModeChange()"
                   >
-                    @for (mode of bgmModes; track mode.value) {
-                      <option [value]="mode.value">{{ mode.label }}</option>
+                    @for (mode of bgmModes; track mode.key) {
+                      <option [value]="mode.key">{{ mode.label }}</option>
                     }
                   </select>
                 </div>
@@ -262,16 +269,16 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 <div>
                   <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
                   <select class="form-select" [(ngModel)]="subSize" name="subSize">
-                    @for (size of subtitleSizes; track size.value) {
-                      <option [value]="size.value">{{ size.label }}</option>
+                    @for (size of subtitleSizes; track size.key) {
+                      <option [value]="size.key">{{ size.label }}</option>
                     }
                   </select>
                 </div>
                 <div>
                   <label class="form-label" style="font-size: 0.78rem;">Posición</label>
                   <select class="form-select" [(ngModel)]="subPosition" name="subPosition">
-                    @for (pos of subtitlePositions; track pos.value) {
-                      <option [value]="pos.value">{{ pos.label }}</option>
+                    @for (pos of subtitlePositions; track pos.key) {
+                      <option [value]="pos.key">{{ pos.label }}</option>
                     }
                   </select>
                 </div>
@@ -396,8 +403,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <label class="form-label" style="font-size: 0.78rem;">Estilo Emocional</label>
                   <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
                     <option value="">Normal</option>
-                    @for (style of ttsStyles; track style.value) {
-                      <option [value]="style.value">{{ style.label }}</option>
+                    @for (style of ttsStyles; track style.key) {
+                      <option [value]="style.key">{{ style.label }}</option>
                     }
                   </select>
                 </div>
@@ -503,11 +510,27 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   subSize = '150';
   subPosition = 'bottom';
   subtitleFonts = SUBTITLE_FONTS;
-  subtitleSizes = SUBTITLE_SIZES;
-  subtitlePositions = SUBTITLE_POSITIONS;
-  ttsVoices = TTS_VOICES;
-  ttsStyles = TTS_STYLES;
-  bgmModes = BGM_MODES;
+
+  get subtitleSizes() {
+    return getSubtitleSizeOptions(this.i18n);
+  }
+
+  get subtitlePositions() {
+    return getSubtitlePositionOptions(this.i18n);
+  }
+
+  get ttsVoices() {
+    return TTS_VOICES;
+  }
+
+  get ttsStyles() {
+    return getTtsStyleOptions(this.i18n);
+  }
+
+  get bgmModes() {
+    return getBgmModeOptions(this.i18n);
+  }
+
   freesoundPresets = FREESOUND_PRESETS;
   subPrimaryColor = '#ffffff';
   subActiveColor = '#ffff00';

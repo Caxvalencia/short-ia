@@ -43,14 +43,17 @@ import { JobService } from '../../services/job.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
 import { ToastService } from '../../services/toast.service';
 import {
-  BGM_MODES,
   FREESOUND_PRESETS,
   PRESET_OPENROUTER_MODELS,
   SUBTITLE_FONTS,
-  SUBTITLE_POSITIONS,
-  SUBTITLE_SIZES,
-  TTS_STYLES,
   TTS_VOICES,
+  getBgmModeOptions,
+  getElevenLabsModelOptions,
+  getGeminiTtsModelOptions,
+  getOpenAiTtsModelOptions,
+  getSubtitlePositionOptions,
+  getSubtitleSizeOptions,
+  getTtsStyleOptions,
 } from './create-job.config';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
@@ -490,15 +493,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       name="geminiTtsModel"
                       style="font-size: 0.82rem; padding: 6px 10px;"
                     >
-                      <option [value]="GeminiTtsModels.FLASH_TTS_2_5">
-                        ⚡ Gemini 2.5 Flash TTS (Rápido y fluido)
-                      </option>
-                      <option [value]="GeminiTtsModels.PRO_TTS_2_5">
-                        🧠 Gemini 2.5 Pro TTS (Alta calidad)
-                      </option>
-                      <option [value]="GeminiTtsModels.FLASH_TTS_3_1_PREVIEW">
-                        🚀 Gemini 3.1 Flash TTS Preview
-                      </option>
+                      @for (opt of geminiTtsModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 }
@@ -518,15 +515,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       name="elevenlabsModel"
                       style="font-size: 0.82rem; padding: 6px 10px;"
                     >
-                      <option [value]="ElevenLabsModels.MULTILINGUAL_V2">
-                        🌍 Multilingual V2 (Recomendado para Español)
-                      </option>
-                      <option [value]="ElevenLabsModels.FLASH_V2_5">
-                        ⚡ Eleven Flash V2.5 (Ultra rápido y bajo costo)
-                      </option>
-                      <option [value]="ElevenLabsModels.TURBO_V2_5">
-                        🚀 Eleven Turbo V2.5 (Baja latencia)
-                      </option>
+                      @for (opt of elevenlabsModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 }
@@ -546,12 +537,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       name="openaiTtsModel"
                       style="font-size: 0.82rem; padding: 6px 10px;"
                     >
-                      <option [value]="OpenAITtsModels.TTS_1">
-                        ⚡ TTS-1 (Estándar - Económico y rápido)
-                      </option>
-                      <option [value]="OpenAITtsModels.TTS_1_HD">
-                        🎨 TTS-1-HD (Alta definición)
-                      </option>
+                      @for (opt of openaiTtsModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 }
@@ -720,8 +708,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="bgmMode"
                 >
-                  @for (mode of bgmModes; track mode.value) {
-                    <option [value]="mode.value">{{ mode.label }}</option>
+                  @for (mode of bgmModes; track mode.key) {
+                    <option [value]="mode.key">{{ mode.label }}</option>
                   }
                 </select>
               </div>
@@ -850,9 +838,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     (ngModelChange)="saveSettings()"
                     name="voiceStyle"
                   >
-                    <option value="">Normal</option>
-                    @for (style of ttsStyles; track style.value) {
-                      <option [value]="style.value">{{ style.label }}</option>
+                    @for (style of ttsStyles; track style.key) {
+                      <option [value]="style.key">{{ style.label }}</option>
                     }
                   </select>
                 </div>
@@ -938,8 +925,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     (ngModelChange)="saveSettings()"
                     name="subSize"
                   >
-                    @for (size of subtitleSizes; track size.value) {
-                      <option [value]="size.value">{{ size.label }}</option>
+                    @for (size of subtitleSizes; track size.key) {
+                      <option [value]="size.key">{{ size.label }}</option>
                     }
                   </select>
                 </div>
@@ -953,8 +940,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     (ngModelChange)="saveSettings()"
                     name="subPosition"
                   >
-                    @for (pos of subtitlePositions; track pos.value) {
-                      <option [value]="pos.value">{{ pos.label }}</option>
+                    @for (pos of subtitlePositions; track pos.key) {
+                      <option [value]="pos.key">{{ pos.label }}</option>
                     }
                   </select>
                 </div>
@@ -1223,11 +1210,39 @@ export class CreateJobComponent implements OnInit {
   editScript = true;
 
   subtitleFonts = SUBTITLE_FONTS;
-  subtitleSizes = SUBTITLE_SIZES;
-  subtitlePositions = SUBTITLE_POSITIONS;
-  ttsVoices = TTS_VOICES;
-  ttsStyles = TTS_STYLES;
-  bgmModes = BGM_MODES;
+
+  get subtitleSizes() {
+    return getSubtitleSizeOptions(this.i18n);
+  }
+
+  get subtitlePositions() {
+    return getSubtitlePositionOptions(this.i18n);
+  }
+
+  get ttsVoices() {
+    return TTS_VOICES;
+  }
+
+  get ttsStyles() {
+    return getTtsStyleOptions(this.i18n);
+  }
+
+  get bgmModes() {
+    return getBgmModeOptions(this.i18n);
+  }
+
+  get geminiTtsModelOptions() {
+    return getGeminiTtsModelOptions(this.i18n);
+  }
+
+  get elevenlabsModelOptions() {
+    return getElevenLabsModelOptions(this.i18n);
+  }
+
+  get openaiTtsModelOptions() {
+    return getOpenAiTtsModelOptions(this.i18n);
+  }
+
   freesoundPresets = FREESOUND_PRESETS;
 
   showAdvanced = signal(false);
