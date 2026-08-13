@@ -19,9 +19,9 @@
     "module": "ES2022",
     "baseUrl": ".",
     "paths": {
-      "@short-ia/shared": ["../src/shared/app-constants.ts"],
+      "@short-ia/shared": ["../src/shared/app-constants"],
       "@short-ia/shared/*": ["../src/shared/*"],
-      "@i18n": ["src/app/services/i18n.service.ts"]
+      "@i18n": ["src/app/services/i18n.service"]
     }
   },
   "angularCompilerOptions": {

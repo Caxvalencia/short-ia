@@ -17,12 +17,11 @@
     "noUnusedParameters": false,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
     "paths": {
-      "@short-ia/shared": ["src/shared/app-constants.ts"],
-      "@short-ia/shared/*": ["src/shared/*"],
-      "@i18n": ["src/i18n/index.ts"],
-      "@i18n/*": ["src/i18n/*"]
+      "@short-ia/shared": ["./src/shared/app-constants"],
+      "@short-ia/shared/*": ["./src/shared/*"],
+      "@i18n": ["./src/i18n/index"],
+      "@i18n/*": ["./src/i18n/*"]
     }
   },
   "include": ["src/**/*"],
