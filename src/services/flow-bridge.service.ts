@@ -40,6 +40,7 @@ export interface FlowTaskResult {
 }
 
 interface PendingPromise {
+  task: FlowTask;
   resolve: (result: FlowTaskResult) => void;
   reject: (error: Error) => void;
   executionTimeoutId?: NodeJS.Timeout;
@@ -143,6 +144,7 @@ class FlowBridgeService {
       }, this.ACK_TIMEOUT_MS);
 
       this.pending.set(task.id, {
+        task,
         resolve,
         reject,
         ackTimeoutId,
@@ -195,14 +197,40 @@ class FlowBridgeService {
 
   /**
    * Retorna la siguiente tarea pendiente de la cola (FIFO).
-   * Llamado por la extensión de Chrome vía polling.
+   * Si peek === true, solo la consulta sin removerla de la cola.
+   * Si la cola está vacía pero hay una tarea en proceso (acknowledged), la re-entrega para recuperación tras F5.
    */
-  getNextTask(): FlowTask | null {
+  getNextTask(peek: boolean = false): FlowTask | null {
     this.lastExtensionPing = Date.now();
 
-    if (this.queue.length === 0) return null;
+    if (peek) {
+      if (this.queue.length > 0) {
+        return this.queue[0] ?? null;
+      }
 
-    return this.queue.shift() ?? null;
+      for (const entry of this.pending.values()) {
+        if (entry.task) return entry.task;
+      }
+
+      return null;
+    }
+
+    if (this.queue.length > 0) {
+      return this.queue.shift() ?? null;
+    }
+
+    // Recuperación tras F5 / refresco: si no hay tareas nuevas en cola, pero hay una tarea activa pendiente de resultado
+    for (const entry of this.pending.values()) {
+      if (entry.acknowledged && entry.task) {
+        logger.info(
+          `[FlowBridge] Re-entregando tarea activa tras refresco/reconexión de la extensión: ${entry.task.id}`,
+        );
+
+        return entry.task;
+      }
+    }
+
+    return null;
   }
 
   /**

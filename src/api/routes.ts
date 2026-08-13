@@ -1849,9 +1849,10 @@ router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) =
  * La extensión de Chrome hace polling a este endpoint cada ~1.5s.
  * Retorna la siguiente tarea pendiente o null si no hay.
  */
-router.get('/flow-bridge/pending', (_req: Request, res: Response) => {
+router.get('/flow-bridge/pending', (req: Request, res: Response) => {
   const { flowBridgeService } = require('../services/flow-bridge.service');
-  const task = flowBridgeService.getNextTask();
+  const isPeek = req.query['peek'] === 'true' || req.query['peek'] === '1';
+  const task = flowBridgeService.getNextTask(isPeek);
 
   res.json({ task });
 });

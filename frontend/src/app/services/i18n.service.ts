@@ -242,7 +242,7 @@ const ES_TRANSLATIONS: Translations = {
       'Pausar en el Paso 1 para revisar y editar el guión antes de generar el video (Modo Manual).',
     manualModeDesc:
       'Si lo desmarcas, el video se generará completo automáticamente sin interrupciones.',
-    generateBtn: 'Generar Video',
+    generateBtn: 'Generar',
     generatingBtn: 'Generando Guión...',
     llmModelLabel: 'Modelo de Texto',
     toneLabel: 'Tono',
@@ -409,7 +409,7 @@ const ES_TRANSLATIONS: Translations = {
     flowSub: 'Genera vía Chrome Ext (gratis)',
     promptLabel: 'Prompt / Descripción para la imagen:',
     promptPlaceholder: 'Ej: Una vista aérea de una ciudad futurista al atardecer con luces neón...',
-    generateBtn: 'Generar Imagen',
+    generateBtn: 'Generar',
     generating: 'Generando...',
   },
   subtitlePreview: {
@@ -836,7 +836,7 @@ const EN_TRANSLATIONS: Translations = {
     flowSub: 'Generates via Chrome Ext (free)',
     promptLabel: 'Prompt / Description for the image:',
     promptPlaceholder: 'Ex: Aerial view of a futuristic city at sunset with neon lights...',
-    generateBtn: 'Generate Image',
+    generateBtn: 'Generate',
     generating: 'Generating...',
   },
   subtitlePreview: {
@@ -871,9 +871,9 @@ const PT_TRANSLATIONS: Translations = {
     subtitle: 'Gerador de Vídeos Curtos com IA',
     initialGuide: 'Guia Inicial',
     tabs: {
-      create: 'Criar Short',
+      create: 'Criar',
       gallery: 'Galeria',
-      jobs: 'Tarefas Ativas',
+      jobs: 'Tarefas',
       settings: 'Configurações',
     },
   },
