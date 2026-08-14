@@ -19,6 +19,7 @@ import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-moda
 import { OnboardingWizardComponent } from './components/onboarding-wizard/onboarding-wizard.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
 import { ToastContainerComponent } from './components/toast-container/toast-container.component';
+import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-root',
@@ -37,6 +38,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     SettingsViewComponent,
     ToastContainerComponent,
     OnboardingWizardComponent,
+    ConfirmModalComponent,
   ],
   template: `
     <div class="bg-grid"></div>
@@ -237,6 +239,15 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
 
     <!-- Contenedor Global de Notificaciones Toast (Con pause-on-hover) -->
     <app-toast-container></app-toast-container>
+
+    <!-- Modal de Confirmación de Eliminación -->
+    <app-confirm-modal
+      [isOpen]="isDeleteJobConfirmOpen"
+      [title]="i18n.t('jobs.confirmDeleteTitle')"
+      [message]="i18n.t('jobs.confirmDelete')"
+      (confirm)="confirmDeleteJob()"
+      (cancel)="isDeleteJobConfirmOpen = false"
+    ></app-confirm-modal>
   `,
 })
 export class AppComponent {
@@ -326,6 +337,8 @@ export class AppComponent {
 
   isBrollSearchOpen = false;
   isIaBrollOpen = false;
+  isDeleteJobConfirmOpen = false;
+  jobToDeleteId: string | null = null;
   selectedSceneId = 0;
   selectedQuery = '';
   selectedPrompt = '';
@@ -338,6 +351,7 @@ export class AppComponent {
 
   onBrollSelected() {
     this.isBrollSearchOpen = false;
+
     if (this.currentJobId()) {
       this.jobService.getJob(this.currentJobId()!).subscribe();
     }
@@ -349,17 +363,26 @@ export class AppComponent {
 
   deleteJob(id: string, event: Event) {
     event.stopPropagation();
+    this.jobToDeleteId = id;
+    this.isDeleteJobConfirmOpen = true;
+  }
 
-    if (confirm(this.i18n.t('jobs.confirmDelete'))) {
-      this.jobService.deleteJob(id).subscribe({
-        next: () => {
-          this.toastService.success(this.i18n.t('jobs.deleteSuccess'));
-          this.refreshJobs();
-        },
-        error: (err) =>
-          this.toastService.error(err.error?.error || this.i18n.t('jobs.deleteError')),
-      });
+  confirmDeleteJob() {
+    if (!this.jobToDeleteId) {
+      return;
     }
+
+    const id = this.jobToDeleteId;
+    this.isDeleteJobConfirmOpen = false;
+    this.jobToDeleteId = null;
+
+    this.jobService.deleteJob(id).subscribe({
+      next: () => {
+        this.toastService.success(this.i18n.t('jobs.deleteSuccess'));
+        this.refreshJobs();
+      },
+      error: (err) => this.toastService.error(err.error?.error || this.i18n.t('jobs.deleteError')),
+    });
   }
 
   refreshJobs() {

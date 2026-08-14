@@ -1425,9 +1425,7 @@ export class CreateJobComponent implements OnInit {
         if (setting.openaiModel !== undefined) this.openaiModel = setting.openaiModel;
         if (setting.openrouterModel !== undefined) this.openrouterModel = setting.openrouterModel;
         if (setting.tone) this.tone = setting.tone;
-        if (setting.language)
-          this.language =
-            VideoLanguage[setting.language as keyof typeof VideoLanguage] || VideoLanguage.ENGLISH;
+        if (setting.language) this.language = setting.language ?? VideoLanguage.ENGLISH;
         if (setting.ttsProvider !== undefined) this.ttsProvider = setting.ttsProvider;
         if (setting.geminiTtsModel !== undefined) this.geminiTtsModel = setting.geminiTtsModel;
         if (setting.elevenlabsModel !== undefined) this.elevenlabsModel = setting.elevenlabsModel;

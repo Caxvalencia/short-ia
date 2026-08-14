@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
+import { resolveLanguageName } from '../shared/app-constants';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
@@ -214,7 +215,7 @@ TEMA: ${topic}
 ${factsContext ? `\nDATOS DE INVESTIGACIÓN RESPALDADOS (Verificados por internet):\n${factsContext}\n` : ''}${feedbackSection}
 CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
-- Idioma: ${options?.language ?? 'español'}
+- IDIOMA OBLIGATORIO DEL GUIÓN: ${resolveLanguageName(options?.language).toUpperCase()} (${(options?.language ?? 'en').toUpperCase()})
 - Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
 - DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
 - NÚMERO DE ESCENAS: ${numScenes} escenas

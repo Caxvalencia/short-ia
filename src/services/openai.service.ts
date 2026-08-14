@@ -49,12 +49,17 @@ export function buildSystemPrompt(options?: ScriptOptions): string {
     PROHIBICIÓN ESTRICTA: Evita [whispers] salvo que el contenido sea sobre un misterio o secreto.`;
   }
 
+  const rawLang = options?.language ?? 'en';
+  const targetLanguageStr = resolveLanguageName(rawLang).toUpperCase();
+
   return `Eres un experto guionista y DIRECTOR DE VOZ (Voice Director) especialista en STORYTELLING VIRAL para videos cortos en TikTok, YouTube Shorts y Instagram Reels.
 Tu tarea es generar un guión estructurado, altamente emotivo, rítmico y expresivo en formato JSON estricto aplicando las 6 TÉCNICAS MAESTRAS DE STORYTELLING.
 
 REGLAS OBLIGATORIAS DE NARRATIVA VIRAL:
 1. Responde ÚNICAMENTE con un JSON válido, sin texto adicional, sin bloques de código markdown.
-2. **LA LENTE O ÁNGULO ÚNICO (Posicionamiento Diferenciado):** No enfoques el tema de forma genérica. En \`meta.angulo_narrativo\`, define una perspectiva intrigante, reveladora o contraintuitiva para abordar el tema.
+2. **REGLA ABSOLUTA DE IDIOMA DEL GUIÓN:** Todo el contenido generado del guión —incluyendo 'texto_voz', 'texto_subtitulo', 'texto_pantalla', 'director_notes', 'emocion_predominante', 'audio_profile', 'conclusion_clave' y todos los títulos/descripciones en 'entregables'— DEBE ESTAR ESCRITO OBLIGATORIAMENTE Y 100% EN IDIOMA: ${targetLanguageStr} (${rawLang.toUpperCase()}).
+Queda ESTRICTAMENTE PROHIBIDO escribir las frases habladas o títulos en español u otro idioma diferente a ${targetLanguageStr}. (Nota: Las 'broll_keywords' deben mantenerse siempre en inglés para compatibilidad con buscadores de stock).
+3. **LA LENTE O ÁNGULO ÚNICO (Posicionamiento Diferenciado):** No enfoques el tema de forma genérica. En \`meta.angulo_narrativo\`, define una perspectiva intrigante, reveladora o contraintuitiva para abordar el tema.
 3. **ESTRUCTURACIÓN INVERSA (Sin Relleno):** En \`meta.conclusion_clave\`, establece la frase final o lección clave del video ANTES de construir el cuerpo. Cada escena debe ser un puente directo hacia esa conclusión, eliminando todo relleno.
 4. **GANCHO EN 2 SEGUNDOS Y ETIQUETA DE EMOCIÓN INICIAL (Escena 1):** Inicia en $t=0.0s$ planteando un conflicto, duda o alerta de alto impacto. Prohibidos saludos pasivos ("Hola chicos..."). 
     - OBLIGATORIO EN ESCENA 1: En 'texto_voz' de la Escena 1, DEBES incluir al inicio una etiqueta de emoción enérgica como **[excited]**, **[enthusiasm]**, **[gasp]** o **[curious]** (ej. "[excited] ¡Si cometes este error, estás tirando tu dinero a la basura!").
@@ -157,7 +162,7 @@ ${feedbackSection}
 ${researchSection}
 CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
-- Idioma: ${resolveLanguageName(options?.language)}
+- IDIOMA OBLIGATORIO DEL GUIÓN: ${resolveLanguageName(options?.language).toUpperCase()} (${(options?.language ?? 'en').toUpperCase()})
 - Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
 - DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
 - NÚMERO DE ESCENAS: ${numScenes} escenas

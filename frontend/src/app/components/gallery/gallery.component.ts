@@ -21,6 +21,7 @@ import { MetadataModalComponent } from '../metadata-modal/metadata-modal.compone
 import { RerenderModalComponent } from '../rerender-modal/rerender-modal.component';
 import { ResourcesModalComponent } from '../resources-modal/resources-modal.component';
 import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component';
+import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-gallery',
@@ -34,6 +35,7 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
     ResourcesModalComponent,
     IaBrollModalComponent,
     BrollSearchModalComponent,
+    ConfirmModalComponent,
   ],
   template: `
     <div style="margin-top: 24px;">
@@ -248,6 +250,14 @@ import { YoutubeModalComponent } from '../youtube-modal/youtube-modal.component'
       (closeEvent)="isBrollSearchOpen = false"
       (selected)="onBrollSelectedFromResources()"
     ></app-broll-search-modal>
+
+    <app-confirm-modal
+      [isOpen]="isDeleteConfirmOpen"
+      [title]="i18n.t('gallery.confirmDeleteTitle')"
+      [message]="i18n.t('gallery.confirmDelete')"
+      (confirm)="confirmDeleteJob()"
+      (cancel)="isDeleteConfirmOpen = false"
+    ></app-confirm-modal>
   `,
 })
 export class GalleryComponent implements OnInit {
@@ -275,8 +285,10 @@ export class GalleryComponent implements OnInit {
   isResourcesOpen = false;
   isIaBrollOpen = false;
   isBrollSearchOpen = false;
+  isDeleteConfirmOpen = false;
 
   selectedJobId: string | null = null;
+  jobToDeleteId: string | null = null;
   selectedEntregables: any = null;
   resourcesReloadTrigger = 0;
   selectedSceneId: number | null = null;
@@ -291,6 +303,7 @@ export class GalleryComponent implements OnInit {
 
   loadGallery() {
     this.loading.set(true);
+
     this.jobService.getGalleryVideos().subscribe({
       next: (res) => {
         const sorted = (res.videos || []).sort(
@@ -308,6 +321,7 @@ export class GalleryComponent implements OnInit {
 
   openMetadataModal(jobId: string) {
     this.selectedJobId = jobId;
+
     this.jobService.getJob(jobId).subscribe({
       next: (job) => {
         this.selectedEntregables = job.script_json?.entregables || job.script?.entregables || null;
@@ -364,14 +378,25 @@ export class GalleryComponent implements OnInit {
   }
 
   deleteJob(jobId: string) {
-    if (confirm(this.i18n.t('gallery.confirmDelete'))) {
-      this.jobService.deleteJob(jobId).subscribe({
-        next: () => {
-          this.toast.info(this.i18n.t('gallery.deleteSuccess'));
-          this.loadGallery();
-        },
-        error: (err) => this.toast.error(err.error?.error || this.i18n.t('gallery.deleteError')),
-      });
+    this.jobToDeleteId = jobId;
+    this.isDeleteConfirmOpen = true;
+  }
+
+  confirmDeleteJob() {
+    if (!this.jobToDeleteId) {
+      return;
     }
+
+    const jobId = this.jobToDeleteId;
+    this.isDeleteConfirmOpen = false;
+    this.jobToDeleteId = null;
+
+    this.jobService.deleteJob(jobId).subscribe({
+      next: () => {
+        this.toast.info(this.i18n.t('gallery.deleteSuccess'));
+        this.loadGallery();
+      },
+      error: (err) => this.toast.error(err.error?.error || this.i18n.t('gallery.deleteError')),
+    });
   }
 }
