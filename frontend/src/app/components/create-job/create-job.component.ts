@@ -19,6 +19,7 @@ import {
   OpenAITtsModels,
   OpenRouterModels,
   Provider,
+  VideoLanguage,
 } from '@short-ia/shared';
 import {
   ChevronDown,
@@ -55,6 +56,7 @@ import {
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
   getTtsStyleOptions,
+  getVideoLanguageOptions,
 } from './create-job.config';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
@@ -448,12 +450,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="language"
                 >
-                  <option value="español">{{ i18n.t('createJob.langEs') }}</option>
-                  <option value="ingles">{{ i18n.t('createJob.langEn') }}</option>
-                  <option value="portugués">{{ i18n.t('createJob.langPt') }}</option>
-                  <option value="francés">{{ i18n.t('createJob.langFr') }}</option>
-                  <option value="italiano">{{ i18n.t('createJob.langIt') }}</option>
-                  <option value="alemán">{{ i18n.t('createJob.langDe') }}</option>
+                  @for (lang of videoLanguageOptions; track lang.key) {
+                    <option [value]="lang.key">{{ lang.label }}</option>
+                  }
                 </select>
               </div>
 
@@ -1244,6 +1243,10 @@ export class CreateJobComponent implements OnInit {
     return getOpenAiTtsModelOptions(this.i18n);
   }
 
+  get videoLanguageOptions() {
+    return getVideoLanguageOptions(this.i18n);
+  }
+
   freesoundPresets = FREESOUND_PRESETS;
 
   showAdvanced = signal(false);
@@ -1275,17 +1278,7 @@ export class CreateJobComponent implements OnInit {
 
   playVoicePreview() {
     const voice = (this.geminiVoice || 'Sadaltager').toLowerCase();
-
-    let langCode: AppLanguage = AppLanguage.SPANISH;
-    const selectedLang = (this.language || '').toLowerCase();
-
-    if (selectedLang.includes('ingl') || selectedLang.includes('en')) {
-      langCode = AppLanguage.ENGLISH;
-    } else if (selectedLang.includes('portu') || selectedLang.includes('pt')) {
-      langCode = AppLanguage.PORTUGUESE;
-    } else if (this.i18n.currentLanguage()) {
-      langCode = this.i18n.currentLanguage();
-    }
+    const langCode = this.language || this.i18n.currentLanguage() || AppLanguage.ENGLISH;
 
     if (this.voiceAudioPlayer && this.voiceAudioPlayer.nativeElement) {
       const audio = this.voiceAudioPlayer.nativeElement;
@@ -1422,38 +1415,43 @@ export class CreateJobComponent implements OnInit {
   loadSettings() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
+
       if (saved) {
-        const s = JSON.parse(saved);
-        if (s.webSearch !== undefined) this.webSearch = s.webSearch;
-        if (s.llmProvider !== undefined) this.llmProvider = s.llmProvider;
-        if (s.geminiModel !== undefined) this.geminiModel = s.geminiModel;
-        if (s.openaiModel !== undefined) this.openaiModel = s.openaiModel;
-        if (s.openrouterModel !== undefined) this.openrouterModel = s.openrouterModel;
-        if (s.tone) this.tone = s.tone;
-        if (s.language) this.language = s.language;
-        if (s.ttsProvider !== undefined) this.ttsProvider = s.ttsProvider;
-        if (s.geminiTtsModel !== undefined) this.geminiTtsModel = s.geminiTtsModel;
-        if (s.elevenlabsModel !== undefined) this.elevenlabsModel = s.elevenlabsModel;
-        if (s.openaiTtsModel !== undefined) this.openaiTtsModel = s.openaiTtsModel;
-        if (s.geminiVoice !== undefined) this.geminiVoice = s.geminiVoice;
-        if (s.voiceStyle !== undefined) this.voiceStyle = s.voiceStyle;
-        if (s.voiceInstructions !== undefined) this.voiceInstructions = s.voiceInstructions;
-        if (s.imageProvider !== undefined) this.imageProvider = s.imageProvider;
-        if (s.aspectRatio) this.aspectRatio = s.aspectRatio;
-        if (s.targetDuration) this.targetDuration = s.targetDuration;
-        if (s.numScenes) this.numScenes = s.numScenes;
-        if (s.clipDuration) this.clipDuration = s.clipDuration;
-        if (s.subFont) this.subFont = s.subFont;
-        if (s.subSize) this.subSize = s.subSize;
-        if (s.subPosition) this.subPosition = s.subPosition;
-        if (s.subPrimaryColor) this.subPrimaryColor = s.subPrimaryColor;
-        if (s.subActiveColor) this.subActiveColor = s.subActiveColor;
-        if (s.subWords) this.subWords = s.subWords;
-        if (s.subUppercase !== undefined) this.subUppercase = s.subUppercase;
-        if (s.bgmMode) this.bgmMode = s.bgmMode;
-        if (s.bgmTrack !== undefined) this.bgmTrack = s.bgmTrack;
-        if (s.bgmVolume !== undefined) this.bgmVolume = s.bgmVolume;
-        if (s.editScript !== undefined) this.editScript = s.editScript;
+        const setting = JSON.parse(saved);
+
+        if (setting.webSearch !== undefined) this.webSearch = setting.webSearch;
+        if (setting.llmProvider !== undefined) this.llmProvider = setting.llmProvider;
+        if (setting.geminiModel !== undefined) this.geminiModel = setting.geminiModel;
+        if (setting.openaiModel !== undefined) this.openaiModel = setting.openaiModel;
+        if (setting.openrouterModel !== undefined) this.openrouterModel = setting.openrouterModel;
+        if (setting.tone) this.tone = setting.tone;
+        if (setting.language)
+          this.language =
+            VideoLanguage[setting.language as keyof typeof VideoLanguage] || VideoLanguage.ENGLISH;
+        if (setting.ttsProvider !== undefined) this.ttsProvider = setting.ttsProvider;
+        if (setting.geminiTtsModel !== undefined) this.geminiTtsModel = setting.geminiTtsModel;
+        if (setting.elevenlabsModel !== undefined) this.elevenlabsModel = setting.elevenlabsModel;
+        if (setting.openaiTtsModel !== undefined) this.openaiTtsModel = setting.openaiTtsModel;
+        if (setting.geminiVoice !== undefined) this.geminiVoice = setting.geminiVoice;
+        if (setting.voiceStyle !== undefined) this.voiceStyle = setting.voiceStyle;
+        if (setting.voiceInstructions !== undefined)
+          this.voiceInstructions = setting.voiceInstructions;
+        if (setting.imageProvider !== undefined) this.imageProvider = setting.imageProvider;
+        if (setting.aspectRatio) this.aspectRatio = setting.aspectRatio;
+        if (setting.targetDuration) this.targetDuration = setting.targetDuration;
+        if (setting.numScenes) this.numScenes = setting.numScenes;
+        if (setting.clipDuration) this.clipDuration = setting.clipDuration;
+        if (setting.subFont) this.subFont = setting.subFont;
+        if (setting.subSize) this.subSize = setting.subSize;
+        if (setting.subPosition) this.subPosition = setting.subPosition;
+        if (setting.subPrimaryColor) this.subPrimaryColor = setting.subPrimaryColor;
+        if (setting.subActiveColor) this.subActiveColor = setting.subActiveColor;
+        if (setting.subWords) this.subWords = setting.subWords;
+        if (setting.subUppercase !== undefined) this.subUppercase = setting.subUppercase;
+        if (setting.bgmMode) this.bgmMode = setting.bgmMode;
+        if (setting.bgmTrack !== undefined) this.bgmTrack = setting.bgmTrack;
+        if (setting.bgmVolume !== undefined) this.bgmVolume = setting.bgmVolume;
+        if (setting.editScript !== undefined) this.editScript = setting.editScript;
       }
     } catch (e) {
       console.warn('Error cargando de localStorage:', e);

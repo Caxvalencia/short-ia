@@ -5,6 +5,7 @@ import {
   OpenAIModels,
   OpenAITtsModels,
   Provider,
+  VideoLanguage,
 } from '@short-ia/shared';
 import { BGM_MODES, FREESOUND_PRESETS } from '../../models/bgm-constants';
 import {
@@ -37,7 +38,7 @@ export const CREATE_JOB_DEFAULTS = {
   openaiModel: OpenAIModels.GPT_4O_MINI,
   openrouterModel: '',
   tone: 'entretenido',
-  language: 'español',
+  language: VideoLanguage.ENGLISH,
   ttsProvider: '',
   geminiTtsModel: GeminiTtsModels.FLASH_TTS_2_5,
   elevenlabsModel: ElevenLabsModels.MULTILINGUAL_V2,
@@ -249,6 +250,17 @@ export function getAspectRatioOptions(i18n?: I18nService): SelectOption[] {
     { key: '9:16', label: '9:16 (TikTok, Shorts, Reels - Vertical)' },
     { key: '16:9', label: '16:9 (YouTube Standard, TV - Horizontal)' },
     { key: '1:1', label: '1:1 (Instagram Feed, Post - Cuadrado)' },
+  ];
+}
+
+export function getVideoLanguageOptions(i18n: I18nService): SelectOption[] {
+  return [
+    { key: VideoLanguage.SPANISH, label: i18n.t('createJob.langEs') },
+    { key: VideoLanguage.ENGLISH, label: i18n.t('createJob.langEn') },
+    { key: VideoLanguage.PORTUGUESE, label: i18n.t('createJob.langPt') },
+    { key: VideoLanguage.FRENCH, label: i18n.t('createJob.langFr') },
+    { key: VideoLanguage.ITALIAN, label: i18n.t('createJob.langIt') },
+    { key: VideoLanguage.GERMAN, label: i18n.t('createJob.langDe') },
   ];
 }
 

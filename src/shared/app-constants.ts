@@ -90,6 +90,34 @@ export const SUPPORTED_LANGUAGES: AppLanguage[] = [
   AppLanguage.PORTUGUESE,
 ];
 
+export enum VideoLanguage {
+  SPANISH = 'es',
+  ENGLISH = 'en',
+  PORTUGUESE = 'pt',
+  ITALIAN = 'it',
+  FRENCH = 'fr',
+  GERMAN = 'de',
+}
+
+export const LANGUAGE_NAME_MAP: Record<string, string> = {
+  [VideoLanguage.SPANISH]: 'español',
+  [VideoLanguage.ENGLISH]: 'inglés',
+  [VideoLanguage.PORTUGUESE]: 'portugués',
+  [VideoLanguage.FRENCH]: 'francés',
+  [VideoLanguage.ITALIAN]: 'italiano',
+  [VideoLanguage.GERMAN]: 'alemán',
+};
+
+export function resolveLanguageName(codeOrName?: string): string {
+  if (!codeOrName) {
+    return LANGUAGE_NAME_MAP[VideoLanguage.ENGLISH];
+  }
+
+  const lower = codeOrName.toLowerCase();
+
+  return LANGUAGE_NAME_MAP[lower] || codeOrName;
+}
+
 export const SUPPORTED_THEMES: AppTheme[] = [AppTheme.DARK, AppTheme.LIGHT, AppTheme.SYSTEM];
 
 export enum LLMProviderOption {
