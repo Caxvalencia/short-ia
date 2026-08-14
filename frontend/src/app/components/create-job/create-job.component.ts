@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  AppLanguage,
   ElevenLabsModels,
   GeminiModels,
   GeminiTtsModels,
@@ -1273,12 +1274,35 @@ export class CreateJobComponent implements OnInit {
   }
 
   playVoicePreview() {
-    const voice = this.geminiVoice || 'Sadaltager';
+    const voice = (this.geminiVoice || 'Sadaltager').toLowerCase();
+
+    let langCode: AppLanguage = AppLanguage.SPANISH;
+    const selectedLang = (this.language || '').toLowerCase();
+
+    if (selectedLang.includes('ingl') || selectedLang.includes('en')) {
+      langCode = AppLanguage.ENGLISH;
+    } else if (selectedLang.includes('portu') || selectedLang.includes('pt')) {
+      langCode = AppLanguage.PORTUGUESE;
+    } else if (this.i18n.currentLanguage()) {
+      langCode = this.i18n.currentLanguage();
+    }
 
     if (this.voiceAudioPlayer && this.voiceAudioPlayer.nativeElement) {
       const audio = this.voiceAudioPlayer.nativeElement;
-      audio.src = `/audio/voices/${voice.toLowerCase()}.mp3`;
-      audio.play().catch((err) => console.warn('Error al reproducir preview estático:', err));
+      let toastShown = false;
+
+      const showErrorToast = (err?: any) => {
+        if (err) console.warn('Error al reproducir preview de voz:', err);
+
+        if (!toastShown) {
+          toastShown = true;
+          this.toastService.error(this.i18n.t('createJob.voicePreviewError'));
+        }
+      };
+
+      audio.onerror = () => showErrorToast();
+      audio.src = `/audio/voices/${langCode}/${voice}.mp3`;
+      audio.play().catch((err) => showErrorToast(err));
     }
   }
 

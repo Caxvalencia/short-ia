@@ -268,6 +268,7 @@ const ES_TRANSLATIONS: Translations = {
     geminiTtsNotice:
       "Las voces y estilos emocionales utilizan los Audio Tags y el Director's Notes nativos de la API de Gemini TTS para un control acústico avanzado.",
     voicePreviewBtn: 'Preview de voz',
+    voicePreviewError: 'No se encontró la vista previa de audio para la voz seleccionada en este idioma.',
     subtitleStyleSectionTitle: 'ESTILO PREDETERMINADO DE SUBTÍTULOS',
     subFontLabel: 'Tipografía',
     subSizeLabel: 'Tamaño',
@@ -732,6 +733,7 @@ const EN_TRANSLATIONS: Translations = {
     geminiTtsNotice:
       "Emotional styles and voices use native Gemini TTS Audio Tags and Director's Notes for advanced acoustic control.",
     voicePreviewBtn: 'Voice preview',
+    voicePreviewError: 'Voice audio preview not found for the selected language.',
     subtitleStyleSectionTitle: 'DEFAULT SUBTITLE STYLE',
     subFontLabel: 'Typography',
     subSizeLabel: 'Size',
@@ -1221,6 +1223,7 @@ const PT_TRANSLATIONS: Translations = {
       "As vozes e estilos emocionais utilizam os Audio Tags e o Director's Notes nativos da API Gemini TTS para controle acústico avançado.",
     voicePreviewTooltip: 'Ouvir preview',
     voicePreviewBtn: 'Preview de voz',
+    voicePreviewError: 'Prévia de áudio da voz não encontrada para o idioma selecionado.',
     subtitleStyleSectionTitle: 'ESTILO PADRÃO DE LEGENDAS',
     subFontLabel: 'Tipografia',
     subSizeLabel: 'Tamanho',
