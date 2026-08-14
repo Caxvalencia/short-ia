@@ -24,23 +24,19 @@ import {
   Type,
   X,
 } from 'lucide-angular';
+import { resolvePresetForTone } from '../../models/bgm-constants';
+import { I18nService } from '../../services/i18n.service';
+import { JobService } from '../../services/job.service';
+import { ToastService } from '../../services/toast.service';
 import {
-  BGM_MODES,
   FREESOUND_PRESETS,
   SUBTITLE_FONTS,
-  SUBTITLE_POSITIONS,
-  SUBTITLE_SIZES,
-  TTS_STYLES,
   TTS_VOICES,
   getBgmModeOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
   getTtsStyleOptions,
 } from '../create-job/create-job.config';
-import { resolvePresetForTone } from '../../models/bgm-constants';
-import { I18nService } from '../../services/i18n.service';
-import { JobService } from '../../services/job.service';
-import { ToastService } from '../../services/toast.service';
 import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
 
 @Component({
@@ -76,7 +72,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
 
           <!-- Cuerpo Con Scroll Interno -->
           <div
-            style="flex: 1; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column;"
+            style="flex: 1; overflow-x: hidden; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column;"
           >
             <p
               style="color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 20px; padding: 10px 12px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 8px;"

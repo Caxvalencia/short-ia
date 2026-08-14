@@ -78,15 +78,19 @@ html {
   scroll-behavior: smooth;
 }
 
-/* ── Scrollbar Personalizado Estilo Dark / Neon ── */
+/* ── Scrollbar Personalizado Estilo Adaptativo / Neon ── */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 15, 26, 0.6);
+  background: transparent;
   border-radius: 10px;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -101,9 +105,18 @@ html {
   box-shadow: 0 0 8px rgba(168, 85, 247, 0.5);
 }
 
+[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(147, 51, 234, 0.35), rgba(8, 145, 178, 0.35));
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(147, 51, 234, 0.75), rgba(8, 145, 178, 0.75));
+}
+
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(168, 85, 247, 0.45) rgba(15, 15, 26, 0.6);
+  scrollbar-color: rgba(168, 85, 247, 0.45) transparent;
 }
 
 body {
@@ -170,6 +183,7 @@ body {
 
 /* ── Cards ── */
 .card {
+  position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -180,9 +194,11 @@ body {
     border-color 0.3s,
     box-shadow 0.3s;
 }
-.card:hover {
+.card:hover,
+.card:has([data-tooltip]:hover) {
   border-color: var(--border-hover);
   box-shadow: var(--shadow), var(--shadow-glow);
+  z-index: 50;
 }
 
 .form-group {
@@ -342,6 +358,11 @@ body {
 /* ── Tooltips personalizados ── */
 [data-tooltip] {
   position: relative;
+}
+
+[data-tooltip]:hover,
+[data-tooltip]:focus {
+  z-index: 100;
 }
 
 [data-tooltip]::after,

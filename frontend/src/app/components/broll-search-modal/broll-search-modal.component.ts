@@ -73,7 +73,7 @@ import { ToastService } from '../../services/toast.service';
           </div>
 
           <!-- Resultados -->
-          <div style="flex: 1; overflow-y: auto;">
+          <div style="flex: 1; overflow-x: hidden; overflow-y: auto;">
             @if (results.length === 0 && !searching && searched) {
               <div
                 style="text-align: center; padding: 40px 20px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;"

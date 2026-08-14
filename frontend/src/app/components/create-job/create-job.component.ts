@@ -784,243 +784,243 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 name="bgmVolume"
               />
             </div>
+          </div>
 
-            <!-- SECCIÓN: CONFIGURACIÓN DE VOZ GEMINI TTS -->
+          <!-- SECCIÓN: CONFIGURACIÓN DE VOZ GEMINI TTS -->
+          <div
+            class="advanced-panel voice-section"
+            style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; background: var(--bg-nested); padding: 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+          >
             <div
-              class="voice-section"
-              style="background: rgba(168,85,247,0.04); border: 1px solid rgba(168,85,247,0.18); border-radius: var(--radius-sm); padding: 16px; margin-top: 8px; display: flex; flex-direction: column; gap: 14px;"
+              style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
             >
-              <div
-                style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
-              >
-                <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
-                {{ i18n.t('createJob.geminiTtsSectionTitle') }}
-              </div>
+              <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+              {{ i18n.t('createJob.geminiTtsSectionTitle') }}
+            </div>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.voiceLabel')
-                  }}</label>
-                  <div style="display: flex; gap: 6px; align-items: center;">
-                    <select
-                      class="form-select"
-                      [(ngModel)]="geminiVoice"
-                      (ngModelChange)="saveSettings()"
-                      name="geminiVoice"
-                      style="flex: 1;"
-                    >
-                      <option value="">{{ i18n.t('createJob.autoConfigEnv') }}</option>
-
-                      @for (voice of ttsVoices; track voice.value) {
-                        <option [value]="voice.value">{{ voice.label }}</option>
-                      }
-                    </select>
-                    <button
-                      type="button"
-                      class="btn-secondary"
-                      (click)="playVoicePreview()"
-                      style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center;"
-                      [attr.data-tooltip]="i18n.t('createJob.voicePreviewTooltip')"
-                    >
-                      <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.voiceStyleLabel')
-                  }}</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.voiceLabel')
+                }}</label>
+                <div style="display: flex; gap: 6px; align-items: center;">
                   <select
                     class="form-select"
-                    [(ngModel)]="voiceStyle"
+                    [(ngModel)]="geminiVoice"
                     (ngModelChange)="saveSettings()"
-                    name="voiceStyle"
+                    name="geminiVoice"
+                    style="flex: 1;"
                   >
-                    @for (style of ttsStyles; track style.key) {
-                      <option [value]="style.key">{{ style.label }}</option>
+                    <option value="">{{ i18n.t('createJob.autoConfigEnv') }}</option>
+
+                    @for (voice of ttsVoices; track voice.value) {
+                      <option [value]="voice.value">{{ voice.label }}</option>
                     }
                   </select>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="playVoicePreview()"
+                    style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center;"
+                    [attr.data-tooltip]="i18n.t('createJob.voicePreviewTooltip')"
+                  >
+                    <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                  </button>
                 </div>
               </div>
 
               <div class="form-group" style="margin: 0;">
                 <label class="form-label" style="font-size: 0.78rem;">{{
-                  i18n.t('createJob.voiceInstructionsLabel')
+                  i18n.t('createJob.voiceStyleLabel')
+                }}</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="voiceStyle"
+                  (ngModelChange)="saveSettings()"
+                  name="voiceStyle"
+                >
+                  @for (style of ttsStyles; track style.key) {
+                    <option [value]="style.key">{{ style.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 0.78rem;">{{
+                i18n.t('createJob.voiceInstructionsLabel')
+              }}</label>
+              <input
+                type="text"
+                class="form-input"
+                [placeholder]="i18n.t('createJob.voiceInstructionsPlaceholder')"
+                [(ngModel)]="voiceInstructions"
+                (ngModelChange)="saveSettings()"
+                name="voiceInstructions"
+                style="margin: 0;"
+              />
+            </div>
+
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: flex-start; gap: 8px;"
+            >
+              <lucide-icon
+                [img]="LightbulbIcon"
+                size="14"
+                style="color: #eab308; flex-shrink: 0; margin-top: 2px;"
+              ></lucide-icon>
+              <span>
+                {{ i18n.t('createJob.geminiTtsNotice') }}
+              </span>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="playVoicePreview()"
+                style="width: 100%; padding: 8px 12px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px;"
+              >
+                <lucide-icon [img]="Volume2Icon" size="14"></lucide-icon>
+                {{ i18n.t('createJob.voicePreviewBtn') }}
+              </button>
+              <audio #voiceAudioPlayer style="display: none;"></audio>
+            </div>
+          </div>
+
+          <!-- SECCIÓN: ESTILO PREDETERMINADO DE SUBTÍTULOS -->
+          <div
+            class="advanced-panel subtitles-section"
+            style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; background: var(--bg-nested); padding: 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);"
+          >
+            <div
+              style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
+            >
+              <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
+              {{ i18n.t('createJob.subtitleStyleSectionTitle') }}
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subFontLabel')
+                }}</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="subFont"
+                  (ngModelChange)="saveSettings()"
+                  name="subFont"
+                >
+                  @for (font of subtitleFonts; track font.value) {
+                    <option [value]="font.value">{{ font.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subSizeLabel')
+                }}</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="subSize"
+                  (ngModelChange)="saveSettings()"
+                  name="subSize"
+                >
+                  @for (size of subtitleSizes; track size.key) {
+                    <option [value]="size.key">{{ size.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subPositionLabel')
+                }}</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="subPosition"
+                  (ngModelChange)="saveSettings()"
+                  name="subPosition"
+                >
+                  @for (pos of subtitlePositions; track pos.key) {
+                    <option [value]="pos.key">{{ pos.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div
+              style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: flex-end;"
+            >
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subPrimaryColorLabel')
                 }}</label>
                 <input
-                  type="text"
+                  type="color"
                   class="form-input"
-                  [placeholder]="i18n.t('createJob.voiceInstructionsPlaceholder')"
-                  [(ngModel)]="voiceInstructions"
+                  [(ngModel)]="subPrimaryColor"
                   (ngModelChange)="saveSettings()"
-                  name="voiceInstructions"
+                  name="subPrimaryColor"
+                  style="height: 36px; padding: 2px 4px; margin: 0;"
+                />
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subActiveColorLabel')
+                }}</label>
+                <input
+                  type="color"
+                  class="form-input"
+                  [(ngModel)]="subActiveColor"
+                  (ngModelChange)="saveSettings()"
+                  name="subActiveColor"
+                  style="height: 36px; padding: 2px 4px; margin: 0;"
+                />
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('createJob.subWordsLabel')
+                }}</label>
+                <input
+                  type="number"
+                  class="form-input"
+                  [(ngModel)]="subWords"
+                  (ngModelChange)="saveSettings()"
+                  name="subWords"
+                  min="1"
+                  max="6"
                   style="margin: 0;"
                 />
               </div>
-
               <div
-                style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: flex-start; gap: 8px;"
+                class="form-group"
+                style="margin: 0; display: flex; align-items: center; height: 36px;"
               >
-                <lucide-icon
-                  [img]="LightbulbIcon"
-                  size="14"
-                  style="color: #eab308; flex-shrink: 0; margin-top: 2px;"
-                ></lucide-icon>
-                <span>
-                  {{ i18n.t('createJob.geminiTtsNotice') }}
-                </span>
-              </div>
-
-              <div>
-                <button
-                  type="button"
-                  class="btn-secondary"
-                  (click)="playVoicePreview()"
-                  style="width: 100%; padding: 8px 12px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px;"
+                <label
+                  style="font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 0;"
                 >
-                  <lucide-icon [img]="Volume2Icon" size="14"></lucide-icon>
-                  {{ i18n.t('createJob.voicePreviewBtn') }}
-                </button>
-                <audio #voiceAudioPlayer style="display: none;"></audio>
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="subUppercase"
+                    (ngModelChange)="saveSettings()"
+                    name="subUppercase"
+                    style="width: 16px; height: 16px; accent-color: #a855f7; margin: 0;"
+                  />
+                  {{ i18n.t('createJob.subUppercaseLabel') }}
+                </label>
               </div>
             </div>
 
-            <!-- SECCIÓN: ESTILO PREDETERMINADO DE SUBTÍTULOS -->
-            <div
-              class="subtitles-section"
-              style="background: rgba(168,85,247,0.04); border: 1px solid rgba(168,85,247,0.18); border-radius: var(--radius-sm); padding: 16px; margin-top: 12px; display: flex; flex-direction: column; gap: 14px;"
-            >
-              <div
-                style="font-size: 0.82rem; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em;"
-              >
-                <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
-                {{ i18n.t('createJob.subtitleStyleSectionTitle') }}
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subFontLabel')
-                  }}</label>
-                  <select
-                    class="form-select"
-                    [(ngModel)]="subFont"
-                    (ngModelChange)="saveSettings()"
-                    name="subFont"
-                  >
-                    @for (font of subtitleFonts; track font.value) {
-                      <option [value]="font.value">{{ font.label }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subSizeLabel')
-                  }}</label>
-                  <select
-                    class="form-select"
-                    [(ngModel)]="subSize"
-                    (ngModelChange)="saveSettings()"
-                    name="subSize"
-                  >
-                    @for (size of subtitleSizes; track size.key) {
-                      <option [value]="size.key">{{ size.label }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subPositionLabel')
-                  }}</label>
-                  <select
-                    class="form-select"
-                    [(ngModel)]="subPosition"
-                    (ngModelChange)="saveSettings()"
-                    name="subPosition"
-                  >
-                    @for (pos of subtitlePositions; track pos.key) {
-                      <option [value]="pos.key">{{ pos.label }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div
-                style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: flex-end;"
-              >
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subPrimaryColorLabel')
-                  }}</label>
-                  <input
-                    type="color"
-                    class="form-input"
-                    [(ngModel)]="subPrimaryColor"
-                    (ngModelChange)="saveSettings()"
-                    name="subPrimaryColor"
-                    style="height: 36px; padding: 2px 4px; margin: 0;"
-                  />
-                </div>
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subActiveColorLabel')
-                  }}</label>
-                  <input
-                    type="color"
-                    class="form-input"
-                    [(ngModel)]="subActiveColor"
-                    (ngModelChange)="saveSettings()"
-                    name="subActiveColor"
-                    style="height: 36px; padding: 2px 4px; margin: 0;"
-                  />
-                </div>
-                <div class="form-group" style="margin: 0;">
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('createJob.subWordsLabel')
-                  }}</label>
-                  <input
-                    type="number"
-                    class="form-input"
-                    [(ngModel)]="subWords"
-                    (ngModelChange)="saveSettings()"
-                    name="subWords"
-                    min="1"
-                    max="6"
-                    style="margin: 0;"
-                  />
-                </div>
-                <div
-                  class="form-group"
-                  style="margin: 0; display: flex; align-items: center; height: 36px;"
-                >
-                  <label
-                    style="font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 0;"
-                  >
-                    <input
-                      type="checkbox"
-                      [(ngModel)]="subUppercase"
-                      (ngModelChange)="saveSettings()"
-                      name="subUppercase"
-                      style="width: 16px; height: 16px; accent-color: #a855f7; margin: 0;"
-                    />
-                    {{ i18n.t('createJob.subUppercaseLabel') }}
-                  </label>
-                </div>
-              </div>
-
-              <!-- Vista Previa de Subtítulos -->
-              <app-subtitle-preview
-                [font]="subFont"
-                [size]="subSize"
-                [position]="subPosition"
-                [primaryColor]="subPrimaryColor"
-                [activeColor]="subActiveColor"
-                [wordsPerBlock]="subWords"
-                [uppercase]="subUppercase"
-              ></app-subtitle-preview>
-            </div>
+            <!-- Vista Previa de Subtítulos -->
+            <app-subtitle-preview
+              [font]="subFont"
+              [size]="subSize"
+              [position]="subPosition"
+              [primaryColor]="subPrimaryColor"
+              [activeColor]="subActiveColor"
+              [wordsPerBlock]="subWords"
+              [uppercase]="subUppercase"
+            ></app-subtitle-preview>
           </div>
         }
 

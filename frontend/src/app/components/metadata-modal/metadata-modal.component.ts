@@ -55,7 +55,9 @@ import { JobService } from '../../services/job.service';
           </div>
 
           <!-- Contenido del Tab -->
-          <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
+          <div
+            style="flex: 1; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;"
+          >
             @if (loading) {
               <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
                 ⏳ {{ i18n.t('metadataModal.loading') }}
