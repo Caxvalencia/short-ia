@@ -668,11 +668,13 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         max-height: 90vh;
         display: flex;
         flex-direction: column;
-        background: var(--bg-card-sub, #171727);
+        background: var(--bg-card);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 26px;
-        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.55);
+        border-radius: 24px;
+        padding: 28px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         overflow: hidden;
       }
 
@@ -680,7 +682,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         display: block;
         margin-top: 8px;
         padding: 8px 14px;
-        border-radius: 8px;
+        border-radius: 10px;
         font-size: 0.84rem;
         font-weight: 600;
         font-family:
@@ -688,7 +690,7 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         word-break: break-all;
         letter-spacing: -0.01em;
         transition: all 0.2s ease;
-        background: rgba(0, 0, 0, 0.35);
+        background: rgba(255, 255, 255, 0.03);
         border: 1px solid var(--border);
         color: #38bdf8;
       }
@@ -701,10 +703,9 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
       }
 
       :host-context([data-theme='dark']) .help-code-block {
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(56, 189, 248, 0.25);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
         color: #38bdf8;
-        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
       }
 
       .help-link-pill {
