@@ -37,8 +37,8 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
     key: 'gemini',
     title: 'Obtener Gemini API Key',
     subtitle: 'Google AI Studio — Acceso gratuito a modelos Gemini 2.5 Flash, Imagen 3 y TTS',
-    colorGradient: 'linear-gradient(135deg, #4285f4, #a855f7)',
-    accentColor: '#4285f4',
+    colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+    accentColor: '#60a5fa',
     externalUrl: 'https://aistudio.google.com/app/apikey',
     externalUrlLabel: 'Abrir Google AI Studio',
     steps: [
@@ -322,8 +322,8 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
     key: 'youtube',
     title: 'Configurar YouTube OAuth 2.0',
     subtitle: 'Google Cloud Console — Publicación directa de videos a YouTube Shorts',
-    colorGradient: 'linear-gradient(135deg, #dc2626, #f87171)',
-    accentColor: '#dc2626',
+    colorGradient: 'linear-gradient(135deg, #e11d48, #fb7185)',
+    accentColor: '#fb7185',
     externalUrl: 'https://console.cloud.google.com/apis/credentials',
     externalUrlLabel: 'Abrir Google Cloud Credentials',
     steps: [
@@ -670,9 +670,9 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         flex-direction: column;
         background: var(--bg-card-sub, #171727);
         border: 1px solid var(--border);
-        border-radius: 16px;
+        border-radius: 20px;
         padding: 26px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.55);
         overflow: hidden;
       }
 
@@ -688,17 +688,19 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         word-break: break-all;
         letter-spacing: -0.01em;
         transition: all 0.2s ease;
+        background: rgba(0, 0, 0, 0.35);
         border: 1px solid var(--border);
+        color: #38bdf8;
       }
 
-      [data-theme='light'] .help-code-block {
+      :host-context([data-theme='light']) .help-code-block {
         background: #f1f5f9;
         border: 1px solid #cbd5e1;
         color: #0284c7;
         box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
       }
 
-      [data-theme='dark'] .help-code-block {
+      :host-context([data-theme='dark']) .help-code-block {
         background: rgba(15, 23, 42, 0.75);
         border: 1px solid rgba(56, 189, 248, 0.25);
         color: #38bdf8;
@@ -709,35 +711,47 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        margin-top: 6px;
+        margin-top: 8px;
         font-size: 0.82rem;
+        font-weight: 600;
         text-decoration: none;
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        border-radius: 6px;
-        padding: 4px 10px;
-        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 8px;
+        padding: 6px 12px;
+        background: rgba(56, 189, 248, 0.12);
+        color: #38bdf8 !important;
+        transition: all 0.2s ease;
       }
 
-      [data-theme='light'] .help-link-pill {
-        color: #0284c7;
+      .help-link-pill:hover {
+        background: rgba(56, 189, 248, 0.24);
+        border-color: #38bdf8;
+        transform: translateY(-1px);
+        color: #7dd3fc !important;
+      }
+
+      :host-context([data-theme='light']) .help-link-pill {
+        color: #0284c7 !important;
         background: rgba(2, 132, 199, 0.08);
         border: 1px solid rgba(2, 132, 199, 0.25);
       }
 
-      [data-theme='light'] .help-link-pill:hover {
+      :host-context([data-theme='light']) .help-link-pill:hover {
         background: rgba(2, 132, 199, 0.16);
         border-color: #0284c7;
+        color: #0369a1 !important;
       }
 
-      [data-theme='dark'] .help-link-pill {
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.08);
-        border: 1px solid rgba(56, 189, 248, 0.3);
+      :host-context([data-theme='dark']) .help-link-pill {
+        color: #38bdf8 !important;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.35);
       }
 
-      [data-theme='dark'] .help-link-pill:hover {
-        background: rgba(56, 189, 248, 0.18);
+      :host-context([data-theme='dark']) .help-link-pill:hover {
+        background: rgba(56, 189, 248, 0.24);
         border-color: #38bdf8;
+        color: #7dd3fc !important;
       }
     `,
   ],

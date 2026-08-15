@@ -313,6 +313,7 @@ export class AppComponent {
 
   onOnboardingCompleted() {
     this.checkOnboardingStatus();
+    this.navigateToTab('create');
   }
 
   navigateToTab(tab: 'create' | 'gallery' | 'jobs' | 'settings') {

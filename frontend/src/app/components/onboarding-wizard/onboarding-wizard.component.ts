@@ -298,26 +298,29 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                   style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border);"
                 >
                   <div
-                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;"
+                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;"
                   >
-                    <label
-                      style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin: 0;"
-                    >
-                      {{
-                        i18n.t('onboarding.apiKeyFor', {
-                          provider: getProviderName(selectedLlmProvider),
-                        })
-                      }}
-                    </label>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <label
+                        style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                      >
+                        {{
+                          i18n.t('onboarding.apiKeyFor', {
+                            provider: getProviderName(selectedLlmProvider),
+                          })
+                        }}
+                      </label>
 
-                    <button
-                      type="button"
-                      (click)="openHelpGuide(selectedLlmProvider)"
-                      style="background: transparent; border: none; color: #4285f4; font-size: 0.76rem; cursor: pointer; display: flex; align-items: center; gap: 4px; text-decoration: underline;"
-                    >
-                      <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
-                      {{ i18n.t('onboarding.obtainingGuide') }}
-                    </button>
+                      <button
+                        type="button"
+                        (click)="openHelpGuide(selectedLlmProvider)"
+                        class="onboarding-guide-badge"
+                        title="Ver guía paso a paso"
+                      >
+                        <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
+                        {{ i18n.t('onboarding.obtainingGuide') }}
+                      </button>
+                    </div>
                   </div>
 
                   <div style="display: flex; gap: 8px;">
@@ -335,11 +338,15 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                     <button
                       type="button"
                       (click)="testKey(selectedLlmProvider)"
-                      [disabled]="testingKey()"
-                      class="btn-secondary"
-                      style="font-size: 0.82rem; white-space: nowrap;"
+                      [disabled]="testingKey() || !hasKey(selectedLlmProvider)"
+                      class="btn-test-key"
+                      style="white-space: nowrap;"
                     >
-                      <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+                      <lucide-icon
+                        [img]="ZapIcon"
+                        size="15"
+                        [style.color]="'#facc15'"
+                      ></lucide-icon>
                       {{
                         testingKey() ? i18n.t('onboarding.testing') : i18n.t('onboarding.testBtn')
                       }}
@@ -364,7 +371,8 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                   <button
                     type="button"
                     (click)="openHelpGuide(selectedTtsProvider)"
-                    style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;"
+                    class="onboarding-guide-badge"
+                    style="font-size: 0.78rem; padding: 4px 12px;"
                   >
                     <lucide-icon [img]="HelpCircleIcon" size="14"></lucide-icon>
                     {{ i18n.t('onboarding.howToGetKey') }}
@@ -471,15 +479,32 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                 <div
                   style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border);"
                 >
-                  <label
-                    style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 8px;"
+                  <div
+                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;"
                   >
-                    {{
-                      i18n.t('onboarding.apiKeyFor', {
-                        provider: getProviderName(selectedTtsProvider),
-                      })
-                    }}
-                  </label>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <label
+                        style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                      >
+                        {{
+                          i18n.t('onboarding.apiKeyFor', {
+                            provider: getProviderName(selectedTtsProvider),
+                          })
+                        }}
+                      </label>
+
+                      <button
+                        type="button"
+                        (click)="openHelpGuide(selectedTtsProvider)"
+                        class="onboarding-guide-badge"
+                        title="Ver guía paso a paso"
+                      >
+                        <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
+                        {{ i18n.t('onboarding.obtainingGuide') }}
+                      </button>
+                    </div>
+                  </div>
+
                   <div style="display: flex; gap: 8px;">
                     <input
                       type="password"
@@ -495,11 +520,15 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                     <button
                       type="button"
                       (click)="testKey(selectedTtsProvider)"
-                      [disabled]="testingKey()"
-                      class="btn-secondary"
-                      style="font-size: 0.82rem; white-space: nowrap;"
+                      [disabled]="testingKey() || !hasKey(selectedTtsProvider)"
+                      class="btn-test-key"
+                      style="white-space: nowrap;"
                     >
-                      <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+                      <lucide-icon
+                        [img]="ZapIcon"
+                        size="15"
+                        [style.color]="'#facc15'"
+                      ></lucide-icon>
                       {{
                         testingKey() ? i18n.t('onboarding.testing') : i18n.t('onboarding.testBtn')
                       }}
@@ -623,22 +652,25 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                     style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border);"
                   >
                     <div
-                      style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;"
+                      style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;"
                     >
-                      <label
-                        style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin: 0;"
-                      >
-                        PEXELS_API_KEY
-                      </label>
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <label
+                          style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                        >
+                          PEXELS_API_KEY
+                        </label>
 
-                      <button
-                        type="button"
-                        (click)="openHelpGuide('pexels')"
-                        style="background: transparent; border: none; color: #4285f4; font-size: 0.76rem; cursor: pointer; display: flex; align-items: center; gap: 4px; text-decoration: underline;"
-                      >
-                        <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
-                        {{ i18n.t('onboarding.obtainingGuide') }}
-                      </button>
+                        <button
+                          type="button"
+                          (click)="openHelpGuide('pexels')"
+                          class="onboarding-guide-badge"
+                          title="Ver guía paso a paso"
+                        >
+                          <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
+                          {{ i18n.t('onboarding.obtainingGuide') }}
+                        </button>
+                      </div>
                     </div>
 
                     <div style="display: flex; gap: 8px;">
@@ -656,10 +688,15 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                       <button
                         type="button"
                         (click)="testKey('pexels')"
-                        [disabled]="testingKey()"
-                        class="btn-secondary"
-                        style="font-size: 0.82rem;"
+                        [disabled]="testingKey() || !hasKey('pexels')"
+                        class="btn-test-key"
+                        style="white-space: nowrap;"
                       >
+                        <lucide-icon
+                          [img]="ZapIcon"
+                          size="15"
+                          [style.color]="'#facc15'"
+                        ></lucide-icon>
                         {{ i18n.t('onboarding.testBtn') }}
                       </button>
                     </div>
@@ -824,6 +861,74 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
       (closeModal)="closeHelpGuide()"
     ></app-config-help-modal>
   `,
+  styles: [
+    `
+      .onboarding-guide-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(6, 182, 212, 0.12);
+        border: 1px solid rgba(6, 182, 212, 0.35);
+        color: #06b6d4;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+      }
+
+      :host-context([data-theme='dark']) .onboarding-guide-badge {
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.12);
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+
+      .onboarding-guide-badge:hover {
+        background: rgba(6, 182, 212, 0.22);
+        border-color: #06b6d4;
+        transform: translateY(-1px);
+      }
+
+      :host-context([data-theme='dark']) .onboarding-guide-badge:hover {
+        background: rgba(56, 189, 248, 0.22);
+        border-color: #38bdf8;
+        color: #7dd3fc;
+      }
+
+      .btn-test-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 18px;
+        background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+        border: none;
+        border-radius: 10px;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 0.84rem;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+        transition: all 0.25s ease;
+      }
+
+      .btn-test-key:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow:
+          0 6px 20px rgba(168, 85, 247, 0.5),
+          0 0 12px rgba(6, 182, 212, 0.4);
+      }
+
+      .btn-test-key:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+    `,
+  ],
 })
 export class OnboardingWizardComponent implements OnChanges {
   @Input() isOpen = false;
@@ -957,6 +1062,11 @@ export class OnboardingWizardComponent implements OnChanges {
     };
 
     return fields[providerId] || '';
+  }
+
+  hasKey(providerId: string): boolean {
+    const field = this.getApiKeyField(providerId);
+    return !!this.tempKeys[field]?.trim();
   }
 
   testKey(providerId: string) {
