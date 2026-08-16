@@ -205,12 +205,33 @@ export class JobService {
     return this.http.get('/health');
   }
 
-  // ── Media Helper ───────────────────────────────────────────────────
-  getMediaUrl(jobId: string, sceneId: number, updatedAt?: string, brollIndex?: number): string {
-    const t = updatedAt ? new Date(updatedAt).getTime() : new Date().getTime();
+  getMediaUrl(
+    jobId: string,
+    sceneId: number,
+    updatedAt?: string | number,
+    brollIndex?: number,
+  ): string {
+    let time = Date.now();
+
+    if (typeof updatedAt === 'number' && !isNaN(updatedAt) && updatedAt > 0) {
+      time = updatedAt;
+    } else if (typeof updatedAt === 'string') {
+      const num = Number(updatedAt);
+
+      if (!isNaN(num) && num > 0) {
+        time = num;
+      } else {
+        const parsed = new Date(updatedAt).getTime();
+
+        if (!isNaN(parsed) && parsed > 0) {
+          time = parsed;
+        }
+      }
+    }
+
     const brollParam = brollIndex !== undefined ? `&broll_index=${brollIndex}` : '';
 
-    return `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/media?t=${t}${brollParam}`;
+    return `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/media?t=${time}${brollParam}`;
   }
 
   isImagePreview(escena: any, brollIndex?: number): boolean {

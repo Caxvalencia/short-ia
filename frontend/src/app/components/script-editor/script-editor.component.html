@@ -130,34 +130,14 @@
                     {{ i18n.t('scriptEditor.brollPromptLabel') }}
                   </label>
 
-                  <div class="broll-header-actions">
-                    <button
-                      class="btn-generate-prompt"
-                      (click)="generatePromptForTake(escena)"
-                      [disabled]="generatingPrompt.has(escena.id)"
-                      [title]="i18n.t('scriptEditor.generatePromptTitle')"
-                    >
-                      <lucide-icon
-                        [img]="generatingPrompt.has(escena.id) ? RotateCwIcon : SparklesIcon"
-                        size="11"
-                        [class.spin]="generatingPrompt.has(escena.id)"
-                      ></lucide-icon>
-                      {{
-                        generatingPrompt.has(escena.id)
-                          ? i18n.t('scriptEditor.generatingPrompt')
-                          : i18n.t('scriptEditor.generatePromptBtn')
-                      }}
-                    </button>
-
-                    <span class="broll-take-indicator">
-                      {{
-                        i18n.t('scriptEditor.takeOfLabel', {
-                          index: getActiveTakeIndex(escena.id, ensureBrolls(escena).length) + 1,
-                          total: ensureBrolls(escena).length,
-                        })
-                      }}
-                    </span>
-                  </div>
+                  <span class="broll-take-indicator">
+                    {{
+                      i18n.t('scriptEditor.takeOfLabel', {
+                        index: getActiveTakeIndex(escena.id, ensureBrolls(escena).length) + 1,
+                        total: ensureBrolls(escena).length,
+                      })
+                    }}
+                  </span>
                 </div>
 
                 <textarea
@@ -166,6 +146,20 @@
                   [ngModel]="getActiveBrollItem(escena).descripcion_visual_broll"
                   (ngModelChange)="onBrollPromptChange(escena, $event)"
                 ></textarea>
+
+                <button
+                  class="btn-copy btn-regen-prompt"
+                  (click)="generatePromptForTake(escena)"
+                  [disabled]="generatingPrompt.has(escena.id)"
+                >
+                  @if (generatingPrompt.has(escena.id)) {
+                    <span class="spinner-icon">↻</span>
+                    {{ i18n.t('scriptEditor.generatingPrompt') }}
+                  } @else {
+                    <lucide-icon [img]="SparklesIcon" size="13"></lucide-icon>
+                    {{ i18n.t('scriptEditor.generatePromptBtn') }}
+                  }
+                </button>
 
                 <label class="keywords-label">
                   <lucide-icon [img]="SearchIcon" size="14" class="icon-purple"></lucide-icon>
