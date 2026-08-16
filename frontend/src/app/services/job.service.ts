@@ -126,6 +126,18 @@ export class JobService {
     return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/upload`, formData);
   }
 
+  generateBrollPrompt(
+    jobId: string,
+    sceneId: number,
+    brollIndex?: number,
+    promptHint?: string,
+  ): Observable<{ descripcion_visual_broll: string; broll_keywords: string }> {
+    return this.http.post<{ descripcion_visual_broll: string; broll_keywords: string }>(
+      `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/generate-broll-prompt`,
+      { broll_index: brollIndex, prompt_hint: promptHint },
+    );
+  }
+
   // ── Audio ───────────────────────────────────────────────────────────
   regenerateSceneAudio(
     jobId: string,
@@ -202,19 +214,31 @@ export class JobService {
   }
 
   isImagePreview(escena: any, brollIndex?: number): boolean {
-    let path = escena.broll_preprocessed_path || escena.broll_path;
+    let bItem = escena;
 
     if (brollIndex !== undefined && escena.brolls && escena.brolls[brollIndex]) {
-      path =
-        escena.brolls[brollIndex].broll_path ||
-        escena.brolls[brollIndex].broll_preprocessed_path ||
-        path;
+      bItem = escena.brolls[brollIndex];
     }
+
+    if (bItem.broll_type === 'image') {
+      return true;
+    }
+
+    if (bItem.broll_type === 'video') {
+      return false;
+    }
+
+    const path =
+      bItem.broll_preprocessed_path ||
+      bItem.broll_path ||
+      (brollIndex === 0 || brollIndex === undefined
+        ? escena.broll_preprocessed_path || escena.broll_path
+        : undefined);
 
     if (!path) {
       return false;
     }
 
-    return /\.(jpg|jpeg|png|webp)$/i.test(path);
+    return /\.(jpg|jpeg|png|webp)($|\?)/i.test(path);
   }
 }

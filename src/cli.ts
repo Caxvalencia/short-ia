@@ -11,7 +11,9 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const topic = args['topic'];
   if (!topic) {
-    throw new Error('Uso: pnpm cli --topic "Tema" [--auto] [--variations 3] [--local-materials ./clips]');
+    throw new Error(
+      'Uso: pnpm cli --topic "Tema" [--auto] [--variations 3] [--local-materials ./clips]',
+    );
   }
 
   const variations = clamp(parseInt(args['variations'] ?? '1', 10), 1, 5);

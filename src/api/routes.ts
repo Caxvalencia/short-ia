@@ -726,15 +726,56 @@ router.get('/jobs/:id/scenes/:sceneId/media', (req: Request, res: Response) => {
     return;
   }
 
-  const mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+  const brollIdx =
+    req.query['broll_index'] !== undefined
+      ? parseInt(String(req.query['broll_index']), 10)
+      : undefined;
 
-  if (!mediaPath || !fs.existsSync(mediaPath)) {
-    res.status(404).json({ error: 'Archivo media no disponible' });
+  let mediaPath: string | undefined = undefined;
+
+  if (brollIdx !== undefined && !isNaN(brollIdx)) {
+    if (escena.brolls && escena.brolls[brollIdx]) {
+      const bItem = escena.brolls[brollIdx]!;
+      mediaPath = bItem.broll_preprocessed_path || bItem.broll_path;
+      if (!mediaPath && brollIdx === 0) {
+        mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+      }
+    } else if (brollIdx === 0) {
+      mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+    }
+  } else {
+    mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+    if (!mediaPath && escena.brolls && escena.brolls.length > 0) {
+      mediaPath = escena.brolls[0]?.broll_preprocessed_path || escena.brolls[0]?.broll_path;
+    }
+  }
+
+  if (!mediaPath) {
+    res.status(404).json({ error: 'Media file not available' });
 
     return;
   }
 
-  const resolvedPath = path.resolve(mediaPath);
+  // Si es URL remota (ej. previsualización web directa)
+  if (mediaPath.startsWith('http://') || mediaPath.startsWith('https://')) {
+    res.redirect(mediaPath);
+
+    return;
+  }
+
+  let resolvedPath = path.resolve(mediaPath);
+
+  if (!fs.existsSync(resolvedPath)) {
+    const altPath = path.resolve(getAppBaseDir(), mediaPath);
+    if (fs.existsSync(altPath)) {
+      resolvedPath = altPath;
+    } else {
+      res.status(404).json({ error: 'Media file not available' });
+
+      return;
+    }
+  }
+
   const ext = path.extname(resolvedPath).toLowerCase();
 
   if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
@@ -759,7 +800,7 @@ router.get('/jobs/:id/scenes/:sceneId/audio', (req: Request, res: Response) => {
   const job = jobRepository.findById(id!);
 
   if (!job || !job.script_json) {
-    res.status(404).json({ error: 'Job o guión no encontrado' });
+    res.status(404).json({ error: 'Job or script not found' });
 
     return;
   }
@@ -768,7 +809,7 @@ router.get('/jobs/:id/scenes/:sceneId/audio', (req: Request, res: Response) => {
   const escena = job.script_json.escenas.find((e) => e.id === targetSceneId);
 
   if (!escena || !escena.audio_path || !fs.existsSync(escena.audio_path)) {
-    res.status(404).json({ error: 'Audio de escena no disponible' });
+    res.status(404).json({ error: 'Scene audio not available' });
 
     return;
   }
@@ -786,12 +827,12 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
   const job = jobRepository.findById(id!);
 
   if (!job) {
-    res.status(404).json({ error: 'Job no encontrado' });
+    res.status(404).json({ error: 'Job not found' });
     return;
   }
 
   if (!job.script_json) {
-    res.status(400).json({ error: 'El job no tiene un guión generado' });
+    res.status(400).json({ error: 'Job has no script' });
     return;
   }
 
@@ -799,7 +840,7 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
   const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
 
   if (escenaIndex === -1) {
-    res.status(404).json({ error: 'Escena no encontrada' });
+    res.status(404).json({ error: 'Scene not found' });
     return;
   }
 
@@ -812,7 +853,7 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
       : escena.texto_voz;
 
   if (!textoVoz || textoVoz.trim().length === 0) {
-    res.status(400).json({ error: 'La escena no tiene texto de voz para regenerar' });
+    res.status(400).json({ error: 'Scene has no text' });
     return;
   }
 
@@ -882,7 +923,7 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
     );
 
     res.json({
-      message: 'Audio regenerado con éxito',
+      message: 'Audio regenerated successfully',
       scene_id: targetSceneId,
       audio_path: result.file_path,
       duration_ms: result.duration_ms,
@@ -890,7 +931,9 @@ router.post('/jobs/:id/scenes/:sceneId/audio/regenerate', async (req: Request, r
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
+
     logger.error(`[Job:${id}] Error regenerando audio escena ${sceneId}: ${errMsg}`);
+
     res.status(500).json({ error: `Error al regenerar audio: ${errMsg}` });
   }
 });
@@ -954,6 +997,66 @@ router.put('/jobs/:id/scenes/:sceneId', (req: Request, res: Response) => {
     escena: updatedEscenas[escenaIndex],
   });
 });
+
+// ──────────────────────────────────────────────
+// POST /api/jobs/:id/scenes/:sceneId/generate-broll-prompt — Sugerir prompt B-roll con LLM
+// ──────────────────────────────────────────────
+router.post(
+  '/jobs/:id/scenes/:sceneId/generate-broll-prompt',
+  async (req: Request, res: Response) => {
+    const { id, sceneId } = req.params;
+    const { broll_index, prompt_hint } = req.body as {
+      broll_index?: number | string;
+      prompt_hint?: string;
+    };
+
+    const job = jobRepository.findById(id!);
+
+    if (!job || !job.script_json) {
+      res.status(404).json({ error: 'Job o guión no encontrado' });
+
+      return;
+    }
+
+    const targetSceneId = parseInt(sceneId!, 10);
+    const escena = job.script_json.escenas.find((e) => e.id === targetSceneId);
+
+    if (!escena) {
+      res.status(404).json({ error: 'Escena no encontrada' });
+
+      return;
+    }
+
+    const targetBrollIdx =
+      broll_index !== undefined && broll_index !== null ? parseInt(String(broll_index), 10) : 0;
+    const currentTake =
+      escena.brolls && escena.brolls[targetBrollIdx] ? escena.brolls[targetBrollIdx] : null;
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { generateBrollPromptWithLLM } = require('../services/broll-prompt-generator.service');
+      const result = await generateBrollPromptWithLLM({
+        topic: job.topic,
+        sceneId: targetSceneId,
+        texto_voz: escena.texto_voz,
+        texto_pantalla: escena.texto_pantalla,
+        takeIndex: targetBrollIdx,
+        totalTakes: escena.brolls?.length || 1,
+        existingPrompt: currentTake?.descripcion_visual_broll || escena.descripcion_visual_broll,
+        promptHint: prompt_hint,
+        language: job.options_json?.language || 'es',
+      });
+
+      res.json({
+        descripcion_visual_broll: result.descripcion_visual_broll,
+        broll_keywords: result.broll_keywords,
+      });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error generando prompt B-roll: ${errMsg}` });
+    }
+  },
+);
 
 // ──────────────────────────────────────────────
 // POST /api/jobs/:id/scenes/:sceneId/broll/generate-ia — Generar B-roll con IA de Gemini
@@ -1046,12 +1149,31 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
     const currentEscena = updatedEscenas[escenaIndex]!;
 
     let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
-    if (
-      targetBrollIdx !== undefined &&
-      !isNaN(targetBrollIdx) &&
-      updatedBrolls &&
-      updatedBrolls[targetBrollIdx]
-    ) {
+    if (targetBrollIdx !== undefined && !isNaN(targetBrollIdx)) {
+      if (!updatedBrolls) {
+        updatedBrolls = [
+          {
+            id: 'broll_0',
+            descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+            broll_keywords: currentEscena.broll_keywords || '',
+            duracion_segundos: currentEscena.duracion_escena_segundos,
+            broll_path: currentEscena.broll_path,
+            broll_type: currentEscena.broll_type,
+            broll_source: currentEscena.broll_source,
+            broll_preprocessed_path: currentEscena.broll_preprocessed_path,
+          },
+        ];
+      }
+
+      while (updatedBrolls.length <= targetBrollIdx) {
+        const newIdx = updatedBrolls.length;
+        updatedBrolls.push({
+          id: `broll_${newIdx}`,
+          descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+          broll_keywords: currentEscena.broll_keywords || '',
+          duracion_segundos: currentEscena.duracion_escena_segundos / (targetBrollIdx + 1),
+        });
+      }
       updatedBrolls[targetBrollIdx] = {
         ...updatedBrolls[targetBrollIdx]!,
         descripcion_visual_broll: promptToUse,
@@ -1072,14 +1194,27 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
       broll_path:
         targetBrollIdx === undefined || targetBrollIdx === 0
           ? brollResult.file_path
-          : currentEscena.broll_path || brollResult.file_path,
+          : currentEscena.broll_path,
       broll_type:
         targetBrollIdx === undefined || targetBrollIdx === 0
           ? brollResult.type
-          : currentEscena.broll_type || brollResult.type,
-      broll_source: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
-      broll_provider: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
-      broll_preprocessed_path: undefined, // forzar re-procesamiento
+          : currentEscena.broll_type,
+      broll_source:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? activeProvider === 'google-flow'
+            ? 'google-flow'
+            : 'gemini'
+          : currentEscena.broll_source,
+      broll_provider:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? activeProvider === 'google-flow'
+            ? 'google-flow'
+            : 'gemini'
+          : currentEscena.broll_provider,
+      broll_preprocessed_path:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? undefined
+          : currentEscena.broll_preprocessed_path,
       brolls: updatedBrolls,
     };
 
@@ -1090,19 +1225,8 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
 
     jobRepository.updateScript(job.id, updatedScript);
 
-    // Re-disparar renderizado si el video ya está finalizado o listo
-    const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
-    if (reTrigger) {
-      jobRepository.updateStatus(job.id, 'step1_done');
-      void pipelineOrchestrator.resume(job.id, updatedScript, {
-        topic: job.topic,
-        auto_mode: true,
-      });
-    }
-
     res.json({
       message: 'Imagen generada por IA asignada con éxito',
-      re_triggered: reTrigger,
       broll_path: brollResult.file_path,
       provider: activeProvider,
     });
@@ -1575,12 +1699,30 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
     const currentEscena = updatedEscenas[escenaIndex]!;
 
     let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
-    if (
-      targetBrollIdx !== undefined &&
-      !isNaN(targetBrollIdx) &&
-      updatedBrolls &&
-      updatedBrolls[targetBrollIdx]
-    ) {
+    if (targetBrollIdx !== undefined && !isNaN(targetBrollIdx)) {
+      if (!updatedBrolls) {
+        updatedBrolls = [
+          {
+            id: 'broll_0',
+            descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+            broll_keywords: currentEscena.broll_keywords || '',
+            duracion_segundos: currentEscena.duracion_escena_segundos,
+            broll_path: currentEscena.broll_path,
+            broll_type: currentEscena.broll_type,
+            broll_source: currentEscena.broll_source,
+            broll_preprocessed_path: currentEscena.broll_preprocessed_path,
+          },
+        ];
+      }
+      while (updatedBrolls.length <= targetBrollIdx) {
+        const newIdx = updatedBrolls.length;
+        updatedBrolls.push({
+          id: `broll_${newIdx}`,
+          descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+          broll_keywords: currentEscena.broll_keywords || '',
+          duracion_segundos: currentEscena.duracion_escena_segundos / (targetBrollIdx + 1),
+        });
+      }
       updatedBrolls[targetBrollIdx] = {
         ...updatedBrolls[targetBrollIdx]!,
         broll_path: localBrollPath,
@@ -1595,10 +1737,18 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
       broll_path:
         targetBrollIdx === undefined || targetBrollIdx === 0
           ? localBrollPath
-          : currentEscena.broll_path || localBrollPath,
+          : currentEscena.broll_path,
       broll_type: 'video',
-      broll_source: req.body?.source === 'pixabay' ? 'pixabay' : 'pexels',
-      broll_preprocessed_path: undefined,
+      broll_source:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? req.body?.source === 'pixabay'
+            ? 'pixabay'
+            : 'pexels'
+          : currentEscena.broll_source,
+      broll_preprocessed_path:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? undefined
+          : currentEscena.broll_preprocessed_path,
       brolls: updatedBrolls,
     };
 
@@ -1609,19 +1759,8 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
 
     jobRepository.updateScript(job.id, updatedScript);
 
-    // 4. Si el video ya fue renderizado o falló, relanzar automáticamente el renderizado
-    const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
-    if (reTrigger) {
-      jobRepository.updateStatus(job.id, 'step1_done');
-      void pipelineOrchestrator.resume(job.id, updatedScript, {
-        topic: job.topic,
-        auto_mode: true,
-      });
-    }
-
     res.json({
       message: 'Video de B-roll asignado con éxito',
-      re_triggered: reTrigger,
       broll_path: localBrollPath,
     });
   } catch (error) {
@@ -1686,12 +1825,34 @@ router.post(
       const currentEscena = updatedEscenas[escenaIndex]!;
 
       let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
-      if (
-        targetBrollIdx !== undefined &&
-        !isNaN(targetBrollIdx) &&
-        updatedBrolls &&
-        updatedBrolls[targetBrollIdx]
-      ) {
+
+      if (targetBrollIdx !== undefined && !isNaN(targetBrollIdx)) {
+        if (!updatedBrolls) {
+          updatedBrolls = [
+            {
+              id: 'broll_0',
+              descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+              broll_keywords: currentEscena.broll_keywords || '',
+              duracion_segundos: currentEscena.duracion_escena_segundos,
+              broll_path: currentEscena.broll_path,
+              broll_type: currentEscena.broll_type,
+              broll_source: currentEscena.broll_source,
+              broll_preprocessed_path: currentEscena.broll_preprocessed_path,
+            },
+          ];
+        }
+
+        while (updatedBrolls.length <= targetBrollIdx) {
+          const newIdx = updatedBrolls.length;
+
+          updatedBrolls.push({
+            id: `broll_${newIdx}`,
+            descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+            broll_keywords: currentEscena.broll_keywords || '',
+            duracion_segundos: currentEscena.duracion_escena_segundos / (targetBrollIdx + 1),
+          });
+        }
+
         updatedBrolls[targetBrollIdx] = {
           ...updatedBrolls[targetBrollIdx]!,
           broll_path: localBrollPath,
@@ -1706,10 +1867,16 @@ router.post(
         broll_path:
           targetBrollIdx === undefined || targetBrollIdx === 0
             ? localBrollPath
-            : currentEscena.broll_path || localBrollPath,
+            : currentEscena.broll_path,
         broll_type: isImage ? 'image' : 'video',
-        broll_source: 'local',
-        broll_preprocessed_path: undefined,
+        broll_source:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? 'local'
+            : currentEscena.broll_source,
+        broll_preprocessed_path:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? undefined
+            : currentEscena.broll_preprocessed_path,
         brolls: updatedBrolls,
       };
 
@@ -1719,18 +1886,8 @@ router.post(
       };
       jobRepository.updateScript(job.id, updatedScript);
 
-      const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
-      if (reTrigger) {
-        jobRepository.updateStatus(job.id, 'step1_done');
-        void pipelineOrchestrator.resume(job.id, updatedScript, {
-          topic: job.topic,
-          auto_mode: true,
-        });
-      }
-
       res.json({
         message: 'Material local asignado con éxito',
-        re_triggered: reTrigger,
         broll_path: localBrollPath,
       });
     } catch (error) {

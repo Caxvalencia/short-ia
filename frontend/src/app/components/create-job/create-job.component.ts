@@ -176,13 +176,18 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   size="15"
                   style="color: var(--accent-1);"
                 ></lucide-icon>
-                Bloques de Temas para Lote
+                {{ i18n.t('createJob.batchTopicsTitle') }}
               </label>
 
               <span
                 style="font-size: 0.78rem; color: #a855f7; font-weight: 700; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.25); padding: 2px 8px; border-radius: 12px;"
               >
-                {{ getActiveBatchBlocksCount() }} / {{ batchTopicBlocks.length }} temas listos
+                {{
+                  i18n.t('createJob.batchTopicsReady', {
+                    active: getActiveBatchBlocksCount(),
+                    total: batchTopicBlocks.length,
+                  })
+                }}
               </span>
             </div>
 
@@ -194,13 +199,13 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <span
                     style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap;"
                   >
-                    Tema #{{ $index + 1 }}
+                    {{ i18n.t('createJob.batchTopicNumber', { index: $index + 1 }) }}
                   </span>
 
                   <input
                     class="form-input"
                     type="text"
-                    [placeholder]="'Escribe la idea o tema #' + ($index + 1) + '...'"
+                    [placeholder]="i18n.t('createJob.batchTopicPlaceholder', { index: $index + 1 })"
                     [(ngModel)]="batchTopicBlocks[$index]"
                     [name]="'batchBlock_' + $index"
                     style="flex: 1; font-size: 0.9rem; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);"
@@ -211,10 +216,10 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       type="button"
                       (click)="removeTopicBlock($index)"
                       style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; transition: all 0.2s;"
-                      data-tooltip="Quitar este tema"
+                      [attr.data-tooltip]="i18n.t('createJob.removeTopicTooltip')"
                     >
                       <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
-                      Quitar
+                      {{ i18n.t('createJob.removeTopicBtn') }}
                     </button>
                   }
                 </div>
@@ -228,7 +233,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 style="width: 100%; background: rgba(168, 85, 247, 0.08); border: 1px dashed rgba(168, 85, 247, 0.4); color: #c084fc; padding: 10px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
               >
                 <lucide-icon [img]="PlusIcon" size="16"></lucide-icon>
-                + Agregar Nuevo Bloque de Tema al Lote
+                {{ i18n.t('createJob.addTopicBlockBtn') }}
               </button>
             }
           </div>
@@ -349,13 +354,15 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       style="font-size: 0.82rem; padding: 6px 10px;"
                     >
                       <option [value]="OpenAIModels.GPT_4O_MINI">
-                        ⚡ GPT-4o Mini (Económico y alta calidad - Recomendado)
+                        GPT-4o Mini ({{ i18n.t('createJob.openaiGpt4oMiniDesc') }})
                       </option>
+
                       <option [value]="OpenAIModels.GPT_4O">
-                        🌟 GPT-4o (Modelo insignia completo)
+                        GPT-4o ({{ i18n.t('createJob.openaiGpt4oDesc') }})
                       </option>
+
                       <option [value]="OpenAIModels.O3_MINI">
-                        🧠 o3-mini (Razonamiento rápido)
+                        o3-mini ({{ i18n.t('createJob.openaiO3MiniDesc') }})
                       </option>
                     </select>
                   </div>
@@ -382,16 +389,16 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     >
                       <option value="">{{ i18n.t('createJob.openrouterDefault') }}</option>
                       <option [value]="OpenRouterModels.GEMINI_FLASH_LITE">
-                        ⚡ Gemini 2.5 Flash Lite (Ultra económico)
+                        Gemini 2.5 Flash Lite ({{ i18n.t('createJob.openrouterFlashLiteDesc') }})
                       </option>
                       <option [value]="OpenRouterModels.DEEPSEEK_V3">
-                        🌊 DeepSeek V3 (Excelente costo-beneficio)
+                        DeepSeek V3 ({{ i18n.t('createJob.openrouterDeepseekV3Desc') }})
                       </option>
                       <option [value]="OpenRouterModels.DEEPSEEK_R1">
-                        🧠 DeepSeek R1 (Razonamiento profundo)
+                        DeepSeek R1 ({{ i18n.t('createJob.openrouterDeepseekR1Desc') }})
                       </option>
                       <option [value]="OpenRouterModels.LLAMA_3_3_70B">
-                        🦙 Llama 3.3 70B (Código abierto)
+                        Llama 3.3 70B ({{ i18n.t('createJob.openrouterLlamaDesc') }})
                       </option>
                       <option [value]="OpenRouterModels.GPT_4O_MINI">🤖 GPT-4o Mini</option>
                       <option [value]="OpenRouterModels.GPT_4O">🌟 GPT-4o</option>
@@ -410,7 +417,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                         [(ngModel)]="openrouterModel"
                         (ngModelChange)="saveSettings()"
                         name="openrouterModelCustom"
-                        placeholder="Ej: qwen/qwen-2.5-72b-instruct"
+                        [placeholder]="i18n.t('createJob.openrouterCustomPlaceholder')"
                         style="margin-top: 6px; font-size: 0.8rem; padding: 6px 10px;"
                       />
                     }
