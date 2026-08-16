@@ -52,7 +52,8 @@ export class FlowImageService implements IImageService {
 
       const isVideo = result.mediaType === 'video' || result.mimeType?.includes('video');
       const fileExt = isVideo ? 'mp4' : 'png';
-      const outputPath = path.join(brollDir, `escena_${sceneId}_flow.${fileExt}`);
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const outputPath = path.join(brollDir, `escena_${sceneId}_${uniqueSuffix}_flow.${fileExt}`);
 
       // Decodificar base64 y guardar en disco
       const buffer = Buffer.from(result.imageBase64, 'base64');

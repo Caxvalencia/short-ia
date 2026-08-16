@@ -652,6 +652,7 @@ function serveStream(req: Request, res: Response, videoPath: string) {
       'Accept-Ranges': 'bytes',
       'Content-Length': chunkSize,
       'Content-Type': 'video/mp4',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
     });
     fs.createReadStream(videoPath, { start, end }).pipe(res);
   } else {
@@ -659,6 +660,7 @@ function serveStream(req: Request, res: Response, videoPath: string) {
       'Content-Length': fileSize,
       'Content-Type': 'video/mp4',
       'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
     });
     fs.createReadStream(videoPath).pipe(res);
   }

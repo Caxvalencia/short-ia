@@ -215,17 +215,18 @@ import { JobService } from '../../services/job.service';
               style="position: relative; width: 220px; aspect-ratio: 9/16; margin: 0 auto; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); background: #000; box-shadow: 0 10px 25px rgba(0,0,0,0.4);"
             >
               <video
-                [src]="'/api/output/' + jobId + '/stream'"
+                [src]="'/api/output/' + jobId + '/stream?t=' + videoCacheKey"
                 style="width: 100%; height: 100%; object-fit: cover;"
                 controls
                 playsinline
+                preload="auto"
               ></video>
             </div>
 
             <!-- Acciones -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
               <a
-                [href]="'/api/output/' + jobId"
+                [href]="'/api/output/' + jobId + '?t=' + videoCacheKey"
                 download
                 class="btn-primary"
                 style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
@@ -490,6 +491,7 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   private pollInterval: any = null;
   private logInterval: any = null;
+  videoCacheKey = Date.now();
 
   constructor(private jobService: JobService) {}
 
@@ -498,6 +500,7 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
       this.status = '';
       this.logs = [];
       this.errorMsg = '';
+      this.videoCacheKey = Date.now();
       this.statusText = 'Iniciando...';
       this.startPolling();
     }
@@ -509,6 +512,7 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
 
   startPolling() {
     this.stopAll();
+    this.videoCacheKey = Date.now();
     this.pollLogs();
     this.pollInterval = setInterval(() => this.fetchStatus(), 2000);
     this.logInterval = setInterval(() => this.pollLogs(), 3000);
@@ -567,8 +571,11 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
           clearInterval(this.logInterval);
           this.logInterval = null;
 
-          if (job.status === 'done' && oldStatus !== 'done') {
-            this.playSuccessNotificationSound();
+          if (job.status === 'done') {
+            this.videoCacheKey = Date.now();
+            if (oldStatus !== 'done') {
+              this.playSuccessNotificationSound();
+            }
           }
         } else if (job.status === 'step1_done') {
           clearInterval(this.pollInterval);
