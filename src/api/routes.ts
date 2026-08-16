@@ -5,6 +5,7 @@ import path from 'path';
 
 import { jobRepository } from '../db/repository';
 import { pipelineOrchestrator } from '../pipeline/pipeline.orchestrator';
+import { configService } from '../services/config.service';
 import { FFMpegService } from '../services/ffmpeg.service';
 import { getActiveLLMProvider } from '../services/llm.factory';
 import { createTTSService } from '../services/tts.factory';
@@ -1027,10 +1028,60 @@ router.post(
       return;
     }
 
+    const escenas = job.script_json.escenas || [];
+    const escenaIdx = escenas.findIndex((e) => e.id === targetSceneId);
+
     const targetBrollIdx =
       broll_index !== undefined && broll_index !== null ? parseInt(String(broll_index), 10) : 0;
     const currentTake =
       escena.brolls && escena.brolls[targetBrollIdx] ? escena.brolls[targetBrollIdx] : null;
+
+    // Obtener otras tomas existentes en esta escena
+    const brollsList = escena.brolls || [];
+    const otherTakesInScene = brollsList
+      .map((b, idx) => ({
+        index: idx,
+        label: `Toma ${idx + 1}`,
+        descripcion_visual_broll:
+          b.descripcion_visual_broll || (idx === 0 ? escena.descripcion_visual_broll : ''),
+      }))
+      .filter((t) => t.index !== targetBrollIdx && !!t.descripcion_visual_broll?.trim());
+
+    // Si es toma 1 (> 0) y no había tomas en brollsList pero sí escena.descripcion_visual_broll
+    if (
+      targetBrollIdx > 0 &&
+      !otherTakesInScene.some((t) => t.index === 0) &&
+      escena.descripcion_visual_broll
+    ) {
+      otherTakesInScene.unshift({
+        index: 0,
+        label: 'Toma 1',
+        descripcion_visual_broll: escena.descripcion_visual_broll,
+      });
+    }
+
+    // Escenas adyacentes (anterior y siguiente)
+    const prevEscena = escenaIdx > 0 ? escenas[escenaIdx - 1] : undefined;
+    const nextEscena =
+      escenaIdx >= 0 && escenaIdx < escenas.length - 1 ? escenas[escenaIdx + 1] : undefined;
+
+    const previousScene = prevEscena
+      ? {
+          id: prevEscena.id,
+          texto_voz: prevEscena.texto_voz,
+          texto_pantalla: prevEscena.texto_pantalla,
+          descripcion_visual_broll: prevEscena.descripcion_visual_broll,
+        }
+      : undefined;
+
+    const nextScene = nextEscena
+      ? {
+          id: nextEscena.id,
+          texto_voz: nextEscena.texto_voz,
+          texto_pantalla: nextEscena.texto_pantalla,
+          descripcion_visual_broll: nextEscena.descripcion_visual_broll,
+        }
+      : undefined;
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -1044,7 +1095,14 @@ router.post(
         totalTakes: escena.brolls?.length || 1,
         existingPrompt: currentTake?.descripcion_visual_broll || escena.descripcion_visual_broll,
         promptHint: prompt_hint,
-        language: job.options_json?.language || 'es',
+        language:
+          job.options_json?.language ||
+          (job.script_json?.meta as any)?.idioma ||
+          configService.getConfig().APP_LANGUAGE ||
+          'es',
+        otherTakesInScene,
+        previousScene,
+        nextScene,
       });
 
       res.json({
