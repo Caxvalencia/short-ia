@@ -10,7 +10,7 @@
     "dev:frontend": "pnpm --prefix frontend start",
     "build:frontend": "pnpm --prefix frontend build",
     "build:extension": "mkdir -p dist && cd tools/chrome-extension && zip -r ../../dist/short-ia-extension.zip .",
-    "build": "pnpm build:frontend && tsc && tsc -p tsconfig.preload.json && tsc-alias",
+    "build": "pnpm build:frontend && tsc && tsc -p tsconfig.preload.json && tsc-alias && node -e \"require('fs').mkdirSync('dist/electron', {recursive:true}); require('fs').copyFileSync('src/electron/splash.html', 'dist/electron/splash.html');\"",
     "dev:electron": "concurrently -n \"API,FRONTEND,ELECTRON\" -c \"magenta.bold,cyan.bold,yellow.bold\" \"ts-node-dev -r tsconfig-paths/register --respawn --transpile-only src/index.ts\" \"pnpm --prefix frontend start\" \"node src/electron/run-desktop.cjs\"",
     "desktop:dev": "node src/electron/run-desktop.cjs",
     "desktop:build": "pnpm build && electron-builder --dir",
