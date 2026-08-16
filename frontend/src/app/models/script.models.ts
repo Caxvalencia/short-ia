@@ -5,6 +5,18 @@ export interface EscenaMeta {
   plataforma?: string;
 }
 
+export interface EscenaBrollItem {
+  id?: string;
+  descripcion_visual_broll: string;
+  broll_keywords?: string;
+  duracion_segundos?: number;
+  broll_path?: string;
+  broll_type?: 'video' | 'image';
+  broll_source?: string;
+  broll_provider?: string;
+  broll_preprocessed_path?: string;
+}
+
 export interface Escena {
   id: number;
   texto_voz: string;
@@ -22,6 +34,7 @@ export interface Escena {
   broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
   broll_provider?: string;
   broll_preprocessed_path?: string;
+  brolls?: EscenaBrollItem[];
   timestamps_srt?: string;
 }
 

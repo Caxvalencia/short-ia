@@ -181,6 +181,7 @@ export class IaBrollModalComponent implements OnChanges {
   @Input() jobId: string | null = null;
   @Input() sceneId: number | null = null;
   @Input() defaultPrompt = '';
+  @Input() brollIndex?: number | null = null;
   @Output() closeEvent = new EventEmitter<void>();
   @Output() generated = new EventEmitter<void>();
 
@@ -226,19 +227,25 @@ export class IaBrollModalComponent implements OnChanges {
 
     this.generating = true;
     this.jobService
-      .regenerateBrollIa(this.jobId, this.sceneId, this.prompt, this.selectedProvider)
+      .regenerateBrollIa(
+        this.jobId,
+        this.sceneId,
+        this.prompt,
+        this.selectedProvider,
+        this.brollIndex !== null && this.brollIndex !== undefined ? this.brollIndex : undefined,
+      )
       .subscribe({
         next: () => {
           const providerLabel = this.selectedProvider === 'google-flow' ? 'Google Flow' : 'Gemini';
-          this.toast.success(
-            `¡Imagen generada con ${providerLabel}! El B-roll se actualizará pronto.`,
-          );
+
+          this.toast.success(this.i18n.t('iaBroll.generatedSuccess', { provider: providerLabel }));
+
           this.generated.emit();
           this.close();
           this.generating = false;
         },
         error: (err) => {
-          this.toast.error(err.error?.error || 'Error al generar imagen con IA');
+          this.toast.error(err.error?.error || this.i18n.t('iaBroll.generateError'));
           this.generating = false;
         },
       });

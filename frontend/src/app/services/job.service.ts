@@ -77,10 +77,12 @@ export class JobService {
     sceneId: number,
     prompt: string,
     provider: string = 'gemini',
+    brollIndex?: number,
   ): Observable<any> {
     return this.http.post(`${this.apiUrl}/jobs/${id}/scenes/${sceneId}/broll/generate-ia`, {
       prompt,
       provider,
+      ...(brollIndex !== undefined ? { broll_index: brollIndex } : {}),
     });
   }
 
@@ -99,16 +101,27 @@ export class JobService {
     sceneId: number,
     downloadUrl: string,
     source: string = 'pexels',
+    brollIndex?: number,
   ): Observable<any> {
     return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll`, {
       download_url: downloadUrl,
       source,
+      ...(brollIndex !== undefined ? { broll_index: brollIndex } : {}),
     });
   }
 
-  uploadBrollLocal(jobId: string, sceneId: number, file: File): Observable<any> {
+  uploadBrollLocal(
+    jobId: string,
+    sceneId: number,
+    file: File,
+    brollIndex?: number,
+  ): Observable<any> {
     const formData = new FormData();
     formData.append('file', file);
+
+    if (brollIndex !== undefined) {
+      formData.append('broll_index', String(brollIndex));
+    }
 
     return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/upload`, formData);
   }
@@ -181,14 +194,22 @@ export class JobService {
   }
 
   // ── Media Helper ───────────────────────────────────────────────────
-  getMediaUrl(jobId: string, sceneId: number, updatedAt?: string): string {
+  getMediaUrl(jobId: string, sceneId: number, updatedAt?: string, brollIndex?: number): string {
     const t = updatedAt ? new Date(updatedAt).getTime() : new Date().getTime();
+    const brollParam = brollIndex !== undefined ? `&broll_index=${brollIndex}` : '';
 
-    return `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/media?t=${t}`;
+    return `${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/media?t=${t}${brollParam}`;
   }
 
-  isImagePreview(escena: any): boolean {
-    const path = escena.broll_preprocessed_path || escena.broll_path;
+  isImagePreview(escena: any, brollIndex?: number): boolean {
+    let path = escena.broll_preprocessed_path || escena.broll_path;
+
+    if (brollIndex !== undefined && escena.brolls && escena.brolls[brollIndex]) {
+      path =
+        escena.brolls[brollIndex].broll_path ||
+        escena.brolls[brollIndex].broll_preprocessed_path ||
+        path;
+    }
 
     if (!path) {
       return false;

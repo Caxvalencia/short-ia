@@ -14,6 +14,27 @@ export interface EscenaMeta {
   conclusion_clave?: string;
 }
 
+export interface EscenaBrollItem {
+  id?: string;
+  descripcion_visual_broll: string;
+  broll_keywords?: string;
+  duracion_segundos?: number;
+  broll_path?: string;
+  broll_type?: 'video' | 'image';
+  broll_source?:
+    | 'pexels'
+    | 'pixabay'
+    | 'picsum'
+    | 'local'
+    | 'gemini'
+    | 'google-flow'
+    | 'unsplash'
+    | 'nasa'
+    | 'coverr';
+  broll_provider?: ImageProvider;
+  broll_preprocessed_path?: string;
+}
+
 export interface Escena {
   id: number;
   texto_voz: string;
@@ -41,6 +62,8 @@ export interface Escena {
     | 'coverr';
   broll_provider?: ImageProvider;
   broll_preprocessed_path?: string;
+  // Múltiples tomas visuales dentro de una misma escena
+  brolls?: EscenaBrollItem[];
   timestamps_srt?: string;
   timestamps_json?: WordTimestamp[];
 }

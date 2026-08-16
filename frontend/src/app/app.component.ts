@@ -15,11 +15,11 @@ import { ToastService } from './services/toast.service';
 import { HttpClient } from '@angular/common/http';
 import { Download, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
+import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
 import { OnboardingWizardComponent } from './components/onboarding-wizard/onboarding-wizard.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
 import { ToastContainerComponent } from './components/toast-container/toast-container.component';
-import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-root',
@@ -215,6 +215,7 @@ import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.
       [jobId]="currentJobId()"
       [sceneId]="selectedSceneId"
       [defaultQuery]="selectedQuery"
+      [brollIndex]="selectedBrollIndex"
       (closeEvent)="isBrollSearchOpen = false"
       (selected)="onBrollSelected()"
     ></app-broll-search-modal>
@@ -225,6 +226,7 @@ import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.
       [jobId]="currentJobId()"
       [sceneId]="selectedSceneId"
       [defaultPrompt]="selectedPrompt"
+      [brollIndex]="selectedBrollIndex"
       (closeEvent)="isIaBrollOpen = false"
       (generated)="onIaBrollGenerated()"
     ></app-ia-broll-modal>
@@ -343,10 +345,12 @@ export class AppComponent {
   selectedSceneId = 0;
   selectedQuery = '';
   selectedPrompt = '';
+  selectedBrollIndex: number | null = null;
 
-  handleOpenBrollSearch(evt: { sceneId: number; query: string }) {
+  handleOpenBrollSearch(evt: { sceneId: number; query: string; brollIndex?: number }) {
     this.selectedSceneId = evt.sceneId;
     this.selectedQuery = evt.query;
+    this.selectedBrollIndex = evt.brollIndex ?? null;
     this.isBrollSearchOpen = true;
   }
 
@@ -550,9 +554,10 @@ export class AppComponent {
     });
   }
 
-  handleGenerateIaBroll(evt: { sceneId: number; prompt: string }) {
+  handleGenerateIaBroll(evt: { sceneId: number; prompt: string; brollIndex?: number }) {
     this.selectedSceneId = evt.sceneId;
     this.selectedPrompt = evt.prompt;
+    this.selectedBrollIndex = evt.brollIndex ?? null;
     this.isIaBrollOpen = true;
   }
 

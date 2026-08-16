@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -7,7 +8,7 @@ import { getAppBaseDir, getTempDir } from '../utils/paths';
 // Configurar ruta de ffmpeg: FFMPEG_PATH lo establece Electron en modo empaquetado
 if (process.env['FFMPEG_PATH']) {
   ffmpeg.setFfmpegPath(process.env['FFMPEG_PATH']);
-  logger.debug(`[FFmpegService] Using ffmpeg from FFMPEG_PATH: ${process.env['FFMPEG_PATH']}`);
+  logger.debug(i18nBackend.t('ffmpeg.usingPath', { path: process.env['FFMPEG_PATH'] }));
 }
 
 export class FFMpegService {
@@ -108,10 +109,20 @@ export class FFMpegService {
         : 5.0;
 
     logger.info(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Preprocesando clip visual ${isImage ? '(Imagen)' : '(Video)'}: ${path.basename(inputPath)}`,
+      i18nBackend.t('ffmpeg.preprocessingClip', {
+        jobId: jobId.substring(0, 8),
+        type: isImage ? '(Imagen)' : '(Video)',
+        filename: path.basename(inputPath),
+      }),
     );
     logger.debug(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Parámetros: duracion=${safeDuration}s, resolucion=${this.width}x${this.height}, fps=${this.fps}`,
+      i18nBackend.t('ffmpeg.params', {
+        jobId: jobId.substring(0, 8),
+        duration: safeDuration,
+        width: this.width,
+        height: this.height,
+        fps: this.fps,
+      }),
     );
 
     // Medir duración del video de origen para ralentización inteligente
@@ -131,7 +142,11 @@ export class FFMpegService {
         const totalFrames = Math.ceil(safeDuration * this.fps);
         const kenBurnsFilter = this.buildKenBurnsFilter(sceneId, totalFrames);
         logger.debug(
-          `[FFMpegService] [Job:${jobId.substring(0, 8)}] Ken Burns variante ${sceneId % 4} — frames: ${totalFrames}`,
+          i18nBackend.t('ffmpeg.kenBurnsVariant', {
+            jobId: jobId.substring(0, 8),
+            variant: sceneId % 4,
+            frames: totalFrames,
+          }),
         );
         command.videoFilters([kenBurnsFilter]);
       } else {
@@ -146,14 +161,23 @@ export class FFMpegService {
             ptsFactor = rawRatio;
 
             logger.info(
-              `[FFMpegService] [Job:${jobId.substring(0, 8)}] Video original dura ${sourceDuration.toFixed(2)}s < escena de ${safeDuration.toFixed(2)}s. Aplicando ralentización de ${ptsFactor.toFixed(2)}x (setpts) para abarcar toda la escena.`,
+              i18nBackend.t('ffmpeg.videoSlowdownSetpts', {
+                jobId: jobId.substring(0, 8),
+                sourceDuration: sourceDuration.toFixed(2),
+                targetDuration: safeDuration.toFixed(2),
+                ptsFactor: ptsFactor.toFixed(2),
+              }),
             );
           } else {
             // Si la diferencia es mayor (ej: video 3s para escena 10s), ralentizar 2.0x y repetir en bucle
             ptsFactor = 2.0;
 
             logger.info(
-              `[FFMpegService] [Job:${jobId.substring(0, 8)}] Video original dura ${sourceDuration.toFixed(2)}s << escena de ${safeDuration.toFixed(2)}s. Aplicando ralentización de 2.0x (setpts) + bucle (-stream_loop).`,
+              i18nBackend.t('ffmpeg.videoSlowdownLoop', {
+                jobId: jobId.substring(0, 8),
+                sourceDuration: sourceDuration.toFixed(2),
+                targetDuration: safeDuration.toFixed(2),
+              }),
             );
           }
         }
@@ -184,24 +208,36 @@ export class FFMpegService {
         if (variant === 1) {
           // Zoom Cut simple (12% acercamiento a la mitad del video / a los 1.5s)
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Cut a los 1.5s para escena ${sceneId}`,
+            i18nBackend.t('ffmpeg.zoomCut', {
+              jobId: jobId.substring(0, 8),
+              sceneId,
+            }),
           );
           zpFilter = `zoompan=z='if(gte(time,1.5),1.12,1.0)':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 2) {
           // Zoom Cut doble (10% acercamiento al 1.0s y 20% al 2.5s)
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Double Zoom Cut a los 1s y 2.5s para escena ${sceneId}`,
+            i18nBackend.t('ffmpeg.doubleZoomCut', {
+              jobId: jobId.substring(0, 8),
+              sceneId,
+            }),
           );
           zpFilter = `zoompan=z='if(gte(time,2.5),1.2,if(gte(time,1.0),1.1,1.0))':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else if (variant === 3) {
           // Slow Zoom-In suave (de 0% a 12% de zoom continuo)
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Slow Zoom-In continuo (Ken Burns video) para escena ${sceneId}`,
+            i18nBackend.t('ffmpeg.slowZoomIn', {
+              jobId: jobId.substring(0, 8),
+              sceneId,
+            }),
           );
           zpFilter = `zoompan=z='1.0+0.12*time/${Math.max(safeDuration, 0.1)}':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         } else {
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Aplicando Zoom Fijo base para escena ${sceneId}`,
+            i18nBackend.t('ffmpeg.fixedZoom', {
+              jobId: jobId.substring(0, 8),
+              sceneId,
+            }),
           );
           zpFilter = `zoompan=z='1.05':x='${cx}':y='${cy}':d=1:s=${this.width}x${this.height}:fps=${this.fps}`;
         }
@@ -229,17 +265,28 @@ export class FFMpegService {
 
       command
         .on('start', (cmdline) => {
-          logger.debug(`[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg: ${cmdline}`);
+          logger.debug(
+            i18nBackend.t('ffmpeg.cmdStart', {
+              jobId: jobId.substring(0, 8),
+              action: '',
+              cmdline,
+            }),
+          );
         })
         .on('end', () => {
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Preprocesamiento finalizado para: ${path.basename(outputPath)}`,
+            i18nBackend.t('ffmpeg.preprocessFinished', {
+              jobId: jobId.substring(0, 8),
+              filename: path.basename(outputPath),
+            }),
           );
           resolve();
         })
         .on('error', (err) => {
           logger.error(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Error en FFmpeg al preprocesar clip:`,
+            i18nBackend.t('ffmpeg.preprocessError', {
+              jobId: jobId.substring(0, 8),
+            }),
             err,
           );
           reject(err);
@@ -259,7 +306,10 @@ export class FFMpegService {
     jobId: string,
   ): Promise<void> {
     logger.debug(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Ensamblando video y audio para escena: ${path.basename(outputPath)}`,
+      i18nBackend.t('ffmpeg.assemblingScene', {
+        jobId: jobId.substring(0, 8),
+        filename: path.basename(outputPath),
+      }),
     );
 
     return new Promise<void>((resolve, reject) => {
@@ -277,7 +327,11 @@ export class FFMpegService {
         ])
         .on('start', (cmdline) => {
           logger.debug(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg (assemble): ${cmdline}`,
+            i18nBackend.t('ffmpeg.cmdStart', {
+              jobId: jobId.substring(0, 8),
+              action: ' (assemble)',
+              cmdline,
+            }),
           );
         })
         .on('end', () => {
@@ -285,7 +339,9 @@ export class FFMpegService {
         })
         .on('error', (err) => {
           logger.error(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Error al ensamblar escena:`,
+            i18nBackend.t('ffmpeg.assembleError', {
+              jobId: jobId.substring(0, 8),
+            }),
             err,
           );
           reject(err);
@@ -300,17 +356,26 @@ export class FFMpegService {
    */
   async concatClips(clipPaths: string[], outputPath: string, jobId: string): Promise<void> {
     logger.info(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Concatenando ${clipPaths.length} clips de video...`,
+      i18nBackend.t('ffmpeg.concatClips', {
+        jobId: jobId.substring(0, 8),
+        count: clipPaths.length,
+      }),
     );
 
     const tempDir = getTempDir();
-    const listFilePath = path.join(tempDir, `concat_${jobId}.txt`);
+    const listFilePath = path.join(
+      tempDir,
+      `concat_${jobId}_${Date.now()}_${Math.floor(Math.random() * 10000)}.txt`,
+    );
 
     // Crear el archivo de lista de clips para el demuxer concat
     const fileContent = clipPaths.map((p) => `file '${path.resolve(p)}'`).join('\n');
     fs.writeFileSync(listFilePath, fileContent, 'utf-8');
     logger.debug(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Creado archivo de lista concat en: ${listFilePath}`,
+      i18nBackend.t('ffmpeg.concatListCreated', {
+        jobId: jobId.substring(0, 8),
+        path: listFilePath,
+      }),
     );
 
     return new Promise<void>((resolve, reject) => {
@@ -319,12 +384,19 @@ export class FFMpegService {
         .outputOptions(['-c', 'copy']) // Copiado de streams directo sin re-codificación
         .on('start', (cmdline) => {
           logger.debug(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg (concat): ${cmdline}`,
+            i18nBackend.t('ffmpeg.cmdStart', {
+              jobId: jobId.substring(0, 8),
+              action: ' (concat)',
+              cmdline,
+            }),
           );
         })
         .on('end', () => {
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Concatenación finalizada en: ${outputPath}`,
+            i18nBackend.t('ffmpeg.concatFinished', {
+              jobId: jobId.substring(0, 8),
+              path: outputPath,
+            }),
           );
           // Limpiar archivo de lista
           fs.unlinkSync(listFilePath);
@@ -332,7 +404,9 @@ export class FFMpegService {
         })
         .on('error', (err) => {
           logger.error(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Error al concatenar clips:`,
+            i18nBackend.t('ffmpeg.concatError', {
+              jobId: jobId.substring(0, 8),
+            }),
             err,
           );
           // Intentar limpiar el archivo si hay error
@@ -356,11 +430,16 @@ export class FFMpegService {
     bgmVolume = 0.45,
   ): Promise<void> {
     logger.info(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Quemando subtítulos consolidados en el video final...`,
+      i18nBackend.t('ffmpeg.burningSubtitles', {
+        jobId: jobId.substring(0, 8),
+      }),
     );
     if (bgmPath && fs.existsSync(bgmPath)) {
       logger.info(
-        `[FFMpegService] [Job:${jobId.substring(0, 8)}] Mezclando música de fondo (BGM): ${path.basename(bgmPath)} con autoducking...`,
+        i18nBackend.t('ffmpeg.mixingBgm', {
+          jobId: jobId.substring(0, 8),
+          filename: path.basename(bgmPath),
+        }),
       );
     }
 
@@ -368,7 +447,10 @@ export class FFMpegService {
     // para evitar fallos de escape de caracteres de FFmpeg
     const relativeSrtPath = path.relative(getAppBaseDir(), srtPath);
     logger.debug(
-      `[FFMpegService] [Job:${jobId.substring(0, 8)}] Ruta relativa subtítulos para FFmpeg: "${relativeSrtPath}"`,
+      i18nBackend.t('ffmpeg.relativeSrtPath', {
+        jobId: jobId.substring(0, 8),
+        path: relativeSrtPath,
+      }),
     );
 
     return new Promise<void>((resolve, reject) => {
@@ -447,18 +529,27 @@ export class FFMpegService {
       command
         .on('start', (cmdline) => {
           logger.debug(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Comando FFmpeg (burn subtitles): ${cmdline}`,
+            i18nBackend.t('ffmpeg.cmdStart', {
+              jobId: jobId.substring(0, 8),
+              action: ' (burn subtitles)',
+              cmdline,
+            }),
           );
         })
         .on('end', () => {
           logger.info(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Subtítulos quemados (y mezcla de audio) exitosamente en: ${outputPath}`,
+            i18nBackend.t('ffmpeg.burnFinished', {
+              jobId: jobId.substring(0, 8),
+              path: outputPath,
+            }),
           );
           resolve();
         })
         .on('error', (err) => {
           logger.error(
-            `[FFMpegService] [Job:${jobId.substring(0, 8)}] Error al procesar render final:`,
+            i18nBackend.t('ffmpeg.burnError', {
+              jobId: jobId.substring(0, 8),
+            }),
             err,
           );
           reject(err);

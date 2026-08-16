@@ -234,6 +234,7 @@ export class BrollSearchModalComponent {
   @Input() jobId: string | null = null;
   @Input() sceneId: number | null = null;
   @Input() defaultQuery = '';
+  @Input() brollIndex?: number | null = null;
   @Output() closeEvent = new EventEmitter<void>();
   @Output() selected = new EventEmitter<void>();
 
@@ -274,7 +275,7 @@ export class BrollSearchModalComponent {
           this.searched = true;
         },
         error: (err) => {
-          this.toast.error(err.error?.error || 'Error al buscar videos de stock');
+          this.toast.error(err.error?.error || this.i18n.t('brollSearch.searchError'));
           this.searching = false;
           this.searched = true;
         },
@@ -284,15 +285,21 @@ export class BrollSearchModalComponent {
   selectVideo(result: any) {
     if (!this.jobId || this.sceneId === null) return;
     this.jobService
-      .selectBrollVideo(this.jobId, this.sceneId, result.download_url, result.source)
+      .selectBrollVideo(
+        this.jobId,
+        this.sceneId,
+        result.download_url,
+        result.source,
+        this.brollIndex !== null && this.brollIndex !== undefined ? this.brollIndex : undefined,
+      )
       .subscribe({
         next: () => {
-          this.toast.success('¡B-Roll asignado a la escena!');
+          this.toast.success(this.i18n.t('brollSearch.assignedSuccess'));
           this.selected.emit();
           this.close();
         },
         error: (err) => {
-          this.toast.error(err.error?.error || 'Error al asignar B-Roll');
+          this.toast.error(err.error?.error || this.i18n.t('brollSearch.assignedError'));
         },
       });
   }

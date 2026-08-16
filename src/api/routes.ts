@@ -940,6 +940,7 @@ router.put('/jobs/:id/scenes/:sceneId', (req: Request, res: Response) => {
       typeof body.broll_keywords === 'string'
         ? body.broll_keywords.trim()
         : origEscena.broll_keywords,
+    brolls: Array.isArray(body.brolls) ? body.brolls : origEscena.brolls,
   };
 
   const updatedScript = { ...job.script_json, escenas: updatedEscenas };
@@ -959,7 +960,11 @@ router.put('/jobs/:id/scenes/:sceneId', (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, res: Response) => {
   const { id, sceneId } = req.params;
-  const { prompt, provider } = req.body as { prompt?: string; provider?: string };
+  const { prompt, provider, broll_index } = req.body as {
+    prompt?: string;
+    provider?: string;
+    broll_index?: number | string;
+  };
 
   const job = jobRepository.findById(id!);
 
@@ -985,8 +990,34 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
   }
 
   const targetEscena = job.script_json.escenas[escenaIndex]!;
-  const promptToUse =
+  const targetBrollIdx =
+    broll_index !== undefined && broll_index !== null
+      ? parseInt(String(broll_index), 10)
+      : undefined;
+
+  let promptToUse =
     prompt && prompt.trim() !== '' ? prompt.trim() : targetEscena.descripcion_visual_broll;
+  let targetDuration = targetEscena.duracion_escena_segundos;
+
+  if (
+    targetBrollIdx !== undefined &&
+    !isNaN(targetBrollIdx) &&
+    targetEscena.brolls &&
+    targetEscena.brolls[targetBrollIdx]
+  ) {
+    const bItem = targetEscena.brolls[targetBrollIdx]!;
+
+    if (!prompt || prompt.trim() === '') {
+      promptToUse = bItem.descripcion_visual_broll || targetEscena.descripcion_visual_broll;
+    }
+
+    if (bItem.duracion_segundos) {
+      targetDuration = bItem.duracion_segundos;
+    } else {
+      targetDuration =
+        targetEscena.duracion_escena_segundos / Math.max(1, targetEscena.brolls.length);
+    }
+  }
 
   const activeProvider = provider ?? 'gemini';
 
@@ -1006,20 +1037,50 @@ router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', async (req: Request, 
       promptToUse,
       targetSceneId,
       job.id,
-      targetEscena.duracion_escena_segundos,
+      targetDuration,
       aspectRatio,
     );
 
     // Actualizar la escena en el guión
     const updatedEscenas = [...job.script_json.escenas];
+    const currentEscena = updatedEscenas[escenaIndex]!;
+
+    let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
+    if (
+      targetBrollIdx !== undefined &&
+      !isNaN(targetBrollIdx) &&
+      updatedBrolls &&
+      updatedBrolls[targetBrollIdx]
+    ) {
+      updatedBrolls[targetBrollIdx] = {
+        ...updatedBrolls[targetBrollIdx]!,
+        descripcion_visual_broll: promptToUse,
+        broll_path: brollResult.file_path,
+        broll_type: brollResult.type,
+        broll_source: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
+        broll_provider: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
+        broll_preprocessed_path: undefined,
+      };
+    }
+
     updatedEscenas[escenaIndex] = {
-      ...updatedEscenas[escenaIndex]!,
-      descripcion_visual_broll: promptToUse,
-      broll_path: brollResult.file_path,
-      broll_type: brollResult.type,
+      ...currentEscena,
+      descripcion_visual_broll:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? promptToUse
+          : currentEscena.descripcion_visual_broll,
+      broll_path:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? brollResult.file_path
+          : currentEscena.broll_path || brollResult.file_path,
+      broll_type:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? brollResult.type
+          : currentEscena.broll_type || brollResult.type,
       broll_source: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
       broll_provider: activeProvider === 'google-flow' ? 'google-flow' : 'gemini',
       broll_preprocessed_path: undefined, // forzar re-procesamiento
+      brolls: updatedBrolls,
     };
 
     const updatedScript = {
@@ -1458,7 +1519,10 @@ router.get('/broll/search', async (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Response) => {
   const { id, sceneId } = req.params;
-  const { download_url } = req.body as { download_url?: string };
+  const { download_url, broll_index } = req.body as {
+    download_url?: string;
+    broll_index?: number | string;
+  };
 
   if (!download_url) {
     res.status(400).json({ error: 'El campo "download_url" es requerido en el cuerpo' });
@@ -1483,6 +1547,11 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
     return;
   }
 
+  const targetBrollIdx =
+    broll_index !== undefined && broll_index !== null
+      ? parseInt(String(broll_index), 10)
+      : undefined;
+
   try {
     // 1. Asegurar directorios temporales
     const tempDir = getTempDir();
@@ -1491,22 +1560,46 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
       fs.mkdirSync(brollDir, { recursive: true });
     }
 
-    const localBrollPath = path.join(brollDir, `escena_${targetSceneId}.mp4`);
+    const localBrollPath =
+      targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
+        ? path.join(brollDir, `escena_${targetSceneId}_toma_${targetBrollIdx + 1}.mp4`)
+        : path.join(brollDir, `escena_${targetSceneId}.mp4`);
 
-    // 2. Descargar el video de Pexels
+    // 2. Descargar el video de Stock
     const { PexelsService } = require('../services/pexels.service');
     const pexelsService = new PexelsService();
     await pexelsService.downloadFile(download_url, localBrollPath, job.id);
 
     // 3. Actualizar la ruta en el script del Job
     const updatedEscenas = [...job.script_json.escenas];
+    const currentEscena = updatedEscenas[escenaIndex]!;
+
+    let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
+    if (
+      targetBrollIdx !== undefined &&
+      !isNaN(targetBrollIdx) &&
+      updatedBrolls &&
+      updatedBrolls[targetBrollIdx]
+    ) {
+      updatedBrolls[targetBrollIdx] = {
+        ...updatedBrolls[targetBrollIdx]!,
+        broll_path: localBrollPath,
+        broll_type: 'video',
+        broll_source: req.body?.source === 'pixabay' ? 'pixabay' : 'pexels',
+        broll_preprocessed_path: undefined,
+      };
+    }
+
     updatedEscenas[escenaIndex] = {
-      ...updatedEscenas[escenaIndex]!,
-      broll_path: localBrollPath,
+      ...currentEscena,
+      broll_path:
+        targetBrollIdx === undefined || targetBrollIdx === 0
+          ? localBrollPath
+          : currentEscena.broll_path || localBrollPath,
       broll_type: 'video',
       broll_source: req.body?.source === 'pixabay' ? 'pixabay' : 'pexels',
-      // Forzar que se invalide el clip preprocesado anterior para que FFmpeg lo re-genere
       broll_preprocessed_path: undefined,
+      brolls: updatedBrolls,
     };
 
     const updatedScript = {
@@ -1519,8 +1612,6 @@ router.post('/jobs/:id/scenes/:sceneId/broll', async (req: Request, res: Respons
     // 4. Si el video ya fue renderizado o falló, relanzar automáticamente el renderizado
     const reTrigger = ['done', 'failed', 'step6_render', 'step5_done'].includes(job.status);
     if (reTrigger) {
-      // Poner estado en step1_done para que la orquestación continúe desde el audio/broll
-      // Se usa el guión existente para preservar ediciones y opciones del usuario.
       jobRepository.updateStatus(job.id, 'step1_done');
       void pipelineOrchestrator.resume(job.id, updatedScript, {
         topic: job.topic,
@@ -1568,6 +1659,11 @@ router.post(
       return;
     }
 
+    const targetBrollIdx =
+      req.body.broll_index !== undefined && req.body.broll_index !== null
+        ? parseInt(String(req.body.broll_index), 10)
+        : undefined;
+
     const originalExt = path.extname(req.file.originalname).toLowerCase();
     const isImage = req.file.mimetype.startsWith('image/');
     const ext = originalExt || (isImage ? '.jpg' : '.mp4');
@@ -1580,16 +1676,41 @@ router.post(
       const tempDir = getTempDir();
       const brollDir = path.resolve(tempDir, job.id, 'broll');
       await fs.promises.mkdir(brollDir, { recursive: true });
-      const localBrollPath = path.join(brollDir, `escena_${targetSceneId}_local${ext}`);
+      const localBrollPath =
+        targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
+          ? path.join(brollDir, `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_local${ext}`)
+          : path.join(brollDir, `escena_${targetSceneId}_local${ext}`);
       await fs.promises.writeFile(localBrollPath, req.file.buffer);
 
       const updatedEscenas = [...job.script_json.escenas];
+      const currentEscena = updatedEscenas[escenaIndex]!;
+
+      let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
+      if (
+        targetBrollIdx !== undefined &&
+        !isNaN(targetBrollIdx) &&
+        updatedBrolls &&
+        updatedBrolls[targetBrollIdx]
+      ) {
+        updatedBrolls[targetBrollIdx] = {
+          ...updatedBrolls[targetBrollIdx]!,
+          broll_path: localBrollPath,
+          broll_type: isImage ? 'image' : 'video',
+          broll_source: 'local',
+          broll_preprocessed_path: undefined,
+        };
+      }
+
       updatedEscenas[escenaIndex] = {
-        ...updatedEscenas[escenaIndex]!,
-        broll_path: localBrollPath,
+        ...currentEscena,
+        broll_path:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? localBrollPath
+            : currentEscena.broll_path || localBrollPath,
         broll_type: isImage ? 'image' : 'video',
         broll_source: 'local',
         broll_preprocessed_path: undefined,
+        brolls: updatedBrolls,
       };
 
       const updatedScript = {

@@ -46,110 +46,223 @@ export async function runStep3Broll(
       const sceneProvider =
         escena.broll_provider ?? options?.image_provider ?? guion.options?.image_provider;
       const imageService = createImageService(sceneProvider);
-      let result;
 
-      if (
-        escena.broll_path &&
-        fs.existsSync(escena.broll_path) &&
-        fs.statSync(escena.broll_path).size > 0
-      ) {
-        log.info(
-          `[Escena ${escena.id}] B-Roll ya existe en ${escena.broll_path}. Saltando adquisición.`,
-        );
-        result = {
-          scene_id: escena.id,
-          file_path: escena.broll_path,
-          type:
-            escena.broll_type ||
-            ((filePath) => {
-              const ext = fs.existsSync(filePath) ? path.extname(filePath).toLowerCase() : '';
-              return ext === '.jpg' || ext === '.jpeg' || ext === '.png' ? 'image' : 'video';
-            })(escena.broll_path),
-        };
-      } else {
+      const acquireResource = async (
+        desc: string,
+        keywords: string | undefined,
+        duration: number,
+        indexSuffix: string,
+        existingPath?: string,
+        existingType?: 'video' | 'image',
+      ) => {
+        if (existingPath && fs.existsSync(existingPath) && fs.statSync(existingPath).size > 0) {
+          log.info(
+            i18nBackend.t('pipeline.step3BrollExists', {
+              sceneId: escena.id,
+              indexSuffix,
+              path: existingPath,
+            }),
+          );
+
+          return {
+            file_path: existingPath,
+            type:
+              existingType ||
+              ((filePath) => {
+                const ext = fs.existsSync(filePath) ? path.extname(filePath).toLowerCase() : '';
+
+                return ext === '.jpg' || ext === '.jpeg' || ext === '.png' ? 'image' : 'video';
+              })(existingPath),
+            source: escena.broll_source,
+            keywords: keywords,
+          };
+        }
+
         // 1. Buscar en la biblioteca de B-Roll reutilizable
-        const cachedItem = libraryRepository.findBroll(escena.descripcion_visual_broll);
+        const cachedItem = libraryRepository.findBroll(desc);
         if (
           cachedItem &&
           fs.existsSync(cachedItem.file_path) &&
           fs.statSync(cachedItem.file_path).size > 0
         ) {
           log.info(
-            `[Escena ${escena.id}] [Librería] Encontrado recurso B-Roll coincidente en librería: ${cachedItem.file_path}.`,
+            i18nBackend.t('pipeline.step3LibraryFound', {
+              sceneId: escena.id,
+              indexSuffix,
+              path: cachedItem.file_path,
+            }),
           );
 
           const baseTemp = getTempDir();
           const jobBrollDir = path.resolve(baseTemp, jobId, 'broll');
+
           if (!fs.existsSync(jobBrollDir)) {
             fs.mkdirSync(jobBrollDir, { recursive: true });
           }
 
           const fileExt = path.extname(cachedItem.file_path);
-          const localBrollPath = path.join(jobBrollDir, `escena_${escena.id}${fileExt}`);
+          const localBrollPath = path.join(
+            jobBrollDir,
+            `escena_${escena.id}${indexSuffix.replace(/[^a-zA-Z0-9_]/g, '_')}${fileExt}`,
+          );
 
           fs.copyFileSync(cachedItem.file_path, localBrollPath);
           log.info(
-            `[Escena ${escena.id}] [Librería] Copiado clip de librería a: ${localBrollPath}`,
+            i18nBackend.t('pipeline.step3LibraryCopied', {
+              sceneId: escena.id,
+              indexSuffix,
+              path: localBrollPath,
+            }),
           );
 
-          result = {
-            scene_id: escena.id,
+          return {
             file_path: localBrollPath,
-            type: cachedItem.type,
+            type: cachedItem.type as 'video' | 'image',
             source: cachedItem.provider as any,
+            keywords: keywords,
           };
-        } else {
-          log.info(
-            `[Escena ${escena.id}] Buscando B-Roll para: "${escena.descripcion_visual_broll.substring(0, 50)}..."`,
-          );
-          result = await imageService.getBroll(
-            escena.descripcion_visual_broll,
-            escena.id,
-            jobId,
-            escena.duracion_escena_segundos,
-            guion.options?.video?.aspect_ratio,
-            escena.broll_keywords,
-          );
-
-          // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro
-          try {
-            const libraryDir = path.resolve('./resources/library');
-            if (!fs.existsSync(libraryDir)) {
-              fs.mkdirSync(libraryDir, { recursive: true });
-            }
-
-            const fileExt = path.extname(result.file_path);
-            const { v4: uuidv4 } = require('uuid');
-            const cachedFilename = `broll_${uuidv4()}${fileExt}`;
-            const cachedFilePath = path.join(libraryDir, cachedFilename);
-
-            fs.copyFileSync(result.file_path, cachedFilePath);
-            libraryRepository.save({
-              type: result.type,
-              text_key: escena.descripcion_visual_broll,
-              provider: (result as any).source ?? sceneProvider,
-              file_path: cachedFilePath,
-            });
-            log.info(`[Escena ${escena.id}] [Librería] Registrado nuevo B-Roll en la biblioteca.`);
-          } catch (libErr) {
-            log.warn(
-              `[Escena ${escena.id}] [Librería] No se pudo guardar el B-Roll en la biblioteca: ${libErr}`,
-            );
-          }
         }
-      }
 
-      log.info(
-        `[Escena ${escena.id}] Recurso visual adquirido: (${result.type}) en ${result.file_path}`,
-      );
+        log.info(
+          i18nBackend.t('pipeline.step3SearchingBroll', {
+            sceneId: escena.id,
+            indexSuffix,
+            desc: desc.substring(0, 50),
+          }),
+        );
 
-      escenasActualizadas[i] = {
-        ...escena,
-        broll_keywords: escena.broll_keywords || result.keywords,
-        broll_path: result.file_path,
-        broll_type: result.type,
-        broll_source: (result as any).source ?? escena.broll_source,
+        const acquired = await imageService.getBroll(
+          desc,
+          escena.id,
+          jobId,
+          duration,
+          guion.options?.video?.aspect_ratio,
+          keywords,
+        );
+
+        // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro
+        try {
+          const libraryDir = path.resolve('./resources/library');
+
+          if (!fs.existsSync(libraryDir)) {
+            fs.mkdirSync(libraryDir, { recursive: true });
+          }
+
+          const fileExt = path.extname(acquired.file_path);
+          const { v4: uuidv4 } = require('uuid');
+          const cachedFilename = `broll_${uuidv4()}${fileExt}`;
+          const cachedFilePath = path.join(libraryDir, cachedFilename);
+
+          fs.copyFileSync(acquired.file_path, cachedFilePath);
+
+          libraryRepository.save({
+            type: acquired.type,
+            text_key: desc,
+            provider: (acquired as any).source ?? sceneProvider,
+            file_path: cachedFilePath,
+          });
+
+          log.info(
+            i18nBackend.t('pipeline.step3LibrarySaved', {
+              sceneId: escena.id,
+              indexSuffix,
+            }),
+          );
+        } catch (libErr) {
+          log.warn(
+            i18nBackend.t('pipeline.step3LibrarySaveError', {
+              sceneId: escena.id,
+              indexSuffix,
+              error: String(libErr),
+            }),
+          );
+        }
+
+        return acquired;
       };
+
+      // Si la escena tiene múltiples brolls definidos
+      if (escena.brolls && escena.brolls.length > 0) {
+        const updatedBrolls = [...escena.brolls];
+        const defaultDuration = escena.duracion_escena_segundos / Math.max(1, updatedBrolls.length);
+
+        for (let bIdx = 0; bIdx < updatedBrolls.length; bIdx++) {
+          const brollItem = updatedBrolls[bIdx];
+          const bDuration = brollItem.duracion_segundos || defaultDuration;
+          const bDesc = brollItem.descripcion_visual_broll || escena.descripcion_visual_broll;
+          const bKeywords = brollItem.broll_keywords || escena.broll_keywords;
+
+          const res = await acquireResource(
+            bDesc,
+            bKeywords,
+            bDuration,
+            `_toma_${bIdx + 1}`,
+            brollItem.broll_path,
+            brollItem.broll_type,
+          );
+
+          updatedBrolls[bIdx] = {
+            ...brollItem,
+            id: brollItem.id || `broll_${bIdx}`,
+            descripcion_visual_broll: bDesc,
+            broll_keywords: bKeywords,
+            duracion_segundos: bDuration,
+            broll_path: res.file_path,
+            broll_type: res.type,
+            broll_source: (res as any).source ?? brollItem.broll_source ?? escena.broll_source,
+            broll_provider: brollItem.broll_provider ?? sceneProvider,
+          };
+        }
+
+        const primary = updatedBrolls[0];
+        escenasActualizadas[i] = {
+          ...escena,
+          brolls: updatedBrolls,
+          broll_keywords: primary.broll_keywords || escena.broll_keywords,
+          broll_path: primary.broll_path,
+          broll_type: primary.broll_type,
+          broll_source: primary.broll_source,
+          broll_provider: primary.broll_provider,
+        };
+      } else {
+        // Escena estándar con un solo recurso visual
+        const res = await acquireResource(
+          escena.descripcion_visual_broll,
+          escena.broll_keywords,
+          escena.duracion_escena_segundos,
+          '',
+          escena.broll_path,
+          escena.broll_type,
+        );
+
+        log.info(
+          i18nBackend.t('pipeline.step3ResourceAcquired', {
+            sceneId: escena.id,
+            type: res.type,
+            path: res.file_path,
+          }),
+        );
+
+        const singleBrollItem = {
+          id: 'broll_0',
+          descripcion_visual_broll: escena.descripcion_visual_broll,
+          broll_keywords: escena.broll_keywords || res.keywords,
+          duracion_segundos: escena.duracion_escena_segundos,
+          broll_path: res.file_path,
+          broll_type: res.type,
+          broll_source: (res as any).source ?? escena.broll_source,
+          broll_provider: sceneProvider,
+        };
+
+        escenasActualizadas[i] = {
+          ...escena,
+          brolls: [singleBrollItem],
+          broll_keywords: escena.broll_keywords || res.keywords,
+          broll_path: res.file_path,
+          broll_type: res.type,
+          broll_source: (res as any).source ?? escena.broll_source,
+        };
+      }
     }
 
     const guionActualizado: Guion = {
@@ -161,16 +274,16 @@ export async function runStep3Broll(
     jobRepository.updateScript(jobId, guionActualizado);
     jobRepository.updateStatus(jobId, 'step3_done');
 
-    log.info('Paso 3 completado exitosamente ✓');
+    log.info(i18nBackend.t('pipeline.stepSuccess', { step: 3 }));
 
     return { guion: guionActualizado };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    log.error(`Paso 3 FALLIDO: ${errMsg}`);
+    log.error(i18nBackend.t('pipeline.stepFailed', { step: 3, error: errMsg }));
 
     jobRepository.markFailed(jobId, `[Paso 3] ${errMsg}`);
     // await cleanupJobTemp(jobId);
 
-    throw new Error(`[Paso 3 - Adquisición de B-Roll] ${errMsg}`);
+    throw new Error(i18nBackend.t('pipeline.step3FailedTitle', { error: errMsg }));
   }
 }

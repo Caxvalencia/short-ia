@@ -129,6 +129,19 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     step2VoiceCadence:
       '[Cena {sceneId}] Cadência de voz dentro do alcance esperado (+{diff}s). Duração ajustada para {duration}s',
     step2VideoDuration: 'Etapa 2 concluída com sucesso ✓. Nova duração total do vídeo: {duration}s',
+    step3BrollExists:
+      '[Cena {sceneId}{indexSuffix}] B-Roll já existe em {path}. Ignorando aquisição.',
+    step3LibraryFound:
+      '[Cena {sceneId}{indexSuffix}] [Biblioteca] Recurso B-Roll correspondente encontrado: {path}.',
+    step3LibraryCopied:
+      '[Cena {sceneId}{indexSuffix}] [Biblioteca] Clipe da biblioteca copiado para: {path}',
+    step3SearchingBroll: '[Cena {sceneId}{indexSuffix}] Buscando B-Roll para: "{desc}..."',
+    step3LibrarySaved:
+      '[Cena {sceneId}{indexSuffix}] [Biblioteca] Novo B-Roll registrado na biblioteca.',
+    step3LibrarySaveError:
+      '[Cena {sceneId}{indexSuffix}] [Biblioteca] Não foi possível salvar o B-Roll na biblioteca: {error}',
+    step3ResourceAcquired: '[Cena {sceneId}] Recurso visual adquirido: ({type}) em {path}',
+    step3FailedTitle: '[Etapa 3 - Aquisição de B-Roll] {error}',
     step4MissingAudio:
       'Dados de áudio ausentes para a cena {sceneId}. Por favor, verifique a etapa 2.',
     step4SubtitlesExist: '[Cena {sceneId}] Legendas já existem em {path}. Ignorando transcrição.',
@@ -138,6 +151,12 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     step4ConsolidatedAss: 'Arquivo ASS consolidado salvo em: {path}',
     step5MissingBroll:
       'Arquivo B-Roll ausente para a cena {sceneId}. Por favor, verifique a etapa 3.',
+    step5PreprocessingMultiTakes:
+      '[Cena {sceneId}] Pré-processando {count} tomadas visuais múltiplas (duração total do áudio: {duration}s)...',
+    step5MissingBrollTake: 'Arquivo B-Roll ausente na tomada {takeIndex} da cena {sceneId}.',
+    step5FormattingTake:
+      '[Cena {sceneId} - Tomada {takeIndex}/{totalTakes}] Formatando clipe ({type}, {duration}s): {filename}',
+    step5ConcatenatingTakes: '[Cena {sceneId}] Concatenando {count} tomadas no clipe da cena...',
     step5FormattingClip: '[Cena {sceneId}] Formatando clipe: {filename}',
     step5ClipPreprocessed:
       '[Cena {sceneId}] Clipe já pré-processado em {path}. Ignorando pré-processamento.',
@@ -145,6 +164,44 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     cleanupTemp: 'Limpando arquivos temporários do Job...',
     skipCleanup:
       'Ignorando a limpeza de arquivos temporários (CLEANUP_ON_COMPLETE=false) para permitir edição futura.',
+  },
+  ffmpeg: {
+    usingPath: '[FFmpegService] Usando ffmpeg de FFMPEG_PATH: {path}',
+    preprocessingClip:
+      '[FFMpegService] [Job:{jobId}] Pré-processando clipe visual {type}: {filename}',
+    params:
+      '[FFMpegService] [Job:{jobId}] Parâmetros: duracao={duration}s, resolucao={width}x{height}, fps={fps}',
+    kenBurnsVariant:
+      '[FFMpegService] [Job:{jobId}] Variante Ken Burns {variant} — frames: {frames}',
+    videoSlowdownSetpts:
+      '[FFMpegService] [Job:{jobId}] Vídeo original dura {sourceDuration}s < cena de {targetDuration}s. Aplicando desaceleração de {ptsFactor}x (setpts) para cobrir toda a cena.',
+    videoSlowdownLoop:
+      '[FFMpegService] [Job:{jobId}] Vídeo original dura {sourceDuration}s << cena de {targetDuration}s. Aplicando desaceleração de 2.0x (setpts) + loop (-stream_loop).',
+    zoomCut: '[FFMpegService] [Job:{jobId}] Aplicando Zoom Cut aos 1.5s para a cena {sceneId}',
+    doubleZoomCut:
+      '[FFMpegService] [Job:{jobId}] Aplicando Double Zoom Cut a 1s e 2.5s para a cena {sceneId}',
+    slowZoomIn:
+      '[FFMpegService] [Job:{jobId}] Aplicando Slow Zoom-In contínuo (Ken Burns vídeo) para a cena {sceneId}',
+    fixedZoom: '[FFMpegService] [Job:{jobId}] Aplicando Zoom Fixo base para a cena {sceneId}',
+    cmdStart: '[FFMpegService] [Job:{jobId}] Comando FFmpeg{action}: {cmdline}',
+    preprocessFinished:
+      '[FFMpegService] [Job:{jobId}] Pré-processamento concluído para: {filename}',
+    preprocessError: '[FFMpegService] [Job:{jobId}] Erro no FFmpeg ao pré-processar clipe:',
+    assemblingScene: '[FFMpegService] [Job:{jobId}] Montando vídeo e áudio para a cena: {filename}',
+    assembleError: '[FFMpegService] [Job:{jobId}] Erro ao montar cena:',
+    concatClips: '[FFMpegService] [Job:{jobId}] Concatenando {count} clipes de vídeo...',
+    concatListCreated: '[FFMpegService] [Job:{jobId}] Arquivo de lista concat criado em: {path}',
+    concatFinished: '[FFMpegService] [Job:{jobId}] Concatenação concluída em: {path}',
+    concatError: '[FFMpegService] [Job:{jobId}] Erro ao concatenar clipes:',
+    burningSubtitles:
+      '[FFMpegService] [Job:{jobId}] Gravando legendas consolidadas no vídeo final...',
+    mixingBgm:
+      '[FFMpegService] [Job:{jobId}] Misturando música de fundo (BGM): {filename} com autoducking...',
+    relativeSrtPath:
+      '[FFMpegService] [Job:{jobId}] Caminho relativo das legendas para o FFmpeg: "{path}"',
+    burnFinished:
+      '[FFMpegService] [Job:{jobId}] Legendas gravadas (e mixagem de áudio) com sucesso em: {path}',
+    burnError: '[FFMpegService] [Job:{jobId}] Erro ao processar renderização final:',
   },
   electron: {
     menu: {
