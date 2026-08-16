@@ -12,3 +12,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSecret: (key: string, encryptedBase64: string) =>
     ipcRenderer.invoke('secure-store-get', key, encryptedBase64),
 });
+
+contextBridge.exposeInMainWorld('bootstrapAPI', {
+  checkStatus: () => ipcRenderer.invoke('bootstrap:check-status'),
+  activateLicense: (licenseKey: string) =>
+    ipcRenderer.invoke('bootstrap:activate-license', licenseKey),
+  startDownload: () => ipcRenderer.invoke('bootstrap:start-download'),
+  openExternal: (url: string) => ipcRenderer.invoke('desktop:open-external', url),
+  onProgress: (callback: (data: any) => void) => {
+    const subscription = (_event: any, value: any) => callback(value);
+    ipcRenderer.on('bootstrap:progress', subscription);
+
+    return () => ipcRenderer.removeListener('bootstrap:progress', subscription);
+  },
+  onLog: (callback: (message: string) => void) => {
+    const subscription = (_event: any, value: string) => callback(value);
+    ipcRenderer.on('bootstrap:log', subscription);
+
+    return () => ipcRenderer.removeListener('bootstrap:log', subscription);
+  },
+});

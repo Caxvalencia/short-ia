@@ -6,21 +6,25 @@
     "output": "dist-desktop",
     "buildResources": "build"
   },
-  "files": ["dist/**/*", "frontend/dist/**/*", "public/**/*", "data/**/*", "package.json"],
+  "files": [
+    "dist/**/*",
+    "frontend/dist/**/*",
+    "public/**/*",
+    "data/**/*",
+    "package.json",
+    "src/electron/splash.html"
+  ],
   "extraMetadata": {
     "main": "dist/electron/main.js"
   },
-  "asar": true,
-  "asarUnpack": [
-    "node_modules/ffmpeg-static/**/*",
-    "node_modules/fluent-ffmpeg/**/*"
-  ],
+  "asar": {
+    "unpack": "node_modules/fluent-ffmpeg/**/*"
+  },
   "mac": {
     "category": "public.app-category.video",
     "target": ["dmg", "zip"],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA-mac.${ext}",
-    "identity": null
+    "artifactName": "Short-IA-mac.${ext}"
   },
   "win": {
     "target": ["nsis"],

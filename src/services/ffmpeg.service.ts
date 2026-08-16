@@ -5,7 +5,13 @@ import * as path from 'path';
 import { logger } from '../utils/logger';
 import { getAppBaseDir, getTempDir } from '../utils/paths';
 
-// Configurar ruta de ffmpeg: FFMPEG_PATH lo establece Electron en modo empaquetado
+import { BinaryManagerService } from './binary-manager.service';
+
+// Configurar ruta de ffmpeg automáticamente o mediante FFMPEG_PATH
+if (!process.env['FFMPEG_PATH']) {
+  BinaryManagerService.isFfmpegInstalled();
+}
+
 if (process.env['FFMPEG_PATH']) {
   ffmpeg.setFfmpegPath(process.env['FFMPEG_PATH']);
   logger.debug(i18nBackend.t('ffmpeg.usingPath', { path: process.env['FFMPEG_PATH'] }));

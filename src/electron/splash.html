@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Short-IA Studio - Setup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #090d16;
+        --card-bg: rgba(18, 24, 38, 0.85);
+        --border: rgba(255, 255, 255, 0.08);
+        --accent-1: #8b5cf6;
+        --accent-2: #06b6d4;
+        --accent-gradient: linear-gradient(135deg, #8b5cf6, #06b6d4);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --success: #10b981;
+        --error: #ef4444;
+        --radius-lg: 18px;
+        --radius-md: 12px;
+        --radius-sm: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      body {
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 75%);
+        color: var(--text-main);
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        -webkit-app-region: drag;
+      }
+
+      .setup-container {
+        width: 100%;
+        max-width: 480px;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow:
+          0 25px 50px -12px rgba(0, 0, 0, 0.6),
+          0 0 40px rgba(139, 92, 246, 0.15);
+        backdrop-filter: blur(20px);
+        padding: 36px 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        -webkit-app-region: no-drag;
+        animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .logo-wrapper {
+        position: relative;
+        margin-bottom: 20px;
+      }
+
+      .logo-circle {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        background: var(--accent-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
+        position: relative;
+        z-index: 2;
+      }
+
+      .logo-icon {
+        font-size: 32px;
+      }
+
+      .logo-glow {
+        position: absolute;
+        inset: -6px;
+        border-radius: 26px;
+        background: var(--accent-gradient);
+        filter: blur(12px);
+        opacity: 0.6;
+        z-index: 1;
+        animation: pulseGlow 3s ease-in-out infinite alternate;
+      }
+
+      @keyframes pulseGlow {
+        from {
+          opacity: 0.4;
+          transform: scale(0.96);
+        }
+        to {
+          opacity: 0.75;
+          transform: scale(1.04);
+        }
+      }
+
+      .title {
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-align: center;
+        margin-bottom: 8px;
+        background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .subtitle {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-align: center;
+        margin-bottom: 24px;
+        line-height: 1.45;
+      }
+
+      .view-section {
+        width: 100%;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .view-section.active {
+        display: flex;
+      }
+
+      /* VISTA 1: ACTIVACIÓN DE LICENCIA */
+      .form-group {
+        width: 100%;
+        margin-bottom: 16px;
+      }
+
+      .label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+      }
+
+      .input-wrapper {
+        position: relative;
+        width: 100%;
+      }
+
+      .input {
+        width: 100%;
+        padding: 12px 14px;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: var(--radius-sm);
+        color: var(--text-main);
+        font-size: 0.88rem;
+        font-family: monospace;
+        outline: none;
+        transition: all 0.2s;
+      }
+
+      .input:focus {
+        border-color: var(--accent-1);
+        box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+      }
+
+      .btn-primary {
+        width: 100%;
+        padding: 12px 20px;
+        background: var(--accent-gradient);
+        border: none;
+        border-radius: var(--radius-sm);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.2s;
+        box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .error-msg {
+        font-size: 0.8rem;
+        color: var(--error);
+        margin-top: 10px;
+        text-align: center;
+        display: none;
+        line-height: 1.3;
+      }
+
+      .footer-link {
+        margin-top: 16px;
+        font-size: 0.78rem;
+        color: var(--accent-2);
+        text-decoration: none;
+        cursor: pointer;
+        transition: opacity 0.2s;
+      }
+
+      .footer-link:hover {
+        text-decoration: underline;
+      }
+
+      /* VISTA 2: DESCARGADOR DE COMPONENTES */
+      .progress-bar-container {
+        width: 100%;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 12px;
+        position: relative;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent-gradient);
+        border-radius: 999px;
+        transition: width 0.3s ease;
+        box-shadow: 0 0 12px var(--accent-1);
+      }
+
+      .progress-stats {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+      }
+
+      .status-badge {
+        font-weight: 600;
+        color: var(--accent-2);
+      }
+
+      .details-toggle {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 6px;
+        transition: color 0.2s;
+      }
+
+      .details-toggle:hover {
+        color: var(--text-main);
+      }
+
+      .console-box {
+        width: 100%;
+        height: 110px;
+        background: rgba(5, 8, 16, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: var(--radius-sm);
+        padding: 8px 10px;
+        font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        overflow-y: auto;
+        margin-top: 12px;
+        display: none;
+        text-align: left;
+        line-height: 1.4;
+      }
+
+      .console-box div {
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      /* SPINNER */
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="setup-container">
+      <div class="logo-wrapper">
+        <div class="logo-glow"></div>
+        <div class="logo-circle">
+          <span class="logo-icon">⚡</span>
+        </div>
+      </div>
+
+      <!-- VISTA 1: ACTIVACIÓN DE LICENCIA GUMROAD -->
+      <div id="view-license" class="view-section active">
+        <h1 class="title">Activar Short-IA Studio</h1>
+        <p class="subtitle">
+          Ingresa tu clave de licencia de Gumroad para activar la aplicación y descargar los
+          componentes.
+        </p>
+
+        <form id="license-form" style="width: 100%">
+          <div class="form-group">
+            <label class="label">Clave de Licencia (Gumroad)</label>
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="license-input"
+                class="input"
+                placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+                spellcheck="false"
+                required
+              />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-activate" class="btn-primary">
+            <span id="btn-text">Activar Licencia</span>
+            <div id="btn-spinner" class="spinner" style="display: none"></div>
+          </button>
+
+          <div id="license-error" class="error-msg"></div>
+        </form>
+
+        <a id="get-license-link" class="footer-link">¿No tienes licencia? Consíguela aquí</a>
+      </div>
+
+      <!-- VISTA 2: DESCARGANDO COMPONENTES -->
+      <div id="view-download" class="view-section">
+        <h1 class="title">Descargando Componentes...</h1>
+        <p class="subtitle">Preparando el motor de renderizado y las herramientas de video.</p>
+
+        <div class="progress-bar-container">
+          <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+
+        <div class="progress-stats">
+          <span id="status-text" class="status-badge">Iniciando...</span>
+          <span id="speed-text">0 KB/s</span>
+        </div>
+
+        <button id="btn-toggle-details" class="details-toggle">
+          <span id="toggle-arrow">▶</span> Mostrar detalles de instalación
+        </button>
+
+        <div id="console-box" class="console-box">
+          <div style="color: #64748b">[Setup] Inicializando gestor de componentes...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const bootstrap = window.bootstrapAPI;
+
+      // Elementos DOM
+      const viewLicense = document.getElementById('view-license');
+      const viewDownload = document.getElementById('view-download');
+      const licenseForm = document.getElementById('license-form');
+      const licenseInput = document.getElementById('license-input');
+      const btnActivate = document.getElementById('btn-activate');
+      const btnText = document.getElementById('btn-text');
+      const btnSpinner = document.getElementById('btn-spinner');
+      const licenseError = document.getElementById('license-error');
+      const getLicenseLink = document.getElementById('get-license-link');
+
+      const progressFill = document.getElementById('progress-fill');
+      const statusText = document.getElementById('status-text');
+      const speedText = document.getElementById('speed-text');
+      const btnToggleDetails = document.getElementById('btn-toggle-details');
+      const toggleArrow = document.getElementById('toggle-arrow');
+      const consoleBox = document.getElementById('console-box');
+
+      function logToConsole(msg) {
+        if (!consoleBox) return;
+        const row = document.createElement('div');
+        row.textContent = msg;
+        consoleBox.appendChild(row);
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+      }
+
+      function switchView(viewName) {
+        if (viewName === 'download') {
+          viewLicense.classList.remove('active');
+          viewDownload.classList.add('active');
+        } else {
+          viewDownload.classList.remove('active');
+          viewLicense.classList.add('active');
+        }
+      }
+
+      // Toggle de detalles de consola
+      let detailsOpen = false;
+      btnToggleDetails.addEventListener('click', () => {
+        detailsOpen = !detailsOpen;
+        consoleBox.style.display = detailsOpen ? 'block' : 'none';
+        toggleArrow.textContent = detailsOpen ? '▼' : '▶';
+        btnToggleDetails.innerHTML = `<span id="toggle-arrow">${detailsOpen ? '▼' : '▶'}</span> ${detailsOpen ? 'Ocultar detalles' : 'Mostrar detalles de instalación'}`;
+      });
+
+      // Enlace Gumroad
+      getLicenseLink.addEventListener('click', () => {
+        if (bootstrap && bootstrap.openExternal) {
+          bootstrap.openExternal('https://gumroad.com');
+        }
+      });
+
+      // Inicialización al cargar la ventana
+      async function init() {
+        if (!bootstrap) {
+          logToConsole('[Error] bootstrapAPI no disponible en preload.');
+          return;
+        }
+
+        // Escuchar eventos de progreso
+        bootstrap.onProgress((data) => {
+          if (progressFill) progressFill.style.width = `${data.percent}%`;
+          if (statusText) statusText.textContent = data.status || 'Descargando...';
+          if (speedText) speedText.textContent = data.speed || '';
+          logToConsole(`[Descarga] ${data.status} (${data.percent}%) ${data.speed || ''}`);
+        });
+
+        bootstrap.onLog((msg) => {
+          logToConsole(msg);
+        });
+
+        try {
+          const status = await bootstrap.checkStatus();
+          logToConsole(
+            `[Setup] Estado: activado=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}`,
+          );
+
+          if (!status.isActivated) {
+            switchView('license');
+          } else if (!status.isFfmpegInstalled) {
+            switchView('download');
+            startDownloadFlow();
+          }
+        } catch (err) {
+          logToConsole(`[Setup] Error comprobando estado: ${err}`);
+        }
+      }
+
+      // Activar licencia
+      licenseForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const key = licenseInput.value.trim();
+        if (!key) return;
+
+        licenseError.style.display = 'none';
+        btnActivate.disabled = true;
+        btnText.textContent = 'Validando...';
+        btnSpinner.style.display = 'block';
+
+        try {
+          logToConsole(`[Licencia] Validando clave con Gumroad...`);
+          const res = await bootstrap.activateLicense(key);
+
+          if (res.success) {
+            logToConsole(`[Licencia] ¡Activada con éxito! Iniciando descarga de componentes.`);
+            switchView('download');
+            startDownloadFlow();
+          } else {
+            licenseError.textContent = res.message || 'Clave de licencia inválida.';
+            licenseError.style.display = 'block';
+            btnActivate.disabled = false;
+            btnText.textContent = 'Activar Licencia';
+            btnSpinner.style.display = 'none';
+          }
+        } catch (err) {
+          licenseError.textContent = 'Error de conexión al validar la licencia.';
+          licenseError.style.display = 'block';
+          btnActivate.disabled = false;
+          btnText.textContent = 'Activar Licencia';
+          btnSpinner.style.display = 'none';
+        }
+      });
+
+      async function startDownloadFlow() {
+        try {
+          logToConsole('[Setup] Iniciando descarga de binarios de video...');
+          await bootstrap.startDownload();
+        } catch (err) {
+          logToConsole(`[Error] Fallo en la descarga: ${err}`);
+          if (statusText) statusText.textContent = 'Error en la descarga. Reintentando...';
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>

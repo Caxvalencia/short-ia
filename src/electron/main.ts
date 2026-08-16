@@ -1,7 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } from 'electron';
 import { createRequire } from 'module';
 import path from 'path';
+import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
+import { LicenseService } from '../services/license.service';
 
 // createRequire basado en el archivo compilado para resolver módulos correctamente
 const projectRequire = createRequire(__filename);
@@ -10,25 +12,11 @@ const projectRequire = createRequire(__filename);
 const appName = 'Short-IA Studio';
 app.setName(appName);
 
-// Configurar FFMPEG_PATH para que el backend pueda encontrar el binario nativo
-// (se establece antes de cargar el backend vía projectRequire)
-if (app.isPackaged) {
-  const resourcesPath = (process as unknown as { resourcesPath?: string }).resourcesPath ?? '';
-  const ffmpegExe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-
-  const ffmpegBin = path.join(
-    resourcesPath,
-    'app.asar.unpacked',
-    'node_modules',
-    'ffmpeg-static',
-    ffmpegExe,
-  );
-
-  process.env['FFMPEG_PATH'] = ffmpegBin;
-  console.log('[Electron] FFMPEG_PATH configurado:', ffmpegBin);
-}
+// Configurar FFMPEG_PATH automáticamente si ya existe localmente
+BinaryManagerService.isFfmpegInstalled();
 
 let mainWindow: BrowserWindow | null = null;
+let splashWindow: BrowserWindow | null = null;
 const DEFAULT_PORT = 3030;
 let activeServerPort = DEFAULT_PORT;
 
@@ -249,6 +237,41 @@ function startBackend() {
   }
 }
 
+function createSplashWindow() {
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar', 'public', 'favicon.ico')
+    : path.resolve(process.cwd(), 'public', 'favicon.ico');
+
+  const preloadPath = path.join(__dirname, 'preload.js');
+  const splashPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar', 'dist', 'electron', 'splash.html')
+    : path.resolve(process.cwd(), 'src/electron/splash.html');
+
+  splashWindow = new BrowserWindow({
+    width: 520,
+    height: 600,
+    resizable: false,
+    maximizable: false,
+    minimizable: true,
+    title: `${appName} - Setup`,
+    icon: iconPath,
+    show: true,
+    center: true,
+    webPreferences: {
+      preload: preloadPath,
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: true,
+    },
+  });
+
+  splashWindow.loadFile(splashPath);
+
+  splashWindow.on('closed', () => {
+    splashWindow = null;
+  });
+}
+
 app.whenReady().then(() => {
   console.log('[Electron] App lista.');
 
@@ -258,12 +281,29 @@ app.whenReady().then(() => {
   });
 
   createMenu();
-  startBackend();
-  createWindow();
+
+  const licenseStatus = LicenseService.getStatus();
+  const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
+
+  console.log('[Electron] Verificación de inicio:', {
+    isActivated: licenseStatus.isActivated,
+    isFfmpegInstalled,
+  });
+
+  if (licenseStatus.isActivated && isFfmpegInstalled) {
+    startBackend();
+    createWindow();
+  } else {
+    createSplashWindow();
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+      if (mainWindow) {
+        createWindow();
+      } else {
+        createSplashWindow();
+      }
     }
   });
 });
@@ -361,4 +401,46 @@ ipcMain.handle('secure-store-get', (_event: unknown, _key: string, encryptedBase
   }
 
   return encryptedBase64;
+});
+
+// ── IPC Handlers para Bootstrap y Licencias ──────
+ipcMain.handle('bootstrap:check-status', async () => {
+  const licenseStatus = LicenseService.getStatus();
+  const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
+
+  return {
+    isActivated: licenseStatus.isActivated,
+    isFfmpegInstalled,
+  };
+});
+
+ipcMain.handle('bootstrap:activate-license', async (_event: unknown, licenseKey: string) => {
+  return await LicenseService.verifyAndActivate(licenseKey);
+});
+
+ipcMain.handle('bootstrap:start-download', async () => {
+  try {
+    await BinaryManagerService.downloadAndInstallFfmpeg((progress) => {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.webContents.send('bootstrap:progress', progress);
+      }
+    });
+
+    // Iniciar backend y abrir ventana principal
+    startBackend();
+
+    setTimeout(() => {
+      createWindow();
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.close();
+        splashWindow = null;
+      }
+    }, 1200);
+
+    return { success: true };
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+
+    return { success: false, error: errMsg };
+  }
 });
