@@ -44,7 +44,7 @@ export async function generateBrollPromptWithLLM(
   const config = configService.getConfig();
   const provider = (config.LLM_PROVIDER as string) || LLMProviderOption.GEMINI;
 
-  const rawLang = config.APP_LANGUAGE || AppLanguage.ENGLISH;
+  const rawLang = opts.language || AppLanguage.ENGLISH;
   const resolvedLang = resolveLanguageName(rawLang);
 
   const takeInfo =

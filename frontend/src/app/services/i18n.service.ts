@@ -473,6 +473,10 @@ const ES_TRANSLATIONS: Translations = {
     addTakeBtn: 'Añadir',
     addTakeTitle: 'Añadir una toma visual adicional a esta escena',
     deleteTakeTitle: 'Eliminar esta toma',
+    confirmDeleteTakeTitle: 'Eliminar Toma Visual',
+    confirmDeleteTakeMsg:
+      '¿Estás seguro de que deseas eliminar la Toma {index}? Esta acción no se puede deshacer.',
+    confirmDeleteTakeBtn: 'Eliminar Toma',
     takeLabel: 'Toma {index}',
     takeOfLabel: 'Toma {index} de {total}',
     generateIaTakeBtn: 'Generar IA (Toma {index})',
@@ -1034,6 +1038,10 @@ const EN_TRANSLATIONS: Translations = {
     addTakeBtn: 'Add',
     addTakeTitle: 'Add an additional visual take to this scene',
     deleteTakeTitle: 'Delete this take',
+    confirmDeleteTakeTitle: 'Delete Visual Take',
+    confirmDeleteTakeMsg:
+      'Are you sure you want to delete Take {index}? This action cannot be undone.',
+    confirmDeleteTakeBtn: 'Delete Take',
     takeLabel: 'Take {index}',
     takeOfLabel: 'Take {index} of {total}',
     generateIaTakeBtn: 'Generate AI (Take {index})',
@@ -1597,6 +1605,10 @@ const PT_TRANSLATIONS: Translations = {
     addTakeBtn: 'Adicionar',
     addTakeTitle: 'Adicionar uma tomada visual adicional a esta cena',
     deleteTakeTitle: 'Excluir esta tomada',
+    confirmDeleteTakeTitle: 'Excluir Tomada Visual',
+    confirmDeleteTakeMsg:
+      'Tem certeza de que deseja excluir a Tomada {index}? Esta ação não pode ser desfeita.',
+    confirmDeleteTakeBtn: 'Excluir Tomada',
     takeLabel: 'Tomada {index}',
     takeOfLabel: 'Tomada {index} de {total}',
     generateIaTakeBtn: 'Gerar IA (Tomada {index})',

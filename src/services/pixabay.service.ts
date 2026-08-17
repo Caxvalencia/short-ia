@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -5,7 +6,6 @@ import { BrollResult, IImageService } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
-import { i18nBackend } from '@i18n';
 
 /**
  * Servicio para búsqueda y descarga de recursos multimedias (Videos y Fotos) desde Pixabay.
@@ -138,11 +138,19 @@ export class PixabayService implements IImageService {
           // Preferir calidad 'large' o 'medium'
           const chosen = videos.large ?? videos.medium ?? videos.small ?? videos.tiny;
 
-          if (!chosen?.url) return null;
+          const pictureId = hit.picture_id;
+          const thumbnail = pictureId
+            ? `https://i.vimeocdn.com/video/${pictureId}_640x360.jpg`
+            : videos.medium?.thumbnail ||
+              videos.small?.thumbnail ||
+              videos.tiny?.thumbnail ||
+              hit.userImageURL ||
+              '';
 
           return {
             id: hit.id,
             url: hit.pageURL,
+            image: thumbnail,
             duration: hit.duration,
             width: chosen.width,
             height: chosen.height,

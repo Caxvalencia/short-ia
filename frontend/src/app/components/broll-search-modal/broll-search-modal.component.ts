@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ExternalLink, LucideAngularModule, Search, X } from 'lucide-angular';
+import { ExternalLink, LucideAngularModule, RotateCw, Search, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
@@ -89,8 +89,18 @@ import { ToastService } from '../../services/toast.service';
               </div>
             }
             @if (searching) {
-              <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
-                ⏳ {{ i18n.t('brollSearch.loadingMsg') }}
+              <div
+                style="text-align: center; padding: 48px 20px; color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;"
+              >
+                <lucide-icon
+                  [img]="RotateCwIcon"
+                  size="24"
+                  style="display: inline-block; animation: spin 1s linear infinite; color: var(--accent-1);"
+                ></lucide-icon>
+
+                <span style="font-size: 0.88rem; font-weight: 500;">
+                  {{ i18n.t('brollSearch.loadingMsg') }}
+                </span>
               </div>
             }
             <div
@@ -108,13 +118,26 @@ import { ToastService } from '../../services/toast.service';
                   <div
                     style="position: relative; aspect-ratio: 9/16; overflow: hidden; border-radius: var(--radius-sm);"
                   >
-                    <!-- Miniatura -->
+                    <!-- Miniatura / Imagen estática -->
                     @if (result.image && hoveredResult !== result.url) {
                       <img
                         [src]="result.image"
                         style="width: 100%; height: 100%; object-fit: cover;"
                         loading="lazy"
+                        referrerpolicy="no-referrer"
                       />
+                    } @else if (
+                      !result.image && hoveredResult !== result.url && result.download_url
+                    ) {
+                      <!-- Fallback para videos sin miniatura estática: primer frame -->
+                      <video
+                        [src]="result.download_url + '#t=0.1'"
+                        style="width: 100%; height: 100%; object-fit: cover;"
+                        muted
+                        preload="metadata"
+                        playsinline
+                        referrerpolicy="no-referrer"
+                      ></video>
                     }
                     <!-- Video al hacer hover -->
                     @if (
@@ -130,6 +153,7 @@ import { ToastService } from '../../services/toast.service';
                         muted
                         loop
                         playsinline
+                        referrerpolicy="no-referrer"
                       ></video>
                     }
 
@@ -140,6 +164,7 @@ import { ToastService } from '../../services/toast.service';
                       <img
                         [src]="result.image || result.download_url"
                         style="width: 100%; height: 100%; object-fit: cover;"
+                        referrerpolicy="no-referrer"
                       />
                     }
 
@@ -227,6 +252,7 @@ export class BrollSearchModalComponent {
   XIcon = X;
   SearchIcon = Search;
   ExternalLinkIcon = ExternalLink;
+  RotateCwIcon = RotateCw;
 
   i18n = inject(I18nService);
 

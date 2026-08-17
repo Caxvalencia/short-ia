@@ -32,11 +32,12 @@ import { Escena, EscenaBrollItem, Guion, Job } from '../../models/script.models'
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
+import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-script-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, ConfirmModalComponent],
   templateUrl: './script-editor.component.html',
   styleUrl: './script-editor.component.scss',
 })
@@ -94,6 +95,10 @@ export class ScriptEditorComponent implements OnChanges {
   draggedTakeIndex: number | null = null;
   dragOverSceneId: number | null = null;
   dragOverTakeIndex: number | null = null;
+
+  isConfirmDeleteTakeOpen = false;
+  pendingDeleteScene: Escena | null = null;
+  pendingDeleteTakeIndex: number | null = null;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['job'] && this.job) {
@@ -205,14 +210,36 @@ export class ScriptEditorComponent implements OnChanges {
       return;
     }
 
-    brolls.splice(index, 1);
-    const curr = this.getActiveTakeIndex(escena.id, brolls.length);
+    this.pendingDeleteScene = escena;
+    this.pendingDeleteTakeIndex = index;
+    this.isConfirmDeleteTakeOpen = true;
+  }
 
-    if (curr >= brolls.length) {
-      this.setActiveTake(escena.id, brolls.length - 1);
+  confirmDeleteTake() {
+    if (this.pendingDeleteScene && this.pendingDeleteTakeIndex !== null) {
+      const escena = this.pendingDeleteScene;
+      const index = this.pendingDeleteTakeIndex;
+      const brolls = this.ensureBrolls(escena);
+
+      if (brolls.length > 1 && index >= 0 && index < brolls.length) {
+        brolls.splice(index, 1);
+        const curr = this.getActiveTakeIndex(escena.id, brolls.length);
+
+        if (curr >= brolls.length) {
+          this.setActiveTake(escena.id, brolls.length - 1);
+        }
+
+        this.saveScene(escena);
+      }
     }
 
-    this.saveScene(escena);
+    this.cancelDeleteTake();
+  }
+
+  cancelDeleteTake() {
+    this.isConfirmDeleteTakeOpen = false;
+    this.pendingDeleteScene = null;
+    this.pendingDeleteTakeIndex = null;
   }
 
   onTakeDragStart(sceneId: number, index: number, event: DragEvent) {

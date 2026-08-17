@@ -395,4 +395,18 @@
       </button>
     </div>
   </div>
+
+  <app-confirm-modal
+    [isOpen]="isConfirmDeleteTakeOpen"
+    [title]="i18n.t('scriptEditor.confirmDeleteTakeTitle')"
+    [message]="
+      i18n.t('scriptEditor.confirmDeleteTakeMsg', {
+        index: (pendingDeleteTakeIndex ?? 0) + 1,
+      })
+    "
+    [confirmText]="i18n.t('scriptEditor.confirmDeleteTakeBtn')"
+    type="danger"
+    (confirm)="confirmDeleteTake()"
+    (cancel)="cancelDeleteTake()"
+  ></app-confirm-modal>
 }

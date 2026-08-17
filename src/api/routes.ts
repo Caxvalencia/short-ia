@@ -1099,9 +1099,11 @@ router.post(
         promptHint: prompt_hint,
         language:
           job.options_json?.language ||
+          (job.options_json as any)?.idioma ||
           (job.script_json?.meta as any)?.idioma ||
-          configService.getConfig().APP_LANGUAGE ||
-          'es',
+          (job.script_json?.meta as any)?.language ||
+          (job.script_json as any)?.options?.language ||
+          'en',
         otherTakesInScene,
         previousScene,
         nextScene,
