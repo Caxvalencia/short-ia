@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   Bot,
+  Check,
   Clapperboard,
   FileText,
   Film,
@@ -47,6 +48,7 @@ export class ScriptEditorComponent implements OnChanges {
   ClapperboardIcon = Clapperboard;
   SparklesIcon = Sparkles;
   SaveIcon = Save;
+  CheckIcon = Check;
   RotateCwIcon = RotateCw;
   BotIcon = Bot;
   VideoIcon = Video;
@@ -82,6 +84,8 @@ export class ScriptEditorComponent implements OnChanges {
   regeneratingAudio = new Set<number>();
   generatingPrompt = new Set<number>();
   savingScene = new Set<number>();
+  lastSavedTime: Record<number, Date> = {};
+  saveDebounceTimers: Record<number, any> = {};
   audioCacheKey: Record<number, number> = {};
   brollCacheKey: Record<string, number> = {};
   activeTakeIndex: Record<number, number> = {};
@@ -296,6 +300,17 @@ export class ScriptEditorComponent implements OnChanges {
     this.dragOverTakeIndex = null;
   }
 
+  onSceneFieldChange(escena: Escena) {
+    if (this.saveDebounceTimers[escena.id]) {
+      clearTimeout(this.saveDebounceTimers[escena.id]);
+    }
+
+    this.savingScene.add(escena.id);
+    this.saveDebounceTimers[escena.id] = setTimeout(() => {
+      this.saveScene(escena, true);
+    }, 600);
+  }
+
   onBrollPromptChange(escena: Escena, val: string) {
     const active = this.getActiveBrollItem(escena);
     active.descripcion_visual_broll = val;
@@ -303,6 +318,8 @@ export class ScriptEditorComponent implements OnChanges {
     if (this.getActiveTakeIndex(escena.id, escena.brolls?.length ?? 1) === 0) {
       escena.descripcion_visual_broll = val;
     }
+
+    this.onSceneFieldChange(escena);
   }
 
   onBrollKeywordsChange(escena: Escena, val: string) {
@@ -312,6 +329,8 @@ export class ScriptEditorComponent implements OnChanges {
     if (this.getActiveTakeIndex(escena.id, escena.brolls?.length ?? 1) === 0) {
       escena.broll_keywords = val;
     }
+
+    this.onSceneFieldChange(escena);
   }
 
   generatePromptForTake(escena: Escena) {
@@ -359,15 +378,19 @@ export class ScriptEditorComponent implements OnChanges {
       });
   }
 
-  saveScene(escena: any) {
-    if (!this.job || this.savingScene.has(escena.id)) {
+  saveScene(escena: any, silent = false) {
+    if (!this.job) {
       return;
     }
 
     this.savingScene.add(escena.id);
     this.jobService.updateScene(this.job.id, escena.id, escena).subscribe({
       next: () => {
-        this.toast.success(this.i18n.t('scriptEditor.sceneSavedSuccess', { sceneId: escena.id }));
+        if (!silent) {
+          this.toast.success(this.i18n.t('scriptEditor.sceneSavedSuccess', { sceneId: escena.id }));
+        }
+
+        this.lastSavedTime[escena.id] = new Date();
         this.savingScene.delete(escena.id);
       },
       error: (err: any) => {
@@ -376,6 +399,18 @@ export class ScriptEditorComponent implements OnChanges {
         );
         this.savingScene.delete(escena.id);
       },
+    });
+  }
+
+  formatSavedTime(date?: Date): string {
+    if (!date) {
+      return '';
+    }
+
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
     });
   }
 

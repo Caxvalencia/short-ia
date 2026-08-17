@@ -34,18 +34,30 @@
             </div>
 
             <div class="scene-header-actions">
-              <button
-                class="btn-copy btn-save-scene"
-                (click)="saveScene(escena)"
-                [disabled]="savingScene.has(escena.id)"
-              >
-                <lucide-icon [img]="SaveIcon" size="13"></lucide-icon>
-                {{
-                  savingScene.has(escena.id)
-                    ? i18n.t('scriptEditor.savingScene')
-                    : i18n.t('scriptEditor.saveSceneBtn')
-                }}
-              </button>
+              <div class="scene-save-status">
+                @if (savingScene.has(escena.id)) {
+                  <span class="save-status-badge saving">
+                    <span class="spinner-icon-sm">
+                      <lucide-icon [img]="RotateCwIcon" size="12"></lucide-icon>
+                    </span>
+                    {{ i18n.t('scriptEditor.savingAuto') }}
+                  </span>
+                } @else if (lastSavedTime[escena.id]) {
+                  <span class="save-status-badge saved">
+                    <lucide-icon [img]="CheckIcon" size="12"></lucide-icon>
+                    {{
+                      i18n.t('scriptEditor.savedAt', {
+                        time: formatSavedTime(lastSavedTime[escena.id]),
+                      })
+                    }}
+                  </span>
+                } @else {
+                  <span class="save-status-badge neutral">
+                    <lucide-icon [img]="CheckIcon" size="12"></lucide-icon>
+                    {{ i18n.t('scriptEditor.autoSaved') }}
+                  </span>
+                }
+              </div>
 
               <span class="scene-duration-label">
                 {{ escena.duracion_escena_segundos }}s {{ i18n.t('scriptEditor.planned') }}
@@ -76,6 +88,7 @@
                   class="form-textarea voice-textarea"
                   rows="3"
                   [(ngModel)]="escena.texto_voz"
+                  (ngModelChange)="onSceneFieldChange(escena)"
                 ></textarea>
 
                 @if (escena.audio_path) {
@@ -109,6 +122,7 @@
                   class="form-textarea subtitles-textarea"
                   rows="2"
                   [(ngModel)]="escena.texto_subtitulo"
+                  (ngModelChange)="onSceneFieldChange(escena)"
                   [placeholder]="i18n.t('scriptEditor.subtitlesPlaceholder')"
                 ></textarea>
               </div>
@@ -119,7 +133,11 @@
                   {{ i18n.t('scriptEditor.screenTextLabel') }}
                 </label>
 
-                <input class="form-input screen-text-input" [(ngModel)]="escena.texto_pantalla" />
+                <input
+                  class="form-input screen-text-input"
+                  [(ngModel)]="escena.texto_pantalla"
+                  (ngModelChange)="onSceneFieldChange(escena)"
+                />
               </div>
 
               <!-- Prompt y Keywords B-Roll (Vinculado a la toma activa) -->
