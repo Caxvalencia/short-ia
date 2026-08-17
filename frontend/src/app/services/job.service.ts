@@ -241,6 +241,21 @@ export class JobService {
       bItem = escena.brolls[brollIndex];
     }
 
+    const path =
+      bItem.broll_preprocessed_path ||
+      bItem.broll_path ||
+      (brollIndex === 0 || brollIndex === undefined
+        ? escena.broll_preprocessed_path || escena.broll_path
+        : undefined);
+
+    if (path && /\.(jpg|jpeg|png|webp)($|\?)/i.test(path)) {
+      return true;
+    }
+
+    if (path && /\.(mp4|webm|mov)($|\?)/i.test(path)) {
+      return false;
+    }
+
     if (bItem.broll_type === 'image') {
       return true;
     }
@@ -249,17 +264,6 @@ export class JobService {
       return false;
     }
 
-    const path =
-      bItem.broll_preprocessed_path ||
-      bItem.broll_path ||
-      (brollIndex === 0 || brollIndex === undefined
-        ? escena.broll_preprocessed_path || escena.broll_path
-        : undefined);
-
-    if (!path) {
-      return false;
-    }
-
-    return /\.(jpg|jpeg|png|webp)($|\?)/i.test(path);
+    return false;
   }
 }

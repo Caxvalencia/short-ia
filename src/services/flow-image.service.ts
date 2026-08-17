@@ -50,17 +50,46 @@ export class FlowImageService implements IImageService {
         throw new Error(result.error ?? 'La extensión no retornó un archivo de medio válido');
       }
 
-      const isVideo = result.mediaType === 'video' || result.mimeType?.includes('video');
-      const fileExt = isVideo ? 'mp4' : 'png';
+      // Decodificar base64
+      const buffer = Buffer.from(result.imageBase64, 'base64');
+
+      // Detección robusta por Magic Bytes en el buffer
+      let isVideo = result.mediaType === 'video' || (result.mimeType?.includes('video') ?? false);
+      let fileExt = isVideo ? 'mp4' : 'png';
+
+      if (buffer.length >= 8) {
+        // PNG magic bytes (\x89PNG)
+        if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+          isVideo = false;
+          fileExt = 'png';
+        }
+        // JPEG magic bytes (\xFF\xD8\xFF)
+        else if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+          isVideo = false;
+          fileExt = 'jpg';
+        }
+        // WebP magic bytes (RIFF....WEBP)
+        else if (
+          buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+          buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+        ) {
+          isVideo = false;
+          fileExt = 'webp';
+        }
+        // MP4 / QuickTime: check for 'ftyp'
+        else if (buffer.subarray(0, 32).toString('ascii').includes('ftyp')) {
+          isVideo = true;
+          fileExt = 'mp4';
+        }
+      }
+
       const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const outputPath = path.join(brollDir, `escena_${sceneId}_${uniqueSuffix}_flow.${fileExt}`);
 
-      // Decodificar base64 y guardar en disco
-      const buffer = Buffer.from(result.imageBase64, 'base64');
       await fs.promises.writeFile(outputPath, buffer);
 
       logger.info(
-        `[FlowImageService] [Job:${jobId.substring(0, 8)}] ${isVideo ? 'Video' : 'Imagen'} generado con éxito vía Google Flow: ${outputPath}`,
+        `[FlowImageService] [Job:${jobId.substring(0, 8)}] ${isVideo ? 'Video' : 'Imagen'} detectado y guardado vía Google Flow (${fileExt}): ${outputPath}`,
       );
 
       return {

@@ -630,19 +630,20 @@
 
   async function mediaToBase64(mediaResult) {
     const { el, type } = mediaResult;
-    let src = el.getAttribute('src') || el.currentSrc || mediaResult.src || '';
+    let src = el
+      ? el.getAttribute('src') || el.currentSrc || mediaResult.src || ''
+      : mediaResult.src || '';
 
     // Convertir URLs relativas a absolutas si es necesario
     if (src.startsWith('/')) {
       src = `${window.location.origin}${src}`;
     }
 
-    // Si es un VIDEO o la URL apunta al redirector de media MP4
-    if (
-      type === 'video' ||
-      el.tagName.toLowerCase() === 'video' ||
-      src.includes('media.getMediaUrlRedirect')
-    ) {
+    const isVideoTag = el && el.tagName && el.tagName.toLowerCase() === 'video';
+    const isImageTag = el && el.tagName && el.tagName.toLowerCase() === 'img';
+
+    // Si es un VIDEO explícito o etiqueta <video> y NO una etiqueta <img>
+    if ((type === 'video' || isVideoTag) && !isImageTag) {
       log('Descargando archivo de VIDEO MP4 desde:', src.substring(0, 90));
 
       // Estrategias de fetch secuenciales para evitar bloqueos por CORS o 401
@@ -658,11 +659,13 @@
           if (resp.ok) {
             const blob = await resp.blob();
             const base64Res = await blobToBase64(blob);
+            const mime = blob.type || base64Res.mimeType || '';
+            const isActualImage = mime.startsWith('image/');
 
             return {
               base64: base64Res.base64,
-              mimeType: blob.type || base64Res.mimeType || 'video/mp4',
-              mediaType: 'video',
+              mimeType: mime || (isActualImage ? 'image/png' : 'video/mp4'),
+              mediaType: isActualImage ? 'image' : 'video',
             };
           } else {
             warn(`fetch con ${JSON.stringify(opts)} retornó status ${resp.status}`);
@@ -680,11 +683,13 @@
 
     // Si es una IMAGEN:
     const imgRes = await imageToBase64(el);
+    const mime = imgRes.mimeType || 'image/png';
+    const isActualVideo = mime.startsWith('video/');
 
     return {
       base64: imgRes.base64,
-      mimeType: imgRes.mimeType || 'image/png',
-      mediaType: 'image',
+      mimeType: mime,
+      mediaType: isActualVideo ? 'video' : 'image',
     };
   }
 
