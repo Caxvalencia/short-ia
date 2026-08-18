@@ -5,7 +5,6 @@ import path from 'path';
 
 import { jobRepository } from '../db/repository';
 import { pipelineOrchestrator } from '../pipeline/pipeline.orchestrator';
-import { configService } from '../services/config.service';
 import { FFMpegService } from '../services/ffmpeg.service';
 import { getActiveLLMProvider } from '../services/llm.factory';
 import { createTTSService } from '../services/tts.factory';
@@ -99,21 +98,17 @@ router.post('/jobs', (req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.post('/jobs/batch', (req: Request, res: Response) => {
   const rawTopics: unknown[] = Array.isArray(req.body?.topics) ? req.body.topics : [];
-  const variations = Math.min(5, Math.max(1, Number(req.body?.variations ?? 1)));
-  const baseTopic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
-
-  const topics =
-    rawTopics.length > 0
-      ? rawTopics.map((topic) => String(topic).trim()).filter((topic) => topic.length >= 3)
-      : Array.from({ length: variations }, (_, index) =>
-          variations === 1 ? baseTopic : `${baseTopic} (variación ${index + 1})`,
-        ).filter((topic) => topic.length >= 3);
+  const topics = rawTopics
+    .map((topic) => String(topic).trim())
+    .filter((topic) => topic.length >= 3);
 
   const limitedTopics = topics.slice(0, 5);
+
   if (limitedTopics.length === 0) {
     res.status(400).json({
-      error: 'Envía topics[] o topic con variations. Cada tema debe tener al menos 3 caracteres.',
+      error: 'Envía topics[] con al menos un tema válido (mínimo 3 caracteres).',
     });
+
     return;
   }
 

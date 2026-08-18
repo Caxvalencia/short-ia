@@ -641,7 +641,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
               <!-- Duración objetivo -->
               <div class="form-group">
                 <label class="form-label">{{ i18n.t('createJob.targetDurationLabel') }}</label>
@@ -669,9 +669,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   name="numScenes"
                 />
               </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
               <!-- Duración clip -->
               <div class="form-group">
                 <label class="form-label">{{ i18n.t('createJob.clipDurationLabel') }}</label>
@@ -684,24 +682,6 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="clipDuration"
                 />
-              </div>
-
-              <!-- Variaciones -->
-              <div class="form-group">
-                <label class="form-label">{{ i18n.t('createJob.variationsLabel') }}</label>
-                <input
-                  class="form-input"
-                  type="number"
-                  min="1"
-                  max="5"
-                  [(ngModel)]="batchVariations"
-                  name="batchVariations"
-                />
-                <small
-                  style="color: var(--text-muted); display: block; margin-top: 4px; font-size: 0.75rem;"
-                >
-                  {{ i18n.t('createJob.variationsHelp') }}
-                </small>
               </div>
             </div>
 
@@ -1186,7 +1166,6 @@ export class CreateJobComponent implements OnInit {
   subUppercase = true;
 
   batchTopics = '';
-  batchVariations = 1;
   bgmMode = 'freesound';
   bgmTrack = '';
 
@@ -1571,7 +1550,7 @@ export class CreateJobComponent implements OnInit {
     }
 
     this.loading.set(true);
-    const isBatch = parsedBatchTopics.length > 0 || this.batchVariations > 1;
+    const isBatch = this.creationMode === 'batch' && parsedBatchTopics.length > 0;
 
     const payload: any = {
       topic: this.creationMode === 'single' ? this.topic : parsedBatchTopics[0],
@@ -1618,8 +1597,6 @@ export class CreateJobComponent implements OnInit {
 
     if (isBatch) {
       payload.topics = parsedBatchTopics;
-      payload.variations =
-        parsedBatchTopics.length > 0 ? parsedBatchTopics.length : this.batchVariations;
     }
 
     this.generate.emit({
