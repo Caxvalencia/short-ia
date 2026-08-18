@@ -228,9 +228,6 @@ import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component'
       [jobId]="selectedJobId"
       [reloadTrigger]="resourcesReloadTrigger"
       (closeEvent)="isResourcesOpen = false"
-      (openIaBroll)="onOpenIaBrollFromResources($event)"
-      (openBrollSearch)="onOpenBrollSearchFromResources($event)"
-      (resourceUpdated)="loadGallery()"
     ></app-resources-modal>
 
     <app-ia-broll-modal

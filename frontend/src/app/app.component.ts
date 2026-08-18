@@ -13,7 +13,7 @@ import { JobService } from './services/job.service';
 import { ToastService } from './services/toast.service';
 
 import { HttpClient } from '@angular/common/http';
-import { Download, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
+import { Download, Inbox, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
@@ -188,9 +188,16 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
               </div>
             } @empty {
               <div
-                style="padding: 40px; text-align: center; color: var(--text-secondary); background: rgba(18, 18, 30, 0.35); border: 1px dashed var(--border); border-radius: 12px;"
+                style="padding: 48px 24px; text-align: center; color: var(--text-secondary); background: rgba(18, 18, 30, 0.25); border: 1px dashed var(--border); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;"
               >
-                {{ i18n.t('jobs.empty') }}
+                <lucide-icon
+                  [img]="InboxIcon"
+                  size="32"
+                  style="color: var(--text-muted); opacity: 0.6;"
+                ></lucide-icon>
+                <span style="font-size: 0.9rem; font-weight: 500;">
+                  {{ i18n.t('jobs.empty') }}
+                </span>
               </div>
             }
           </div>
@@ -365,6 +372,7 @@ export class AppComponent {
   RefreshCwIcon = RefreshCw;
   DownloadIcon = Download;
   Trash2Icon = Trash2;
+  InboxIcon = Inbox;
 
   deleteJob(id: string, event: Event) {
     event.stopPropagation();

@@ -24,6 +24,7 @@ const ES_TRANSLATIONS: Translations = {
   },
   jobs: {
     title: 'Mis Jobs',
+    empty: 'No hay trabajos en el historial. ¡Crea tu primer video para comenzar!',
     confirmDeleteTitle: 'Eliminar Trabajo',
     confirmDelete:
       '¿Estás seguro de que deseas eliminar este trabajo? Esta acción no se puede deshacer.',
@@ -597,6 +598,7 @@ const EN_TRANSLATIONS: Translations = {
   },
   jobs: {
     title: 'My Jobs',
+    empty: 'No jobs in history yet. Create your first video to get started!',
     confirmDeleteTitle: 'Delete Job',
     confirmDelete: 'Are you sure you want to delete this job? This action cannot be undone.',
     deleteSuccess: 'Job deleted successfully',
@@ -1160,6 +1162,7 @@ const PT_TRANSLATIONS: Translations = {
   },
   jobs: {
     title: 'Minhas Tarefas',
+    empty: 'Nenhuma tarefa no histórico. Crie seu primeiro vídeo para começar!',
     confirmDeleteTitle: 'Excluir Tarefa',
     confirmDelete:
       'Tem certeza de que deseja excluir esta tarefa? Esta ação não pode ser desfeita.',
