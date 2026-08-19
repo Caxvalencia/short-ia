@@ -236,6 +236,62 @@ body {
   border-color: var(--border-hover);
 }
 
+/* ── Inputs tipo color circulares ── */
+input[type='color'],
+.form-input-color {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+  vertical-align: middle;
+}
+
+input[type='color']:hover,
+.form-input-color:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px var(--accent-1, #a855f7), 0 0 12px rgba(168, 85, 247, 0.4);
+}
+
+input[type='color']:focus,
+.form-input-color:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-1, #a855f7);
+}
+
+input[type='color']::-webkit-color-swatch-wrapper,
+.form-input-color::-webkit-color-swatch-wrapper {
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: none !important;
+}
+
+input[type='color']::-webkit-color-swatch,
+.form-input-color::-webkit-color-swatch {
+  border: none !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+}
+
+input[type='color']::-moz-color-swatch,
+.form-input-color::-moz-color-swatch {
+  border: none !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+}
+
 .btn-primary,
 .btn-action {
   display: inline-flex;

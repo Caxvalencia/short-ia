@@ -875,36 +875,46 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
             <div
               style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: flex-end;"
             >
-              <div class="form-group" style="margin: 0;">
+              <div
+                class="form-group"
+                style="margin: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+              >
                 <label class="form-label" style="font-size: 0.78rem;">{{
                   i18n.t('createJob.subPrimaryColorLabel')
                 }}</label>
                 <input
                   type="color"
-                  class="form-input"
+                  class="form-input-color"
                   [(ngModel)]="subPrimaryColor"
                   (ngModelChange)="saveSettings()"
                   name="subPrimaryColor"
-                  style="height: 36px; padding: 2px 4px; margin: 0;"
+                  style="margin: 0;"
                 />
               </div>
-              <div class="form-group" style="margin: 0;">
-                <label class="form-label" style="font-size: 0.78rem;">{{
-                  i18n.t('createJob.subActiveColorLabel')
-                }}</label>
+
+              <div
+                class="form-group"
+                style="margin: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+              >
+                <label class="form-label" style="font-size: 0.78rem;">
+                  {{ i18n.t('createJob.subActiveColorLabel') }}
+                </label>
+
                 <input
                   type="color"
-                  class="form-input"
+                  class="form-input-color"
                   [(ngModel)]="subActiveColor"
                   (ngModelChange)="saveSettings()"
                   name="subActiveColor"
-                  style="height: 36px; padding: 2px 4px; margin: 0;"
+                  style="margin: 0;"
                 />
               </div>
+
               <div class="form-group" style="margin: 0;">
-                <label class="form-label" style="font-size: 0.78rem;">{{
-                  i18n.t('createJob.subWordsLabel')
-                }}</label>
+                <label class="form-label" style="font-size: 0.78rem;">
+                  {{ i18n.t('createJob.subWordsLabel') }}</label
+                >
+
                 <input
                   type="number"
                   class="form-input"

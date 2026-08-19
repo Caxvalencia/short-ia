@@ -282,24 +282,30 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div
                 style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
-                <div>
+                <div
+                  style="display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+                >
                   <label class="form-label" style="font-size: 0.78rem;">Color base</label>
                   <input
                     type="color"
-                    class="form-input"
+                    class="form-input-color"
                     [(ngModel)]="subPrimaryColor"
                     name="subPrimaryColor"
-                    style="height: 36px; padding: 2px 4px;"
+                    style="margin: 0;"
                   />
                 </div>
-                <div>
+
+                <div
+                  style="display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+                >
                   <label class="form-label" style="font-size: 0.78rem;">Color activo</label>
+
                   <input
                     type="color"
-                    class="form-input"
+                    class="form-input-color"
                     [(ngModel)]="subActiveColor"
                     name="subActiveColor"
-                    style="height: 36px; padding: 2px 4px;"
+                    style="margin: 0;"
                   />
                 </div>
 

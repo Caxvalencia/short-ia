@@ -76,14 +76,13 @@ import { I18nService } from '../../services/i18n.service';
   styles: [
     `
       .subtitle-preview-container {
-        background: rgba(15, 15, 26, 0.7);
+        background: transparent;
         border: 1px solid rgba(168, 85, 247, 0.25);
         border-radius: var(--radius-sm);
         padding: 12px;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
       }
 
       .preview-header {
