@@ -4,6 +4,7 @@ import {
   GeminiTtsModels,
   OpenAIModels,
   OpenAITtsModels,
+  OpenRouterModels,
   Provider,
   VideoLanguage,
 } from '@short-ia/shared';
@@ -64,9 +65,33 @@ export const CREATE_JOB_DEFAULTS = {
   editScript: true,
 };
 
+export function getToneOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: 'entretenido', label: 'Entretenido' },
+      { key: 'educativo y dinámico', label: 'Educativo y dinámico' },
+      { key: 'motivacional', label: 'Motivacional' },
+      { key: 'dramático', label: 'Dramático' },
+      { key: 'humorístico', label: 'Humorístico' },
+      { key: 'misterioso', label: 'Misterioso' },
+      { key: 'informativo', label: 'Informativo' },
+    ];
+  }
+
+  return [
+    { key: 'entretenido', label: i18n.t('createJob.toneEntertainment') },
+    { key: 'educativo y dinámico', label: i18n.t('createJob.toneEducational') },
+    { key: 'motivacional', label: i18n.t('createJob.toneMotivational') },
+    { key: 'dramático', label: i18n.t('createJob.toneDramatic') },
+    { key: 'humorístico', label: i18n.t('createJob.toneHumorous') },
+    { key: 'misterioso', label: i18n.t('createJob.toneMystery') },
+    { key: 'informativo', label: i18n.t('createJob.toneInformative') },
+  ];
+}
+
 export function getLlmProviderOptions(i18n?: I18nService): SelectOption[] {
   return [
-    { key: '', label: 'Auto (config global)' },
+    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
     { key: Provider.GEMINI, label: 'Gemini' },
     { key: Provider.OPENAI, label: 'OpenAI' },
     { key: Provider.OPENROUTER, label: 'OpenRouter' },
@@ -74,27 +99,99 @@ export function getLlmProviderOptions(i18n?: I18nService): SelectOption[] {
 }
 
 export function getGeminiModelOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: GeminiModels.FLASH_2_5, label: '⚡ Gemini 2.5 Flash (Rápido y recomendado)' },
+      { key: GeminiModels.FLASH_LITE_2_5, label: '🚀 Gemini 2.5 Flash Lite (Ultra económico)' },
+      { key: GeminiModels.PRO_2_5, label: '🧠 Gemini 2.5 Pro (Alta complejidad)' },
+    ];
+  }
+
   return [
-    { key: GeminiModels.FLASH_2_5, label: 'Gemini 2.5 Flash (Rápido y recomendado)' },
-    { key: GeminiModels.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite (Ultra económico)' },
-    { key: GeminiModels.PRO_2_5, label: 'Gemini 2.5 Pro (Alta complejidad)' },
+    {
+      key: GeminiModels.FLASH_2_5,
+      label: `⚡ Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc')})`,
+    },
+    {
+      key: GeminiModels.FLASH_LITE_2_5,
+      label: `🚀 Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc')})`,
+    },
+    {
+      key: GeminiModels.PRO_2_5,
+      label: `🧠 Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc')})`,
+    },
   ];
 }
 
 export function getOpenAIModelOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      {
+        key: OpenAIModels.GPT_4O_MINI,
+        label: 'GPT-4o Mini (Económico y alta calidad - Recomendado)',
+      },
+      { key: OpenAIModels.GPT_4O, label: 'GPT-4o (Modelo insignia completo)' },
+      { key: OpenAIModels.O3_MINI, label: 'o3-mini (Razonamiento rápido)' },
+    ];
+  }
+
   return [
     {
       key: OpenAIModels.GPT_4O_MINI,
-      label: 'GPT-4o Mini (Económico y alta calidad - Recomendado)',
+      label: `GPT-4o Mini (${i18n.t('createJob.openaiGpt4oMiniDesc')})`,
     },
-    { key: OpenAIModels.GPT_4O, label: 'GPT-4o (Modelo insignia completo)' },
-    { key: OpenAIModels.O3_MINI, label: 'o3-mini (Razonamiento rápido)' },
+    {
+      key: OpenAIModels.GPT_4O,
+      label: `GPT-4o (${i18n.t('createJob.openaiGpt4oDesc')})`,
+    },
+    {
+      key: OpenAIModels.O3_MINI,
+      label: `o3-mini (${i18n.t('createJob.openaiO3MiniDesc')})`,
+    },
+  ];
+}
+
+export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: '', label: 'Por defecto (Configuración)' },
+      { key: OpenRouterModels.GEMINI_FLASH_LITE, label: 'Gemini 2.5 Flash Lite' },
+      { key: OpenRouterModels.DEEPSEEK_V3, label: 'DeepSeek V3' },
+      { key: OpenRouterModels.DEEPSEEK_R1, label: 'DeepSeek R1' },
+      { key: OpenRouterModels.LLAMA_3_3_70B, label: 'Llama 3.3 70B' },
+      { key: OpenRouterModels.GPT_4O_MINI, label: '🤖 GPT-4o Mini' },
+      { key: OpenRouterModels.GPT_4O, label: '🌟 GPT-4o' },
+      { key: OpenRouterModels.CUSTOM, label: '✏️ Otro personalizado...' },
+    ];
+  }
+
+  return [
+    { key: '', label: i18n.t('createJob.openrouterDefault') },
+    {
+      key: OpenRouterModels.GEMINI_FLASH_LITE,
+      label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.openrouterFlashLiteDesc')})`,
+    },
+    {
+      key: OpenRouterModels.DEEPSEEK_V3,
+      label: `DeepSeek V3 (${i18n.t('createJob.openrouterDeepseekV3Desc')})`,
+    },
+    {
+      key: OpenRouterModels.DEEPSEEK_R1,
+      label: `DeepSeek R1 (${i18n.t('createJob.openrouterDeepseekR1Desc')})`,
+    },
+    {
+      key: OpenRouterModels.LLAMA_3_3_70B,
+      label: `Llama 3.3 70B (${i18n.t('createJob.openrouterLlamaDesc')})`,
+    },
+    { key: OpenRouterModels.GPT_4O_MINI, label: '🤖 GPT-4o Mini' },
+    { key: OpenRouterModels.GPT_4O, label: '🌟 GPT-4o' },
+    { key: OpenRouterModels.CUSTOM, label: i18n.t('createJob.openrouterCustomOption') },
   ];
 }
 
 export function getTtsProviderOptions(i18n?: I18nService): SelectOption[] {
   return [
-    { key: '', label: 'Auto (config .env)' },
+    { key: '', label: i18n ? i18n.t('createJob.autoConfigEnv') : 'Auto (config .env)' },
     { key: Provider.GEMINI, label: 'Gemini TTS' },
     { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
     { key: Provider.OPENAI, label: 'OpenAI TTS' },
@@ -246,10 +343,18 @@ export function getImageProviderOptions(i18n?: I18nService): SelectOption[] {
 }
 
 export function getAspectRatioOptions(i18n?: I18nService): SelectOption[] {
+  if (!i18n) {
+    return [
+      { key: '9:16', label: '9:16 (TikTok, Shorts, Reels - Vertical)' },
+      { key: '16:9', label: '16:9 (YouTube Standard, TV - Horizontal)' },
+      { key: '1:1', label: '1:1 (Instagram Feed, Post - Cuadrado)' },
+    ];
+  }
+
   return [
-    { key: '9:16', label: '9:16 (TikTok, Shorts, Reels - Vertical)' },
-    { key: '16:9', label: '16:9 (YouTube Standard, TV - Horizontal)' },
-    { key: '1:1', label: '1:1 (Instagram Feed, Post - Cuadrado)' },
+    { key: '9:16', label: i18n.t('createJob.formatVertical') },
+    { key: '16:9', label: i18n.t('createJob.formatHorizontal') },
+    { key: '1:1', label: i18n.t('createJob.formatSquare') },
   ];
 }
 

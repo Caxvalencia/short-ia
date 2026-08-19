@@ -52,12 +52,20 @@ import {
   PRESET_OPENROUTER_MODELS,
   SUBTITLE_FONTS,
   TTS_VOICES,
+  getAspectRatioOptions,
   getBgmModeOptions,
   getElevenLabsModelOptions,
+  getGeminiModelOptions,
   getGeminiTtsModelOptions,
+  getImageProviderOptions,
+  getLlmProviderOptions,
+  getOpenAIModelOptions,
   getOpenAiTtsModelOptions,
+  getOpenRouterPresetOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
+  getToneOptions,
+  getTtsProviderOptions,
   getTtsStyleOptions,
   getVideoLanguageOptions,
 } from './create-job.config';
@@ -296,6 +304,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <!-- Idioma -->
               <div class="form-group" style="margin: 0;">
                 <label class="form-label">{{ i18n.t('createJob.languageLabel') }}</label>
+
                 <select
                   class="form-select"
                   [(ngModel)]="language"
@@ -311,21 +320,16 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <!-- Tono -->
               <div class="form-group" style="margin: 0;">
                 <label class="form-label">{{ i18n.t('createJob.toneLabel') }}</label>
+
                 <select
                   class="form-select"
                   [(ngModel)]="tone"
                   (ngModelChange)="saveSettings()"
                   name="tone"
                 >
-                  <option value="entretenido">{{ i18n.t('createJob.toneEntertainment') }}</option>
-                  <option value="educativo y dinámico">
-                    {{ i18n.t('createJob.toneEducational') }}
-                  </option>
-                  <option value="motivacional">{{ i18n.t('createJob.toneMotivational') }}</option>
-                  <option value="dramático">{{ i18n.t('createJob.toneDramatic') }}</option>
-                  <option value="humorístico">{{ i18n.t('createJob.toneHumorous') }}</option>
-                  <option value="misterioso">{{ i18n.t('createJob.toneMystery') }}</option>
-                  <option value="informativo">{{ i18n.t('createJob.toneInformative') }}</option>
+                  @for (t of toneOptions; track t.key) {
+                    <option [value]="t.key">{{ t.label }}</option>
+                  }
                 </select>
               </div>
             </div>
@@ -342,20 +346,15 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="llmProvider"
                 >
-                  <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
+                  @for (opt of llmProviderOptions; track opt.key) {
+                    <option [value]="opt.key">
+                      {{ opt.label }}
 
-                  <option [value]="Provider.GEMINI">
-                    Gemini {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.OPENAI">
-                    OpenAI {{ providerStatus.getOptionBadge(Provider.OPENAI, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.OPENROUTER">
-                    OpenRouter
-                    {{ providerStatus.getOptionBadge(Provider.OPENROUTER, serverConfig()) }}
-                  </option>
+                      @if (opt.key) {
+                        {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                      }
+                    </option>
+                  }
                 </select>
               </div>
 
@@ -363,24 +362,15 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div class="form-group" style="margin: 0;">
                 @if (llmProvider === Provider.GEMINI) {
                   <label class="form-label">{{ i18n.t('createJob.geminiModelLabel') }}</label>
-
                   <select
                     class="form-select"
                     [(ngModel)]="geminiModel"
                     (ngModelChange)="saveSettings()"
                     name="geminiModel"
                   >
-                    <option [value]="GeminiModels.FLASH_2_5">
-                      ⚡ Gemini 2.5 Flash ({{ i18n.t('createJob.geminiFlashDesc') }})
-                    </option>
-
-                    <option [value]="GeminiModels.FLASH_LITE_2_5">
-                      🚀 Gemini 2.5 Flash Lite ({{ i18n.t('createJob.geminiFlashLiteDesc') }})
-                    </option>
-
-                    <option [value]="GeminiModels.PRO_2_5">
-                      🧠 Gemini 2.5 Pro ({{ i18n.t('createJob.geminiProDesc') }})
-                    </option>
+                    @for (opt of geminiModelOptions; track opt.key) {
+                      <option [value]="opt.key">{{ opt.label }}</option>
+                    }
                   </select>
                 } @else if (llmProvider === Provider.OPENAI) {
                   <label class="form-label">{{ i18n.t('createJob.openaiModelLabel') }}</label>
@@ -390,17 +380,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     (ngModelChange)="saveSettings()"
                     name="openaiModel"
                   >
-                    <option [value]="OpenAIModels.GPT_4O_MINI">
-                      GPT-4o Mini ({{ i18n.t('createJob.openaiGpt4oMiniDesc') }})
-                    </option>
-
-                    <option [value]="OpenAIModels.GPT_4O">
-                      GPT-4o ({{ i18n.t('createJob.openaiGpt4oDesc') }})
-                    </option>
-
-                    <option [value]="OpenAIModels.O3_MINI">
-                      o3-mini ({{ i18n.t('createJob.openaiO3MiniDesc') }})
-                    </option>
+                    @for (opt of openaiModelOptions; track opt.key) {
+                      <option [value]="opt.key">{{ opt.label }}</option>
+                    }
                   </select>
                 } @else if (llmProvider === Provider.OPENROUTER) {
                   <label class="form-label">{{ i18n.t('createJob.openrouterModelLabel') }}</label>
@@ -414,24 +396,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     (ngModelChange)="onOpenRouterModelSelect($event)"
                     name="openrouterModelSelect"
                   >
-                    <option value="">{{ i18n.t('createJob.openrouterDefault') }}</option>
-                    <option [value]="OpenRouterModels.GEMINI_FLASH_LITE">
-                      Gemini 2.5 Flash Lite ({{ i18n.t('createJob.openrouterFlashLiteDesc') }})
-                    </option>
-                    <option [value]="OpenRouterModels.DEEPSEEK_V3">
-                      DeepSeek V3 ({{ i18n.t('createJob.openrouterDeepseekV3Desc') }})
-                    </option>
-                    <option [value]="OpenRouterModels.DEEPSEEK_R1">
-                      DeepSeek R1 ({{ i18n.t('createJob.openrouterDeepseekR1Desc') }})
-                    </option>
-                    <option [value]="OpenRouterModels.LLAMA_3_3_70B">
-                      Llama 3.3 70B ({{ i18n.t('createJob.openrouterLlamaDesc') }})
-                    </option>
-                    <option [value]="OpenRouterModels.GPT_4O_MINI">🤖 GPT-4o Mini</option>
-                    <option [value]="OpenRouterModels.GPT_4O">🌟 GPT-4o</option>
-                    <option [value]="OpenRouterModels.CUSTOM">
-                      {{ i18n.t('createJob.openrouterCustomOption') }}
-                    </option>
+                    @for (opt of openrouterPresetOptions; track opt.key) {
+                      <option [value]="opt.key">{{ opt.label }}</option>
+                    }
                   </select>
 
                   @if (
@@ -450,6 +417,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   }
                 } @else {
                   <label class="form-label">{{ i18n.t('createJob.geminiModelLabel') }}</label>
+
                   <div
                     style="padding: 9px 12px; font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm);"
                   >
@@ -482,17 +450,15 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="ttsProvider"
                 >
-                  <option value="">{{ i18n.t('createJob.autoConfigEnv') }}</option>
-                  <option [value]="Provider.GEMINI">
-                    Gemini TTS {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
-                  </option>
-                  <option [value]="Provider.ELEVENLABS">
-                    ElevenLabs
-                    {{ providerStatus.getOptionBadge(Provider.ELEVENLABS, serverConfig()) }}
-                  </option>
-                  <option [value]="Provider.OPENAI">
-                    OpenAI TTS {{ providerStatus.getOptionBadge(Provider.OPENAI, serverConfig()) }}
-                  </option>
+                  @for (opt of ttsProviderOptions; track opt.key) {
+                    <option [value]="opt.key">
+                      {{ opt.label }}
+
+                      @if (opt.key) {
+                        {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                      }
+                    </option>
+                  }
                 </select>
               </div>
 
@@ -500,6 +466,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div class="form-group" style="margin: 0;">
                 @if (ttsProvider === Provider.GEMINI) {
                   <label class="form-label">{{ i18n.t('createJob.geminiTtsEngineLabel') }}</label>
+
                   <select
                     class="form-select"
                     [(ngModel)]="geminiTtsModel"
@@ -512,6 +479,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </select>
                 } @else if (ttsProvider === Provider.ELEVENLABS) {
                   <label class="form-label">{{ i18n.t('createJob.elevenlabsModelLabel') }}</label>
+
                   <select
                     class="form-select"
                     [(ngModel)]="elevenlabsModel"
@@ -524,6 +492,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </select>
                 } @else if (ttsProvider === Provider.OPENAI) {
                   <label class="form-label">{{ i18n.t('createJob.openaiTtsModelLabel') }}</label>
+
                   <select
                     class="form-select"
                     [(ngModel)]="openaiTtsModel"
@@ -536,6 +505,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </select>
                 } @else {
                   <label class="form-label">{{ i18n.t('createJob.geminiTtsEngineLabel') }}</label>
+
                   <div
                     style="padding: 9px 12px; font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm);"
                   >
@@ -564,6 +534,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       <option [value]="voice.value">{{ voice.label }}</option>
                     }
                   </select>
+
                   <button
                     type="button"
                     class="btn-secondary"
@@ -635,39 +606,37 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <!-- Formato -->
               <div class="form-group" style="margin: 0;">
                 <label class="form-label">{{ i18n.t('createJob.formatLabel') }}</label>
+
                 <select
                   class="form-select"
                   [(ngModel)]="aspectRatio"
                   (ngModelChange)="saveSettings()"
                   name="aspectRatio"
                 >
-                  <option value="9:16">{{ i18n.t('createJob.formatVertical') }}</option>
-                  <option value="16:9">{{ i18n.t('createJob.formatHorizontal') }}</option>
-                  <option value="1:1">{{ i18n.t('createJob.formatSquare') }}</option>
+                  @for (opt of aspectRatioOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
                 </select>
               </div>
 
               <!-- Proveedor B-Roll -->
               <div class="form-group" style="margin: 0;">
-                <div
-                  style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;"
-                >
-                  <label class="form-label" style="margin-bottom: 0;">{{
-                    i18n.t('createJob.brollLabel')
-                  }}</label>
+                <div style="display: flex; align-items: center;">
+                  <label class="form-label" style="margin-bottom: 0;">
+                    {{ i18n.t('createJob.brollLabel') }}
+                  </label>
 
-                  <button
-                    type="button"
+                  <div
                     (click)="
                       openConfigHelp(
                         imageProvider === 'hybrid' || !imageProvider ? 'hybrid' : imageProvider
                       )
                     "
                     [attr.data-tooltip]="i18n.t('createJob.brollHelpTooltip')"
-                    style="background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3); color: #06b6d4; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 0.7rem; font-weight: 700;"
+                    style="background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3); color: #06b6d4; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-left: 10px; font-size: 0.7rem; font-weight: 700;"
                   >
                     ?
-                  </button>
+                  </div>
                 </div>
 
                 <select
@@ -676,45 +645,21 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   (ngModelChange)="saveSettings()"
                   name="imageProvider"
                 >
-                  <option value="">{{ i18n.t('createJob.autoConfigEnv') }}</option>
-
-                  <option [value]="Provider.HYBRID">
-                    {{ i18n.t('createJob.brollHybridOption') }}
-                    {{ providerStatus.getOptionBadge(Provider.HYBRID, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.GOOGLE_FLOW_ALT">
-                    Google Flow Bridge
-                    {{ providerStatus.getOptionBadge(Provider.GOOGLE_FLOW_ALT, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.GEMINI">
-                    {{ i18n.t('createJob.brollGeminiOption') }}
-                    {{ providerStatus.getOptionBadge(Provider.GEMINI, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.PEXELS">
-                    Pexels Stock
-                    {{ providerStatus.getOptionBadge(Provider.PEXELS, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.PIXABAY">
-                    Pixabay Stock
-                    {{ providerStatus.getOptionBadge(Provider.PIXABAY, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.UNSPLASH">
-                    {{ i18n.t('createJob.brollUnsplashOption') }}
-                    {{ providerStatus.getOptionBadge(Provider.UNSPLASH, serverConfig()) }}
-                  </option>
-
-                  <option [value]="Provider.NASA">{{ i18n.t('createJob.brollNasaOption') }}</option>
-                  <option [value]="Provider.COVERR">
-                    {{ i18n.t('createJob.brollCoverrOption') }}
-                  </option>
-                  <option [value]="Provider.LOCAL">
-                    {{ i18n.t('createJob.brollLocalOption') }}
-                  </option>
+                  @for (opt of imageProviderOptions; track opt.key) {
+                    <option [value]="opt.key">
+                      {{ opt.label }}
+                      @if (
+                        opt.key === Provider.HYBRID ||
+                        opt.key === Provider.GOOGLE_FLOW_ALT ||
+                        opt.key === Provider.GEMINI ||
+                        opt.key === Provider.PEXELS ||
+                        opt.key === Provider.PIXABAY ||
+                        opt.key === Provider.UNSPLASH
+                      ) {
+                        {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                      }
+                    </option>
+                  }
                 </select>
               </div>
             </div>
@@ -1044,6 +989,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
     <!-- Modal de Ayuda Interactivo -->
     <app-config-help-modal
       [guideKey]="activeHelpKey()"
+      [isOpen]="!!activeHelpKey()"
+      (closeEvent)="closeConfigHelp()"
       (closeModal)="closeConfigHelp()"
     ></app-config-help-modal>
   `,
@@ -1224,6 +1171,38 @@ export class CreateJobComponent implements OnInit {
     return getOpenAiTtsModelOptions(this.i18n);
   }
 
+  get toneOptions() {
+    return getToneOptions(this.i18n);
+  }
+
+  get llmProviderOptions() {
+    return getLlmProviderOptions(this.i18n);
+  }
+
+  get geminiModelOptions() {
+    return getGeminiModelOptions(this.i18n);
+  }
+
+  get openaiModelOptions() {
+    return getOpenAIModelOptions(this.i18n);
+  }
+
+  get openrouterPresetOptions() {
+    return getOpenRouterPresetOptions(this.i18n);
+  }
+
+  get ttsProviderOptions() {
+    return getTtsProviderOptions(this.i18n);
+  }
+
+  get imageProviderOptions() {
+    return getImageProviderOptions(this.i18n);
+  }
+
+  get aspectRatioOptions() {
+    return getAspectRatioOptions(this.i18n);
+  }
+
   get videoLanguageOptions() {
     return getVideoLanguageOptions(this.i18n);
   }
@@ -1235,7 +1214,13 @@ export class CreateJobComponent implements OnInit {
   activeHelpKey = signal<string | null>(null);
 
   openConfigHelp(key: string) {
-    this.activeHelpKey.set(key);
+    let guideKey = key;
+
+    if (key === Provider.GOOGLE_FLOW_ALT || key === Provider.GOOGLE_FLOW) {
+      guideKey = 'flow';
+    }
+
+    this.activeHelpKey.set(guideKey);
   }
 
   closeConfigHelp() {
