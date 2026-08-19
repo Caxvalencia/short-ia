@@ -15,11 +15,20 @@ import {
   DEFAULT_OPENAI_TTS_VOICE,
   DEFAULT_OPEN_ROUTER_MODEL,
   DEFAULT_TTS_PROVIDER,
+  GeminiTtsModels,
 } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
 import { getOutputDir } from '../utils/paths';
+
+function normalizeGeminiTtsModel(model?: string): string {
+  if (!model) return DEFAULT_GEMINI_TTS_MODEL;
+  if (model === 'gemini-2.5-flash-preview-tts') return GeminiTtsModels.FLASH_TTS_2_5;
+  if (model === 'gemini-2.5-pro-preview-tts') return GeminiTtsModels.PRO_TTS_2_5;
+
+  return model;
+}
 
 export interface AppConfig {
   // API Keys
@@ -171,7 +180,9 @@ class ConfigService {
       OPENAI_IMAGE_MODEL: this.get('OPENAI_IMAGE_MODEL', DEFAULT_OPENAI_IMAGE_MODEL),
 
       GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', DEFAULT_GEMINI_TEXT_MODEL),
-      GEMINI_TTS_MODEL: this.get('GEMINI_TTS_MODEL', DEFAULT_GEMINI_TTS_MODEL),
+      GEMINI_TTS_MODEL: normalizeGeminiTtsModel(
+        this.get('GEMINI_TTS_MODEL', DEFAULT_GEMINI_TTS_MODEL),
+      ),
       GEMINI_IMAGE_MODEL: this.get('GEMINI_IMAGE_MODEL', DEFAULT_GEMINI_IMAGE_MODEL),
       GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', DEFAULT_GEMINI_TTS_VOICE),
 

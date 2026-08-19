@@ -496,7 +496,19 @@
 
         <!-- Voz / Opciones Secundarias TTS -->
         <div class="model-selection-box">
-          @if (config.TTS_PROVIDER === Provider.OPENAI) {
+          @if (config.TTS_PROVIDER === Provider.GEMINI || !config.TTS_PROVIDER) {
+            <div>
+              <label class="provider-field-label">
+                {{ i18n.t('settings.providers.ttsModelGemini') }}
+              </label>
+
+              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_TTS_MODEL">
+                @for (opt of geminiTtsModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          } @else if (config.TTS_PROVIDER === Provider.OPENAI) {
             <div>
               <label class="provider-field-label">
                 {{ i18n.t('settings.providers.ttsVoiceOpenai') }}
@@ -517,11 +529,6 @@
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
               </select>
-            </div>
-          } @else {
-            <div class="dynamic-info-badge">
-              <lucide-icon [img]="LightbulbIcon" size="16" class="bulb-icon"></lucide-icon>
-              <span>{{ i18n.t('settings.providers.geminiTtsAutoInfo') }}</span>
             </div>
           }
         </div>

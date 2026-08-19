@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
+import { GeminiTtsModels } from '@short-ia/shared';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -188,9 +189,9 @@ export class GeminiTTSService implements ITTSService {
       // Si el modelo primario falló tras los reintentos, intentar fallback con otros modelos con retardo
       if (!result) {
         const fallbackCandidates = [
-          'gemini-2.5-flash-preview-tts',
-          'gemini-2.5-pro-preview-tts',
-          'gemini-3.1-flash-tts-preview',
+          GeminiTtsModels.FLASH_TTS_2_5,
+          GeminiTtsModels.PRO_TTS_2_5,
+          GeminiTtsModels.FLASH_TTS_3_1_PREVIEW,
         ].filter((m) => m !== this.ttsModel);
 
         for (const fallbackModel of fallbackCandidates) {

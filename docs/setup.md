@@ -49,62 +49,22 @@ Copia el archivo `.env.example` como `.env` en la raíz del proyecto:
 cp .env.example .env
 ```
 
-Configura las variables según los proveedores que decidas utilizar:
+El archivo `.env` solo requiere las configuraciones base de infraestructura y seguridad:
 
 ```ini
-# ─── Servidor ───────────────────────────────────────────────────────
+# ─── Seguridad y Cifrado Base ─────────────────────────────────────────
+APP_SECRET=short-ia-super-secret-key-change-this-in-production
+
+# ─── Configuración del Servidor ───────────────────────────────────────
 PORT=3030
 NODE_ENV=development
 
-# ─── Directorios ────────────────────────────────────────────────────
-OUTPUT_DIR=./output
-TEMP_DIR=./temp
+# ─── Rutas de Almacenamiento Interno ──────────────────────────────────
 DB_PATH=./data/short-ia.db
-
-# ─── Proveedores por defecto ─────────────────────────────────────────
-LLM_PROVIDER=gemini       # openai | gemini | openrouter
-TTS_PROVIDER=gemini       # openai | gemini | elevenlabs
-IMAGE_PROVIDER=hybrid     # gemini | pexels | pixabay | unsplash | nasa | coverr | local | hybrid | google-flow
-
-# ─── API Keys ────────────────────────────────────────────────────────
-GEMINI_API_KEY=tu_api_key_de_gemini
-OPENAI_API_KEY=tu_api_key_de_openai_o_vacia
-OPEN_ROUTER_API_KEY=tu_api_key_de_openrouter_o_vacia
-PEXELS_API_KEY=tu_api_key_de_pexels
-PIXABAY_API_KEY=tu_api_key_de_pixabay_o_vacia
-UNSPLASH_API_KEY=tu_api_key_de_unsplash_o_vacia
-ELEVENLABS_API_KEY=tu_api_key_de_elevenlabs_o_vacia
-FREESOUND_API_KEY=tu_api_key_de_freesound_o_vacia
-
-# ─── Modelos ─────────────────────────────────────────────────────────
-GEMINI_TEXT_MODEL=gemini-2.5-flash
-GEMINI_TTS_MODEL=gemini-2.5-flash-preview-tts
-GEMINI_TTS_VOICE=Puck
-GEMINI_IMAGE_MODEL=gemini-3.1-flash-image
-OPENAI_MODEL=gpt-4o
-OPEN_ROUTER_MODEL=google/gemini-2.5-flash-lite
-
-# ─── Metadatos (copys de redes sociales) ─────────────────────────────
-METADATA_LLM_PROVIDER=openrouter
-METADATA_OPENROUTER_MODEL=google/gemini-2.5-flash-lite
-
-# ─── Video ───────────────────────────────────────────────────────────
-VIDEO_WIDTH=1080
-VIDEO_HEIGHT=1920
-VIDEO_FPS=30
-DEFAULT_ASPECT_RATIO=9:16
-DEFAULT_TARGET_DURATION_SECONDS=60
-DEFAULT_NUM_SCENES=6
-DEFAULT_CLIP_DURATION_SECONDS=10
-BACKGROUND_MUSIC_VOLUME=0.2
-DEFAULT_BGM_MODE=tone
-CLEANUP_ON_COMPLETE=false
-
-# ─── YouTube OAuth ───────────────────────────────────────────────────
-YOUTUBE_CLIENT_ID=
-YOUTUBE_CLIENT_SECRET=
-YOUTUBE_REDIRECT_URI=http://localhost:3030/api/publish/youtube/callback
+TEMP_DIR=./temp
 ```
+
+> **Nota:** Las API Keys (Gemini, OpenAI, ElevenLabs, Pexels, etc.), selección de modelos, integración de YouTube OAuth y configuración de video se gestionan y personalizan directamente desde la interfaz gráfica (**Settings / Configuración**) y se guardan de forma encriptada en la base de datos local SQLite (`data/short-ia.db`).
 
 Consulta [docs/api-keys.md](api-keys.md) para ver cómo obtener cada key desde los proveedores oficiales.
 

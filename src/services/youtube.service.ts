@@ -1,9 +1,9 @@
 import fs from 'fs';
 import { google } from 'googleapis';
 import path from 'path';
-import { configService } from './config.service';
 import { logger } from '../utils/logger';
 import { getDataDir } from '../utils/paths';
+import { configService } from './config.service';
 
 export interface YoutubeCredentials {
   access_token?: string | null;
@@ -29,11 +29,13 @@ export class YoutubeService {
 
   private getRedirectUri(): string {
     const config = configService.getConfig();
+
     if (config.YOUTUBE_REDIRECT_URI && config.YOUTUBE_REDIRECT_URI.trim()) {
       return config.YOUTUBE_REDIRECT_URI.trim();
     }
 
     const port = config.PORT || 3030;
+
     return `http://localhost:${port}/api/publish/youtube/callback`;
   }
 

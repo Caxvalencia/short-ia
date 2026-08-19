@@ -1,10 +1,12 @@
 import {
   AppLanguage,
+  ElevenLabsDefaultVoices,
   ElevenLabsModels,
   GeminiModels,
   GeminiTtsModels,
   OpenAIModels,
   OpenAITtsModels,
+  OpenAITtsVoices,
   OpenRouterModels,
   Provider,
   VideoLanguage,
@@ -216,24 +218,13 @@ export function getTtsProviderOptions(i18n?: I18nService): SelectOption[] {
 
 export function getSettingsTtsProviderOptions(): SelectOption[] {
   return [
-    { key: 'gemini', label: 'Google Gemini TTS (Auto)' },
-    { key: 'gemini-2.5-flash-tts', label: 'Gemini 2.5 Flash TTS' },
-    { key: 'gemini-2.5-pro-tts', label: 'Gemini 2.5 Pro TTS' },
-    { key: 'gemini-3.1-flash-tts-preview', label: 'Gemini 3.1 Flash TTS Preview' },
+    { key: Provider.GEMINI, label: 'Google Gemini TTS' },
     { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
     { key: Provider.OPENAI, label: 'OpenAI Speech' },
   ];
 }
 
-export function getGeminiTtsModelOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return [
-      { key: GeminiTtsModels.FLASH_TTS_2_5, label: 'Gemini 2.5 Flash TTS' },
-      { key: GeminiTtsModels.PRO_TTS_2_5, label: 'Gemini 2.5 Pro TTS' },
-      { key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW, label: 'Gemini 3.1 Flash TTS Preview' },
-    ];
-  }
-
+export function getGeminiTtsModelOptions(i18n: I18nService): SelectOption[] {
   return [
     {
       key: GeminiTtsModels.FLASH_TTS_2_5,
@@ -277,15 +268,15 @@ export function getElevenLabsModelOptions(i18n?: I18nService): SelectOption[] {
 
 export function getElevenLabsVoiceOptions(): SelectOption[] {
   return [
-    { key: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel (Femenina Profesional)' },
-    { key: 'AZnzlk1XvdvUeBnXmlld', label: 'Domi (Femenina Enérgica)' },
-    { key: 'EXAVITQu4vr4xnSDxMaL', label: 'Bella (Femenina Suave)' },
-    { key: 'ErXwobaYiN019PkySvjV', label: 'Antoni (Masculino Joven)' },
-    { key: 'MF3mGyEYCl7XYWbV9V6O', label: 'Elli (Femenina Narrativa)' },
-    { key: 'TxGEqnScnAW6rJJIhmI5', label: 'Josh (Masculino Profundo)' },
-    { key: 'VR6AewLTigWG4xVJgXi7', label: 'Arnold (Masculino Resonante)' },
-    { key: 'pNInz6obpgDQGcFmaJgB', label: 'Adam (Masculino Estándar)' },
-    { key: 'yoZ06a61x3lmErQVoT5t', label: 'Sam (Masculino Dinámico)' },
+    { key: ElevenLabsDefaultVoices.RACHEL, label: 'Rachel (Femenina Profesional)' },
+    { key: ElevenLabsDefaultVoices.DOMI, label: 'Domi (Femenina Enérgica)' },
+    { key: ElevenLabsDefaultVoices.BELLA, label: 'Bella (Femenina Suave)' },
+    { key: ElevenLabsDefaultVoices.ANTONI, label: 'Antoni (Masculino Joven)' },
+    { key: ElevenLabsDefaultVoices.ELLI, label: 'Elli (Femenina Narrativa)' },
+    { key: ElevenLabsDefaultVoices.JOSH, label: 'Josh (Masculino Profundo)' },
+    { key: ElevenLabsDefaultVoices.ARNOLD, label: 'Arnold (Masculino Resonante)' },
+    { key: ElevenLabsDefaultVoices.ADAM, label: 'Adam (Masculino Estándar)' },
+    { key: ElevenLabsDefaultVoices.SAM, label: 'Sam (Masculino Dinámico)' },
   ];
 }
 
@@ -305,12 +296,12 @@ export function getOpenAiTtsModelOptions(i18n?: I18nService): SelectOption[] {
 
 export function getOpenAiTtsVoiceOptions(): SelectOption[] {
   return [
-    { key: 'alloy', label: 'Alloy (Neutra / Equilibrada)' },
-    { key: 'echo', label: 'Echo (Masculina Cálida)' },
-    { key: 'fable', label: 'Fable (Narrativa Versátil)' },
-    { key: 'onyx', label: 'Onyx (Masculina Profunda)' },
-    { key: 'nova', label: 'Nova (Femenina Enérgica)' },
-    { key: 'shimmer', label: 'Shimmer (Femenina Expresiva)' },
+    { key: OpenAITtsVoices.ALLOY, label: 'Alloy (Neutra / Equilibrada)' },
+    { key: OpenAITtsVoices.ECHO, label: 'Echo (Masculina Cálida)' },
+    { key: OpenAITtsVoices.FABLE, label: 'Fable (Narrativa Versátil)' },
+    { key: OpenAITtsVoices.ONYX, label: 'Onyx (Masculina Profunda)' },
+    { key: OpenAITtsVoices.NOVA, label: 'Nova (Femenina Enérgica)' },
+    { key: OpenAITtsVoices.SHIMMER, label: 'Shimmer (Femenina Expresiva)' },
   ];
 }
 

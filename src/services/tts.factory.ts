@@ -1,4 +1,4 @@
-import { TTSProviderOption } from '@short-ia/shared';
+import { GeminiTtsModels, TTSProviderOption } from '@short-ia/shared';
 import { ITTSService, TTSProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
@@ -41,7 +41,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
         GeminiTTSService: new (model?: string) => ITTSService;
       };
 
-      return new GeminiTTSService('gemini-2.5-flash-preview-tts');
+      return new GeminiTTSService(GeminiTtsModels.FLASH_TTS_2_5);
     }
 
     case TTSProviderOption.GEMINI_2_5_PRO: {
@@ -50,7 +50,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
         GeminiTTSService: new (model?: string) => ITTSService;
       };
 
-      return new GeminiTTSService('gemini-2.5-pro-preview-tts');
+      return new GeminiTTSService(GeminiTtsModels.PRO_TTS_2_5);
     }
 
     case TTSProviderOption.GEMINI_3_1_FLASH_PREVIEW: {
@@ -59,7 +59,7 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
         GeminiTTSService: new (model?: string) => ITTSService;
       };
 
-      return new GeminiTTSService('gemini-3.1-flash-tts-preview');
+      return new GeminiTTSService(GeminiTtsModels.FLASH_TTS_3_1_PREVIEW);
     }
 
     case TTSProviderOption.GEMINI:

@@ -34,12 +34,20 @@ import {
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
-import { AppLanguage, AppTheme, KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
+import {
+  AppLanguage,
+  AppTheme,
+  GeminiTtsModels,
+  KeyConnectionStatus,
+  KeyStatus,
+  Provider,
+} from '@short-ia/shared';
 import {
   getAppLanguageOptions,
   getElevenLabsVoiceOptions,
   getGeminiImageModelOptions,
   getGeminiModelOptions,
+  getGeminiTtsModelOptions,
   getOpenAIModelOptions,
   getOpenAiTtsVoiceOptions,
   getOpenRouterPresetOptions,
@@ -136,6 +144,10 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
   get ttsProviderOptions(): SelectOption[] {
     return getSettingsTtsProviderOptions();
+  }
+
+  get geminiTtsModelOptions(): SelectOption[] {
+    return getGeminiTtsModelOptions(this.i18n);
   }
 
   get openAiTtsVoiceOptions(): SelectOption[] {
@@ -388,6 +400,10 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
         if (res.PROVIDER_STATUSES) {
           this.providerStatus.loadStatuses(res.PROVIDER_STATUSES as any);
+        }
+
+        if (!this.config.GEMINI_TTS_MODEL) {
+          this.config.GEMINI_TTS_MODEL = GeminiTtsModels.FLASH_TTS_2_5;
         }
 
         this.keyStatusMap.set(this.providerStatus.statusMap());
