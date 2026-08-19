@@ -200,6 +200,29 @@ export class JobService {
     return this.http.post(`${this.apiUrl}/settings`, settings);
   }
 
+  getMasterKey(): Observable<{ masterKey: string }> {
+    return this.http.get<{ masterKey: string }>(`${this.apiUrl}/settings/master-key`);
+  }
+
+  exportBackup(password?: string): Observable<{ success: boolean; backup: any }> {
+    return this.http.post<{ success: boolean; backup: any }>(
+      `${this.apiUrl}/settings/backup/export`,
+      { password },
+    );
+  }
+
+  restoreBackup(
+    backup: any,
+    password?: string,
+  ): Observable<{ success: boolean; message: string; restoredCount: number; settings: any }> {
+    return this.http.post<{
+      success: boolean;
+      message: string;
+      restoredCount: number;
+      settings: any;
+    }>(`${this.apiUrl}/settings/backup/restore`, { backup, password });
+  }
+
   // ── Health ─────────────────────────────────────────────────────────
   checkHealth(): Observable<any> {
     return this.http.get('/health');

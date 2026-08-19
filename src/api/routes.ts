@@ -2356,4 +2356,135 @@ router.post('/license/deactivate', (_req: Request, res: Response) => {
   res.json(LicenseService.deactivate());
 });
 
+// ──────────────────────────────────────────────────────────────────
+// GET /api/settings/master-key — Consultar Clave Maestra activa
+// ──────────────────────────────────────────────────────────────────
+router.get('/settings/master-key', (_req: Request, res: Response) => {
+  const { getMasterSecret } = require('../utils/encryption');
+  res.json({ masterKey: getMasterSecret() });
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/settings/backup/export — Exportar copia de seguridad cifrada
+// ──────────────────────────────────────────────────────────────────
+router.post('/settings/backup/export', (req: Request, res: Response) => {
+  try {
+    const { password } = req.body ?? {};
+    const { settingsRepository } = require('../db/repository');
+    const { encryptText, decryptText, getMasterSecret } = require('../utils/encryption');
+
+    const allSettings: Record<string, { value: string; is_secret: boolean }> =
+      settingsRepository.getAllSettings();
+    const cleanSettings: Record<string, string> = {};
+
+    for (const [key, item] of Object.entries(allSettings)) {
+      if (item && item.value !== undefined) {
+        // Desencriptar valores secretos para que el paquete de backup contenga el valor original
+        cleanSettings[key] = item.is_secret ? decryptText(item.value) : item.value;
+      }
+    }
+
+    const payloadJson = JSON.stringify(cleanSettings);
+    const encryptionSecret =
+      password && String(password).trim() ? String(password).trim() : getMasterSecret();
+    const encryptedData = encryptText(payloadJson, encryptionSecret);
+
+    const backup = {
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      appName: 'Short-IA Studio',
+      isCustomPassword: Boolean(password && String(password).trim()),
+      data: encryptedData,
+    };
+
+    res.json({ success: true, backup });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ success: false, error: `Error al exportar backup: ${errMsg}` });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// POST /api/settings/backup/restore — Restaurar copia de seguridad
+// ──────────────────────────────────────────────────────────────────
+router.post('/settings/backup/restore', (req: Request, res: Response) => {
+  try {
+    const { backup, password } = req.body ?? {};
+
+    if (!backup || !backup.data) {
+      res.status(400).json({
+        success: false,
+        error: 'El archivo de copia de seguridad no es válido o está vacío.',
+      });
+
+      return;
+    }
+
+    const { settingsRepository } = require('../db/repository');
+    const { decryptText, encryptText, getMasterSecret } = require('../utils/encryption');
+    const { configService } = require('../services/config.service');
+
+    const decryptionSecret =
+      password && String(password).trim() ? String(password).trim() : getMasterSecret();
+    const decryptedJson = decryptText(backup.data, decryptionSecret);
+
+    let parsedSettings: Record<string, string>;
+    try {
+      parsedSettings = JSON.parse(decryptedJson);
+
+      if (typeof parsedSettings !== 'object' || parsedSettings === null) {
+        throw new Error('Estructura inválida');
+      }
+    } catch {
+      res.status(400).json({
+        success: false,
+        error:
+          'No se pudo descifrar la copia de seguridad. Verifica que la contraseña o clave maestra sea correcta.',
+      });
+
+      return;
+    }
+
+    const SECRET_KEYS = new Set([
+      'OPENAI_API_KEY',
+      'GEMINI_API_KEY',
+      'OPEN_ROUTER_API_KEY',
+      'ELEVENLABS_API_KEY',
+      'PEXELS_API_KEY',
+      'PIXABAY_API_KEY',
+      'UNSPLASH_API_KEY',
+      'FREESOUND_API_KEY',
+      'YOUTUBE_CLIENT_SECRET',
+      'GUMROAD_LICENSE_KEY',
+    ]);
+
+    let restoredCount = 0;
+    for (const [key, val] of Object.entries(parsedSettings)) {
+      if (val === undefined || val === null) continue;
+
+      const strVal = String(val);
+      const isSecret = SECRET_KEYS.has(key);
+      const dbVal = isSecret ? encryptText(strVal) : strVal;
+
+      settingsRepository.setSetting(key, dbVal, isSecret);
+      restoredCount++;
+    }
+
+    // Invalidar cache de configService
+    try {
+      delete require.cache[require.resolve('../services/config.service')];
+    } catch {}
+
+    res.json({
+      success: true,
+      message: 'Copia de seguridad restaurada exitosamente.',
+      restoredCount,
+      settings: configService.getPublicConfig(),
+    });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ success: false, error: `Error al restaurar backup: ${errMsg}` });
+  }
+});
+
 export default router;

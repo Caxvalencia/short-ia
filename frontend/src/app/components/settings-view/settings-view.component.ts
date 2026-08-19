@@ -5,10 +5,15 @@ import { FormsModule } from '@angular/forms';
 import {
   ArrowRight,
   Bot,
+  Check,
   CheckCircle2,
   Clapperboard,
+  Copy,
   Cpu,
+  Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FolderOpen,
   Globe,
   HelpCircle,
@@ -24,9 +29,11 @@ import {
   RefreshCw,
   Save,
   Settings,
+  Shield,
   Sliders,
   Sparkles,
   Sun,
+  Upload,
   WifiOff,
   Youtube,
   Zap,
@@ -105,9 +112,24 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   MoonIcon = Moon;
   SunIcon = Sun;
   MonitorIcon = Monitor;
+  ShieldIcon = Shield;
+  DownloadIcon = Download;
+  UploadIcon = Upload;
+  EyeIcon = Eye;
+  EyeOffIcon = EyeOff;
+  CopyIcon = Copy;
+  CheckIcon = Check;
 
   config: any = {};
   saving = signal(false);
+
+  // Seguridad & Backup
+  masterKey = signal<string>('');
+  showMasterKey = signal<boolean>(false);
+  copiedMasterKey = signal<boolean>(false);
+  exportingBackup = signal<boolean>(false);
+  restoringBackup = signal<boolean>(false);
+  backupPassword = '';
   youtubeConnected = signal(false);
   youtubeStatusText = signal('Comprobando...');
 
@@ -270,6 +292,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadSettings();
+    this.loadMasterKey();
     this.loadLicenseStatus();
     this.checkYoutube();
     this.checkServerHealth();
@@ -461,5 +484,112 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.flowBridgeOnline.set(false);
       },
     });
+  }
+
+  // ── Seguridad & Copias de Seguridad ─────────────────────────────────
+
+  loadMasterKey() {
+    this.jobService.getMasterKey().subscribe({
+      next: (res) => {
+        if (res && res.masterKey) {
+          this.masterKey.set(res.masterKey);
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  toggleShowMasterKey() {
+    this.showMasterKey.update((v) => !v);
+  }
+
+  copyMasterKey() {
+    const key = this.masterKey();
+
+    if (!key) {
+      return;
+    }
+
+    navigator.clipboard.writeText(key).then(() => {
+      this.copiedMasterKey.set(true);
+      this.toast.success(this.i18n.t('settings.backup.copied'));
+
+      setTimeout(() => this.copiedMasterKey.set(false), 2500);
+    });
+  }
+
+  exportBackup() {
+    this.exportingBackup.set(true);
+
+    this.jobService.exportBackup(this.backupPassword).subscribe({
+      next: (res) => {
+        this.exportingBackup.set(false);
+
+        if (res.success && res.backup) {
+          const blob = new Blob([JSON.stringify(res.backup, null, 2)], {
+            type: 'application/json',
+          });
+
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateStr = new Date().toISOString().split('T')[0];
+
+          a.href = url;
+          a.download = `short-ia-backup-${dateStr}.json`;
+          a.click();
+
+          window.URL.revokeObjectURL(url);
+          this.toast.success('¡Copia de seguridad exportada con éxito!');
+        }
+      },
+      error: (err) => {
+        this.exportingBackup.set(false);
+        this.toast.error(err.error?.error || 'Error al exportar la copia de seguridad');
+      },
+    });
+  }
+
+  triggerRestoreFile(fileInput: HTMLInputElement) {
+    fileInput.click();
+  }
+
+  onRestoreFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const file = input.files[0];
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      try {
+        const backupData = JSON.parse(reader.result as string);
+        this.restoringBackup.set(true);
+
+        this.jobService.restoreBackup(backupData, this.backupPassword).subscribe({
+          next: (res) => {
+            this.restoringBackup.set(false);
+            if (res.success) {
+              this.toast.success(
+                this.i18n
+                  .t('settings.backup.restoreSuccess')
+                  .replace('{count}', String(res.restoredCount || 0)),
+              );
+              this.loadSettings();
+              this.loadLicenseStatus();
+            }
+          },
+          error: (err) => {
+            this.restoringBackup.set(false);
+            this.toast.error(err.error?.error || this.i18n.t('settings.backup.restoreError'));
+          },
+        });
+      } catch {
+        this.toast.error('El archivo seleccionado no es un formato JSON de respaldo válido.');
+      } finally {
+        input.value = '';
+      }
+    };
+
+    reader.readAsText(file);
   }
 }

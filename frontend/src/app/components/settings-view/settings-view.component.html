@@ -627,6 +627,128 @@
     ></app-provider-marketplace>
   </div>
 
+  <!-- Seguridad & Copias de Seguridad (Backup & Restore) -->
+  <div class="card backup-card">
+    <div class="card-header">
+      <h3 class="backup-title">
+        <lucide-icon [img]="ShieldIcon" size="20"></lucide-icon>
+        {{ i18n.t('settings.backup.title') }}
+      </h3>
+
+      <span class="security-badge"> AES-256-GCM </span>
+    </div>
+
+    <p class="card-desc">
+      {{ i18n.t('settings.backup.desc') }}
+    </p>
+
+    <!-- Clave Maestra APP_SECRET -->
+    <div class="master-key-box">
+      <div>
+        <label class="master-key-label">
+          {{ i18n.t('settings.backup.masterKeyLabel') }}
+        </label>
+
+        <p class="master-key-hint">
+          {{ i18n.t('settings.backup.masterKeyHint') }}
+        </p>
+      </div>
+
+      <div class="master-key-input-row">
+        <div class="key-display-wrapper">
+          <input
+            [type]="showMasterKey() ? 'text' : 'password'"
+            [value]="masterKey() || '••••••••••••••••••••••••••••••••'"
+            readonly
+            class="form-input master-key-input"
+          />
+
+          <button
+            type="button"
+            class="btn-icon-toggle"
+            (click)="toggleShowMasterKey()"
+            [attr.title]="
+              showMasterKey()
+                ? i18n.t('settings.backup.hideKey')
+                : i18n.t('settings.backup.revealKey')
+            "
+          >
+            <lucide-icon [img]="showMasterKey() ? EyeOffIcon : EyeIcon" size="16"></lucide-icon>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="btn-secondary copy-key-btn"
+          (click)="copyMasterKey()"
+          [disabled]="!masterKey()"
+        >
+          <lucide-icon [img]="copiedMasterKey() ? CheckIcon : CopyIcon" size="16"></lucide-icon>
+          {{
+            copiedMasterKey()
+              ? i18n.t('settings.backup.copied')
+              : i18n.t('settings.backup.copyMasterKey')
+          }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Opciones de Exportar e Importar Respaldo -->
+    <div class="backup-actions-grid">
+      <!-- Exportar -->
+      <div class="backup-action-card">
+        <div class="action-card-header">
+          <lucide-icon [img]="DownloadIcon" size="18" class="action-icon-export"></lucide-icon>
+          <span class="action-card-title">{{ i18n.t('settings.backup.exportTitle') }}</span>
+        </div>
+
+        <p class="action-card-desc">{{ i18n.t('settings.backup.exportDesc') }}</p>
+
+        <button
+          type="button"
+          class="btn-primary backup-btn"
+          (click)="exportBackup()"
+          [disabled]="exportingBackup()"
+        >
+          <lucide-icon [img]="DownloadIcon" size="16"></lucide-icon>
+          {{ exportingBackup() ? i18n.t('common.saving') : i18n.t('settings.backup.exportBtn') }}
+        </button>
+      </div>
+
+      <!-- Restaurar -->
+      <div class="backup-action-card">
+        <div class="action-card-header">
+          <lucide-icon [img]="UploadIcon" size="18" class="action-icon-restore"></lucide-icon>
+          <span class="action-card-title">{{ i18n.t('settings.backup.restoreTitle') }}</span>
+        </div>
+
+        <p class="action-card-desc">{{ i18n.t('settings.backup.restoreDesc') }}</p>
+
+        <input
+          #backupFileInput
+          type="file"
+          accept=".json"
+          (change)="onRestoreFileSelected($event)"
+          style="display: none"
+        />
+
+        <button
+          type="button"
+          class="btn-secondary backup-btn"
+          (click)="triggerRestoreFile(backupFileInput)"
+          [disabled]="restoringBackup()"
+        >
+          <lucide-icon [img]="UploadIcon" size="16"></lucide-icon>
+          {{
+            restoringBackup()
+              ? i18n.t('settings.backup.restoring')
+              : i18n.t('settings.backup.restoreBtn')
+          }}
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Reutilizable de Ayuda Paso a Paso para Proveedores/Keys -->
   <app-config-help-modal
     [guideKey]="activeHelpKey()"
