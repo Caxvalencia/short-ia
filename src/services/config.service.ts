@@ -223,7 +223,7 @@ class ConfigService {
       CLEANUP_ON_COMPLETE: this.get('CLEANUP_ON_COMPLETE', 'false') === 'true',
       ONBOARDING_COMPLETED: this.get('ONBOARDING_COMPLETED', 'false') === 'true',
 
-      APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.SPANISH) as AppLanguage,
+      APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.ENGLISH) as AppLanguage,
       APP_THEME: this.get('APP_THEME', AppTheme.DARK) as AppTheme,
       OUTPUT_DIR: getOutputDir(),
       PROVIDER_STATUSES: this.getProviderStatuses(),

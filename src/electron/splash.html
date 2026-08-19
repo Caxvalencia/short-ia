@@ -347,17 +347,17 @@
         </div>
       </div>
 
-      <!-- VISTA 1: ACTIVACIÓN DE LICENCIA GUMROAD -->
+      <!-- VIEW 1: GUMROAD LICENSE ACTIVATION -->
       <div id="view-license" class="view-section active">
-        <h1 class="title">Activar Short-IA Studio</h1>
+        <h1 class="title">Activate Short-IA Studio</h1>
+
         <p class="subtitle">
-          Ingresa tu clave de licencia de Gumroad para activar la aplicación y descargar los
-          componentes.
+          Enter your Gumroad license key to activate the application and download components.
         </p>
 
         <form id="license-form" style="width: 100%">
           <div class="form-group">
-            <label class="label">Clave de Licencia (Gumroad)</label>
+            <label class="label">License Key (Gumroad)</label>
             <div class="input-wrapper">
               <input
                 type="text"
@@ -371,36 +371,36 @@
           </div>
 
           <button type="submit" id="btn-activate" class="btn-primary">
-            <span id="btn-text">Activar Licencia</span>
+            <span id="btn-text">Activate License</span>
             <div id="btn-spinner" class="spinner" style="display: none"></div>
           </button>
 
           <div id="license-error" class="error-msg"></div>
         </form>
 
-        <a id="get-license-link" class="footer-link">¿No tienes licencia? Consíguela aquí</a>
+        <a id="get-license-link" class="footer-link">Don't have a license? Get one here</a>
       </div>
 
-      <!-- VISTA 2: DESCARGANDO COMPONENTES -->
+      <!-- VIEW 2: DOWNLOADING COMPONENTS -->
       <div id="view-download" class="view-section">
-        <h1 class="title">Descargando Componentes...</h1>
-        <p class="subtitle">Preparando el motor de renderizado y las herramientas de video.</p>
+        <h1 class="title">Downloading Components...</h1>
+        <p class="subtitle">Preparing rendering engine and video processing tools.</p>
 
         <div class="progress-bar-container">
           <div id="progress-fill" class="progress-bar-fill"></div>
         </div>
 
         <div class="progress-stats">
-          <span id="status-text" class="status-badge">Iniciando...</span>
+          <span id="status-text" class="status-badge">Starting...</span>
           <span id="speed-text">0 KB/s</span>
         </div>
 
         <button id="btn-toggle-details" class="details-toggle">
-          <span id="toggle-arrow">▶</span> Mostrar detalles de instalación
+          <span id="toggle-arrow">▶</span> Show installation details
         </button>
 
         <div id="console-box" class="console-box">
-          <div style="color: #64748b">[Setup] Inicializando gestor de componentes...</div>
+          <div style="color: #64748b">[Setup] Initializing components manager...</div>
         </div>
       </div>
     </div>
@@ -408,7 +408,7 @@
     <script>
       const bootstrap = window.bootstrapAPI;
 
-      // Elementos DOM
+      // DOM Elements
       const viewLicense = document.getElementById('view-license');
       const viewDownload = document.getElementById('view-download');
       const licenseForm = document.getElementById('license-form');
@@ -444,35 +444,36 @@
         }
       }
 
-      // Toggle de detalles de consola
+      // Console details toggle
       let detailsOpen = false;
       btnToggleDetails.addEventListener('click', () => {
         detailsOpen = !detailsOpen;
         consoleBox.style.display = detailsOpen ? 'block' : 'none';
         toggleArrow.textContent = detailsOpen ? '▼' : '▶';
-        btnToggleDetails.innerHTML = `<span id="toggle-arrow">${detailsOpen ? '▼' : '▶'}</span> ${detailsOpen ? 'Ocultar detalles' : 'Mostrar detalles de instalación'}`;
+        btnToggleDetails.innerHTML = `<span id="toggle-arrow">${detailsOpen ? '▼' : '▶'}</span> ${detailsOpen ? 'Hide details' : 'Show installation details'}`;
       });
 
-      // Enlace Gumroad
+      // Gumroad Link
       getLicenseLink.addEventListener('click', () => {
         if (bootstrap && bootstrap.openExternal) {
           bootstrap.openExternal('https://gumroad.com');
         }
       });
 
-      // Inicialización al cargar la ventana
+      // Initialization on window load
       async function init() {
         if (!bootstrap) {
-          logToConsole('[Error] bootstrapAPI no disponible en preload.');
+          logToConsole('[Error] bootstrapAPI not available in preload.');
+
           return;
         }
 
-        // Escuchar eventos de progreso
+        // Listen for progress events
         bootstrap.onProgress((data) => {
           if (progressFill) progressFill.style.width = `${data.percent}%`;
-          if (statusText) statusText.textContent = data.status || 'Descargando...';
+          if (statusText) statusText.textContent = data.status || 'Downloading...';
           if (speedText) speedText.textContent = data.speed || '';
-          logToConsole(`[Descarga] ${data.status} (${data.percent}%) ${data.speed || ''}`);
+          logToConsole(`[Download] ${data.status} (${data.percent}%) ${data.speed || ''}`);
         });
 
         bootstrap.onLog((msg) => {
@@ -482,7 +483,7 @@
         try {
           const status = await bootstrap.checkStatus();
           logToConsole(
-            `[Setup] Estado: activado=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}`,
+            `[Setup] Status: activated=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}`,
           );
 
           if (!status.isActivated) {
@@ -492,11 +493,11 @@
             startDownloadFlow();
           }
         } catch (err) {
-          logToConsole(`[Setup] Error comprobando estado: ${err}`);
+          logToConsole(`[Setup] Error checking status: ${err}`);
         }
       }
 
-      // Activar licencia
+      // Activate license
       licenseForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const key = licenseInput.value.trim();
@@ -504,40 +505,42 @@
 
         licenseError.style.display = 'none';
         btnActivate.disabled = true;
-        btnText.textContent = 'Validando...';
+        btnText.textContent = 'Validating...';
         btnSpinner.style.display = 'block';
 
         try {
-          logToConsole(`[Licencia] Validando clave con Gumroad...`);
+          logToConsole(`[License] Validating key with Gumroad...`);
           const res = await bootstrap.activateLicense(key);
 
           if (res.success) {
-            logToConsole(`[Licencia] ¡Activada con éxito! Iniciando descarga de componentes.`);
+            logToConsole(`[License] Successfully activated! Starting component download.`);
             switchView('download');
             startDownloadFlow();
           } else {
-            licenseError.textContent = res.message || 'Clave de licencia inválida.';
+            licenseError.textContent = res.message || 'Invalid license key.';
             licenseError.style.display = 'block';
             btnActivate.disabled = false;
-            btnText.textContent = 'Activar Licencia';
+            btnText.textContent = 'Activate License';
             btnSpinner.style.display = 'none';
           }
         } catch (err) {
-          licenseError.textContent = 'Error de conexión al validar la licencia.';
+          licenseError.textContent = 'Connection error while validating license.';
           licenseError.style.display = 'block';
           btnActivate.disabled = false;
-          btnText.textContent = 'Activar Licencia';
+          btnText.textContent = 'Activate License';
           btnSpinner.style.display = 'none';
         }
       });
 
       async function startDownloadFlow() {
         try {
-          logToConsole('[Setup] Iniciando descarga de binarios de video...');
+          logToConsole('[Setup] Starting video binary download...');
+
           await bootstrap.startDownload();
         } catch (err) {
-          logToConsole(`[Error] Fallo en la descarga: ${err}`);
-          if (statusText) statusText.textContent = 'Error en la descarga. Reintentando...';
+          logToConsole(`[Error] Download failed: ${err}`);
+
+          if (statusText) statusText.textContent = 'Download error. Retrying...';
         }
       }
 

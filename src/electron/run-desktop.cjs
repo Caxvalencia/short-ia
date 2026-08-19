@@ -4,6 +4,7 @@ const path = require('node:path');
 
 const env = {
   ...process.env,
+  NODE_ENV: 'development',
   NODE_OPTIONS: '-r ts-node/register',
   TS_NODE_COMPILER_OPTIONS: JSON.stringify({ module: 'commonjs' }),
 };

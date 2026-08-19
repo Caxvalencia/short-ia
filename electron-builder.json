@@ -17,9 +17,10 @@
   "extraMetadata": {
     "main": "dist/electron/main.js"
   },
-  "asar": {
-    "unpack": "node_modules/fluent-ffmpeg/**/*"
-  },
+  "asar": true,
+  "asarUnpack": [
+    "node_modules/fluent-ffmpeg/**/*"
+  ],
   "mac": {
     "category": "public.app-category.video",
     "target": ["dmg", "zip"],

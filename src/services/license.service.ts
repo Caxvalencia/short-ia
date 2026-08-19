@@ -42,7 +42,48 @@ export class LicenseService {
     const key = licenseKey.trim();
 
     if (!key) {
-      return { success: false, message: 'La clave de licencia no puede estar vacía.' };
+      return { success: false, message: 'License key cannot be empty.' };
+    }
+
+    // Permitir clave de desarrollo ÚNICAMENTE en modo desarrollo (nunca en producción empaquetada)
+    let isPackaged = false;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { app } = require('electron');
+
+      if (app && typeof app.isPackaged === 'boolean') {
+        isPackaged = app.isPackaged;
+      }
+    } catch {
+      // no electron runtime
+    }
+
+    const isDev =
+      process.env.NODE_ENV === 'development' ||
+      !process.env.NODE_ENV ||
+      process.env.NODE_ENV === 'test';
+    const DEV_KEY = 'DEV-TEST-LICENSE';
+
+    if (!isPackaged && isDev && DEV_KEY.toUpperCase() === key.toUpperCase()) {
+      const encryptedKey = encryptText(key);
+      const userEmail = 'dev@short-ia.local';
+
+      settingsRepository.setSetting('GUMROAD_LICENSE_KEY', encryptedKey, true);
+      settingsRepository.setSetting('GUMROAD_LICENSE_EMAIL', userEmail, false);
+      settingsRepository.setSetting('APP_ACTIVATED', 'true', false);
+
+      logger.info(`[Licencia] App activada en modo desarrollo con clave: ${key}`);
+
+      return {
+        success: true,
+        message: '¡Licencia de desarrollo activada con éxito!',
+        status: {
+          isActivated: true,
+          licenseKey: `${key.slice(0, 8)}...`,
+          email: userEmail,
+          productName: 'Short-IA Studio (Desarrollo)',
+        },
+      };
     }
 
     try {
