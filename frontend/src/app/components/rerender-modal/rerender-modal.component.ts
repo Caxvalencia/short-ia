@@ -378,7 +378,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       name="rrVoice"
                       style="flex: 1;"
                     >
-                      <option value="">Auto (config .env)</option>
+                      <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
                       @for (voice of ttsVoices; track voice.value) {
                         <option [value]="voice.value">{{ voice.label }}</option>
                       }

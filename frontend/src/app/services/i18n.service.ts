@@ -388,10 +388,10 @@ const ES_TRANSLATIONS: Translations = {
     openaiTtsHd: '🎨 TTS-1-HD (Alta definición)',
 
     autoConfig: 'Auto (config global)',
-    autoConfigEnv: 'Auto (config .env)',
+    autoConfigEnv: 'Auto (config global)',
     bgmPauseTooltip: 'Pausar preview',
     bgmPlayTooltip: 'Escuchar preview de pista',
-    voiceAutoOption: 'Auto (config .env)',
+    voiceAutoOption: 'Auto (config global)',
     voicePreviewTooltip: 'Escuchar preview',
     toneEntertainment: 'Entretenido',
     toneEducational: 'Educativo y dinámico',
@@ -977,10 +977,10 @@ const EN_TRANSLATIONS: Translations = {
     openaiTtsHd: '🎨 TTS-1-HD (High definition)',
 
     autoConfig: 'Auto (global config)',
-    autoConfigEnv: 'Auto (.env config)',
+    autoConfigEnv: 'Auto (global config)',
     bgmPauseTooltip: 'Pause preview',
     bgmPlayTooltip: 'Listen to track preview',
-    voiceAutoOption: 'Auto (.env config)',
+    voiceAutoOption: 'Auto (global config)',
     voicePreviewTooltip: 'Listen preview',
     toneEntertainment: 'Entertaining',
     toneEducational: 'Educational & dynamic',
@@ -1511,7 +1511,7 @@ const PT_TRANSLATIONS: Translations = {
     bgmVolumeLabel: 'Volume BGM',
     geminiTtsSectionTitle: 'CONFIGURAÇÃO DE VOZ GEMINI TTS',
     voiceLabel: 'Voz',
-    voiceAutoOption: 'Auto (config .env)',
+    voiceAutoOption: 'Auto (config global)',
     voiceStyleLabel: 'Estilo Emocional (Audio Tag)',
     voiceInstructionsLabel: "Instruções de Entonação e Sotaque (Director's Notes)",
     voiceInstructionsPlaceholder: 'sotaque colombiano paisa',
@@ -1584,7 +1584,7 @@ const PT_TRANSLATIONS: Translations = {
     langDe: 'Alemão',
 
     autoConfig: 'Auto (config global)',
-    autoConfigEnv: 'Auto (config .env)',
+    autoConfigEnv: 'Auto (config global)',
   },
   progress: {
     stepPrefix: 'PASSO',

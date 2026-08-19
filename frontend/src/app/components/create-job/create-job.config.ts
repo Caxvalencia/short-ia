@@ -191,7 +191,7 @@ export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
 
 export function getTtsProviderOptions(i18n?: I18nService): SelectOption[] {
   return [
-    { key: '', label: i18n ? i18n.t('createJob.autoConfigEnv') : 'Auto (config .env)' },
+    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
     { key: Provider.GEMINI, label: 'Gemini TTS' },
     { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
     { key: Provider.OPENAI, label: 'OpenAI TTS' },
@@ -311,7 +311,7 @@ export function getBgmModeOptions(i18n?: I18nService): SelectOption[] {
 
 export function getImageProviderOptions(i18n?: I18nService): SelectOption[] {
   return [
-    { key: '', label: i18n ? i18n.t('createJob.autoConfigEnv') : 'Auto (config .env)' },
+    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
     {
       key: Provider.HYBRID,
       label: i18n ? i18n.t('createJob.brollHybridOption') : 'Híbrido (Stock video, fallback IA)',

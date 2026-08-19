@@ -421,7 +421,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <div
                     style="padding: 9px 12px; font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm);"
                   >
-                    {{ i18n.t('createJob.autoConfigEnv') }}
+                    {{ i18n.t('createJob.autoConfig') }}
                   </div>
                 }
               </div>
@@ -509,7 +509,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <div
                     style="padding: 9px 12px; font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm);"
                   >
-                    {{ i18n.t('createJob.autoConfigEnv') }}
+                    {{ i18n.t('createJob.autoConfig') }}
                   </div>
                 }
               </div>
@@ -528,7 +528,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     name="geminiVoice"
                     style="flex: 1;"
                   >
-                    <option value="">{{ i18n.t('createJob.autoConfigEnv') }}</option>
+                    <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
 
                     @for (voice of ttsVoices; track voice.value) {
                       <option [value]="voice.value">{{ voice.label }}</option>
