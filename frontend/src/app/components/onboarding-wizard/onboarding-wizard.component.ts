@@ -705,60 +705,8 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
               </div>
             }
 
-            <!-- PASO 5: Licencia Gumroad (Opcional) -->
+            <!-- PASO 5: Resumen y Finalización -->
             @if (currentStep() === 5) {
-              <div>
-                <h3
-                  style="font-size: 1.3rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;"
-                >
-                  {{ i18n.t('onboarding.licenseTitle') }}
-                </h3>
-
-                <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px;">
-                  {{ i18n.t('onboarding.licenseDesc') }}
-                </p>
-
-                <div
-                  style="background: var(--bg-hover); padding: 20px; border-radius: 16px; border: 1px solid var(--border);"
-                >
-                  <label
-                    style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 8px;"
-                  >
-                    {{ i18n.t('onboarding.commercialLicenseLabel') }}
-                  </label>
-
-                  <div style="display: flex; gap: 8px;">
-                    <input
-                      type="text"
-                      autocomplete="off"
-                      name="gumroad_license_input"
-                      data-lpignore="true"
-                      data-1p-ignore="true"
-                      [(ngModel)]="licenseInput"
-                      placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
-                      class="form-input"
-                      style="flex: 1;"
-                    />
-                    <button
-                      type="button"
-                      (click)="verifyLicense()"
-                      [disabled]="verifyingLicense()"
-                      class="btn-primary"
-                      style="font-size: 0.82rem; width: auto; margin: 0;"
-                    >
-                      {{
-                        verifyingLicense()
-                          ? i18n.t('onboarding.verifying')
-                          : i18n.t('onboarding.activateBtn')
-                      }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            }
-
-            <!-- PASO 6: Resumen y Finalización -->
-            @if (currentStep() === 6) {
               <div style="text-align: center; padding: 20px 0;">
                 <div
                   style="width: 64px; height: 64px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; color: #22c55e; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;"
@@ -965,8 +913,6 @@ export class OnboardingWizardComponent implements OnChanges {
   tempKeys: Record<string, string> = {};
   testingKey = signal(false);
 
-  licenseInput = '';
-  verifyingLicense = signal(false);
   saving = signal(false);
 
   isHelpOpen = false;
@@ -1090,33 +1036,6 @@ export class OnboardingWizardComponent implements OnChanges {
         this.toast.error(err.error?.message || this.i18n.t('onboarding.testConnectionError'));
       },
     });
-  }
-
-  verifyLicense() {
-    if (!this.licenseInput.trim()) {
-      this.toast.error(this.i18n.t('onboarding.licenseInputError'));
-
-      return;
-    }
-
-    this.verifyingLicense.set(true);
-    this.http
-      .post<any>('/api/license/verify', { license_key: this.licenseInput.trim() })
-      .subscribe({
-        next: (res) => {
-          this.verifyingLicense.set(false);
-
-          if (res.success) {
-            this.toast.success(this.i18n.t('onboarding.licenseActivatedSuccess'));
-          } else {
-            this.toast.error(res.message);
-          }
-        },
-        error: (err) => {
-          this.verifyingLicense.set(false);
-          this.toast.error(err.error?.message || this.i18n.t('onboarding.licenseActivationError'));
-        },
-      });
   }
 
   nextStep() {
