@@ -123,6 +123,34 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     stepSuccess: 'Step {step} completed successfully ✓',
     stepFailed: 'Step {step} FAILED: {error}',
     stepError: '[Step {step} - {name}] {error}',
+    pipelineStart: '=== Starting pipeline for job: {jobId} ===',
+    pipelineTopic: 'Topic: "{topic}"',
+    step1DoneScenes: '✓ Step 1 completed — {count} scenes generated',
+    autoModeResume: 'Auto mode active: Automatically resuming with steps 2 to 6...',
+    pipelinePausedStep1: 'Pipeline paused at step1_done — awaiting user confirmation.',
+    pipelineFailedStep1: 'Pipeline failed at Step 1: {error}',
+    pipelineResumeStep2: '=== Resuming pipeline from Step 2 for job: {jobId} ===',
+    step2AudioValidated: '✓ Step 2 completed — TTS Audio generated and durations validated',
+    step3BrollAcquired: '✓ Step 3 completed — B-Roll resources acquired',
+    step4SubtitlesDone: '✓ Step 4 completed — Subtitles generated with timestamps',
+    step5PreprocessDone: '✓ Step 5 completed — B-Roll clips resized and adjusted',
+    pipelineSuccess: '=== Pipeline completed successfully for job: {jobId} ===',
+    finalVideoExported: 'Final video exported at: {path}',
+    pipelineFailed: 'Pipeline failed: {error}',
+    step1GeneratedSummary: 'Script generated: {scenes} scenes, {duration}s total duration',
+    step1GeneratingDeliverables:
+      'Generating social media deliverables (YouTube, TikTok, Instagram, Facebook)...',
+    step1DeliverablesError: 'Non-critical error generating deliverables: {error}',
+    step2AudioCached:
+      '[Scene {sceneId}] Audio already generated previously at {path}. Skipping generation.',
+    step6Phase1: 'Phase 1/3: Assembling audio and video tracks per scene...',
+    step6MissingResources: 'Visual or audio resources missing in scene {sceneId} for render.',
+    step6Phase2: 'Phase 2/3: Concatenating individual scenes...',
+    step6CleanVideoCopied: 'Clean base video copied to: {path}',
+    step6Phase3:
+      'Phase 3/3: Burning dynamic subtitles (ASS) and mixing background music in final video...',
+    step6AssNotFound: 'Consolidated subtitle file not found at: {path}',
+    step6BgmSkipped: 'BGM skipped (mode={mode}).',
     step2SceneDuration: '[Scene {sceneId}] Planned duration: {plan}s | Real duration: {real}s',
     step2VoiceCadence:
       '[Scene {sceneId}] Voice cadence within expected range (+{diff}s). Duration adjusted to {duration}s',
@@ -159,6 +187,12 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     cleanupTemp: 'Cleaning up temporary job files...',
     skipCleanup:
       'Skipping temporary file cleanup (CLEANUP_ON_COMPLETE=false) to allow future editing.',
+  },
+  webSearch: {
+    searching: '[Web Search] 🌐 Phase 1: Researching on Google for topic: "{topic}"...',
+    resultsFound: '[Web Search] ✓ {count} sources found. Context enriched for script.',
+    fallback:
+      '[Web Search] Insufficient results from web search. Proceeding with base LLM knowledge.',
   },
   ffmpeg: {
     usingPath: '[FFmpegService] Using ffmpeg from FFMPEG_PATH: {path}',

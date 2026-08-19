@@ -62,12 +62,10 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     const escenas = guion.escenas;
 
     // ── FASE 1: Ensamble Individual de Escenas (Video + Audio) ────
-    log.info('Fase 1/3: Ensamblando pistas de audio y video por escena...');
+    log.info(i18nBackend.t('pipeline.step6Phase1'));
     for (const escena of escenas) {
       if (!escena.broll_preprocessed_path || !escena.audio_path) {
-        throw new Error(
-          `Faltan recursos visuales o de audio en escena ${escena.id} para el render.`,
-        );
+        throw new Error(i18nBackend.t('pipeline.step6MissingResources', { sceneId: escena.id }));
       }
 
       const sceneAssembledPath = path.join(brollPreprocessDir, `ensamblado_${escena.id}.mp4`);
@@ -83,24 +81,20 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
     }
 
     // ── FASE 2: Concatenación de Escenas ───────────────────────────
-    log.info('Fase 2/3: Concatenando escenas individuales...');
+    log.info(i18nBackend.t('pipeline.step6Phase2'));
     const tempConcatenatedPath = path.join(brollPreprocessDir, 'consolidado_sin_sub.mp4');
 
     await ffmpegService.concatClips(assembledClips, tempConcatenatedPath, jobId);
 
     const cleanVideoOutputPath = path.join(finalOutputDir, `${jobId}_clean.mp4`);
     fs.copyFileSync(tempConcatenatedPath, cleanVideoOutputPath);
-    log.info(`Video limpio base copiado a: ${cleanVideoOutputPath}`);
+    log.info(i18nBackend.t('pipeline.step6CleanVideoCopied', { path: cleanVideoOutputPath }));
 
     // ── FASE 3: Inyección de Subtítulos Quemados & Mezcla de Audio ──
-    log.info(
-      'Fase 3/3: Quemando subtítulos dinámicos (ASS) y mezclando música de fondo en el video final...',
-    );
+    log.info(i18nBackend.t('pipeline.step6Phase3'));
 
     if (!fs.existsSync(consolidatedAssPath)) {
-      throw new Error(
-        `No se encontró el archivo de subtítulos consolidados en: ${consolidatedAssPath}`,
-      );
+      throw new Error(i18nBackend.t('pipeline.step6AssNotFound', { path: consolidatedAssPath }));
     }
 
     const bgmOptions = normalizeBgmOptions(guion.options?.bgm);
@@ -128,10 +122,10 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
 
     if (selectedBgm) {
       log.info(
-        `BGM seleccionada (${bgmOptions.mode}): "${resolvedFilename}" (archivo=${path.basename(selectedBgm)}) volumen=${bgmOptions.volume}`,
+        `BGM: "${resolvedFilename}" (${path.basename(selectedBgm)}) vol=${bgmOptions.volume}`,
       );
     } else {
-      log.info(`BGM omitida (modo=${bgmOptions.mode}).`);
+      log.info(i18nBackend.t('pipeline.step6BgmSkipped', { mode: bgmOptions.mode }));
     }
 
     // Persistir el nombre de pista resuelto en las opciones del job

@@ -43,7 +43,10 @@ export async function runStep1Script(
       0,
     );
     log.info(
-      `Guión generado: ${guion.escenas.length} escenas, ${totalDuration}s de duración total`,
+      i18nBackend.t('pipeline.step1GeneratedSummary', {
+        scenes: guion.escenas.length,
+        duration: totalDuration,
+      }),
     );
 
     // Asignar IDs secuenciales si no están asignados correctamente
@@ -54,22 +57,22 @@ export async function runStep1Script(
 
     // Generar entregables de redes sociales síncronamente usando la LLM configurada para metadatos
     try {
-      log.info('Generando entregables de redes sociales (YouTube, TikTok, Instagram, Facebook)...');
+      log.info(i18nBackend.t('pipeline.step1GeneratingDeliverables'));
       const entregables = await metadataService.generateDeliverables(guion, topic);
       guion.entregables = entregables;
     } catch (metaErr) {
-      log.warn(`Error no crítico al generar entregables: ${metaErr}`);
+      log.warn(i18nBackend.t('pipeline.step1DeliverablesError', { error: String(metaErr) }));
     }
 
     // Persistir en base de datos
     jobRepository.updateScript(jobId, guion);
     jobRepository.updateStatus(jobId, 'step1_done');
 
-    log.info('Paso 1 completado exitosamente ✓');
+    log.info(i18nBackend.t('pipeline.stepSuccess', { step: 1 }));
     return { guion };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    log.error(`Paso 1 FALLIDO: ${errMsg}`);
+    log.error(i18nBackend.t('pipeline.stepFailed', { step: 1, error: errMsg }));
 
     jobRepository.markFailed(jobId, `[Paso 1] ${errMsg}`);
     await cleanupJobTemp(jobId);

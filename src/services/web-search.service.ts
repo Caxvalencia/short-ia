@@ -1,5 +1,6 @@
 import { createJobLogger, logger } from '../utils/logger';
 import { configService } from './config.service';
+import { i18nBackend } from './i18n.service';
 
 /**
  * Servicio centralizado de búsqueda e investigación en internet.
@@ -18,7 +19,7 @@ export async function performWebResearch(topic: string, jobId?: string): Promise
   }
 
   const log = jobId ? createJobLogger(jobId, 'WEB-SEARCH') : logger;
-  log.info(`[Búsqueda Web] 🌐 Fase 1: Investigando en Google sobre el tema: "${topic}"...`);
+  log.info(i18nBackend.t('webSearch.searching', { topic }));
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -67,7 +67,10 @@ export async function runStep2Audio(
         escena.duracion_audio_real_ms
       ) {
         log.info(
-          `[Escena ${escena.id}] Audio ya generado previamente en ${audioPathCandidate}. Saltando generación.`,
+          i18nBackend.t('pipeline.step2AudioCached', {
+            sceneId: escena.id,
+            path: audioPathCandidate,
+          }),
         );
         audioResult = {
           duration_ms: escena.duracion_audio_real_ms,

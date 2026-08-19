@@ -125,6 +125,34 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     stepSuccess: 'Etapa {step} concluída com sucesso ✓',
     stepFailed: 'Etapa {step} FALHOU: {error}',
     stepError: '[Etapa {step} - {name}] {error}',
+    pipelineStart: '=== Iniciando pipeline para job: {jobId} ===',
+    pipelineTopic: 'Tema: "{topic}"',
+    step1DoneScenes: '✓ Etapa 1 concluída — {count} cenas geradas',
+    autoModeResume: 'Modo automático ativo: Retomando automaticamente com os passos 2 a 6...',
+    pipelinePausedStep1: 'Pipeline pausado em step1_done — aguardando confirmação do usuário.',
+    pipelineFailedStep1: 'Pipeline falhou na Etapa 1: {error}',
+    pipelineResumeStep2: '=== Retomando pipeline do Passo 2 para job: {jobId} ===',
+    step2AudioValidated: '✓ Etapa 2 concluída — Áudio TTS gerado e durações validadas',
+    step3BrollAcquired: '✓ Etapa 3 concluída — Recursos B-Roll adquiridos',
+    step4SubtitlesDone: '✓ Etapa 4 concluída — Legendas geradas com timestamps',
+    step5PreprocessDone: '✓ Etapa 5 concluída — Clipes de B-Roll redimensionados e ajustados',
+    pipelineSuccess: '=== Pipeline concluído com sucesso para job: {jobId} ===',
+    finalVideoExported: 'Vídeo final exportado em: {path}',
+    pipelineFailed: 'Pipeline falhou: {error}',
+    step1GeneratedSummary: 'Roteiro gerado: {scenes} cenas, {duration}s de duração total',
+    step1GeneratingDeliverables:
+      'Gerando entregáveis para redes sociais (YouTube, TikTok, Instagram, Facebook)...',
+    step1DeliverablesError: 'Erro não crítico ao gerar entregáveis: {error}',
+    step2AudioCached: '[Cena {sceneId}] Áudio já gerado anteriormente em {path}. Pulando geração.',
+    step6Phase1: 'Fase 1/3: Montando faixas de áudio e vídeo por cena...',
+    step6MissingResources:
+      'Recursos visuais ou de áudio ausentes na cena {sceneId} para renderização.',
+    step6Phase2: 'Fase 2/3: Concatenando cenas individuais...',
+    step6CleanVideoCopied: 'Vídeo limpo base copiado para: {path}',
+    step6Phase3:
+      'Fase 3/3: Gravando legendas dinâmicas (ASS) e mixando música de fundo no vídeo final...',
+    step6AssNotFound: 'Arquivo de legendas consolidadas não encontrado em: {path}',
+    step6BgmSkipped: 'BGM ignorada (modo={mode}).',
     step2SceneDuration: '[Cena {sceneId}] Duração planejada: {plan}s | Duração real: {real}s',
     step2VoiceCadence:
       '[Cena {sceneId}] Cadência de voz dentro do alcance esperado (+{diff}s). Duração ajustada para {duration}s',
@@ -164,6 +192,13 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     cleanupTemp: 'Limpando arquivos temporários do Job...',
     skipCleanup:
       'Ignorando a limpeza de arquivos temporários (CLEANUP_ON_COMPLETE=false) para permitir edição futura.',
+  },
+  webSearch: {
+    searching: '[Pesquisa Web] 🌐 Fase 1: Pesquisando no Google sobre o tema: "{topic}"...',
+    resultsFound:
+      '[Pesquisa Web] ✓ {count} fontes encontradas. Contexto enriquecido para o roteiro.',
+    fallback:
+      '[Pesquisa Web] Resultados insuficientes da pesquisa web. Prosseguindo com conhecimento base do LLM.',
   },
   ffmpeg: {
     usingPath: '[FFmpegService] Usando ffmpeg de FFMPEG_PATH: {path}',

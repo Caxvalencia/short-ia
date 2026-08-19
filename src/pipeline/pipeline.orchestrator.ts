@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { jobRepository } from '../db/repository';
+import { i18nBackend } from '../services/i18n.service';
 import type { Job } from '../types/script.types';
 import { Guion, JobCreateInput, JobRuntimeOptions } from '../types/script.types';
 import { createJobLogger } from '../utils/logger';
@@ -40,8 +41,8 @@ export class PipelineOrchestrator {
    */
   async run(jobId: string, topic: string, options?: JobCreateInput): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
-    log.info(`=== Iniciando pipeline para job: ${jobId} ===`);
-    log.info(`Tema: "${topic}"`);
+    log.info(i18nBackend.t('pipeline.pipelineStart', { jobId }));
+    log.info(i18nBackend.t('pipeline.pipelineTopic', { topic }));
 
     try {
       const runtimeOptions = normalizeRuntimeOptions({
@@ -67,18 +68,18 @@ export class PipelineOrchestrator {
         runtimeOptions,
       );
 
-      log.info(`✓ Paso 1 completado — ${guion.escenas.length} escenas generadas`);
+      log.info(i18nBackend.t('pipeline.step1DoneScenes', { count: guion.escenas.length }));
 
       if (options?.auto_mode) {
-        log.info('Modo automático activo: Reanudando automáticamente con los pasos 2 al 6...');
+        log.info(i18nBackend.t('pipeline.autoModeResume'));
 
         await this.resume(jobId, guion, options);
       } else {
-        log.info('Pipeline pausado en step1_done — esperando confirmación del usuario.');
+        log.info(i18nBackend.t('pipeline.pipelinePausedStep1'));
       }
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      log.error(`Pipeline fallido en Paso 1: ${errMsg}`);
+      log.error(i18nBackend.t('pipeline.pipelineFailedStep1', { error: errMsg }));
       jobRepository.markFailed(jobId, errMsg);
       // Se conserva la carpeta temporal en caso de error para permitir la reanudación
       // await cleanupJobTemp(jobId);
@@ -95,7 +96,7 @@ export class PipelineOrchestrator {
     options?: JobCreateInput | JobRuntimeOptions,
   ): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
-    log.info(`=== Reanudando pipeline desde Paso 2 para job: ${jobId} ===`);
+    log.info(i18nBackend.t('pipeline.pipelineResumeStep2', { jobId }));
 
     try {
       const job = jobRepository.findById(jobId);
@@ -120,33 +121,33 @@ export class PipelineOrchestrator {
         voice_style: options?.voice_style,
       });
 
-      log.info('✓ Paso 2 completado — Audio TTS generado y duraciones validadas');
+      log.info(i18nBackend.t('pipeline.step2AudioValidated'));
 
       // ── PASO 3: B-Roll ────────────────────────────────────────────
       const { guion: guionConBroll } = await runStep3Broll(jobId, guionConAudio, {
         image_provider: runtimeOptions.image_provider,
       });
 
-      log.info('✓ Paso 3 completado — Recursos B-Roll adquiridos');
+      log.info(i18nBackend.t('pipeline.step3BrollAcquired'));
 
       // ── PASO 4: Subtítulos ──────────────────────────────────────────
       const { guion: guionConSubtitulos } = await runStep4Subtitles(jobId, guionConBroll, {
         subtitle_style: runtimeOptions.subtitle_style,
       });
 
-      log.info('✓ Paso 4 completado — Subtítulos generados con timestamps');
+      log.info(i18nBackend.t('pipeline.step4SubtitlesDone'));
 
       // ── PASO 5: Pre-procesamiento ──────────────────────────────────
       const { guion: guionPreprocesado } = await runStep5Preprocess(jobId, guionConSubtitulos);
-      log.info('✓ Paso 5 completado — Clips de B-Roll redimensionados y ajustados');
+      log.info(i18nBackend.t('pipeline.step5PreprocessDone'));
 
       // ── PASO 6: Renderizado Final ──────────────────────────────────
       const { output_path } = await runStep6Render(jobId, guionPreprocesado);
-      log.info(`=== Pipeline completado con éxito para job: ${jobId} ===`);
-      log.info(`Video final exportado en: ${output_path}`);
+      log.info(i18nBackend.t('pipeline.pipelineSuccess', { jobId }));
+      log.info(i18nBackend.t('pipeline.finalVideoExported', { path: output_path }));
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      log.error(`Pipeline fallido: ${errMsg}`);
+      log.error(i18nBackend.t('pipeline.pipelineFailed', { error: errMsg }));
       jobRepository.markFailed(jobId, errMsg);
       // Se conserva la carpeta temporal en caso de error para permitir la reanudación
       // await cleanupJobTemp(jobId);

@@ -358,7 +358,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
 
   flow: {
     key: 'flow',
-    title: '🔌 Instalar Google Flow Bridge',
+    title: 'Instalar Google Flow Bridge',
     subtitle: 'Extensión Manifest V3 — Generación gratuita de imágenes con Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
@@ -840,7 +840,7 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
 
   flow: {
     key: 'flow',
-    title: '🔌 Install Google Flow Bridge',
+    title: 'Install Google Flow Bridge',
     subtitle: 'Manifest V3 Extension — Free image generation via Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
@@ -1322,7 +1322,7 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
 
   flow: {
     key: 'flow',
-    title: '🔌 Instalar Google Flow Bridge',
+    title: 'Instalar Google Flow Bridge',
     subtitle: 'Extensão Manifest V3 — Geração gratuita de imagens com Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',

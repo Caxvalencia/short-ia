@@ -8,12 +8,14 @@ import { HeaderComponent } from './components/header/header.component';
 import { ProgressPanelComponent } from './components/progress-panel/progress-panel.component';
 import { ScriptEditorComponent } from './components/script-editor/script-editor.component';
 import { YoutubeModalComponent } from './components/youtube-modal/youtube-modal.component';
+import { Job } from './models/script.models';
 import { I18nService } from './services/i18n.service';
 import { JobService } from './services/job.service';
 import { ToastService } from './services/toast.service';
 
 import { HttpClient } from '@angular/common/http';
 import { Download, Inbox, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
+import { BatchQueueComponent } from './components/batch-queue/batch-queue.component';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
 import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
@@ -28,6 +30,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     CommonModule,
     HeaderComponent,
     CreateJobComponent,
+    BatchQueueComponent,
     ProgressPanelComponent,
     ScriptEditorComponent,
     GalleryComponent,
@@ -58,6 +61,17 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     >
       @if (activeTab() === 'create') {
         <app-create-job (generate)="handleCreateJob($event)"></app-create-job>
+
+        <!-- Cola de Generación en Lote (Batch Queue en tiempo real) -->
+        @if (batchQueueJobs().length > 0) {
+          <app-batch-queue
+            [jobs]="batchQueueJobs()"
+            [selectedJobId]="currentJobId()"
+            (selectJob)="onSelectBatchJob($event)"
+            (goToGallery)="navigateToTab('gallery')"
+            (dismissQueue)="clearBatchQueue()"
+          ></app-batch-queue>
+        }
 
         <!-- Panel de Progreso en Tiempo Real -->
         @if (currentJobId()) {
@@ -336,6 +350,7 @@ export class AppComponent {
 
   currentJobId = signal<string | null>(null);
   currentJobStatus = signal<string>('');
+  batchQueueJobs = signal<Job[]>([]);
 
   @ViewChild('progressPanel') progressPanel?: ProgressPanelComponent;
 
@@ -494,7 +509,15 @@ export class AppComponent {
       this.jobService.createBatchJob(evt.payload).subscribe({
         next: (res) => {
           this.toastService.success(this.i18n.t('jobs.batchCreated', { total: res.total }));
-          this.navigateToTab('jobs');
+
+          if (res.jobs && res.jobs.length > 0) {
+            this.batchQueueJobs.set(res.jobs);
+            this.currentJobId.set(res.jobs[0].id);
+            this.currentJobStatus.set(res.jobs[0].status || 'pending');
+            this.jobService.getJob(res.jobs[0].id).subscribe();
+            this.scrollToProgressPanel();
+          }
+
           this.jobService.getJobs().subscribe();
           evt.onComplete?.();
         },
@@ -517,6 +540,16 @@ export class AppComponent {
         },
       });
     }
+  }
+
+  onSelectBatchJob(jobId: string) {
+    this.currentJobId.set(jobId);
+    this.jobService.getJob(jobId).subscribe();
+    this.scrollToProgressPanel();
+  }
+
+  clearBatchQueue() {
+    this.batchQueueJobs.set([]);
   }
 
   handleContinue(job: any) {
@@ -584,6 +617,15 @@ export class AppComponent {
 
     if (this.currentJobId()) {
       this.jobService.getJob(this.currentJobId()!).subscribe();
+
+      // Sincronizar el estado dentro de batchQueueJobs si pertenece al lote
+      const queue = this.batchQueueJobs();
+
+      if (queue.some((job: Job) => job.id === this.currentJobId())) {
+        this.batchQueueJobs.set(
+          queue.map((job: Job) => (job.id === this.currentJobId() ? { ...job, status } : job)),
+        );
+      }
     }
   }
 
