@@ -1,0 +1,814 @@
+<section class="hero">
+  <div class="hero-badge">
+    <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+    {{ i18n.t('createJob.aiPowered') }}
+  </div>
+
+  <h1 class="hero-title">
+    {{ i18n.t('createJob.heroTitleMain') }}<br />
+    <span class="gradient-text">{{ i18n.t('createJob.heroTitleAccent') }}</span>
+  </h1>
+
+  <p class="hero-subtitle">
+    {{ i18n.t('createJob.heroSubtitle') }}
+  </p>
+</section>
+
+<div class="card form-card">
+  <form (ngSubmit)="onSubmit()">
+    <!-- Selector de Modo de Creación (Tema Único vs Bloques Dinámicos en Lote) -->
+    <div class="mode-selector">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="creationMode === 'single'"
+        (click)="creationMode = 'single'"
+      >
+        <lucide-icon [img]="FileTextIcon" size="16"></lucide-icon>
+        {{ i18n.t('createJob.modeSingle') }}
+      </button>
+
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="creationMode === 'batch'"
+        (click)="creationMode = 'batch'"
+      >
+        <lucide-icon [img]="LayersIcon" size="16"></lucide-icon>
+        {{ i18n.t('createJob.modeBatch') }}
+      </button>
+    </div>
+
+    @if (creationMode === 'single') {
+      <!-- Tema del Video Único -->
+      <div class="form-group form-group-topic">
+        <label class="form-label field-label-icon" for="topic-input">
+          <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
+          {{ i18n.t('createJob.topicLabel') }}
+        </label>
+
+        <textarea
+          id="topic-input"
+          class="form-textarea topic-textarea"
+          rows="3"
+          [placeholder]="i18n.t('createJob.topicPlaceholder')"
+          [(ngModel)]="topic"
+          name="topic"
+          [required]="creationMode === 'single'"
+        ></textarea>
+      </div>
+    } @else {
+      <!-- Bloques Dinámicos de Temas en Lote -->
+      <div class="form-group form-group-topic">
+        <div class="batch-topics-header">
+          <label class="form-label field-label-icon">
+            <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
+            {{ i18n.t('createJob.batchTopicsTitle') }}
+          </label>
+
+          <span class="batch-counter-badge">
+            {{
+              i18n.t('createJob.batchTopicsReady', {
+                active: getActiveBatchBlocksCount(),
+                total: batchTopicBlocks.length,
+              })
+            }}
+          </span>
+        </div>
+
+        <div class="batch-blocks-list">
+          @for (block of batchTopicBlocks; track $index) {
+            <div class="batch-topic-row">
+              <span class="batch-index-badge">
+                {{ i18n.t('createJob.batchTopicNumber', { index: $index + 1 }) }}
+              </span>
+
+              <input
+                class="form-input batch-topic-input"
+                type="text"
+                [placeholder]="i18n.t('createJob.batchTopicPlaceholder', { index: $index + 1 })"
+                [(ngModel)]="batchTopicBlocks[$index]"
+                [name]="'batchBlock_' + $index"
+              />
+
+              @if (batchTopicBlocks.length > 1) {
+                <button
+                  type="button"
+                  class="btn-remove-topic"
+                  (click)="removeTopicBlock($index)"
+                  [attr.data-tooltip]="i18n.t('createJob.removeTopicTooltip')"
+                >
+                  <lucide-icon [img]="Trash2Icon" size="14"></lucide-icon>
+                  {{ i18n.t('createJob.removeTopicBtn') }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (batchTopicBlocks.length < 5) {
+          <button type="button" class="btn-add-topic-block" (click)="addTopicBlock()">
+            <lucide-icon [img]="PlusIcon" size="16"></lucide-icon>
+            {{ i18n.t('createJob.addTopicBlockBtn') }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Checkbox Search Grounding -->
+    <div class="form-group search-grounding-group">
+      <label class="form-checkbox-label search-grounding-label">
+        <input
+          type="checkbox"
+          class="search-grounding-checkbox"
+          [(ngModel)]="webSearch"
+          (ngModelChange)="saveSettings()"
+          name="webSearch"
+        />
+
+        <span class="search-grounding-text">
+          {{ i18n.t('createJob.webSearchLabel') }}
+          <small>{{ i18n.t('createJob.webSearchDesc') }}</small>
+        </span>
+      </label>
+    </div>
+
+    <!-- Toggle Opciones Avanzadas -->
+    <div class="advanced-toggle" (click)="toggleAdvanced()">
+      <lucide-icon [img]="showAdvanced() ? ChevronUpIcon : ChevronDownIcon" size="16"></lucide-icon>
+      {{ showAdvanced() ? i18n.t('createJob.hideAdvanced') : i18n.t('createJob.showAdvanced') }}
+    </div>
+
+    @if (showAdvanced()) {
+      <!-- SECCIÓN 1: GUION Y NARRATIVA -->
+      <div class="advanced-panel">
+        <div class="section-header section-script">
+          <lucide-icon [img]="BotIcon" size="15"></lucide-icon>
+          {{ i18n.t('createJob.sectionScript') }}
+        </div>
+
+        <div class="grid-2-cols">
+          <!-- Idioma -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.languageLabel') }}</label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="language"
+              (ngModelChange)="saveSettings()"
+              name="language"
+            >
+              @for (lang of videoLanguageOptions; track lang.key) {
+                <option [value]="lang.key">{{ lang.label }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Tono -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.toneLabel') }}</label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="tone"
+              (ngModelChange)="saveSettings()"
+              name="tone"
+            >
+              @for (t of toneOptions; track t.key) {
+                <option [value]="t.key">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2-cols align-start">
+          <!-- Proveedor de IA de Texto -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.llmModelLabel') }}</label>
+            <select
+              class="form-select"
+              [(ngModel)]="llmProvider"
+              (ngModelChange)="saveSettings()"
+              name="llmProvider"
+            >
+              @for (opt of llmProviderOptions; track opt.key) {
+                <option [value]="opt.key">
+                  {{ opt.label }}
+
+                  @if (opt.key) {
+                    {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                  }
+                </option>
+              }
+            </select>
+          </div>
+
+          <!-- Modelo Específico de LLM -->
+          <div class="form-group">
+            @if (llmProvider === Provider.GEMINI) {
+              <label class="form-label">{{ i18n.t('createJob.geminiModelLabel') }}</label>
+              <select
+                class="form-select"
+                [(ngModel)]="geminiModel"
+                (ngModelChange)="saveSettings()"
+                name="geminiModel"
+              >
+                @for (opt of geminiModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            } @else if (llmProvider === Provider.OPENAI) {
+              <label class="form-label">{{ i18n.t('createJob.openaiModelLabel') }}</label>
+              <select
+                class="form-select"
+                [(ngModel)]="openaiModel"
+                (ngModelChange)="saveSettings()"
+                name="openaiModel"
+              >
+                @for (opt of openaiModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            } @else if (llmProvider === Provider.OPENROUTER) {
+              <label class="form-label">{{ i18n.t('createJob.openrouterModelLabel') }}</label>
+              <select
+                class="form-select"
+                [ngModel]="
+                  isPresetOpenRouterModel(openrouterModel)
+                    ? openrouterModel
+                    : OpenRouterModels.CUSTOM
+                "
+                (ngModelChange)="onOpenRouterModelSelect($event)"
+                name="openrouterModelSelect"
+              >
+                @for (opt of openrouterPresetOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+
+              @if (
+                openrouterModel === 'custom' ||
+                (!isPresetOpenRouterModel(openrouterModel) && openrouterModel !== '')
+              ) {
+                <input
+                  type="text"
+                  class="form-input openrouter-custom-input"
+                  [(ngModel)]="openrouterModel"
+                  (ngModelChange)="saveSettings()"
+                  name="openrouterModelCustom"
+                  [placeholder]="i18n.t('createJob.openrouterCustomPlaceholder')"
+                />
+              }
+            } @else {
+              <label class="form-label">{{ i18n.t('createJob.geminiModelLabel') }}</label>
+              <div class="auto-config-box">
+                {{ i18n.t('createJob.autoConfig') }}
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: LOCUCIÓN Y VOZ -->
+      <div class="advanced-panel">
+        <div class="section-header section-voice">
+          <lucide-icon [img]="MicIcon" size="15"></lucide-icon>
+          {{ i18n.t('createJob.sectionVoice') }}
+        </div>
+
+        <div class="grid-2-cols">
+          <!-- Proveedor TTS -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.ttsLabel') }}</label>
+            <select
+              class="form-select"
+              [(ngModel)]="ttsProvider"
+              (ngModelChange)="saveSettings()"
+              name="ttsProvider"
+            >
+              @for (opt of ttsProviderOptions; track opt.key) {
+                <option [value]="opt.key">
+                  {{ opt.label }}
+
+                  @if (opt.key) {
+                    {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                  }
+                </option>
+              }
+            </select>
+          </div>
+
+          <!-- Motor / Modelo de TTS según proveedor -->
+          <div class="form-group">
+            @if (ttsProvider === Provider.GEMINI) {
+              <label class="form-label">{{ i18n.t('createJob.geminiTtsEngineLabel') }}</label>
+
+              <select
+                class="form-select"
+                [(ngModel)]="geminiTtsModel"
+                (ngModelChange)="saveSettings()"
+                name="geminiTtsModel"
+              >
+                @for (opt of geminiTtsModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            } @else if (ttsProvider === Provider.ELEVENLABS) {
+              <label class="form-label">{{ i18n.t('createJob.elevenlabsModelLabel') }}</label>
+
+              <select
+                class="form-select"
+                [(ngModel)]="elevenlabsModel"
+                (ngModelChange)="saveSettings()"
+                name="elevenlabsModel"
+              >
+                @for (opt of elevenlabsModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            } @else if (ttsProvider === Provider.OPENAI) {
+              <label class="form-label">{{ i18n.t('createJob.openaiTtsModelLabel') }}</label>
+
+              <select
+                class="form-select"
+                [(ngModel)]="openaiTtsModel"
+                (ngModelChange)="saveSettings()"
+                name="openaiTtsModel"
+              >
+                @for (opt of openaiTtsModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            } @else {
+              <label class="form-label">{{ i18n.t('createJob.geminiTtsEngineLabel') }}</label>
+
+              <div class="auto-config-box">
+                {{ i18n.t('createJob.autoConfig') }}
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Controles avanzados de Voz (Voz, Estilo Emocional) -->
+        <div class="grid-2-cols">
+          <!-- Voz -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.voiceLabel') }}
+            </label>
+
+            <div class="input-with-action-btn">
+              <select
+                class="form-select"
+                [(ngModel)]="geminiVoice"
+                (ngModelChange)="saveSettings()"
+                name="geminiVoice"
+              >
+                <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
+
+                @for (voice of ttsVoices; track voice.value) {
+                  <option [value]="voice.value">{{ voice.label }}</option>
+                }
+              </select>
+
+              <button
+                type="button"
+                class="btn-secondary btn-preview-action"
+                (click)="playVoicePreview()"
+                [attr.data-tooltip]="i18n.t('createJob.voicePreviewTooltip')"
+              >
+                <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- Estilo Emocional -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.voiceStyleLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="voiceStyle"
+              (ngModelChange)="saveSettings()"
+              name="voiceStyle"
+            >
+              @for (style of ttsStyles; track style.key) {
+                <option [value]="style.key">{{ style.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Instrucciones de Entonación / Director's Notes -->
+        <div class="form-group">
+          <label class="form-label">
+            {{ i18n.t('createJob.voiceInstructionsLabel') }}
+          </label>
+
+          <input
+            type="text"
+            class="form-input"
+            [placeholder]="i18n.t('createJob.voiceInstructionsPlaceholder')"
+            [(ngModel)]="voiceInstructions"
+            (ngModelChange)="saveSettings()"
+            name="voiceInstructions"
+          />
+        </div>
+
+        <div class="gemini-notice-box">
+          <lucide-icon [img]="LightbulbIcon" size="13"></lucide-icon>
+
+          <span>{{ i18n.t('createJob.geminiTtsNotice') }}</span>
+        </div>
+
+        <audio #voiceAudioPlayer style="display: none"></audio>
+      </div>
+
+      <!-- SECCIÓN 3: FORMATO, ESCENAS Y B-ROLL -->
+      <div class="advanced-panel">
+        <div class="section-header section-video">
+          <lucide-icon [img]="ClapperboardIcon" size="15"></lucide-icon>
+          {{ i18n.t('createJob.sectionVideo') }}
+        </div>
+
+        <div class="grid-2-cols">
+          <!-- Formato -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.formatLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="aspectRatio"
+              (ngModelChange)="saveSettings()"
+              name="aspectRatio"
+            >
+              @for (opt of aspectRatioOptions; track opt.key) {
+                <option [value]="opt.key">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Proveedor B-Roll -->
+          <div class="form-group">
+            <div class="broll-label-wrapper">
+              <label class="form-label">
+                {{ i18n.t('createJob.brollLabel') }}
+              </label>
+
+              <div
+                class="btn-broll-help"
+                (click)="
+                  openConfigHelp(
+                    imageProvider === 'hybrid' || !imageProvider ? 'hybrid' : imageProvider
+                  )
+                "
+                [attr.data-tooltip]="i18n.t('createJob.brollHelpTooltip')"
+              >
+                ?
+              </div>
+            </div>
+
+            <select
+              class="form-select"
+              [(ngModel)]="imageProvider"
+              (ngModelChange)="saveSettings()"
+              name="imageProvider"
+            >
+              @for (opt of imageProviderOptions; track opt.key) {
+                <option [value]="opt.key">
+                  {{ opt.label }}
+
+                  @if (
+                    opt.key === Provider.HYBRID ||
+                    opt.key === Provider.GOOGLE_FLOW_ALT ||
+                    opt.key === Provider.GEMINI ||
+                    opt.key === Provider.PEXELS ||
+                    opt.key === Provider.PIXABAY ||
+                    opt.key === Provider.UNSPLASH
+                  ) {
+                    {{ providerStatus.getOptionBadge(opt.key, serverConfig()) }}
+                  }
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Tiempos y Escenas (3 Columnas compactas) -->
+        <div class="grid-3-cols">
+          <!-- Duración objetivo -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.targetDurationLabel') }}</label>
+
+            <input
+              class="form-input"
+              type="number"
+              min="15"
+              max="180"
+              [(ngModel)]="targetDuration"
+              (ngModelChange)="saveSettings()"
+              name="targetDuration"
+            />
+          </div>
+
+          <!-- Escenas -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.numScenesLabel') }}
+            </label>
+
+            <input
+              class="form-input"
+              type="number"
+              min="1"
+              max="20"
+              [(ngModel)]="numScenes"
+              (ngModelChange)="saveSettings()"
+              name="numScenes"
+            />
+          </div>
+
+          <!-- Duración clip -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.clipDurationLabel') }}
+            </label>
+
+            <input
+              class="form-input"
+              type="number"
+              min="2"
+              max="30"
+              [(ngModel)]="clipDuration"
+              (ngModelChange)="saveSettings()"
+              name="clipDuration"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 4: MÚSICA Y BGM -->
+      <div class="advanced-panel">
+        <div class="section-header section-audio">
+          <lucide-icon [img]="MusicIcon" size="15"></lucide-icon>
+          {{ i18n.t('createJob.sectionAudio') }}
+        </div>
+
+        <div class="grid-bgm">
+          <!-- Modo de Música -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.musicLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="bgmMode"
+              (ngModelChange)="saveSettings()"
+              name="bgmMode"
+            >
+              @for (mode of bgmModes; track mode.key) {
+                <option [value]="mode.key">{{ mode.label }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Pista -->
+          <div class="form-group">
+            <label class="form-label">{{ i18n.t('createJob.trackLabel') }}</label>
+            <div class="input-with-action-btn">
+              <select
+                class="form-select"
+                [(ngModel)]="bgmTrack"
+                (ngModelChange)="saveSettings()"
+                name="bgmTrack"
+                [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
+              >
+                <option value="">{{ i18n.t('createJob.trackAuto') }}</option>
+
+                @if (bgmMode === 'specific') {
+                  @for (track of bgmTracks; track track) {
+                    <option [value]="track">{{ track }}</option>
+                  }
+                }
+
+                @if (bgmMode === 'freesound') {
+                  @for (preset of freesoundPresets; track preset) {
+                    <option [value]="preset">{{ preset }}</option>
+                  }
+                }
+              </select>
+
+              <button
+                type="button"
+                class="btn-secondary btn-preview-action"
+                (click)="playBgmPreview()"
+                [disabled]="bgmMode === 'none' || loadingBgmPreview()"
+                [attr.data-tooltip]="
+                  isPlayingBgm()
+                    ? i18n.t('createJob.bgmPauseTooltip')
+                    : i18n.t('createJob.bgmPlayTooltip')
+                "
+              >
+                @if (loadingBgmPreview()) {
+                  <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
+                } @else if (isPlayingBgm()) {
+                  <lucide-icon [img]="SquareIcon" size="14" style="color: #ef4444"></lucide-icon>
+                } @else {
+                  <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
+                }
+              </button>
+            </div>
+          </div>
+
+          <!-- Volumen BGM -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.bgmVolumeLabel') }}
+            </label>
+
+            <input
+              class="form-input"
+              type="number"
+              min="0"
+              max="1"
+              step="0.05"
+              [(ngModel)]="bgmVolume"
+              (ngModelChange)="saveSettings()"
+              name="bgmVolume"
+            />
+          </div>
+        </div>
+        <audio #bgmAudioPlayer style="display: none"></audio>
+      </div>
+
+      <!-- SECCIÓN: ESTILO PREDETERMINADO DE SUBTÍTULOS -->
+      <div class="advanced-panel subtitles-section">
+        <div class="section-header section-subtitles">
+          <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
+          {{ i18n.t('createJob.subtitleStyleSectionTitle') }}
+        </div>
+
+        <div class="grid-subtitles-top">
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subFontLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="subFont"
+              (ngModelChange)="saveSettings()"
+              name="subFont"
+            >
+              @for (font of subtitleFonts; track font.value) {
+                <option [value]="font.value">{{ font.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subSizeLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="subSize"
+              (ngModelChange)="saveSettings()"
+              name="subSize"
+            >
+              @for (size of subtitleSizes; track size.key) {
+                <option [value]="size.key">{{ size.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subPositionLabel') }}
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="subPosition"
+              (ngModelChange)="saveSettings()"
+              name="subPosition"
+            >
+              @for (pos of subtitlePositions; track pos.key) {
+                <option [value]="pos.key">{{ pos.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-subtitles-bottom">
+          <div class="form-group color-input-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subPrimaryColorLabel') }}
+            </label>
+
+            <div class="color-picker-wrapper">
+              <input
+                type="color"
+                class="form-input-color"
+                [(ngModel)]="subPrimaryColor"
+                (ngModelChange)="saveSettings()"
+                name="subPrimaryColor"
+              />
+            </div>
+          </div>
+
+          <div class="form-group color-input-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subActiveColorLabel') }}
+            </label>
+
+            <div class="color-picker-wrapper">
+              <input
+                type="color"
+                class="form-input-color"
+                [(ngModel)]="subActiveColor"
+                (ngModelChange)="saveSettings()"
+                name="subActiveColor"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              {{ i18n.t('createJob.subWordsLabel') }}
+            </label>
+
+            <input
+              type="number"
+              class="form-input"
+              [(ngModel)]="subWords"
+              (ngModelChange)="saveSettings()"
+              name="subWords"
+              min="1"
+              max="6"
+            />
+          </div>
+
+          <div class="form-group uppercase-checkbox-group">
+            <label>
+              <input
+                type="checkbox"
+                [(ngModel)]="subUppercase"
+                (ngModelChange)="saveSettings()"
+                name="subUppercase"
+              />
+              {{ i18n.t('createJob.subUppercaseLabel') }}
+            </label>
+          </div>
+        </div>
+
+        <!-- Vista Previa de Subtítulos -->
+        <app-subtitle-preview
+          [font]="subFont"
+          [size]="subSize"
+          [position]="subPosition"
+          [primaryColor]="subPrimaryColor"
+          [activeColor]="subActiveColor"
+          [wordsPerBlock]="subWords"
+          [uppercase]="subUppercase"
+        ></app-subtitle-preview>
+      </div>
+    }
+
+    <!-- Modo Manual / Checkbox de pausa (Pantallazo 3) -->
+    <div class="manual-mode-wrapper">
+      <label class="manual-mode-label">
+        <input
+          type="checkbox"
+          class="manual-mode-checkbox"
+          [(ngModel)]="editScript"
+          (ngModelChange)="saveSettings()"
+          name="editScript"
+        />
+        <span class="manual-mode-text">
+          {{ i18n.t('createJob.manualModeLabel') }}
+          <small>{{ i18n.t('createJob.manualModeDesc') }}</small>
+        </span>
+      </label>
+    </div>
+
+    <!-- Botón Generar Video -->
+    <button type="submit" class="btn-primary btn-generate-submit" [disabled]="!canSubmit">
+      <lucide-icon [img]="ZapIcon" size="18"></lucide-icon>
+      {{ loading() ? i18n.t('createJob.generatingBtn') : i18n.t('createJob.generateBtn') }}
+    </button>
+  </form>
+</div>
+
+<!-- Modal de Ayuda Interactivo -->
+<app-config-help-modal
+  [guideKey]="activeHelpKey()"
+  [isOpen]="!!activeHelpKey()"
+  (closeEvent)="closeConfigHelp()"
+  (closeModal)="closeConfigHelp()"
+></app-config-help-modal>

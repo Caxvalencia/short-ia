@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, Input, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  effect,
+  inject,
+  Input,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
@@ -99,19 +107,19 @@ import { I18nService } from '../../services/i18n.service';
         display: flex;
         align-items: center;
         gap: 6px;
-        color: #a855f7;
+        text-transform: uppercase;
       }
 
       .live-badge {
-        width: 7px;
-        height: 7px;
+        width: 8px;
+        height: 8px;
         border-radius: 50%;
         background-color: #22c55e;
         box-shadow: 0 0 8px #22c55e;
-        animation: pulse-badge 1.5s infinite;
+        animation: pulse-live 1.8s infinite;
       }
 
-      @keyframes pulse-badge {
+      @keyframes pulse-live {
         0%,
         100% {
           opacity: 1;
@@ -124,50 +132,59 @@ import { I18nService } from '../../services/i18n.service';
       }
 
       .cycle-btn {
-        background: rgba(168, 85, 247, 0.12);
-        border: 1px solid rgba(168, 85, 247, 0.3);
-        color: #d8b4fe;
-        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+        font-size: 0.72rem;
         padding: 3px 8px;
-        font-size: 0.7rem;
-        cursor: pointer;
+        border-radius: 4px;
         display: flex;
         align-items: center;
         gap: 4px;
+        cursor: pointer;
         transition: all 0.2s ease;
       }
 
       .cycle-btn:hover {
-        background: rgba(168, 85, 247, 0.25);
+        background: rgba(255, 255, 255, 0.1);
         color: #ffffff;
       }
 
+      /* Mock Video Screen (16:9 aspect scaled down for compact widget) */
       .video-screen {
         position: relative;
         width: 100%;
         height: 180px;
-        background: #09090e;
-        border-radius: 8px;
+        background-color: #0d0d15;
+        border-radius: var(--radius-sm);
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: center;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
       }
 
       .video-bg-layer {
         position: absolute;
         inset: 0;
-        background: radial-gradient(circle at 50% 40%, #1e1b4b 0%, #09090e 80%);
         display: flex;
         align-items: center;
         justify-content: center;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 16px 16px;
       }
 
       .video-gradient-overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.6) 100%);
+        background: radial-gradient(
+          circle at center,
+          rgba(168, 85, 247, 0.12) 0%,
+          rgba(13, 13, 21, 0.95) 75%
+        );
       }
 
       .mock-speaker-avatar {
@@ -175,60 +192,63 @@ import { I18nService } from '../../services/i18n.service';
         flex-direction: column;
         align-items: center;
         gap: 8px;
-        opacity: 0.25;
+        opacity: 0.3;
       }
 
       .avatar-circle {
-        width: 42px;
-        height: 42px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #a855f7, #06b6d4);
+        background: linear-gradient(135deg, #a855f7, #6366f1);
       }
 
       .sound-wave {
         display: flex;
-        align-items: center;
         gap: 3px;
-        height: 14px;
+        height: 12px;
+        align-items: center;
       }
 
       .sound-wave .bar {
-        width: 3px;
+        width: 2px;
         background: #a855f7;
-        border-radius: 2px;
-        animation: sound-bounce 1s infinite ease-in-out alternate;
+        border-radius: 1px;
+        animation: wave 1.2s infinite ease-in-out;
       }
 
       .sound-wave .bar-1 {
-        height: 60%;
+        height: 6px;
         animation-delay: 0.1s;
       }
       .sound-wave .bar-2 {
-        height: 100%;
+        height: 12px;
         animation-delay: 0.3s;
       }
       .sound-wave .bar-3 {
-        height: 40%;
-        animation-delay: 0.5s;
+        height: 8px;
+        animation-delay: 0.2s;
       }
 
-      @keyframes sound-bounce {
-        0% {
+      @keyframes wave {
+        0%,
+        100% {
           transform: scaleY(0.4);
         }
-        100% {
+        50% {
           transform: scaleY(1);
         }
       }
 
+      /* Position Wrappers */
       .subtitle-position-wrapper {
         position: absolute;
-        left: 10px;
-        right: 10px;
+        left: 0;
+        right: 0;
+        padding: 0 16px;
         display: flex;
         justify-content: center;
-        align-items: center;
         pointer-events: none;
+        z-index: 10;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
@@ -245,44 +265,42 @@ import { I18nService } from '../../services/i18n.service';
         bottom: 15px;
       }
 
+      /* Subtitle Box & Typography */
       .subtitle-box {
         display: flex;
         flex-wrap: wrap;
+        gap: 6px;
         justify-content: center;
-        gap: 6px 8px;
+        align-items: center;
         text-align: center;
-        padding: 4px 12px;
-        background: rgba(0, 0, 0, 0.45);
-        border-radius: 6px;
-        backdrop-filter: blur(4px);
-        max-width: 92%;
+        max-width: 90%;
       }
 
       .subtitle-word {
         font-weight: 900;
         line-height: 1.15;
-        letter-spacing: 0.02em;
+        letter-spacing: -0.01em;
+        text-shadow:
+          -2px -2px 0 #000,
+          2px -2px 0 #000,
+          -2px 2px 0 #000,
+          2px 2px 0 #000,
+          0px 3px 6px rgba(0, 0, 0, 0.9);
         transition:
           color 0.15s ease,
-          transform 0.15s ease;
-        -webkit-text-stroke: 1px rgba(0, 0, 0, 0.9);
-        text-shadow:
-          0 2px 4px rgba(0, 0, 0, 0.9),
-          1px 1px 0 #000,
-          -1px -1px 0 #000,
-          1px -1px 0 #000,
-          -1px 1px 0 #000;
+          transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
         display: inline-block;
       }
 
+      /* Sample text switcher bar */
       .sample-text-bar {
         display: flex;
         align-items: center;
         gap: 8px;
-        background: rgba(255, 255, 255, 0.03);
-        padding: 6px 10px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+        padding: 4px 8px;
       }
 
       .sample-label {
@@ -292,16 +310,17 @@ import { I18nService } from '../../services/i18n.service';
       }
 
       .sample-input {
+        flex: 1;
         background: transparent;
         border: none;
         color: var(--text-primary);
         font-size: 0.75rem;
-        width: 100%;
         outline: none;
+        padding: 2px 0;
       }
 
-      .sample-input::placeholder {
-        color: rgba(255, 255, 255, 0.25);
+      .sample-input:focus {
+        color: #ffffff;
       }
     `,
   ],
@@ -321,7 +340,8 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
   readonly PauseIcon = Pause;
   readonly RefreshIcon = RefreshCw;
 
-  sampleText: string = 'Genera videos virales con subtítulos animados';
+  sampleText: string = '';
+  private userEditedSample: boolean = false;
   wordsList: string[] = [];
   currentBlockWords: string[] = [];
   activeWordIndex: number = 0;
@@ -329,6 +349,17 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
 
   private animationInterval: any = null;
   private cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    effect(() => {
+      // Reaccionar dinámicamente si cambia el idioma seleccionado
+      this.i18n.currentLanguage();
+      if (!this.userEditedSample) {
+        this.sampleText = this.i18n.t('subtitlePreview.sampleDefault');
+        this.updateWords();
+      }
+    });
+  }
 
   get fontFamily(): string {
     return this.font || 'Arial Black';
@@ -341,6 +372,10 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (!this.sampleText) {
+      this.sampleText = this.i18n.t('subtitlePreview.sampleDefault');
+    }
+
     this.updateWords();
     this.startAnimation();
   }
@@ -362,14 +397,17 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
   }
 
   onSampleTextChange(): void {
+    this.userEditedSample = true;
     this.updateWords();
   }
 
   private updateWords(): void {
-    const raw = (this.sampleText || 'Vista previa de subtítulos').trim();
+    const defaultText = this.i18n.t('subtitlePreview.sampleDefault');
+    const raw = (this.sampleText || defaultText).trim();
     this.wordsList = raw.split(/\s+/).filter((w) => w.length > 0);
+
     if (this.wordsList.length === 0) {
-      this.wordsList = ['Subtítulos', 'de', 'ejemplo'];
+      this.wordsList = defaultText.split(/\s+/);
     }
 
     const maxWords = Math.max(

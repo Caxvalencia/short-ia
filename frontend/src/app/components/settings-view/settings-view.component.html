@@ -1,0 +1,630 @@
+<div class="settings-container">
+  <div class="settings-header">
+    <div class="header-title-box">
+      <h2 class="settings-title">
+        <lucide-icon [img]="SettingsIcon" size="24" class="title-icon"></lucide-icon>
+        {{ i18n.t('settings.title') }}
+      </h2>
+
+      <p class="settings-subtitle">
+        {{ i18n.t('settings.subtitle') }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" (click)="openOnboarding.emit()" class="btn-secondary guide-btn">
+        <lucide-icon [img]="SparklesIcon" size="18"></lucide-icon>
+        {{ i18n.t('header.initialGuide') }}
+      </button>
+
+      <button class="btn-primary save-btn" (click)="saveSettings()" [disabled]="saving()">
+        <lucide-icon [img]="SaveIcon" size="18"></lucide-icon>
+        {{ saving() ? i18n.t('common.saving') : i18n.t('common.save') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Preferencias Generales del Sistema (Idioma, Tema, Output Dir) -->
+  <div class="card preferences-card">
+    <h3 class="section-title">
+      <lucide-icon [img]="SlidersIcon" size="20"></lucide-icon>
+      {{ i18n.t('settings.preferences.title') }}
+    </h3>
+
+    <div class="preferences-grid">
+      <!-- Idioma de la Interfaz -->
+      <div>
+        <label class="field-label">
+          <lucide-icon [img]="GlobeIcon" size="16" class="globe-icon"></lucide-icon>
+          {{ i18n.t('settings.preferences.languageLabel') }}
+        </label>
+
+        <p class="field-hint">
+          {{ i18n.t('settings.preferences.languageDesc') }}
+        </p>
+
+        <select
+          class="form-select select-field"
+          [ngModel]="i18n.currentLanguage()"
+          (ngModelChange)="onLanguageChange($event)"
+        >
+          @for (opt of appLanguageOptions; track opt.key) {
+            <option [value]="opt.key">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Tema Visual (Dark, Light, System) -->
+      <div>
+        <label class="field-label">
+          <lucide-icon [img]="PaletteIcon" size="16" class="palette-icon"></lucide-icon>
+          {{ i18n.t('settings.preferences.themeLabel') }}
+        </label>
+
+        <p class="field-hint">
+          {{ i18n.t('settings.preferences.themeDesc') }}
+        </p>
+
+        <div class="theme-buttons-row">
+          <button
+            type="button"
+            (click)="onThemeChange(AppTheme.DARK)"
+            class="theme-btn"
+            [class.active]="theme.themeMode() === AppTheme.DARK"
+          >
+            <lucide-icon [img]="MoonIcon" size="14"></lucide-icon>
+            {{ i18n.t('settings.preferences.themeDark') }}
+          </button>
+
+          <button
+            type="button"
+            (click)="onThemeChange(AppTheme.LIGHT)"
+            class="theme-btn"
+            [class.active]="theme.themeMode() === AppTheme.LIGHT"
+          >
+            <lucide-icon [img]="SunIcon" size="14"></lucide-icon>
+            {{ i18n.t('settings.preferences.themeLight') }}
+          </button>
+
+          <button
+            type="button"
+            (click)="onThemeChange(AppTheme.SYSTEM)"
+            class="theme-btn"
+            [class.active]="theme.themeMode() === AppTheme.SYSTEM"
+          >
+            <lucide-icon [img]="MonitorIcon" size="14"></lucide-icon>
+            {{ i18n.t('settings.preferences.themeSystem') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Carpeta de Salida (Output Dir) -->
+      <div class="full-width-col">
+        <label class="field-label">
+          <lucide-icon [img]="FolderOpenIcon" size="16" class="folder-icon"></lucide-icon>
+          {{ i18n.t('settings.preferences.outputDirLabel') }}
+        </label>
+        <p class="field-hint">
+          {{ i18n.t('settings.preferences.outputDirDesc') }}
+        </p>
+
+        <div class="input-with-button">
+          <input
+            type="text"
+            class="form-input output-input"
+            [(ngModel)]="config.OUTPUT_DIR"
+            placeholder="./output"
+          />
+
+          <button type="button" class="btn-secondary browse-btn" (click)="selectOutputFolder()">
+            <lucide-icon [img]="FolderOpenIcon" size="14"></lucide-icon>
+            {{ i18n.t('settings.preferences.browseBtn') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Limpieza automática de archivos temporales (CLEANUP_ON_COMPLETE) -->
+      <div class="full-width-col cleanup-section">
+        <div class="cleanup-box">
+          <div>
+            <div class="cleanup-title">
+              {{ i18n.t('settings.preferences.cleanupLabel') }}
+            </div>
+
+            <div class="cleanup-desc">
+              {{ i18n.t('settings.preferences.cleanupDesc') }}
+            </div>
+          </div>
+
+          <label class="toggle-switch">
+            <input type="checkbox" [(ngModel)]="config.CLEANUP_ON_COMPLETE" />
+            <span class="toggle-slider" [class.checked]="config.CLEANUP_ON_COMPLETE">
+              <span class="toggle-circle" [class.checked]="config.CLEANUP_ON_COMPLETE"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Licencia Comercial Gumroad -->
+  <div class="card gumroad-card">
+    <div class="gumroad-header">
+      <h3 class="gumroad-title">
+        <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
+        {{ i18n.t('settings.gumroad.cardTitle') }}
+      </h3>
+
+      <span class="license-badge" [class.activated]="licenseStatus().isActivated">
+        {{
+          licenseStatus().isActivated
+            ? '✓ ' + i18n.t('settings.gumroad.activated')
+            : i18n.t('settings.gumroad.evalMode')
+        }}
+      </span>
+    </div>
+
+    @if (licenseStatus().isActivated) {
+      <div class="license-active-box">
+        <div>
+          <div class="license-email">
+            {{ i18n.t('settings.gumroad.linkedTo') }}
+            <strong>{{ licenseStatus().email }}</strong>
+          </div>
+
+          <div class="license-details">
+            {{ i18n.t('settings.gumroad.product') }} {{ licenseStatus().productName }}
+            <span class="detail-divider">·</span> {{ i18n.t('settings.gumroad.serial') }}
+            {{ licenseStatus().licenseKey }}
+          </div>
+        </div>
+
+        <button class="btn-secondary license-deactivate-btn" (click)="deactivateLicense()">
+          {{ i18n.t('settings.gumroad.deactivateBtn') }}
+        </button>
+      </div>
+    } @else {
+      <p class="license-help-text">
+        {{ i18n.t('settings.gumroad.helpText') }}
+      </p>
+
+      <div class="license-input-row">
+        <input
+          type="text"
+          class="form-input license-input"
+          [(ngModel)]="licenseKeyInput"
+          placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+        />
+
+        <button
+          class="btn-primary license-activate-btn"
+          (click)="verifyLicense()"
+          [disabled]="verifyingLicense()"
+        >
+          {{
+            verifyingLicense()
+              ? i18n.t('settings.gumroad.validatingBtn')
+              : i18n.t('settings.gumroad.activateLicenseBtn')
+          }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Integración YouTube (Conexión / Desconexión) -->
+  <div class="card youtube-card">
+    <div class="youtube-header">
+      <h3 class="youtube-title">
+        <lucide-icon [img]="YoutubeIcon" size="20"></lucide-icon>
+        {{ i18n.t('settings.youtube.title') }}
+
+        <button
+          type="button"
+          (click)="openHelp('youtube')"
+          data-tooltip="Guía de configuración de YouTube OAuth"
+          class="help-circle-btn youtube-help-btn"
+        >
+          ?
+        </button>
+      </h3>
+
+      <span class="youtube-badge" [class.connected]="youtubeConnected()">
+        {{ youtubeStatusText() }}
+      </span>
+    </div>
+
+    <p class="youtube-desc">
+      {{ i18n.t('settings.youtube.desc') }}
+    </p>
+
+    <div class="youtube-grid">
+      <div>
+        <label class="form-label-secondary">YouTube Client ID</label>
+        <input
+          type="text"
+          class="form-input"
+          [(ngModel)]="config.YOUTUBE_CLIENT_ID"
+          placeholder="xxxx.apps.googleusercontent.com"
+        />
+      </div>
+
+      <div>
+        <label class="form-label-secondary">YouTube Client Secret</label>
+        <input
+          type="password"
+          autocomplete="new-password"
+          name="youtube_client_secret_input"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          class="form-input"
+          [(ngModel)]="config.YOUTUBE_CLIENT_SECRET"
+          placeholder="GOCSPX-..."
+        />
+      </div>
+    </div>
+
+    <div class="redirect-uri-row">
+      <span class="redirect-uri-text">
+        Redirect URI:
+        {{ config.YOUTUBE_REDIRECT_URI || 'http://localhost:3030/api/publish/youtube/callback' }}
+      </span>
+
+      <button class="btn-secondary youtube-connect-btn" (click)="connectYoutube()">
+        <lucide-icon [img]="YoutubeIcon" size="16"></lucide-icon>
+        {{
+          youtubeConnected()
+            ? i18n.t('settings.youtube.reconnectBtn')
+            : i18n.t('settings.youtube.connectBtn')
+        }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Flow Bridge — Google Flow Chrome Extension (siempre visible) -->
+  <div class="card flow-card">
+    <!-- Header de la card -->
+    <div class="flow-header">
+      <div class="flow-title-box">
+        <lucide-icon [img]="Plug2Icon" size="20" class="flow-icon"></lucide-icon>
+
+        <div>
+          <div class="flow-title">Google Flow Bridge</div>
+
+          <div class="flow-desc">
+            {{ i18n.t('settings.flowBridge.desc') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón de ayuda -->
+      <button
+        type="button"
+        (click)="openHelp('flow')"
+        data-tooltip="Guía de instalación de la extensión Google Flow Bridge"
+        class="help-circle-btn flow-help-btn"
+      >
+        ?
+      </button>
+    </div>
+
+    <!-- Estado de conexión -->
+    <div class="flow-status-box" [class.online]="flowBridgeOnline()">
+      <span class="flow-status-dot" [class.online]="flowBridgeOnline()"></span>
+
+      <div>
+        @if (flowBridgeOnline()) {
+          <div class="flow-status-online">
+            {{ i18n.t('settings.flowBridge.connected') }}
+          </div>
+
+          <div class="flow-status-info">
+            {{ flowBridgeQueue }} {{ i18n.t('settings.flowBridge.tasksQueue') }}
+            <span class="flow-divider">&#183;</span>
+
+            <span [innerHTML]="i18n.t('settings.flowBridge.selectProviderHint')"></span>
+          </div>
+        } @else {
+          <div class="flow-status-offline">
+            {{ i18n.t('settings.flowBridge.notDetected') }}
+          </div>
+
+          <div class="flow-status-info">
+            {{ i18n.t('settings.flowBridge.installHint') }}
+            <a href="https://labs.google/fx/tools/flow" target="_blank" class="flow-link"
+              >Google Flow</a
+            >
+            {{ i18n.t('settings.flowBridge.inTabHint') }}
+          </div>
+        }
+      </div>
+
+      <!-- Botón de reconectar -->
+      <button (click)="checkFlowBridge()" class="btn-secondary flow-verify-btn">
+        <lucide-icon [img]="RefreshCwIcon" size="13" class="icon-inline"></lucide-icon>
+        {{ i18n.t('settings.flowBridge.verifyBtn') }}
+      </button>
+    </div>
+
+    <!-- Ruta de la extensión -->
+    <div class="flow-folder-box">
+      <lucide-icon [img]="FolderOpenIcon" size="13" class="icon-inline"></lucide-icon>
+      <span class="folder-prefix">{{ i18n.t('settings.flowBridge.extensionFolder') }}</span>
+      &nbsp;tools/chrome-extension/
+    </div>
+  </div>
+
+  <!-- Proveedores por Defecto -->
+  <div class="card providers-card">
+    <div class="providers-header">
+      <h3 class="providers-title">
+        <lucide-icon [img]="CpuIcon" size="20"></lucide-icon>
+        {{ i18n.t('settings.providers.sectionTitle') }}
+      </h3>
+
+      <p class="providers-desc">
+        {{ i18n.t('settings.providers.sectionDesc') }}
+      </p>
+    </div>
+
+    <div class="providers-grid">
+      <!-- Pilar 1: Redacción & Guiones (LLM) -->
+      <div class="provider-column">
+        <div class="pillar-header">
+          <div class="pillar-badge pillar-llm">
+            <div class="pillar-icon-box llm-icon-box">
+              <lucide-icon [img]="BotIcon" size="16"></lucide-icon>
+            </div>
+            <span>{{ i18n.t('settings.providers.llmLabel') }}</span>
+          </div>
+
+          <button
+            type="button"
+            (click)="openHelp('llm')"
+            [attr.data-tooltip]="i18n.t('settings.providers.llmHelpTooltip')"
+            class="help-circle-btn pillar-help-btn"
+          >
+            ?
+          </button>
+        </div>
+
+        <div>
+          <label class="provider-field-label">
+            {{ i18n.t('settings.providers.mainEngine') }}
+          </label>
+
+          <select class="form-select" [(ngModel)]="config.LLM_PROVIDER">
+            @for (opt of llmProviderOptions; track opt.key) {
+              <option [value]="opt.key">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Modelo Específico LLM -->
+        <div class="model-selection-box">
+          @if (config.LLM_PROVIDER === Provider.OPENAI) {
+            <div>
+              <label class="provider-field-label">
+                {{ i18n.t('settings.providers.llmModelOpenai') }}
+              </label>
+
+              <select class="form-select select-nested" [(ngModel)]="config.OPENAI_MODEL">
+                @for (opt of openAiModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          @if (config.LLM_PROVIDER === Provider.GEMINI) {
+            <div>
+              <label class="provider-field-label">
+                {{ i18n.t('settings.providers.llmModelGemini') }}
+              </label>
+
+              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_TEXT_MODEL">
+                @for (opt of geminiModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          @if (config.LLM_PROVIDER === Provider.OPENROUTER) {
+            <div>
+              <label class="provider-field-label openrouter-label">
+                {{ i18n.t('settings.providers.llmModelOpenrouter') }}
+              </label>
+
+              <select
+                class="form-select select-nested"
+                [ngModel]="
+                  isPresetModel(config.OPEN_ROUTER_MODEL) ? config.OPEN_ROUTER_MODEL : 'custom'
+                "
+                (ngModelChange)="onOpenRouterModelSelect($event)"
+              >
+                @for (opt of openRouterPresetOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+
+              @if (
+                customModelSelected() ||
+                (!isPresetModel(config.OPEN_ROUTER_MODEL) && config.OPEN_ROUTER_MODEL)
+              ) {
+                <input
+                  type="text"
+                  class="form-input openrouter-custom-input"
+                  [(ngModel)]="config.OPEN_ROUTER_MODEL"
+                  placeholder="Ej: qwen/qwen-2.5-72b-instruct"
+                />
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Pilar 2: Locución & Audio (TTS) -->
+      <div class="provider-column">
+        <div class="pillar-header">
+          <div class="pillar-badge pillar-tts">
+            <div class="pillar-icon-box tts-icon-box">
+              <lucide-icon [img]="MicIcon" size="16"></lucide-icon>
+            </div>
+            <span>{{ i18n.t('settings.providers.ttsLabel') }}</span>
+          </div>
+
+          <button
+            type="button"
+            (click)="openHelp('tts')"
+            [attr.data-tooltip]="i18n.t('settings.providers.ttsHelpTooltip')"
+            class="help-circle-btn pillar-help-btn"
+          >
+            ?
+          </button>
+        </div>
+
+        <div>
+          <label class="provider-field-label">
+            {{ i18n.t('settings.providers.voiceEngine') }}
+          </label>
+          <select class="form-select" [(ngModel)]="config.TTS_PROVIDER">
+            @for (opt of ttsProviderOptions; track opt.key) {
+              <option [value]="opt.key">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Voz / Opciones Secundarias TTS -->
+        <div class="model-selection-box">
+          @if (config.TTS_PROVIDER === Provider.OPENAI) {
+            <div>
+              <label class="provider-field-label">
+                {{ i18n.t('settings.providers.ttsVoiceOpenai') }}
+              </label>
+              <select class="form-select select-nested" [(ngModel)]="config.OPENAI_TTS_VOICE">
+                @for (opt of openAiTtsVoiceOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          } @else if (config.TTS_PROVIDER === Provider.ELEVENLABS) {
+            <div>
+              <label class="provider-field-label">
+                {{ i18n.t('settings.providers.ttsVoiceElevenlabs') }}
+              </label>
+              <select class="form-select select-nested" [(ngModel)]="config.ELEVENLABS_VOICE_ID">
+                @for (opt of elevenLabsVoiceOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="dynamic-info-badge">
+              <lucide-icon [img]="LightbulbIcon" size="16" class="bulb-icon"></lucide-icon>
+              <span>{{ i18n.t('settings.providers.geminiTtsAutoInfo') }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Pilar 3: B-Roll & Visual (Video / Imágenes) -->
+      <div class="provider-column">
+        <div class="pillar-header">
+          <div class="pillar-badge pillar-broll">
+            <div class="pillar-icon-box broll-icon-box">
+              <lucide-icon [img]="ClapperboardIcon" size="16"></lucide-icon>
+            </div>
+            <span>{{ i18n.t('settings.providers.brollLabel') }}</span>
+          </div>
+
+          <button
+            type="button"
+            (click)="
+              openHelp(
+                config.IMAGE_PROVIDER === 'hybrid' || !config.IMAGE_PROVIDER
+                  ? 'hybrid'
+                  : config.IMAGE_PROVIDER
+              )
+            "
+            [attr.data-tooltip]="i18n.t('settings.providers.brollHelpTooltip')"
+            class="help-circle-btn pillar-broll-help-btn"
+          >
+            ?
+          </button>
+        </div>
+
+        <div>
+          <label class="provider-field-label">
+            {{ i18n.t('settings.providers.scenesSource') }}
+          </label>
+          <select class="form-select" [(ngModel)]="config.IMAGE_PROVIDER">
+            @for (opt of imageProviderOptions; track opt.key) {
+              <option [value]="opt.key">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Modelo de Imagen IA o Información de Stock -->
+        <div class="model-selection-box">
+          @if (
+            config.IMAGE_PROVIDER === Provider.GEMINI ||
+            config.IMAGE_PROVIDER === Provider.HYBRID ||
+            !config.IMAGE_PROVIDER
+          ) {
+            <div>
+              <label class="provider-field-label openrouter-label">
+                {{ i18n.t('settings.providers.imgModelGenai') }}
+              </label>
+
+              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_IMAGE_MODEL">
+                @for (opt of geminiImageModelOptions; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          } @else if (
+            config.IMAGE_PROVIDER === Provider.GOOGLE_FLOW ||
+            config.IMAGE_PROVIDER === 'google-flow'
+          ) {
+            <div class="dynamic-info-badge">
+              <lucide-icon [img]="Plug2Icon" size="16" class="flow-bridge-plug-icon"></lucide-icon>
+              <span>{{ i18n.t('settings.providers.flowBridgeInfo') }}</span>
+            </div>
+          } @else {
+            <div class="dynamic-info-badge">
+              <lucide-icon
+                [img]="CheckCircle2Icon"
+                size="16"
+                class="stock-check-icon"
+              ></lucide-icon>
+              <span>{{ i18n.t('settings.providers.stockMediaInfo') }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marketplace de Proveedores IA -->
+  <div class="marketplace-wrapper">
+    <h3 class="marketplace-title">
+      <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
+      {{ i18n.t('settings.marketplace.title') }}
+    </h3>
+
+    <app-provider-marketplace
+      [config]="config"
+      [keyStatusMap]="keyStatusMap()"
+      (onTestKey)="testKey($event.provider, $event.key)"
+      (onOpenHelp)="openHelp($event)"
+    ></app-provider-marketplace>
+  </div>
+
+  <!-- Modal Reutilizable de Ayuda Paso a Paso para Proveedores/Keys -->
+  <app-config-help-modal
+    [guideKey]="activeHelpKey()"
+    [isOpen]="!!activeHelpKey()"
+    (closeEvent)="activeHelpKey.set(null)"
+    (actionEvent)="onHelpAction($event)"
+  ></app-config-help-modal>
+</div>

@@ -3,12 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import {
   Component,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   Output,
-  SimpleChanges,
-  inject,
   signal,
+  SimpleChanges,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppLanguage, Provider } from '@short-ia/shared';
@@ -25,6 +25,7 @@ import {
   Sun,
   Zap,
 } from 'lucide-angular';
+import { getAppLanguageOptions, SelectOption } from '../../constants/provider-options';
 import { I18nService } from '../../services/i18n.service';
 import { ToastService } from '../../services/toast.service';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
@@ -140,9 +141,9 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option [value]="AppLanguage.SPANISH">Español</option>
-                      <option [value]="AppLanguage.ENGLISH">English</option>
-                      <option [value]="AppLanguage.PORTUGUESE">Português</option>
+                      @for (opt of appLanguageOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -890,6 +891,10 @@ export class OnboardingWizardComponent implements OnChanges {
 
   Provider = Provider;
   AppLanguage = AppLanguage;
+
+  get appLanguageOptions(): SelectOption<AppLanguage>[] {
+    return getAppLanguageOptions(this.i18n);
+  }
 
   SparklesIcon = Sparkles;
   GlobeIcon = Globe;

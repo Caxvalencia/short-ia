@@ -15,6 +15,8 @@
   --bg-card-sub: rgba(18, 18, 30, 0.85);
   --bg-nested: rgba(0, 0, 0, 0.25);
   --bg-input: rgba(0, 0, 0, 0.35);
+  --bg-modal: #181829;
+  --bg-modal-overlay: rgba(8, 8, 16, 0.75);
   --bg-btn-secondary: rgba(255, 255, 255, 0.05);
   --bg-btn-secondary-hover: rgba(255, 255, 255, 0.1);
   --border: rgba(255, 255, 255, 0.08);
@@ -48,6 +50,8 @@
   --bg-card-sub: #ffffff;
   --bg-nested: rgba(168, 85, 247, 0.04);
   --bg-input: #ffffff;
+  --bg-modal: #ffffff;
+  --bg-modal-overlay: rgba(15, 23, 42, 0.5);
   --bg-btn-secondary: #f1f5f9;
   --bg-btn-secondary-hover: #e2e8f0;
   --border: #cbd5e1;
@@ -245,6 +249,7 @@ input[type='color'],
   width: 36px !important;
   height: 36px !important;
   min-width: 36px !important;
+  min-height: 36px !important;
   padding: 0 !important;
   border: none !important;
   border-radius: 50% !important;
@@ -256,13 +261,16 @@ input[type='color'],
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
-  vertical-align: middle;
+  display: block;
+  margin: 0 auto;
 }
 
 input[type='color']:hover,
 .form-input-color:hover {
   transform: scale(1.08);
-  box-shadow: 0 0 0 2px var(--accent-1, #a855f7), 0 0 12px rgba(168, 85, 247, 0.4);
+  box-shadow:
+    0 0 0 2px var(--accent-1, #a855f7),
+    0 0 12px rgba(168, 85, 247, 0.4);
 }
 
 input[type='color']:focus,
@@ -309,6 +317,7 @@ input[type='color']::-moz-color-swatch,
   box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
   transition: all 0.25s ease;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .btn-primary:hover:not(:disabled),
@@ -333,6 +342,7 @@ input[type='color']::-moz-color-swatch,
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -364,9 +374,9 @@ input[type='color']::-moz-color-swatch,
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(8, 8, 16, 0.15);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-modal-overlay, rgba(8, 8, 16, 0.75));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -375,14 +385,14 @@ input[type='color']::-moz-color-swatch,
 }
 
 .modal-card {
-  background: var(--bg-card);
+  background: var(--bg-modal, #181829) !important;
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: 28px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.7),
+    0 0 35px rgba(168, 85, 247, 0.15);
   margin: auto;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 /* Galería Flexbox de 3 Columnas */

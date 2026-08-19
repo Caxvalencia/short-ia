@@ -428,13 +428,11 @@ export type { HelpGuide, HelpStep };
         max-height: 90vh;
         display: flex;
         flex-direction: column;
-        background: var(--bg-card);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        background: var(--bg-modal, #181829);
         border: 1px solid var(--border);
         border-radius: 20px;
         padding: 24px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
         overflow: hidden;
       }
 

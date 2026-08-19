@@ -254,7 +254,7 @@ export interface ProviderItem {
           <div
             class="modal-card card"
             (click)="$event.stopPropagation()"
-            style="width: 100%; max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); overflow: hidden;"
+            style="width: 100%; max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-modal); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); overflow: hidden;"
           >
             <!-- Header Fijo -->
             <div

@@ -48,7 +48,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
       <div class="modal-overlay" (click)="close()">
         <div
           class="modal-card card"
-          style="width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;"
+          style="width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-modal); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;"
           (click)="$event.stopPropagation()"
         >
           <!-- Header Fijo -->
@@ -85,11 +85,14 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div
                 style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
               >
-                <lucide-icon [img]="MusicIcon" size="14"></lucide-icon> Música de Fondo
+                <lucide-icon [img]="MusicIcon" size="14"></lucide-icon>
+                {{ i18n.t('rerenderModal.bgmSection') }}
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Modo</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.bgmMode')
+                  }}</label>
                   <select
                     class="form-select"
                     [(ngModel)]="bgmMode"
@@ -103,7 +106,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 </div>
 
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Pista / Búsqueda</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.bgmTrack')
+                  }}</label>
 
                   <div style="display: flex; gap: 6px; align-items: center;">
                     <select
@@ -113,7 +118,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       [disabled]="bgmMode === 'none' || bgmMode === 'tone' || bgmMode === 'random'"
                       style="flex: 1;"
                     >
-                      <option value="">Auto</option>
+                      <option value="">{{ i18n.t('rerenderModal.bgmAuto') }}</option>
 
                       @if (bgmMode === 'specific') {
                         @for (track of bgmTracks; track track) {
@@ -138,7 +143,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       (click)="playBgmPreview()"
                       [disabled]="bgmMode === 'none' || loadingBgmPreview()"
                       style="padding: 6px 10px; height: 38px; display: flex; align-items: center; justify-content: center; min-width: 38px;"
-                      [attr.data-tooltip]="isPlayingBgm() ? 'Pausar preview' : 'Probar pista'"
+                      [attr.data-tooltip]="
+                        isPlayingBgm()
+                          ? i18n.t('rerenderModal.pausePreview')
+                          : i18n.t('rerenderModal.testTrack')
+                      "
                     >
                       @if (loadingBgmPreview()) {
                         <lucide-icon [img]="LoaderIcon" size="14" class="spin"></lucide-icon>
@@ -157,7 +166,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               </div>
               <div style="margin-top: 10px;">
                 <label class="form-label" style="font-size: 0.78rem;"
-                  >Volumen de música: {{ bgmVolume.toFixed(2) }}</label
+                  >{{ i18n.t('rerenderModal.bgmVolume') }}: {{ bgmVolume.toFixed(2) }}</label
                 >
                 <input
                   type="range"
@@ -178,8 +187,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div
                 style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
               >
-                <lucide-icon [img]="TypeIcon" size="14"></lucide-icon> Subtítulos (Re-renderizado
-                Rápido)
+                <lucide-icon [img]="TypeIcon" size="14"></lucide-icon>
+                {{ i18n.t('rerenderModal.subtitlesSection') }}
               </div>
 
               <!-- Visualizador de Subtítulos en Tiempo Real -->
@@ -255,7 +264,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Fuente</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.subFont')
+                  }}</label>
                   <select class="form-select" [(ngModel)]="subFont" name="subFont">
                     @for (font of subtitleFonts; track font.value) {
                       <option [value]="font.value">{{ font.label }}</option>
@@ -263,7 +274,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </select>
                 </div>
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Tamaño</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.subSize')
+                  }}</label>
                   <select class="form-select" [(ngModel)]="subSize" name="subSize">
                     @for (size of subtitleSizes; track size.key) {
                       <option [value]="size.key">{{ size.label }}</option>
@@ -271,7 +284,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   </select>
                 </div>
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Posición</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.subPosition')
+                  }}</label>
                   <select class="form-select" [(ngModel)]="subPosition" name="subPosition">
                     @for (pos of subtitlePositions; track pos.key) {
                       <option [value]="pos.key">{{ pos.label }}</option>
@@ -283,34 +298,54 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
                 <div
-                  style="display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+                  style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; text-align: center;"
                 >
-                  <label class="form-label" style="font-size: 0.78rem;">Color base</label>
-                  <input
-                    type="color"
-                    class="form-input-color"
-                    [(ngModel)]="subPrimaryColor"
-                    name="subPrimaryColor"
-                    style="margin: 0;"
-                  />
+                  <label
+                    class="form-label"
+                    style="font-size: 0.78rem; text-align: center; width: 100%; white-space: nowrap;"
+                  >
+                    {{ i18n.t('rerenderModal.subPrimaryColor') }}
+                  </label>
+
+                  <div
+                    style="display: flex; align-items: center; justify-content: center; height: 38px; width: 100%;"
+                  >
+                    <input
+                      type="color"
+                      class="form-input-color"
+                      [(ngModel)]="subPrimaryColor"
+                      name="subPrimaryColor"
+                      style="margin: 0 auto;"
+                    />
+                  </div>
                 </div>
 
                 <div
-                  style="display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px;"
+                  style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; text-align: center;"
                 >
-                  <label class="form-label" style="font-size: 0.78rem;">Color activo</label>
+                  <label
+                    class="form-label"
+                    style="font-size: 0.78rem; text-align: center; width: 100%; white-space: nowrap;"
+                    >{{ i18n.t('rerenderModal.subActiveColor') }}</label
+                  >
 
-                  <input
-                    type="color"
-                    class="form-input-color"
-                    [(ngModel)]="subActiveColor"
-                    name="subActiveColor"
-                    style="margin: 0;"
-                  />
+                  <div
+                    style="display: flex; align-items: center; justify-content: center; height: 38px; width: 100%;"
+                  >
+                    <input
+                      type="color"
+                      class="form-input-color"
+                      [(ngModel)]="subActiveColor"
+                      name="subActiveColor"
+                      style="margin: 0 auto;"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Outline</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.subOutline')
+                  }}</label>
                   <input
                     type="number"
                     class="form-input"
@@ -323,7 +358,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 </div>
 
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Palabras/bloque</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.subWords')
+                  }}</label>
                   <input
                     type="number"
                     class="form-input"
@@ -347,7 +384,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     style="width: auto; margin: 0;"
                     (ngModelChange)="onSubtitleConfigChange()"
                   />
-                  Mayúsculas
+                  {{ i18n.t('rerenderModal.subUppercase') }}
                 </label>
               </div>
 
@@ -370,13 +407,16 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               <div
                 style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;"
               >
-                <lucide-icon [img]="MicIcon" size="14"></lucide-icon> Voz y Narración
+                <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+                {{ i18n.t('rerenderModal.voiceSection') }}
               </div>
               <div
                 style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;"
               >
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Voz</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.voiceLabel')
+                  }}</label>
                   <div style="display: flex; gap: 6px; align-items: flex-end;">
                     <select
                       class="form-select"
@@ -394,7 +434,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       type="button"
                       (click)="previewRerenderVoice()"
                       style="padding: 8px; display: flex; align-items: center; height: 38px; width: 38px; justify-content: center;"
-                      data-tooltip="Probar voz"
+                      [attr.data-tooltip]="i18n.t('rerenderModal.testVoice')"
                     >
                       <lucide-icon [img]="PlayIcon" size="14"></lucide-icon>
                     </button>
@@ -402,9 +442,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <audio #rrVoicePlayer style="display: none;"></audio>
                 </div>
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">Estilo Emocional</label>
+                  <label class="form-label" style="font-size: 0.78rem;">{{
+                    i18n.t('rerenderModal.voiceStyleLabel')
+                  }}</label>
                   <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
-                    <option value="">Normal</option>
+                    <option value="">{{ i18n.t('rerenderModal.voiceStyleNormal') }}</option>
                     @for (style of ttsStyles; track style.key) {
                       <option [value]="style.key">{{ style.label }}</option>
                     }
@@ -412,15 +454,15 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                 </div>
               </div>
               <div style="margin-bottom: 10px;">
-                <label class="form-label" style="font-size: 0.78rem;"
-                  >Instrucciones de Entonación / Acento</label
-                >
+                <label class="form-label" style="font-size: 0.78rem;">{{
+                  i18n.t('rerenderModal.voiceInstructionsLabel')
+                }}</label>
                 <input
                   type="text"
                   class="form-input"
                   [(ngModel)]="rrVoiceInstructions"
                   name="rrVoiceInstructions"
-                  placeholder="Ej: tono misterioso, acento español..."
+                  [placeholder]="i18n.t('rerenderModal.voiceInstructionsPlaceholder')"
                   style="margin: 0;"
                 />
               </div>
@@ -440,7 +482,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       style="width: auto; margin: 0;"
                       (change)="rrRegenerateAudio && (rrRebuildVideo = false)"
                     />
-                    Regenerar voz (conservando material visual actual)
+                    {{ i18n.t('rerenderModal.regenerateAudioLabel') }}
                   </label>
                   <label
                     style="font-size: 0.82rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
@@ -452,7 +494,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       style="width: auto; margin: 0;"
                       (change)="rrRebuildVideo && (rrRegenerateAudio = false)"
                     />
-                    Reconstruir video completo (nueva voz + nuevos visuales)
+                    {{ i18n.t('rerenderModal.rebuildVideoLabel') }}
                   </label>
                 </div>
               </div>
@@ -463,7 +505,9 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
           <div
             style="flex-shrink: 0; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;"
           >
-            <button class="btn-secondary" (click)="close()">Cancelar</button>
+            <button class="btn-secondary" (click)="close()">
+              {{ i18n.t('rerenderModal.cancelBtn') }}
+            </button>
             <button
               class="btn-primary"
               (click)="submit()"
@@ -471,7 +515,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
               style="display: flex; align-items: center; gap: 6px; width: auto; margin: 0;"
             >
               <lucide-icon [img]="submitting ? RefreshIcon : FilmIcon" size="16"></lucide-icon>
-              {{ submitting ? 'Procesando...' : 'Re-renderizar' }}
+              {{
+                submitting
+                  ? i18n.t('rerenderModal.processingBtn')
+                  : i18n.t('rerenderModal.rerenderBtn')
+              }}
             </button>
           </div>
         </div>
@@ -837,15 +885,15 @@ export class RerenderModalComponent implements OnChanges, OnInit {
         next: () => {
           this.toast.success(
             this.rrRebuildVideo
-              ? '¡Reconstrucción completa del video iniciada! 🎬'
-              : '¡Relanzada la generación de voz conservando visuales! 🎙️',
+              ? this.i18n.t('rerenderModal.rebuildSuccess')
+              : this.i18n.t('rerenderModal.regenerateVoiceSuccess'),
           );
           this.rerenderStarted.emit(this.jobId!);
           this.close();
           this.submitting = false;
         },
         error: (err) => {
-          this.toast.error(err.error?.error || 'Error al relanzar pipeline');
+          this.toast.error(err.error?.error || this.i18n.t('rerenderModal.pipelineResumeError'));
           this.submitting = false;
         },
       });
@@ -853,13 +901,13 @@ export class RerenderModalComponent implements OnChanges, OnInit {
       // Re-render rápido: solo subtítulos + BGM
       this.jobService.reRenderSubtitles(this.jobId, subtitle_style, bgm).subscribe({
         next: () => {
-          this.toast.success('¡Video re-renderizado con éxito! 🎬');
+          this.toast.success(this.i18n.t('rerenderModal.rerenderSuccess'));
           this.rerenderStarted.emit(this.jobId!);
           this.close();
           this.submitting = false;
         },
         error: (err) => {
-          this.toast.error(err.error?.error || 'Error al re-renderizar');
+          this.toast.error(err.error?.error || this.i18n.t('rerenderModal.rerenderError'));
           this.submitting = false;
         },
       });

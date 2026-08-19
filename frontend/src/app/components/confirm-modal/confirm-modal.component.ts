@@ -13,7 +13,7 @@ import { I18nService } from '../../services/i18n.service';
         <div
           class="card modal-card"
           (click)="$event.stopPropagation()"
-          style="width: 100%; max-width: 440px; padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative;"
+          style="width: 100%; max-width: 440px; padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--bg-modal); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative;"
         >
           <!-- Botón cerrar (X) -->
           <button
