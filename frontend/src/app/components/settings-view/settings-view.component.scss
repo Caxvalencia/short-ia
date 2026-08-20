@@ -930,3 +930,133 @@
 .icon-inline {
   flex-shrink: 0;
 }
+
+// ── Modal de Restauración con Clave ──────────────────────────────────
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease-out;
+
+  .modal-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    animation: scaleUp 0.25s ease-out;
+
+    .modal-header {
+      padding: 20px 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+
+      .modal-header-icon-wrapper {
+        background: rgba(56, 189, 248, 0.15);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .modal-icon-key {
+          color: #38bdf8;
+        }
+      }
+
+      .modal-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+        color: var(--text-primary);
+      }
+
+      .modal-desc {
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.4;
+      }
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+
+      .modal-input-label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+      }
+
+      .modal-key-input {
+        width: 100%;
+        font-family: monospace;
+        font-size: 0.85rem;
+        padding: 10px 14px;
+        background: var(--bg-nested);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text-primary);
+
+        &:focus {
+          border-color: #38bdf8;
+          outline: none;
+          box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+      }
+
+      .modal-error-msg {
+        margin: 10px 0 0 0;
+        font-size: 0.82rem;
+        color: #ef4444;
+        font-weight: 500;
+      }
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      background: var(--bg-nested);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

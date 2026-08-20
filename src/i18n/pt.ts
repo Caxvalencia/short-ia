@@ -272,5 +272,15 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
         'Plataforma para geração automatizada de vídeos curtos com inteligência artificial.',
       selectOutputFolder: 'Selecionar pasta de saída para vídeos',
     },
+    biometrics: {
+      prompt: 'Autentique-se para visualizar ou copiar a chave mestra',
+      authCancelled: 'Autenticação cancelada',
+    },
+    youtube: {
+      authSuccessTitle: 'Autenticação do YouTube Bem-Sucedida! 🎉',
+      authSuccessDesc: 'As credenciais foram salvas. Você já pode fechar esta janela.',
+      missingCode: 'Código de autorização do Google ausente.',
+      oauthError: 'Erro na troca de tokens OAuth: {error}',
+    },
   },
 };

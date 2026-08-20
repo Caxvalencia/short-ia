@@ -263,5 +263,15 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
         'Platform for automated generation of short videos with artificial intelligence.',
       selectOutputFolder: 'Select output folder for videos',
     },
+    biometrics: {
+      prompt: 'Authenticate to view or copy the master key',
+      authCancelled: 'Authentication cancelled',
+    },
+    youtube: {
+      authSuccessTitle: 'YouTube Authentication Successful! 🎉',
+      authSuccessDesc: 'Credentials have been saved. You can now close this window.',
+      missingCode: 'Missing Google authorization code.',
+      oauthError: 'OAuth token exchange error: {error}',
+    },
   },
 };

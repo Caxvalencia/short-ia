@@ -21,7 +21,7 @@ ipcMain.handle('desktop:prompt-biometrics', async (_event: unknown, reason?: str
     try {
       if (systemPreferences.canPromptTouchID()) {
         await systemPreferences.promptTouchID(
-          reason || 'Autentícate para ver o copiar la clave maestra',
+          reason || i18nBackend.t('electron.biometrics.prompt'),
         );
 
         return { success: true };
@@ -29,7 +29,10 @@ ipcMain.handle('desktop:prompt-biometrics', async (_event: unknown, reason?: str
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
 
-      return { success: false, error: msg || 'Autenticación cancelada' };
+      return {
+        success: false,
+        error: msg || i18nBackend.t('electron.biometrics.authCancelled'),
+      };
     }
   }
 

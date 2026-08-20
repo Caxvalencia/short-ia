@@ -130,8 +130,13 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   exportingBackup = signal<boolean>(false);
   restoringBackup = signal<boolean>(false);
   backupPassword = '';
+
+  pendingBackupData = signal<any>(null);
+  showRestorePasswordModal = signal<boolean>(false);
+  restorePasswordInput = '';
+  restorePasswordError = signal<string>('');
   youtubeConnected = signal(false);
-  youtubeStatusText = signal('Comprobando...');
+  youtubeStatusText = signal('');
 
   serverOnline = signal(false);
   activeLlmProvider = signal('GEMINI');
@@ -268,12 +273,14 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       (window as any).electronAPI.selectOutputFolder().then((folder: string | null) => {
         if (folder) {
           this.config.OUTPUT_DIR = folder;
-          this.toast.success(`Carpeta de salida: ${folder}`);
+          this.toast.success(
+            this.i18n.t('settings.preferences.outputDirUpdated').replace('{folder}', folder),
+          );
         }
       });
     } else {
       const folder = prompt(
-        'Ingresa la ruta de la carpeta de almacenamiento de salida (Output Dir):',
+        this.i18n.t('settings.preferences.outputDirPrompt'),
         this.config.OUTPUT_DIR || './output',
       );
 
@@ -291,6 +298,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   private flowBridgeInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit() {
+    this.youtubeStatusText.set(this.i18n.t('settings.youtube.checking'));
     this.loadSettings();
     this.loadMasterKey();
     this.loadLicenseStatus();
@@ -312,7 +320,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
   verifyLicense() {
     if (!this.licenseKeyInput.trim()) {
-      this.toast.error('Por favor ingresa la clave de licencia enviada por Gumroad.');
+      this.toast.error(this.i18n.t('settings.gumroad.keyRequired'));
 
       return;
     }
@@ -333,7 +341,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.verifyingLicense.set(false);
-        this.toast.error(err.error?.message || 'Error de conexión al validar la licencia');
+        this.toast.error(err.error?.message || this.i18n.t('settings.gumroad.connectionError'));
       },
     });
   }
@@ -341,7 +349,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   deactivateLicense() {
     this.http.post<any>('/api/license/deactivate', {}).subscribe({
       next: () => {
-        this.toast.info('Licencia desactivada correctamente.');
+        this.toast.info(this.i18n.t('settings.gumroad.deactivatedSuccess'));
         this.loadLicenseStatus();
       },
     });
@@ -370,7 +378,11 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.testingKey.update((map) => ({ ...map, [provider]: false }));
         this.providerStatus.setStatus(provider, KeyStatus.ERROR);
         this.keyStatusMap.update((map) => ({ ...map, [provider]: KeyStatus.ERROR }));
-        this.toast.error(err.error?.message || `Error al validar key de ${provider}`);
+
+        this.toast.error(
+          err.error?.message ||
+            this.i18n.t('settings.marketplace.keyValidateError').replace('{provider}', provider),
+        );
       },
     });
   }
@@ -404,25 +416,14 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   loadSettings() {
     this.jobService.getSettings().subscribe({
       next: (res) => {
-        this.config = res;
-        const savedLocalTheme = localStorage.getItem('shortia_theme') as AppTheme;
+        this.config = { ...res };
 
-        if (savedLocalTheme) {
-          this.config.APP_THEME = this.theme.themeMode();
-        } else if (res.APP_THEME) {
-          this.theme.setTheme(res.APP_THEME);
-        } else {
-          this.config.APP_THEME = this.theme.themeMode();
+        if (!this.config.APP_THEME) {
+          this.config.APP_THEME = AppTheme.SYSTEM;
         }
 
-        const savedLocalLang = localStorage.getItem('shortia_lang') as AppLanguage;
-
-        if (savedLocalLang) {
-          this.config.APP_LANGUAGE = this.i18n.currentLanguage();
-        } else if (res.APP_LANGUAGE) {
-          this.i18n.setLanguage(res.APP_LANGUAGE);
-        } else {
-          this.config.APP_LANGUAGE = this.i18n.currentLanguage();
+        if (!this.config.APP_LANGUAGE) {
+          this.config.APP_LANGUAGE = AppLanguage.ENGLISH;
         }
 
         if (res.PROVIDER_STATUSES) {
@@ -435,7 +436,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
         this.keyStatusMap.set(this.providerStatus.statusMap());
       },
-      error: (err) => this.toast.error('Error al cargar la configuración'),
+      error: () => this.toast.error(this.i18n.t('settings.preferences.loadError')),
     });
   }
 
@@ -444,15 +445,18 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       next: (res) => {
         if (res.authenticated) {
           this.youtubeConnected.set(true);
-          this.youtubeStatusText.set(`Conectado (${res.channelName || 'Canal OK'})`);
+          const channel = res.channelName || this.i18n.t('settings.youtube.defaultChannel');
+          this.youtubeStatusText.set(
+            this.i18n.t('settings.youtube.connectedStatus').replace('{channel}', channel),
+          );
         } else {
           this.youtubeConnected.set(false);
-          this.youtubeStatusText.set('Desconectado');
+          this.youtubeStatusText.set(this.i18n.t('settings.youtube.disconnectedStatus'));
         }
       },
       error: () => {
         this.youtubeConnected.set(false);
-        this.youtubeStatusText.set('Desconectado');
+        this.youtubeStatusText.set(this.i18n.t('settings.youtube.disconnectedStatus'));
       },
     });
   }
@@ -464,12 +468,12 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     this.jobService.saveSettings(this.config).subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.success('¡Configuración guardada con éxito!');
+        this.toast.success(this.i18n.t('settings.preferences.saveSuccess'));
         this.loadSettings();
       },
       error: (err) => {
         this.saving.set(false);
-        this.toast.error(err.error?.error || 'Error al guardar la configuración');
+        this.toast.error(err.error?.error || this.i18n.t('settings.preferences.saveError'));
       },
     });
   }
@@ -609,12 +613,12 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
           a.click();
 
           window.URL.revokeObjectURL(url);
-          this.toast.success('¡Copia de seguridad exportada con éxito!');
+          this.toast.success(this.i18n.t('settings.backup.exportSuccess'));
         }
       },
       error: (err) => {
         this.exportingBackup.set(false);
-        this.toast.error(err.error?.error || 'Error al exportar la copia de seguridad');
+        this.toast.error(err.error?.error || this.i18n.t('settings.backup.exportError'));
       },
     });
   }
@@ -633,34 +637,82 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     reader.onload = () => {
       try {
         const backupData = JSON.parse(reader.result as string);
-        this.restoringBackup.set(true);
+        this.pendingBackupData.set(backupData);
+        this.restorePasswordInput = '';
+        this.restorePasswordError.set('');
 
-        this.jobService.restoreBackup(backupData, this.backupPassword).subscribe({
-          next: (res) => {
-            this.restoringBackup.set(false);
-
-            if (res.success) {
-              this.toast.success(
-                this.i18n
-                  .t('settings.backup.restoreSuccess')
-                  .replace('{count}', String(res.restoredCount || 0)),
-              );
-              this.loadSettings();
-              this.loadLicenseStatus();
-            }
-          },
-          error: (err) => {
-            this.restoringBackup.set(false);
-            this.toast.error(err.error?.error || this.i18n.t('settings.backup.restoreError'));
-          },
-        });
+        // Intentar restaurar automáticamente con la clave maestra actual
+        this.executeRestore(backupData, '');
       } catch {
-        this.toast.error('El archivo seleccionado no es un formato JSON de respaldo válido.');
+        this.toast.error(this.i18n.t('settings.backup.invalidJsonFile'));
       } finally {
         input.value = '';
       }
     };
 
     reader.readAsText(file);
+  }
+
+  executeRestore(backupData: any, password?: string) {
+    if (!backupData) {
+      return;
+    }
+
+    this.restoringBackup.set(true);
+    this.restorePasswordError.set('');
+
+    this.jobService.restoreBackup(backupData, password).subscribe({
+      next: (res) => {
+        this.restoringBackup.set(false);
+
+        if (res.success) {
+          this.showRestorePasswordModal.set(false);
+          this.pendingBackupData.set(null);
+          this.restorePasswordInput = '';
+          this.restorePasswordError.set('');
+
+          this.toast.success(
+            this.i18n
+              .t('settings.backup.restoreSuccess')
+              .replace('{count}', String(res.restoredCount || 0)),
+          );
+          this.loadSettings();
+          this.loadLicenseStatus();
+        }
+      },
+      error: (err) => {
+        this.restoringBackup.set(false);
+
+        if (err.error?.requiresPassword) {
+          // Abrir modal para que el usuario ingrese la clave maestra original o contraseña
+          this.showRestorePasswordModal.set(true);
+
+          if (password) {
+            this.restorePasswordError.set(
+              err.error?.error || this.i18n.t('settings.backup.restoreError'),
+            );
+          }
+        } else {
+          this.toast.error(err.error?.error || this.i18n.t('settings.backup.restoreError'));
+        }
+      },
+    });
+  }
+
+  submitRestoreWithPassword() {
+    if (!this.restorePasswordInput.trim()) {
+      this.restorePasswordError.set(this.i18n.t('settings.backup.passwordRequired'));
+
+      return;
+    }
+
+    this.executeRestore(this.pendingBackupData(), this.restorePasswordInput.trim());
+  }
+
+  cancelRestorePasswordModal() {
+    this.showRestorePasswordModal.set(false);
+    this.pendingBackupData.set(null);
+    this.restorePasswordInput = '';
+    this.restorePasswordError.set('');
   }
 }

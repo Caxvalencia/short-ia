@@ -756,4 +756,63 @@
     (closeEvent)="activeHelpKey.set(null)"
     (actionEvent)="onHelpAction($event)"
   ></app-config-help-modal>
+
+  <!-- Modal para Descifrar Copia con Clave Maestra de Origen -->
+  @if (showRestorePasswordModal()) {
+    <div class="modal-backdrop" (click)="cancelRestorePasswordModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-header-icon-wrapper">
+            <lucide-icon [img]="KeyIcon" size="22" class="modal-icon-key"></lucide-icon>
+          </div>
+
+          <div>
+            <h3 class="modal-title">{{ i18n.t('settings.backup.modalTitle') }}</h3>
+            <p class="modal-desc">{{ i18n.t('settings.backup.modalDesc') }}</p>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <label class="modal-input-label">
+            {{ i18n.t('settings.backup.modalInputLabel') }}
+          </label>
+
+          <input
+            type="text"
+            class="form-input modal-key-input"
+            [(ngModel)]="restorePasswordInput"
+            [placeholder]="i18n.t('settings.backup.modalInputPlaceholder')"
+            (keyup.enter)="submitRestoreWithPassword()"
+            autofocus
+          />
+
+          @if (restorePasswordError()) {
+            <p class="modal-error-msg">
+              {{ restorePasswordError() }}
+            </p>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="cancelRestorePasswordModal()">
+            {{ i18n.t('common.cancel') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="submitRestoreWithPassword()"
+            [disabled]="restoringBackup() || !restorePasswordInput.trim()"
+          >
+            <lucide-icon [img]="UploadIcon" size="16"></lucide-icon>
+            {{
+              restoringBackup()
+                ? i18n.t('settings.backup.restoring')
+                : i18n.t('settings.backup.modalRestoreBtn')
+            }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

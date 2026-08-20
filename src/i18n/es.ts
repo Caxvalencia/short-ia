@@ -273,5 +273,15 @@ export const ES_TRANSLATIONS = {
         'Plataforma para la generación automatizada de videos cortos con inteligencia artificial.',
       selectOutputFolder: 'Seleccionar carpeta de salida para videos',
     },
+    biometrics: {
+      prompt: 'Autentícate para ver o copiar la clave maestra',
+      authCancelled: 'Autenticación cancelada',
+    },
+    youtube: {
+      authSuccessTitle: '¡Autenticación con YouTube Exitosa! 🎉',
+      authSuccessDesc: 'Las credenciales han sido guardadas. Ya puedes cerrar esta ventana.',
+      missingCode: 'Falta el código de autorización de Google.',
+      oauthError: 'Error en el intercambio de tokens OAuth: {error}',
+    },
   },
 };

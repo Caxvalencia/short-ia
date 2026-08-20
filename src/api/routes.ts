@@ -9,6 +9,7 @@ import { FFMpegService } from '../services/ffmpeg.service';
 import { getActiveLLMProvider } from '../services/llm.factory';
 import { createTTSService } from '../services/tts.factory';
 import { WhisperService } from '../services/whisper.service';
+import { i18nBackend } from '../services/i18n.service';
 import { YoutubeService } from '../services/youtube.service';
 import { JobCreateInput, JobRuntimeOptions, TTSProvider } from '../types/script.types';
 import { jobLogsMemory, logger } from '../utils/logger';
@@ -54,10 +55,13 @@ function parseJobCreateInput(body: any, fallbackTopic?: string): JobCreateInput 
 
 function coerceNumber(value: unknown): number | undefined {
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value);
+
     return Number.isFinite(parsed) ? parsed : undefined;
   }
+
   return undefined;
 }
 
@@ -71,6 +75,7 @@ router.post('/jobs', (req: Request, res: Response) => {
     res.status(400).json({
       error: 'El campo "topic" es requerido y debe tener al menos 3 caracteres',
     });
+
     return;
   }
 
@@ -1835,23 +1840,31 @@ router.post(
   async (req: Request, res: Response) => {
     const { id, sceneId } = req.params;
     const job = jobRepository.findById(id!);
+
     if (!job) {
-      res.status(404).json({ error: 'Job no encontrado' });
+      res.status(404).json({ error: 'Job not found' });
+
       return;
     }
+
     if (!job.script_json) {
-      res.status(400).json({ error: 'El job no tiene un guión generado' });
+      res.status(400).json({ error: 'Job does not have a generated script' });
+
       return;
     }
+
     if (!req.file) {
-      res.status(400).json({ error: 'Sube un archivo en el campo multipart "file"' });
+      res.status(400).json({ error: 'Please upload a file in the multipart field "file"' });
+
       return;
     }
 
     const targetSceneId = parseInt(sceneId!, 10);
     const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+
     if (escenaIndex === -1) {
-      res.status(404).json({ error: 'Escena no encontrada' });
+      res.status(404).json({ error: 'Scene not found' });
+
       return;
     }
 
@@ -1863,19 +1876,23 @@ router.post(
     const originalExt = path.extname(req.file.originalname).toLowerCase();
     const isImage = req.file.mimetype.startsWith('image/');
     const ext = originalExt || (isImage ? '.jpg' : '.mp4');
+
     if (!['.mp4', '.mov', '.m4v', '.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
-      res.status(400).json({ error: 'Formato no soportado. Usa mp4, mov, jpg, jpeg, png o webp.' });
+      res.status(400).json({ error: 'Unsupported format. Use mp4, mov, jpg, jpeg, png, or webp.' });
+
       return;
     }
 
     try {
       const tempDir = getTempDir();
       const brollDir = path.resolve(tempDir, job.id, 'broll');
+
       await fs.promises.mkdir(brollDir, { recursive: true });
       const localBrollPath =
         targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
           ? path.join(brollDir, `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_local${ext}`)
           : path.join(brollDir, `escena_${targetSceneId}_local${ext}`);
+
       await fs.promises.writeFile(localBrollPath, req.file.buffer);
 
       const updatedEscenas = [...job.script_json.escenas];
@@ -1944,12 +1961,12 @@ router.post(
       jobRepository.updateScript(job.id, updatedScript);
 
       res.json({
-        message: 'Material local asignado con éxito',
+        message: 'Local media assigned successfully',
         broll_path: localBrollPath,
       });
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      res.status(500).json({ error: `Error al asignar material local: ${errMsg}` });
+      res.status(500).json({ error: `Error assigning local media: ${errMsg}` });
     }
   },
 );
@@ -1977,6 +1994,7 @@ router.get('/publish/youtube/status', async (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.get('/publish/youtube/auth', (_req: Request, res: Response) => {
   const url = youtubeService.getAuthUrl();
+
   res.redirect(url);
 });
 
@@ -1985,30 +2003,68 @@ router.get('/publish/youtube/auth', (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 router.get('/publish/youtube/callback', async (req: Request, res: Response) => {
   const code = req.query['code'] as string;
+
   if (!code) {
-    res.status(400).send('Falta el código de autorización de Google.');
+    res.status(400).send(i18nBackend.t('electron.youtube.missingCode'));
+
     return;
   }
 
   try {
     await youtubeService.handleCallback(code);
-    // Redirigir de vuelta a la WebUI
+
+    const title = i18nBackend.t('electron.youtube.authSuccessTitle');
+    const desc = i18nBackend.t('electron.youtube.authSuccessDesc');
+
+    // Redirigir de vuelta a la WebUI con diseño limpio y texto traducido
     res.send(`
+      <!DOCTYPE html>
       <html>
-        <body style="font-family: sans-serif; text-align: center; padding-top: 50px; background: #121212; color: #fff;">
-          <h2>¡Autenticación con YouTube Exitosa! 🎉</h2>
-          <p>Las credenciales han sido guardadas. Ya puedes cerrar esta ventana.</p>
+        <head>
+          <meta charset="utf-8">
+          <title>${title}</title>
+          <style>
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              text-align: center;
+              padding: 50px 20px;
+              background: #090d16;
+              color: #f8fafc;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 70vh;
+              margin: 0;
+            }
+            .card {
+              background: #111827;
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              border-radius: 16px;
+              padding: 32px 28px;
+              max-width: 420px;
+              box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            }
+            h2 { color: #38bdf8; margin: 0 0 12px 0; font-size: 1.25rem; font-weight: 700; }
+            p { color: #94a3b8; font-size: 0.88rem; line-height: 1.5; margin: 0; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h2>${title}</h2>
+            <p>${desc}</p>
+          </div>
+
           <script>
             setTimeout(() => {
               window.close();
-            }, 3000);
+            }, 2500);
           </script>
         </body>
       </html>
     `);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).send(`Error en el intercambio de tokens OAuth: ${errMsg}`);
+    res.status(500).send(i18nBackend.t('electron.youtube.oauthError', { error: errMsg }));
   }
 });
 
@@ -2020,30 +2076,33 @@ router.post('/jobs/:id/publish/youtube', async (req: Request, res: Response) => 
   const job = jobRepository.findById(id!);
 
   if (!job) {
-    res.status(404).json({ error: 'Job no encontrado' });
+    res.status(404).json({ error: 'Job not found' });
+
     return;
   }
 
   if (!job.output_path || !fs.existsSync(job.output_path)) {
-    res.status(400).json({ error: 'El video no existe o el render no ha finalizado' });
+    res.status(400).json({ error: 'Video does not exist or rendering is not finished' });
+
     return;
   }
 
   if (!youtubeService.isAuthenticated()) {
-    res.status(401).json({ error: 'Debes iniciar sesión con YouTube primero.' });
+    res.status(401).json({ error: 'YouTube authentication required.' });
+
     return;
   }
 
   // Extraer metadatos generados (soportando nombres en inglés o español)
   const yt = job.script_json?.entregables?.youtube as any;
-  const title = yt?.titulo || yt?.title || job.topic || 'Video de Short-IA';
+  const title = yt?.titulo || yt?.title || job.topic || 'Short-IA Video';
 
   const description =
     yt?.descripcion ||
     yt?.description ||
     yt?.caption ||
     yt?.post_text ||
-    'Video corto creado automáticamente por Short-IA.';
+    'Short video automatically generated with Short-IA.';
   const tags = yt?.tags || yt?.hashtags || [];
 
   // Iniciar la subida de forma asíncrona (background) para no bloquear la request HTTP
@@ -2054,24 +2113,25 @@ router.post('/jobs/:id/publish/youtube', async (req: Request, res: Response) => 
         { title, description, tags },
         job.id,
       );
+
       if (result.success) {
         logger.info(
-          `[Job:${job.id.substring(0, 8)}] Publicación en YouTube finalizada con ID: ${result.videoId}`,
+          `[Job:${job.id.substring(0, 8)}] YouTube publishing completed with ID: ${result.videoId}`,
         );
       } else {
         logger.error(
-          `[Job:${job.id.substring(0, 8)}] Falló la publicación en YouTube: ${result.error}`,
+          `[Job:${job.id.substring(0, 8)}] YouTube publishing failed: ${result.error}`,
         );
       }
     } catch (err) {
       logger.error(
-        `[Job:${job.id.substring(0, 8)}] Error inesperado en el background worker de YouTube: ${err}`,
+        `[Job:${job.id.substring(0, 8)}] Unexpected error in YouTube background worker: ${err}`,
       );
     }
   })();
 
   res.status(202).json({
-    message: 'Se ha iniciado la subida del video a YouTube en segundo plano.',
+    message: 'YouTube video upload initiated in background.',
     job_id: job.id,
     metadata: { title, description, tags },
   });
@@ -2085,7 +2145,7 @@ router.get('/jobs/:id/publish/youtube/status', (req: Request, res: Response) => 
   const status = youtubeService.getUploadStatus(id!);
 
   if (!status) {
-    res.status(404).json({ error: 'No hay ninguna subida activa o registrada para este video' });
+    res.status(404).json({ error: 'No active or registered upload found for this video' });
 
     return;
   }
@@ -2101,13 +2161,13 @@ router.post('/jobs/:id/regenerate-metadata', async (req: Request, res: Response)
   const job = jobRepository.findById(id!);
 
   if (!job) {
-    res.status(404).json({ error: 'Job no encontrado' });
+    res.status(404).json({ error: 'Job not found' });
 
     return;
   }
 
   if (!job.script_json) {
-    res.status(400).json({ error: 'El job no tiene un guión generado' });
+    res.status(400).json({ error: 'Job does not have a generated script' });
 
     return;
   }
@@ -2124,12 +2184,12 @@ router.post('/jobs/:id/regenerate-metadata', async (req: Request, res: Response)
     jobRepository.updateScript(job.id, updatedScript);
 
     res.json({
-      message: 'Metadatos regenerados con éxito',
+      message: 'Metadata regenerated successfully',
       entregables,
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ error: `Error al regenerar metadatos: ${errMsg}` });
+    res.status(500).json({ error: `Error regenerating metadata: ${errMsg}` });
   }
 });
 
@@ -2141,14 +2201,14 @@ router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) =
   const { feedback } = req.body as { feedback?: string };
 
   if (!feedback || feedback.trim().length < 3) {
-    res.status(400).json({ error: 'El feedback es requerido y debe tener al menos 3 caracteres' });
+    res.status(400).json({ error: 'Feedback is required and must be at least 3 characters long' });
 
     return;
   }
 
   const job = jobRepository.findById(id!);
   if (!job) {
-    res.status(404).json({ error: 'Job no encontrado' });
+    res.status(404).json({ error: 'Job not found' });
 
     return;
   }
@@ -2164,13 +2224,13 @@ router.post('/jobs/:id/regenerate-script', async (req: Request, res: Response) =
     void pipelineOrchestrator.run(job.id, job.topic, continueOptions);
 
     res.status(202).json({
-      message: 'Regeneración de guión iniciada con éxito. Procesando en background.',
+      message: 'Script regeneration initiated successfully. Processing in background.',
       job_id: job.id,
       _links: { status: `/api/jobs/${job.id}` },
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ error: `Error al regenerar guión: ${errMsg}` });
+    res.status(500).json({ error: `Error regenerating script: ${errMsg}` });
   }
 });
 
@@ -2202,7 +2262,7 @@ router.post('/flow-bridge/ack', (req: Request, res: Response) => {
   const { taskId } = req.body ?? {};
 
   if (!taskId) {
-    res.status(400).json({ error: 'taskId es requerido', acknowledged: false });
+    res.status(400).json({ error: 'taskId is required', acknowledged: false });
 
     return;
   }
@@ -2210,9 +2270,9 @@ router.post('/flow-bridge/ack', (req: Request, res: Response) => {
   const confirmed = flowBridgeService.acknowledgeTask(taskId);
 
   if (confirmed) {
-    res.json({ message: 'Recepción de tarea confirmada', taskId, acknowledged: true });
+    res.json({ message: 'Task reception acknowledged', taskId, acknowledged: true });
   } else {
-    res.status(404).json({ error: 'Tarea no encontrada o ya expiró', taskId, acknowledged: false });
+    res.status(404).json({ error: 'Task not found or expired', taskId, acknowledged: false });
   }
 });
 
@@ -2225,7 +2285,7 @@ router.post('/flow-bridge/complete', (req: Request, res: Response) => {
   const { taskId, imageBase64, mediaBase64, mimeType, mediaType, success, error } = req.body ?? {};
 
   if (!taskId) {
-    res.status(400).json({ error: 'taskId es requerido', acknowledged: false });
+    res.status(400).json({ error: 'taskId is required', acknowledged: false });
 
     return;
   }
@@ -2240,9 +2300,9 @@ router.post('/flow-bridge/complete', (req: Request, res: Response) => {
   });
 
   if (accepted) {
-    res.json({ message: 'Resultado aceptado', taskId, acknowledged: true });
+    res.json({ message: 'Result accepted', taskId, acknowledged: true });
   } else {
-    res.status(404).json({ error: 'Tarea no encontrada o expirada', taskId, acknowledged: false });
+    res.status(404).json({ error: 'Task not found or expired', taskId, acknowledged: false });
   }
 });
 
@@ -2272,10 +2332,10 @@ router.post('/settings', (req: Request, res: Response) => {
 
   try {
     const updated = configService.updateConfig(req.body ?? {});
-    res.json({ message: 'Configuración guardada exitosamente', settings: updated });
+    res.json({ message: 'Settings saved successfully', settings: updated });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ error: `Error al guardar configuración: ${errMsg}` });
+    res.status(500).json({ error: `Error saving settings: ${errMsg}` });
   }
 });
 
@@ -2286,7 +2346,7 @@ router.post('/settings/test-key', async (req: Request, res: Response) => {
   const { provider, key } = req.body ?? {};
 
   if (!provider) {
-    res.status(400).json({ error: 'Se requiere el campo "provider".' });
+    res.status(400).json({ error: 'The "provider" field is required.' });
 
     return;
   }
@@ -2333,7 +2393,7 @@ router.post('/license/verify', async (req: Request, res: Response) => {
   const { license_key, product_permalink } = req.body ?? {};
 
   if (!license_key) {
-    res.status(400).json({ error: 'Se requiere el campo "license_key".' });
+    res.status(400).json({ error: 'The "license_key" field is required.' });
 
     return;
   }
@@ -2400,7 +2460,7 @@ router.post('/settings/backup/export', (req: Request, res: Response) => {
     res.json({ success: true, backup });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ success: false, error: `Error al exportar backup: ${errMsg}` });
+    res.status(500).json({ success: false, error: `Error exporting backup: ${errMsg}` });
   }
 });
 
@@ -2414,7 +2474,7 @@ router.post('/settings/backup/restore', (req: Request, res: Response) => {
     if (!backup || !backup.data) {
       res.status(400).json({
         success: false,
-        error: 'El archivo de copia de seguridad no es válido o está vacío.',
+        error: 'The backup file is invalid or empty.',
       });
 
       return;
@@ -2433,13 +2493,14 @@ router.post('/settings/backup/restore', (req: Request, res: Response) => {
       parsedSettings = JSON.parse(decryptedJson);
 
       if (typeof parsedSettings !== 'object' || parsedSettings === null) {
-        throw new Error('Estructura inválida');
+        throw new Error('Invalid structure');
       }
     } catch {
       res.status(400).json({
         success: false,
+        requiresPassword: true,
         error:
-          'No se pudo descifrar la copia de seguridad. Verifica que la contraseña o clave maestra sea correcta.',
+          'Failed to decrypt backup. Requires source Master Key or password.',
       });
 
       return;
@@ -2477,13 +2538,13 @@ router.post('/settings/backup/restore', (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      message: 'Copia de seguridad restaurada exitosamente.',
+      message: 'Backup restored successfully.',
       restoredCount,
       settings: configService.getPublicConfig(),
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ success: false, error: `Error al restaurar backup: ${errMsg}` });
+    res.status(500).json({ success: false, error: `Error restoring backup: ${errMsg}` });
   }
 });
 

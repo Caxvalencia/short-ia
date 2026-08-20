@@ -87,6 +87,11 @@ const ES_TRANSLATIONS: Translations = {
       cleanupLabel: 'Limpieza automática de archivos temporales',
       cleanupDesc:
         'Elimina automáticamente audios y fragmentos de video temporales tras finalizar el renderizado para ahorrar espacio en disco. Desactívalo si deseas mantener temporales para re-ediciones instantáneas.',
+      outputDirUpdated: 'Carpeta de salida: {folder}',
+      outputDirPrompt: 'Ingresa la ruta de la carpeta de almacenamiento de salida (Output Dir):',
+      saveSuccess: '¡Configuración guardada con éxito!',
+      saveError: 'Error al guardar la configuración',
+      loadError: 'Error al cargar la configuración',
     },
     marketplace: {
       title: 'Proveedores IA',
@@ -107,6 +112,7 @@ const ES_TRANSLATIONS: Translations = {
       testConnection: 'Probar Conexión',
       testing: 'Verificando...',
       configure: 'Configurar',
+      keyValidateError: 'Error al validar key de {provider}',
     },
     gumroad: {
       title: 'Licencia Comercial & Activación',
@@ -124,6 +130,9 @@ const ES_TRANSLATIONS: Translations = {
       verifyBtn: 'Verificar & Activar',
       activateLicenseBtn: 'Activar Licencia',
       validatingBtn: 'Validando...',
+      keyRequired: 'Por favor ingresa la clave de licencia enviada por Gumroad.',
+      connectionError: 'Error de conexión al validar la licencia',
+      deactivatedSuccess: 'Licencia desactivada correctamente.',
     },
     youtube: {
       title: 'Integración de YouTube',
@@ -131,6 +140,10 @@ const ES_TRANSLATIONS: Translations = {
       connectBtn: 'Conectar Canal con OAuth',
       reconnectBtn: 'Reconectar Canal',
       redirectLabel: 'Redirect URI:',
+      checking: 'Comprobando...',
+      connectedStatus: 'Conectado ({channel})',
+      disconnectedStatus: 'Desconectado',
+      defaultChannel: 'Canal OK',
     },
     flowBridge: {
       title: 'Google Flow Bridge',
@@ -194,9 +207,19 @@ const ES_TRANSLATIONS: Translations = {
       restoring: 'Restaurando...',
       restoreSuccess: '¡Copia de seguridad restaurada exitosamente ({count} parámetros)!',
       restoreError: 'Error al restaurar el archivo de copia de seguridad.',
+      exportSuccess: '¡Copia de seguridad exportada con éxito!',
+      exportError: 'Error al exportar la copia de seguridad',
+      invalidJsonFile: 'El archivo seleccionado no es un formato JSON de respaldo válido.',
+      passwordRequired: 'Por favor ingresa la clave o contraseña de respaldo.',
       authPrompt: 'Autentícate con tu huella o contraseña para acceder a la Clave Maestra',
       authFailed: 'Autenticación del sistema requerida para ver o copiar la clave.',
       authSuccess: 'Autenticado correctamente. Acceso temporal habilitado por 5 minutos.',
+      modalTitle: 'Clave de Desencriptación Requerida',
+      modalDesc:
+        'Esta copia de seguridad fue protegida con una Clave Maestra diferente (de otra máquina o instalación previa).',
+      modalInputLabel: 'Clave Maestra o Contraseña de Origen',
+      modalInputPlaceholder: 'Pega la Clave Maestra de 64 caracteres o contraseña...',
+      modalRestoreBtn: 'Desencriptar y Restaurar',
     },
   },
   common: {
@@ -769,6 +792,11 @@ const EN_TRANSLATIONS: Translations = {
       cleanupLabel: 'Automatic Temp File Cleanup',
       cleanupDesc:
         'Automatically deletes temporary audio and video clips after rendering to save disk space. Turn off if you wish to keep temp files for instant re-edits.',
+      outputDirUpdated: 'Output folder: {folder}',
+      outputDirPrompt: 'Enter the output storage folder path (Output Dir):',
+      saveSuccess: 'Settings saved successfully!',
+      saveError: 'Error saving settings',
+      loadError: 'Error loading settings',
     },
     marketplace: {
       title: 'AI Providers',
@@ -788,6 +816,7 @@ const EN_TRANSLATIONS: Translations = {
       testConnection: 'Test Connection',
       testing: 'Verifying...',
       configure: 'Configure',
+      keyValidateError: 'Error validating key for {provider}',
     },
     gumroad: {
       title: 'Commercial License & Activation',
@@ -805,6 +834,9 @@ const EN_TRANSLATIONS: Translations = {
       verifyBtn: 'Verify & Activate',
       activateLicenseBtn: 'Activate License',
       validatingBtn: 'Validating...',
+      keyRequired: 'Please enter the license key sent by Gumroad.',
+      connectionError: 'Connection error while validating license',
+      deactivatedSuccess: 'License deactivated successfully.',
     },
     youtube: {
       title: 'YouTube Integration',
@@ -812,6 +844,10 @@ const EN_TRANSLATIONS: Translations = {
       connectBtn: 'Connect Channel with OAuth',
       reconnectBtn: 'Reconnect Channel',
       redirectLabel: 'Redirect URI:',
+      checking: 'Checking...',
+      connectedStatus: 'Connected ({channel})',
+      disconnectedStatus: 'Disconnected',
+      defaultChannel: 'Channel OK',
     },
     flowBridge: {
       title: 'Google Flow Bridge',
@@ -869,12 +905,22 @@ const EN_TRANSLATIONS: Translations = {
       restoreBtn: 'Restore Backup',
       customPasswordOptional: 'Optional password (leave blank to use master key):',
       selectFile: 'Select backup file (.json)',
-      restoring: 'Restaurating...',
+      restoring: 'Restoring...',
       restoreSuccess: 'Backup restored successfully ({count} settings)!',
       restoreError: 'Error restoring backup file.',
+      exportSuccess: 'Backup exported successfully!',
+      exportError: 'Error exporting backup',
+      invalidJsonFile: 'The selected file is not a valid backup JSON format.',
+      passwordRequired: 'Please enter the backup key or password.',
       authPrompt: 'Authenticate with your fingerprint or system password to access the Master Key',
       authFailed: 'System authentication required to view or copy the key.',
       authSuccess: 'Successfully authenticated. Temporary access granted for 5 minutes.',
+      modalTitle: 'Decryption Key Required',
+      modalDesc:
+        'This backup was protected with a different Master Key (from another machine or previous installation).',
+      modalInputLabel: 'Source Master Key or Password',
+      modalInputPlaceholder: 'Paste the 64-character Master Key or password...',
+      modalRestoreBtn: 'Decrypt and Restore',
     },
   },
   common: {
@@ -1441,6 +1487,11 @@ const PT_TRANSLATIONS: Translations = {
       cleanupLabel: 'Limpeza automática de arquivos temporários',
       cleanupDesc:
         'Exclui automaticamente áudios e fragmentos de vídeo temporários após a renderização para economizar espaço em disco.',
+      outputDirUpdated: 'Pasta de saída: {folder}',
+      outputDirPrompt: 'Digite o caminho da pasta de armazenamento de saída (Output Dir):',
+      saveSuccess: 'Configurações salvas com sucesso!',
+      saveError: 'Erro ao salvar as configurações',
+      loadError: 'Erro ao carregar as configurações',
     },
     marketplace: {
       title: 'Provedores de IA',
@@ -1461,6 +1512,7 @@ const PT_TRANSLATIONS: Translations = {
       testConnection: 'Testar Conexão',
       testing: 'Verificando...',
       configure: 'Configurar',
+      keyValidateError: 'Erro ao validar a chave de {provider}',
     },
     gumroad: {
       title: 'Licença Comercial e Ativação',
@@ -1478,6 +1530,9 @@ const PT_TRANSLATIONS: Translations = {
       verifyBtn: 'Verificar & Ativar',
       activateLicenseBtn: 'Ativar Licença',
       validatingBtn: 'Validando...',
+      keyRequired: 'Por favor, digite a chave de licença enviada pela Gumroad.',
+      connectionError: 'Erro de conexão ao validar a licença',
+      deactivatedSuccess: 'Licença desativada com sucesso.',
     },
     youtube: {
       title: 'Integração do YouTube',
@@ -1485,6 +1540,10 @@ const PT_TRANSLATIONS: Translations = {
       connectBtn: 'Conectar Canal com OAuth',
       reconnectBtn: 'Reconectar Canal',
       redirectLabel: 'Redirect URI:',
+      checking: 'Verificando...',
+      connectedStatus: 'Conectado ({channel})',
+      disconnectedStatus: 'Desconectado',
+      defaultChannel: 'Canal OK',
     },
     flowBridge: {
       title: 'Google Flow Bridge',
@@ -1548,10 +1607,20 @@ const PT_TRANSLATIONS: Translations = {
       restoring: 'Restaurando...',
       restoreSuccess: 'Cópia de segurança restaurada com sucesso ({count} configurações)!',
       restoreError: 'Erro ao restaurar o arquivo de cópia de segurança.',
+      exportSuccess: 'Cópia de segurança exportada com sucesso!',
+      exportError: 'Erro ao exportar a cópia de segurança',
+      invalidJsonFile: 'O arquivo selecionado não é um formato JSON de backup válido.',
+      passwordRequired: 'Por favor, digite a chave ou senha de backup.',
       authPrompt:
         'Autentique-se com sua impressão digital ou senha do sistema para acessar a Chave Mestra',
       authFailed: 'Autenticação do sistema necessária para visualizar ou copiar a chave.',
       authSuccess: 'Autenticado com sucesso. Acesso temporário concedido por 5 minutos.',
+      modalTitle: 'Chave de Descriptografia Necessária',
+      modalDesc:
+        'Este backup foi protegido com uma Chave Mestra diferente (de outra máquina ou instalação anterior).',
+      modalInputLabel: 'Chave Mestra ou Senha de Origem',
+      modalInputPlaceholder: 'Cole a Chave Mestra de 64 caracteres ou senha...',
+      modalRestoreBtn: 'Descriptografar e Restaurar',
     },
   },
   common: {
