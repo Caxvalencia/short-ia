@@ -11,7 +11,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AppLanguage, Provider } from '@short-ia/shared';
+import { AppLanguage, AppTheme, Provider } from '@short-ia/shared';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-angular';
 import { getAppLanguageOptions, SelectOption } from '../../constants/provider-options';
 import { I18nService } from '../../services/i18n.service';
+import { ThemeService } from '../../services/theme.service';
 import { ToastService } from '../../services/toast.service';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
 import { AppConfig } from '../provider-marketplace/provider-marketplace.component';
@@ -158,12 +159,12 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                     <div style="display: flex; gap: 8px;">
                       <button
                         type="button"
-                        (click)="setTheme('light')"
+                        (click)="setTheme(AppTheme.LIGHT)"
                         [style.border-color]="
-                          localTheme === 'light' ? 'var(--accent-1)' : 'var(--border)'
+                          localTheme === AppTheme.LIGHT ? 'var(--accent-1)' : 'var(--border)'
                         "
                         [style.background]="
-                          localTheme === 'light' ? 'rgba(168, 85, 247, 0.15)' : 'transparent'
+                          localTheme === AppTheme.LIGHT ? 'rgba(168, 85, 247, 0.15)' : 'transparent'
                         "
                         class="btn-secondary"
                         style="flex: 1; justify-content: center; font-size: 0.82rem; display: flex; align-items: center; gap: 6px;"
@@ -173,12 +174,12 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                       </button>
                       <button
                         type="button"
-                        (click)="setTheme('dark')"
+                        (click)="setTheme(AppTheme.DARK)"
                         [style.border-color]="
-                          localTheme === 'dark' ? 'var(--accent-1)' : 'var(--border)'
+                          localTheme === AppTheme.DARK ? 'var(--accent-1)' : 'var(--border)'
                         "
                         [style.background]="
-                          localTheme === 'dark' ? 'rgba(168, 85, 247, 0.15)' : 'transparent'
+                          localTheme === AppTheme.DARK ? 'rgba(168, 85, 247, 0.15)' : 'transparent'
                         "
                         class="btn-secondary"
                         style="flex: 1; justify-content: center; font-size: 0.82rem; display: flex; align-items: center; gap: 6px;"
@@ -888,9 +889,11 @@ export class OnboardingWizardComponent implements OnChanges {
   http = inject(HttpClient);
   i18n = inject(I18nService);
   toast = inject(ToastService);
+  theme = inject(ThemeService);
 
   Provider = Provider;
   AppLanguage = AppLanguage;
+  AppTheme = AppTheme;
 
   get appLanguageOptions(): SelectOption<AppLanguage>[] {
     return getAppLanguageOptions(this.i18n);
@@ -910,7 +913,7 @@ export class OnboardingWizardComponent implements OnChanges {
   steps: OnboardingStep[] = ONBOARDING_STEPS;
   currentStep = signal(1);
 
-  localTheme = 'light';
+  localTheme = AppTheme.LIGHT;
   selectedLlmProvider: string = Provider.GEMINI;
   selectedTtsProvider: string = Provider.GEMINI;
   selectedImageProvider: string = Provider.HYBRID;
@@ -930,7 +933,9 @@ export class OnboardingWizardComponent implements OnChanges {
 
         if (config['APP_THEME']) {
           this.localTheme = config['APP_THEME'];
-          this.applyTheme(this.localTheme);
+          this.theme.setTheme(this.localTheme as AppTheme);
+        } else {
+          this.localTheme = this.theme.themeMode();
         }
 
         if (config['LLM_PROVIDER']) {
@@ -943,13 +948,37 @@ export class OnboardingWizardComponent implements OnChanges {
           this.selectedImageProvider = config['IMAGE_PROVIDER'];
         }
 
-        if (config['GEMINI_API_KEY']) this.tempKeys['GEMINI_API_KEY'] = config['GEMINI_API_KEY'];
-        if (config['OPENAI_API_KEY']) this.tempKeys['OPENAI_API_KEY'] = config['OPENAI_API_KEY'];
-        if (config['OPEN_ROUTER_API_KEY'])
+        if (config['GEMINI_API_KEY']) {
+          this.tempKeys['GEMINI_API_KEY'] = config['GEMINI_API_KEY'];
+        }
+
+        if (config['OPENAI_API_KEY']) {
+          this.tempKeys['OPENAI_API_KEY'] = config['OPENAI_API_KEY'];
+        }
+
+        if (config['OPEN_ROUTER_API_KEY']) {
           this.tempKeys['OPEN_ROUTER_API_KEY'] = config['OPEN_ROUTER_API_KEY'];
-        if (config['ELEVENLABS_API_KEY'])
+        }
+
+        if (config['ELEVENLABS_API_KEY']) {
           this.tempKeys['ELEVENLABS_API_KEY'] = config['ELEVENLABS_API_KEY'];
-        if (config['PEXELS_API_KEY']) this.tempKeys['PEXELS_API_KEY'] = config['PEXELS_API_KEY'];
+        }
+
+        if (config['PEXELS_API_KEY']) {
+          this.tempKeys['PEXELS_API_KEY'] = config['PEXELS_API_KEY'];
+        }
+
+        if (config['PIXABAY_API_KEY']) {
+          this.tempKeys['PIXABAY_API_KEY'] = config['PIXABAY_API_KEY'];
+        }
+
+        if (config['UNSPLASH_API_KEY']) {
+          this.tempKeys['UNSPLASH_API_KEY'] = config['UNSPLASH_API_KEY'];
+        }
+
+        if (config['FREESOUND_API_KEY']) {
+          this.tempKeys['FREESOUND_API_KEY'] = config['FREESOUND_API_KEY'];
+        }
       }
     }
   }
@@ -959,13 +988,9 @@ export class OnboardingWizardComponent implements OnChanges {
     this.activeHelpKey = null;
   }
 
-  setTheme(theme: string) {
-    this.localTheme = theme;
-    this.applyTheme(theme);
-  }
-
-  private applyTheme(theme: string) {
-    document.documentElement.setAttribute('data-theme', theme);
+  setTheme(theme: AppTheme | string) {
+    this.localTheme = theme as AppTheme;
+    this.theme.setTheme(this.localTheme);
   }
 
   onLanguageChange(lang: AppLanguage) {

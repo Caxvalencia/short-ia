@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { Copy, LucideAngularModule, RefreshCw, X } from 'lucide-angular';
+import { Copy, LucideAngularModule, RefreshCw, Share2, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
@@ -23,7 +23,8 @@ import { JobService } from '../../services/job.service';
             <h3
               style="font-family: var(--font-display); font-size: 1.25rem; display: flex; align-items: center; gap: 8px; margin: 0;"
             >
-              📱 {{ i18n.t('metadataModal.title') }}
+              <lucide-icon [img]="Share2Icon" size="20"></lucide-icon>
+              {{ i18n.t('metadataModal.title') }}
             </h3>
             <button
               (click)="close()"
@@ -171,6 +172,7 @@ export class MetadataModalComponent {
   XIcon = X;
   CopyIcon = Copy;
   RefreshCwIcon = RefreshCw;
+  Share2Icon = Share2;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;

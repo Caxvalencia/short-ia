@@ -1,6 +1,7 @@
 import {
   AppLanguage,
   AppTheme,
+  ConfigKey,
   DEFAULT_ELEVENLABS_MODEL_ID,
   DEFAULT_ELEVENLABS_VOICE_ID,
   DEFAULT_GEMINI_IMAGE_MODEL,
@@ -16,6 +17,7 @@ import {
   DEFAULT_OPEN_ROUTER_MODEL,
   DEFAULT_TTS_PROVIDER,
   GeminiTtsModels,
+  SECRET_CONFIG_KEYS,
 } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
@@ -105,19 +107,6 @@ export interface AppConfig {
   PROVIDER_STATUSES?: Record<string, string>;
 }
 
-// Lista de nombres de campos que contienen información confidencial (secretos/API keys)
-const SECRET_KEYS = new Set([
-  'OPENAI_API_KEY',
-  'GEMINI_API_KEY',
-  'OPEN_ROUTER_API_KEY',
-  'ELEVENLABS_API_KEY',
-  'PEXELS_API_KEY',
-  'PIXABAY_API_KEY',
-  'UNSPLASH_API_KEY',
-  'FREESOUND_API_KEY',
-  'YOUTUBE_CLIENT_SECRET',
-]);
-
 class ConfigService {
   private inMemoryConfig: Record<string, string> = {};
 
@@ -152,7 +141,7 @@ class ConfigService {
     }
   }
 
-  public get(key: string, defaultValue = ''): string {
+  public get(key: ConfigKey | string, defaultValue = ''): string {
     return this.inMemoryConfig[key] ?? process.env[key] ?? defaultValue;
   }
 
@@ -161,81 +150,84 @@ class ConfigService {
    */
   public getConfig(): AppConfig {
     return {
-      OPENAI_API_KEY: this.get('OPENAI_API_KEY'),
-      GEMINI_API_KEY: this.get('GEMINI_API_KEY'),
-      OPEN_ROUTER_API_KEY: this.get('OPEN_ROUTER_API_KEY'),
-      ELEVENLABS_API_KEY: this.get('ELEVENLABS_API_KEY'),
-      PEXELS_API_KEY: this.get('PEXELS_API_KEY'),
-      PIXABAY_API_KEY: this.get('PIXABAY_API_KEY'),
-      UNSPLASH_API_KEY: this.get('UNSPLASH_API_KEY'),
-      FREESOUND_API_KEY: this.get('FREESOUND_API_KEY'),
+      OPENAI_API_KEY: this.get(ConfigKey.OPENAI_API_KEY),
+      GEMINI_API_KEY: this.get(ConfigKey.GEMINI_API_KEY),
+      OPEN_ROUTER_API_KEY: this.get(ConfigKey.OPEN_ROUTER_API_KEY),
+      ELEVENLABS_API_KEY: this.get(ConfigKey.ELEVENLABS_API_KEY),
+      PEXELS_API_KEY: this.get(ConfigKey.PEXELS_API_KEY),
+      PIXABAY_API_KEY: this.get(ConfigKey.PIXABAY_API_KEY),
+      UNSPLASH_API_KEY: this.get(ConfigKey.UNSPLASH_API_KEY),
+      FREESOUND_API_KEY: this.get(ConfigKey.FREESOUND_API_KEY),
 
-      LLM_PROVIDER: this.get('LLM_PROVIDER', DEFAULT_LLM_PROVIDER),
-      TTS_PROVIDER: this.get('TTS_PROVIDER', DEFAULT_TTS_PROVIDER),
-      IMAGE_PROVIDER: this.get('IMAGE_PROVIDER', DEFAULT_IMAGE_PROVIDER),
+      LLM_PROVIDER: this.get(ConfigKey.LLM_PROVIDER, DEFAULT_LLM_PROVIDER),
+      TTS_PROVIDER: this.get(ConfigKey.TTS_PROVIDER, DEFAULT_TTS_PROVIDER),
+      IMAGE_PROVIDER: this.get(ConfigKey.IMAGE_PROVIDER, DEFAULT_IMAGE_PROVIDER),
 
-      OPENAI_MODEL: this.get('OPENAI_MODEL', DEFAULT_OPENAI_MODEL),
-      OPENAI_TTS_MODEL: this.get('OPENAI_TTS_MODEL', DEFAULT_OPENAI_TTS_MODEL),
-      OPENAI_TTS_VOICE: this.get('OPENAI_TTS_VOICE', DEFAULT_OPENAI_TTS_VOICE),
-      OPENAI_IMAGE_MODEL: this.get('OPENAI_IMAGE_MODEL', DEFAULT_OPENAI_IMAGE_MODEL),
+      OPENAI_MODEL: this.get(ConfigKey.OPENAI_MODEL, DEFAULT_OPENAI_MODEL),
+      OPENAI_TTS_MODEL: this.get(ConfigKey.OPENAI_TTS_MODEL, DEFAULT_OPENAI_TTS_MODEL),
+      OPENAI_TTS_VOICE: this.get(ConfigKey.OPENAI_TTS_VOICE, DEFAULT_OPENAI_TTS_VOICE),
+      OPENAI_IMAGE_MODEL: this.get(ConfigKey.OPENAI_IMAGE_MODEL, DEFAULT_OPENAI_IMAGE_MODEL),
 
-      GEMINI_TEXT_MODEL: this.get('GEMINI_TEXT_MODEL', DEFAULT_GEMINI_TEXT_MODEL),
+      GEMINI_TEXT_MODEL: this.get(ConfigKey.GEMINI_TEXT_MODEL, DEFAULT_GEMINI_TEXT_MODEL),
       GEMINI_TTS_MODEL: normalizeGeminiTtsModel(
-        this.get('GEMINI_TTS_MODEL', DEFAULT_GEMINI_TTS_MODEL),
+        this.get(ConfigKey.GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_MODEL),
       ),
-      GEMINI_IMAGE_MODEL: this.get('GEMINI_IMAGE_MODEL', DEFAULT_GEMINI_IMAGE_MODEL),
-      GEMINI_TTS_VOICE: this.get('GEMINI_TTS_VOICE', DEFAULT_GEMINI_TTS_VOICE),
+      GEMINI_IMAGE_MODEL: this.get(ConfigKey.GEMINI_IMAGE_MODEL, DEFAULT_GEMINI_IMAGE_MODEL),
+      GEMINI_TTS_VOICE: this.get(ConfigKey.GEMINI_TTS_VOICE, DEFAULT_GEMINI_TTS_VOICE),
 
-      ELEVENLABS_MODEL_ID: this.get('ELEVENLABS_MODEL_ID', DEFAULT_ELEVENLABS_MODEL_ID),
-      ELEVENLABS_VOICE_ID: this.get('ELEVENLABS_VOICE_ID', DEFAULT_ELEVENLABS_VOICE_ID),
+      ELEVENLABS_MODEL_ID: this.get(ConfigKey.ELEVENLABS_MODEL_ID, DEFAULT_ELEVENLABS_MODEL_ID),
+      ELEVENLABS_VOICE_ID: this.get(ConfigKey.ELEVENLABS_VOICE_ID, DEFAULT_ELEVENLABS_VOICE_ID),
 
-      OPEN_ROUTER_MODEL: this.get('OPEN_ROUTER_MODEL', DEFAULT_OPEN_ROUTER_MODEL),
+      OPEN_ROUTER_MODEL: this.get(ConfigKey.OPEN_ROUTER_MODEL, DEFAULT_OPEN_ROUTER_MODEL),
 
-      METADATA_LLM_PROVIDER: this.get('METADATA_LLM_PROVIDER', 'openrouter'),
+      METADATA_LLM_PROVIDER: this.get(ConfigKey.METADATA_LLM_PROVIDER, 'openrouter'),
       METADATA_OPENROUTER_MODEL: this.get(
-        'METADATA_OPENROUTER_MODEL',
+        ConfigKey.METADATA_OPENROUTER_MODEL,
         'google/gemini-2.5-flash-lite',
       ),
-      METADATA_OPENAI_MODEL: this.get('METADATA_OPENAI_MODEL', 'gpt-4o-mini'),
-      METADATA_GEMINI_MODEL: this.get('METADATA_GEMINI_MODEL', 'gemini-2.5-flash-lite'),
+      METADATA_OPENAI_MODEL: this.get(ConfigKey.METADATA_OPENAI_MODEL, 'gpt-4o-mini'),
+      METADATA_GEMINI_MODEL: this.get(ConfigKey.METADATA_GEMINI_MODEL, 'gemini-2.5-flash-lite'),
 
-      PORT: parseInt(this.get('PORT', '3030'), 10),
-      VIDEO_WIDTH: parseInt(this.get('VIDEO_WIDTH', '1080'), 10),
-      VIDEO_HEIGHT: parseInt(this.get('VIDEO_HEIGHT', '1920'), 10),
-      VIDEO_FPS: parseInt(this.get('VIDEO_FPS', '30'), 10),
-      DEFAULT_ASPECT_RATIO: this.get('DEFAULT_ASPECT_RATIO', '9:16'),
+      PORT: parseInt(this.get(ConfigKey.PORT, '3030'), 10),
+      VIDEO_WIDTH: parseInt(this.get(ConfigKey.VIDEO_WIDTH, '1080'), 10),
+      VIDEO_HEIGHT: parseInt(this.get(ConfigKey.VIDEO_HEIGHT, '1920'), 10),
+      VIDEO_FPS: parseInt(this.get(ConfigKey.VIDEO_FPS, '30'), 10),
+      DEFAULT_ASPECT_RATIO: this.get(ConfigKey.DEFAULT_ASPECT_RATIO, '9:16'),
       DEFAULT_TARGET_DURATION_SECONDS: parseInt(
-        this.get('DEFAULT_TARGET_DURATION_SECONDS', '60'),
+        this.get(ConfigKey.DEFAULT_TARGET_DURATION_SECONDS, '60'),
         10,
       ),
-      DEFAULT_NUM_SCENES: parseInt(this.get('DEFAULT_NUM_SCENES', '6'), 10),
-      DEFAULT_CLIP_DURATION_SECONDS: parseInt(this.get('DEFAULT_CLIP_DURATION_SECONDS', '10'), 10),
-      BACKGROUND_MUSIC_VOLUME: parseFloat(this.get('BACKGROUND_MUSIC_VOLUME', '0.2')),
-      DEFAULT_BGM_MODE: this.get('DEFAULT_BGM_MODE', 'tone'),
+      DEFAULT_NUM_SCENES: parseInt(this.get(ConfigKey.DEFAULT_NUM_SCENES, '6'), 10),
+      DEFAULT_CLIP_DURATION_SECONDS: parseInt(
+        this.get(ConfigKey.DEFAULT_CLIP_DURATION_SECONDS, '10'),
+        10,
+      ),
+      BACKGROUND_MUSIC_VOLUME: parseFloat(this.get(ConfigKey.BACKGROUND_MUSIC_VOLUME, '0.2')),
+      DEFAULT_BGM_MODE: this.get(ConfigKey.DEFAULT_BGM_MODE, 'tone'),
 
-      YOUTUBE_CLIENT_ID: this.get('YOUTUBE_CLIENT_ID'),
-      YOUTUBE_CLIENT_SECRET: this.get('YOUTUBE_CLIENT_SECRET'),
+      YOUTUBE_CLIENT_ID: this.get(ConfigKey.YOUTUBE_CLIENT_ID),
+      YOUTUBE_CLIENT_SECRET: this.get(ConfigKey.YOUTUBE_CLIENT_SECRET),
       YOUTUBE_REDIRECT_URI:
-        this.get('YOUTUBE_REDIRECT_URI') ||
-        `http://localhost:${this.get('PORT', '3030')}/api/publish/youtube/callback`,
+        this.get(ConfigKey.YOUTUBE_REDIRECT_URI) ||
+        `http://localhost:${this.get(ConfigKey.PORT, '3030')}/api/publish/youtube/callback`,
 
-      DEFAULT_SUBTITLE_FONT: this.get('DEFAULT_SUBTITLE_FONT', 'Helvetica'),
-      DEFAULT_SUBTITLE_SIZE: parseInt(this.get('DEFAULT_SUBTITLE_SIZE', '120'), 10),
-      DEFAULT_SUBTITLE_POSITION: this.get('DEFAULT_SUBTITLE_POSITION', 'center'),
-      DEFAULT_SUBTITLE_PRIMARY_COLOR: this.get('DEFAULT_SUBTITLE_PRIMARY_COLOR', '#FFFFFF'),
-      DEFAULT_SUBTITLE_ACTIVE_COLOR: this.get('DEFAULT_SUBTITLE_ACTIVE_COLOR', '#FFFF00'),
+      DEFAULT_SUBTITLE_FONT: this.get(ConfigKey.DEFAULT_SUBTITLE_FONT, 'Helvetica'),
+      DEFAULT_SUBTITLE_SIZE: parseInt(this.get(ConfigKey.DEFAULT_SUBTITLE_SIZE, '120'), 10),
+      DEFAULT_SUBTITLE_POSITION: this.get(ConfigKey.DEFAULT_SUBTITLE_POSITION, 'center'),
+      DEFAULT_SUBTITLE_PRIMARY_COLOR: this.get(ConfigKey.DEFAULT_SUBTITLE_PRIMARY_COLOR, '#FFFFFF'),
+      DEFAULT_SUBTITLE_ACTIVE_COLOR: this.get(ConfigKey.DEFAULT_SUBTITLE_ACTIVE_COLOR, '#FFFF00'),
       DEFAULT_SUBTITLE_WORDS_PER_BLOCK: parseInt(
-        this.get('DEFAULT_SUBTITLE_WORDS_PER_BLOCK', '3'),
+        this.get(ConfigKey.DEFAULT_SUBTITLE_WORDS_PER_BLOCK, '3'),
         10,
       ),
-      DEFAULT_SUBTITLE_UPPERCASE: this.get('DEFAULT_SUBTITLE_UPPERCASE', 'true') === 'true',
-      DEFAULT_VOICE_INSTRUCTIONS: this.get('DEFAULT_VOICE_INSTRUCTIONS', ''),
+      DEFAULT_SUBTITLE_UPPERCASE: this.get(ConfigKey.DEFAULT_SUBTITLE_UPPERCASE, 'true') === 'true',
+      DEFAULT_VOICE_INSTRUCTIONS: this.get(ConfigKey.DEFAULT_VOICE_INSTRUCTIONS, ''),
 
-      CLEANUP_ON_COMPLETE: this.get('CLEANUP_ON_COMPLETE', 'false') === 'true',
-      ONBOARDING_COMPLETED: this.get('ONBOARDING_COMPLETED', 'false') === 'true',
+      CLEANUP_ON_COMPLETE: this.get(ConfigKey.CLEANUP_ON_COMPLETE, 'false') === 'true',
+      ONBOARDING_COMPLETED: this.get(ConfigKey.ONBOARDING_COMPLETED, 'false') === 'true',
 
-      APP_LANGUAGE: this.get('APP_LANGUAGE', AppLanguage.ENGLISH) as AppLanguage,
-      APP_THEME: this.get('APP_THEME', AppTheme.DARK) as AppTheme,
+      APP_LANGUAGE: this.get(ConfigKey.APP_LANGUAGE, AppLanguage.ENGLISH) as AppLanguage,
+      APP_THEME: this.get(ConfigKey.APP_THEME, AppTheme.DARK) as AppTheme,
       OUTPUT_DIR: getOutputDir(),
       PROVIDER_STATUSES: this.getProviderStatuses(),
     };
@@ -296,11 +288,11 @@ class ConfigService {
       const strVal = String(val).trim();
 
       // Si es un secreto y viene enmascarado (...), omitir la actualización para no sobrescribir con la máscara
-      if (SECRET_KEYS.has(key) && strVal.includes('...')) {
+      if (SECRET_CONFIG_KEYS.has(key) && strVal.includes('...')) {
         continue;
       }
 
-      const isSecret = SECRET_KEYS.has(key);
+      const isSecret = SECRET_CONFIG_KEYS.has(key);
       const dbValue = isSecret ? encryptText(strVal) : strVal;
 
       // Guardar en la base de datos SQLite

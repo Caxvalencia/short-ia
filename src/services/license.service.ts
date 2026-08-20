@@ -1,3 +1,4 @@
+import { ConfigKey } from '@short-ia/shared';
 import axios from 'axios';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
@@ -16,9 +17,9 @@ export class LicenseService {
    * Consultar el estado de activación local de la licencia de Gumroad.
    */
   public static getStatus(): LicenseStatus {
-    const rawKey = settingsRepository.getSetting('GUMROAD_LICENSE_KEY');
-    const rawEmail = settingsRepository.getSetting('GUMROAD_LICENSE_EMAIL');
-    const rawStatus = settingsRepository.getSetting('APP_ACTIVATED');
+    const rawKey = settingsRepository.getSetting(ConfigKey.GUMROAD_LICENSE_KEY);
+    const rawEmail = settingsRepository.getSetting(ConfigKey.GUMROAD_LICENSE_EMAIL);
+    const rawStatus = settingsRepository.getSetting(ConfigKey.APP_ACTIVATED);
 
     const licenseKey = rawKey?.value ? decryptText(rawKey.value) : undefined;
     const email = rawEmail?.value ? rawEmail.value : undefined;
@@ -68,20 +69,20 @@ export class LicenseService {
       const encryptedKey = encryptText(key);
       const userEmail = 'dev@short-ia.local';
 
-      settingsRepository.setSetting('GUMROAD_LICENSE_KEY', encryptedKey, true);
-      settingsRepository.setSetting('GUMROAD_LICENSE_EMAIL', userEmail, false);
-      settingsRepository.setSetting('APP_ACTIVATED', 'true', false);
+      settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_KEY, encryptedKey, true);
+      settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_EMAIL, userEmail, false);
+      settingsRepository.setSetting(ConfigKey.APP_ACTIVATED, 'true', false);
 
-      logger.info(`[Licencia] App activada en modo desarrollo con clave: ${key}`);
+      logger.info(`[License] App activated in development mode with key: ${key}`);
 
       return {
         success: true,
-        message: '¡Licencia de desarrollo activada con éxito!',
+        message: 'Development license activated successfully!',
         status: {
           isActivated: true,
           licenseKey: `${key.slice(0, 8)}...`,
           email: userEmail,
-          productName: 'Short-IA Studio (Desarrollo)',
+          productName: 'Short-IA Studio (Development)',
         },
       };
     }
@@ -103,22 +104,22 @@ export class LicenseService {
 
       if (data.success && data.purchase) {
         if (data.purchase.refunded || data.purchase.chargebacked) {
-          return { success: false, message: 'La licencia fue reembolsada o anulada.' };
+          return { success: false, message: 'License was refunded or charged back.' };
         }
 
         // Guardar la licencia activada en SQLite
         const encryptedKey = encryptText(key);
         const userEmail = data.purchase.email || '';
 
-        settingsRepository.setSetting('GUMROAD_LICENSE_KEY', encryptedKey, true);
-        settingsRepository.setSetting('GUMROAD_LICENSE_EMAIL', userEmail, false);
-        settingsRepository.setSetting('APP_ACTIVATED', 'true', false);
+        settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_KEY, encryptedKey, true);
+        settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_EMAIL, userEmail, false);
+        settingsRepository.setSetting(ConfigKey.APP_ACTIVATED, 'true', false);
 
-        logger.info(`[Licencia] App activada exitosamente para ${userEmail}`);
+        logger.info(`[License] App successfully activated for ${userEmail}`);
 
         return {
           success: true,
-          message: '¡Licencia validada y activada con éxito!',
+          message: 'License validated and activated successfully!',
           status: {
             isActivated: true,
             licenseKey: `${key.slice(0, 8)}...`,
@@ -128,15 +129,15 @@ export class LicenseService {
         };
       }
 
-      return { success: false, message: 'Clave de licencia de Gumroad no válida.' };
+      return { success: false, message: 'Invalid Gumroad license key.' };
     } catch (error: unknown) {
       const errorMsg = axios.isAxiosError(error)
-        ? error.response?.data?.message || 'Licencia inválida en Gumroad'
+        ? error.response?.data?.message || 'Invalid Gumroad license'
         : error instanceof Error
           ? error.message
           : String(error);
 
-      return { success: false, message: `Error al validar la licencia: ${errorMsg}` };
+      return { success: false, message: `Error validating license: ${errorMsg}` };
     }
   }
 
@@ -144,9 +145,9 @@ export class LicenseService {
    * Desactivar licencia localmente.
    */
   public static deactivate(): { success: boolean; message: string } {
-    settingsRepository.setSetting('APP_ACTIVATED', 'false', false);
-    settingsRepository.setSetting('GUMROAD_LICENSE_KEY', '', true);
+    settingsRepository.setSetting(ConfigKey.APP_ACTIVATED, 'false', false);
+    settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_KEY, '', true);
 
-    return { success: true, message: 'Licencia desactivada correctamente.' };
+    return { success: true, message: 'License deactivated successfully.' };
   }
 }

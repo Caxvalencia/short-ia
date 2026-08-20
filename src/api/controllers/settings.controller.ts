@@ -74,12 +74,15 @@ export class SettingsController {
       const { password } = req.body ?? {};
       const { settingsRepository } = require('../../db/repository');
       const { encryptText, decryptText, getMasterSecret } = require('../../utils/encryption');
+      const { BACKUP_EXCLUDED_KEYS } = require('@short-ia/shared');
 
       const allSettings: Record<string, { value: string; is_secret: boolean }> =
         settingsRepository.getAllSettings();
       const cleanSettings: Record<string, string> = {};
 
       for (const [key, item] of Object.entries(allSettings)) {
+        if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
+
         if (item && item.value !== undefined) {
           cleanSettings[key] = item.is_secret ? decryptText(item.value) : item.value;
         }
@@ -124,6 +127,7 @@ export class SettingsController {
       const { settingsRepository } = require('../../db/repository');
       const { decryptText, encryptText, getMasterSecret } = require('../../utils/encryption');
       const { configService } = require('../../services/config.service');
+      const { BACKUP_EXCLUDED_KEYS, SECRET_CONFIG_KEYS } = require('@short-ia/shared');
 
       const decryptionSecret =
         password && String(password).trim() ? String(password).trim() : getMasterSecret();
@@ -146,34 +150,22 @@ export class SettingsController {
         return;
       }
 
-      const SECRET_KEYS = new Set([
-        'OPENAI_API_KEY',
-        'GEMINI_API_KEY',
-        'OPEN_ROUTER_API_KEY',
-        'ELEVENLABS_API_KEY',
-        'PEXELS_API_KEY',
-        'PIXABAY_API_KEY',
-        'UNSPLASH_API_KEY',
-        'FREESOUND_API_KEY',
-        'YOUTUBE_CLIENT_SECRET',
-        'GUMROAD_LICENSE_KEY',
-      ]);
-
       let restoredCount = 0;
+
       for (const [key, val] of Object.entries(parsedSettings)) {
         if (val === undefined || val === null) continue;
+        if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
 
         const strVal = String(val);
-        const isSecret = SECRET_KEYS.has(key);
+        const isSecret = SECRET_CONFIG_KEYS.has(key);
         const dbVal = isSecret ? encryptText(strVal) : strVal;
 
         settingsRepository.setSetting(key, dbVal, isSecret);
         restoredCount++;
       }
 
-      try {
-        delete require.cache[require.resolve('../../services/config.service')];
-      } catch {}
+      // Recargar la base de datos SQLite en el almacén en memoria privada de ConfigService
+      configService.initDatabaseConfig();
 
       res.json({
         success: true,

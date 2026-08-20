@@ -101,8 +101,10 @@
         z-index: 2;
       }
 
-      .logo-icon {
-        font-size: 32px;
+      .logo-svg {
+        margin-left: 4px;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+        display: block;
       }
 
       .logo-glow {
@@ -343,7 +345,9 @@
       <div class="logo-wrapper">
         <div class="logo-glow"></div>
         <div class="logo-circle">
-          <span class="logo-icon">⚡</span>
+          <svg class="logo-svg" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 3 20 12 6 21 6 3" fill="#ffffff" stroke="#ffffff"></polygon>
+          </svg>
         </div>
       </div>
 

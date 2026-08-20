@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openExternal: (targetUrl: string) => ipcRenderer.invoke('desktop:open-external', targetUrl),
   reloadMenu: () => ipcRenderer.invoke('desktop:reload-menu'),
   promptBiometrics: (reason?: string) => ipcRenderer.invoke('desktop:prompt-biometrics', reason),
+  copyToClipboard: (text: string) => ipcRenderer.invoke('desktop:copy-to-clipboard', text),
   storeSecret: (key: string, value: string) => ipcRenderer.invoke('secure-store-set', key, value),
   getSecret: (key: string, encryptedBase64: string) =>
     ipcRenderer.invoke('secure-store-get', key, encryptedBase64),

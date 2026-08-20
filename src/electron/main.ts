@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -14,6 +15,17 @@ import path from 'path';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
+
+// ── IPC Handler para portapapeles nativo ──
+ipcMain.handle('desktop:copy-to-clipboard', (_event: unknown, text: string) => {
+  if (typeof text === 'string') {
+    clipboard.writeText(text);
+
+    return { success: true };
+  }
+
+  return { success: false, error: 'Invalid text' };
+});
 
 // ── IPC Handler para autenticación biométrica/sistema (Touch ID / Windows Hello) ──
 ipcMain.handle('desktop:prompt-biometrics', async (_event: unknown, reason?: string) => {
@@ -244,9 +256,7 @@ function createWindow() {
 // Iniciar Express Server
 function startBackend() {
   try {
-    const indexPath = app.isPackaged
-      ? path.join(__dirname, '..', 'index.js')
-      : path.resolve(process.cwd(), 'src/index.ts');
+    const indexPath = path.join(__dirname, '..', 'index.js');
 
     console.log('[Electron] Cargando backend desde:', indexPath);
     projectRequire(indexPath);

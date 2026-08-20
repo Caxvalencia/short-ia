@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { AppLanguage } from '@short-ia/shared';
+import { AppLanguage, AppTheme } from '@short-ia/shared';
 import { CreateJobComponent } from './components/create-job/create-job.component';
 import { GalleryComponent } from './components/gallery/gallery.component';
 import { HeaderComponent } from './components/header/header.component';
@@ -11,6 +11,7 @@ import { YoutubeModalComponent } from './components/youtube-modal/youtube-modal.
 import { Job } from './models/script.models';
 import { I18nService } from './services/i18n.service';
 import { JobService } from './services/job.service';
+import { ThemeService } from './services/theme.service';
 import { ToastService } from './services/toast.service';
 
 import { HttpClient } from '@angular/common/http';
@@ -278,6 +279,7 @@ export class AppComponent {
   jobService = inject(JobService);
   toastService = inject(ToastService);
   i18n = inject(I18nService);
+  themeService = inject(ThemeService);
   router = inject(Router);
   http = inject(HttpClient);
 
@@ -308,8 +310,9 @@ export class AppComponent {
       next: (config) => {
         this.appConfig = config || {};
 
-        const theme = config?.APP_THEME || 'light';
-        document.documentElement.setAttribute('data-theme', theme);
+        if (config?.APP_THEME) {
+          this.themeService.setTheme(config.APP_THEME as AppTheme);
+        }
 
         const lang = config?.APP_LANGUAGE || AppLanguage.ENGLISH;
         this.i18n.setLanguage(lang);

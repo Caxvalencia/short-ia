@@ -38,6 +38,7 @@ import {
   Youtube,
   Zap,
 } from 'lucide-angular';
+import { firstValueFrom } from 'rxjs';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 
@@ -49,6 +50,7 @@ import {
   KeyStatus,
   Provider,
 } from '@short-ia/shared';
+import { copyTextToClipboard } from '@short-ia/shared/helpers';
 import {
   getAppLanguageOptions,
   getElevenLabsVoiceOptions,
@@ -332,7 +334,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.verifyingLicense.set(false);
 
         if (res.success) {
-          this.toast.success(res.message);
+          this.toast.success(this.i18n.t('settings.gumroad.activatedSuccess'));
           this.licenseStatus.set(res.status);
           this.licenseKeyInput = '';
         } else {
@@ -419,11 +421,15 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.config = { ...res };
 
         if (!this.config.APP_THEME) {
-          this.config.APP_THEME = AppTheme.SYSTEM;
+          this.config.APP_THEME = this.theme.themeMode();
+        } else {
+          this.theme.setTheme(this.config.APP_THEME);
         }
 
         if (!this.config.APP_LANGUAGE) {
-          this.config.APP_LANGUAGE = AppLanguage.ENGLISH;
+          this.config.APP_LANGUAGE = this.i18n.currentLanguage();
+        } else {
+          this.i18n.setLanguage(this.config.APP_LANGUAGE);
         }
 
         if (res.PROVIDER_STATUSES) {
@@ -572,9 +578,22 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   }
 
   async copyMasterKey() {
-    const key = this.masterKey();
+    let key = this.masterKey();
 
     if (!key) {
+      try {
+        const res = await firstValueFrom(this.jobService.getMasterKey());
+
+        if (res && res.masterKey) {
+          this.masterKey.set(res.masterKey);
+          key = res.masterKey;
+        }
+      } catch {}
+    }
+
+    if (!key) {
+      this.toast.error(this.i18n.t('settings.backup.loadError'));
+
       return;
     }
 
@@ -584,12 +603,16 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       return;
     }
 
-    navigator.clipboard.writeText(key).then(() => {
+    const success = await copyTextToClipboard(key);
+
+    if (success) {
       this.copiedMasterKey.set(true);
       this.toast.success(this.i18n.t('settings.backup.copied'));
 
       setTimeout(() => this.copiedMasterKey.set(false), 2500);
-    });
+    } else {
+      this.toast.error(this.i18n.t('settings.backup.copyError'));
+    }
   }
 
   exportBackup() {
@@ -670,6 +693,10 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
           this.pendingBackupData.set(null);
           this.restorePasswordInput = '';
           this.restorePasswordError.set('');
+
+          if (res.settings) {
+            this.config = { ...res.settings };
+          }
 
           this.toast.success(
             this.i18n

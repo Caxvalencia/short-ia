@@ -8,6 +8,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@short-ia/shared/helpers': path.resolve(__dirname, 'src/shared/helpers/index.ts'),
       '@short-ia/shared': path.resolve(__dirname, 'src/shared/app-constants.ts'),
       '@short-ia/shared/': path.resolve(__dirname, 'src/shared/'),
       '@i18n': path.resolve(__dirname, 'src/i18n/index.ts'),

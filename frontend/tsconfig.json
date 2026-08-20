@@ -20,6 +20,7 @@
     "baseUrl": ".",
     "paths": {
       "@short-ia/shared": ["../src/shared/app-constants"],
+      "@short-ia/shared/helpers": ["../src/shared/helpers/index"],
       "@short-ia/shared/*": ["../src/shared/*"],
       "@i18n": ["src/app/services/i18n.service"]
     }
