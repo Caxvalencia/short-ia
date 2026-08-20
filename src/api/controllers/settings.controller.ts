@@ -1,3 +1,4 @@
+import { ConfigKey } from '@short-ia/shared';
 import { Request, Response } from 'express';
 
 export class SettingsController {
@@ -73,6 +74,7 @@ export class SettingsController {
     try {
       const { password } = req.body ?? {};
       const { settingsRepository } = require('../../db/repository');
+      const { configService } = require('../../services/config.service');
       const { encryptText, decryptText, getMasterSecret } = require('../../utils/encryption');
       const { BACKUP_EXCLUDED_KEYS } = require('@short-ia/shared');
 
@@ -80,11 +82,43 @@ export class SettingsController {
         settingsRepository.getAllSettings();
       const cleanSettings: Record<string, string> = {};
 
+      // 1. Obtener de la base de datos SQLite
       for (const [key, item] of Object.entries(allSettings)) {
         if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
 
-        if (item && item.value !== undefined) {
-          cleanSettings[key] = item.is_secret ? decryptText(item.value) : item.value;
+        if (item && item.value !== undefined && item.value !== null && item.value !== '') {
+          let val = item.value;
+
+          if (item.is_secret) {
+            val = decryptText(item.value);
+            // Si falló la desencripción y sigue en formato iv:tag:data, descartar para no exportar basura
+            if (val && val.split(':').length === 3) {
+              val = '';
+            }
+          }
+          if (val) {
+            cleanSettings[key] = val;
+          }
+        }
+      }
+
+      // 2. Complementar con las configuraciones activas en memoria de ConfigService
+      // (por ejemplo si fueron provistas por variables de entorno o memoria)
+      const fullConfig = configService.getConfig() as unknown as Record<string, unknown>;
+      for (const [key, val] of Object.entries(fullConfig)) {
+        if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
+        if (key === 'PROVIDER_STATUSES' || key === ConfigKey.OUTPUT_DIR) continue;
+
+        if (
+          val !== undefined &&
+          val !== null &&
+          val !== '' &&
+          typeof val === 'string' &&
+          !cleanSettings[key]
+        ) {
+          if (val.split(':').length !== 3) {
+            cleanSettings[key] = val;
+          }
         }
       }
 
@@ -156,7 +190,17 @@ export class SettingsController {
         if (val === undefined || val === null) continue;
         if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
 
-        const strVal = String(val);
+        const strVal = String(val).trim();
+        if (!strVal) continue;
+
+        // Si es un secreto y viene enmascarado (... / ***) o corrupto (formato iv:tag:data), ignorar
+        if (
+          SECRET_CONFIG_KEYS.has(key) &&
+          (strVal.includes('...') || strVal.includes('***') || strVal.split(':').length === 3)
+        ) {
+          continue;
+        }
+
         const isSecret = SECRET_CONFIG_KEYS.has(key);
         const dbVal = isSecret ? encryptText(strVal) : strVal;
 

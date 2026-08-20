@@ -97,11 +97,13 @@ const ES_TRANSLATIONS: Translations = {
       title: 'Proveedores IA',
       subtitle:
         'Conecta y gestiona tus servicios de Inteligencia Artificial para Guiones, Voces y Video',
+
       filterAll: 'Todos los Proveedores',
       filterLlm: 'Guión & LLM',
       filterTts: 'Voces & TTS',
       filterVisuals: 'Video & Fotos',
       filterAudio: 'Audio BGM',
+
       connected: 'Conectado',
       notConfigured: 'Sin API Key',
       errorStatus: 'Error de Key / Cuota',
@@ -113,6 +115,13 @@ const ES_TRANSLATIONS: Translations = {
       testing: 'Verificando...',
       configure: 'Configurar',
       keyValidateError: 'Error al validar key de {provider}',
+
+      geminiDesc: 'Generación de guiones multiescena y voces sintetizadas en español e inglés.',
+      openaiDesc: 'Redacción avanzada de guiones y razonamiento conversacional.',
+      openrouterDesc: 'Acceso unificado a DeepSeek-R1, Llama 3.3, Claude 3.5 y +100 modelos.',
+      elevenlabsDesc: 'Síntesis de voz hiperrealista con clonación y emociones ultra naturales.',
+      pexelsDesc: 'Catálogo de videos y fotografías stock 4K verticales libres de derechos.',
+      pixabayDesc: 'Clips de video e ilustraciones HD para apoyo visual B-Roll.',
     },
     gumroad: {
       title: 'Licencia Comercial & Activación',
@@ -820,6 +829,12 @@ const EN_TRANSLATIONS: Translations = {
       testing: 'Verifying...',
       configure: 'Configure',
       keyValidateError: 'Error validating key for {provider}',
+      geminiDesc: 'Multi-scene script generation and synthesized voices in Spanish and English.',
+      openaiDesc: 'Advanced scriptwriting and conversational reasoning.',
+      openrouterDesc: 'Unified access to DeepSeek-R1, Llama 3.3, Claude 3.5, and 100+ models.',
+      elevenlabsDesc: 'Hyper-realistic voice synthesis with cloning and ultra-natural emotions.',
+      pexelsDesc: 'Catalog of royalty-free vertical 4K stock videos and photos.',
+      pixabayDesc: 'HD video clips and illustrations for visual B-Roll support.',
     },
     gumroad: {
       title: 'Commercial License & Activation',
@@ -1519,6 +1534,12 @@ const PT_TRANSLATIONS: Translations = {
       testing: 'Verificando...',
       configure: 'Configurar',
       keyValidateError: 'Erro ao validar a chave de {provider}',
+      geminiDesc: 'Geração de roteiros multicena e vozes sintetizadas em espanhol e inglês.',
+      openaiDesc: 'Redação avançada de roteiros e raciocínio conversacional.',
+      openrouterDesc: 'Acesso unificado a DeepSeek-R1, Llama 3.3, Claude 3.5 e +100 modelos.',
+      elevenlabsDesc: 'Síntese de voz hiper-realista com clonagem e emoções ultra-naturais.',
+      pexelsDesc: 'Catálogo de vídeos e fotos stock 4K verticais livres de direitos.',
+      pixabayDesc: 'Clipes de vídeo e ilustrações HD para apoio visual B-Roll.',
     },
     gumroad: {
       title: 'Licença Comercial e Ativação',

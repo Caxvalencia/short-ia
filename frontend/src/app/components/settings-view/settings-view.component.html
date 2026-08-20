@@ -622,6 +622,7 @@
     <app-provider-marketplace
       [config]="config"
       [keyStatusMap]="keyStatusMap()"
+      (onSave)="saveSettings()"
       (onTestKey)="testKey($event.provider, $event.key)"
       (onOpenHelp)="openHelp($event)"
     ></app-provider-marketplace>

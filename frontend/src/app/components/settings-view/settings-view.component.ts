@@ -485,7 +485,18 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   }
 
   connectYoutube() {
-    window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+    if (this.config.YOUTUBE_CLIENT_ID || this.config.YOUTUBE_CLIENT_SECRET) {
+      this.jobService.saveSettings(this.config).subscribe({
+        next: () => {
+          window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+        },
+        error: () => {
+          window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+        },
+      });
+    } else {
+      window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+    }
   }
 
   checkFlowBridge() {

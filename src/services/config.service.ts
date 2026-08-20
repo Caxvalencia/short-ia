@@ -128,6 +128,10 @@ class ConfigService {
 
         if (item.is_secret) {
           plainValue = decryptText(item.value);
+          // Si falló la desencripción y sigue en formato iv:authTag:encryptedData, no considerarlo como clave válida
+          if (plainValue && plainValue.split(':').length === 3) {
+            plainValue = '';
+          }
         }
 
         if (plainValue) {
@@ -287,8 +291,14 @@ class ConfigService {
 
       const strVal = String(val).trim();
 
-      // Si es un secreto y viene enmascarado (...), omitir la actualización para no sobrescribir con la máscara
-      if (SECRET_CONFIG_KEYS.has(key) && strVal.includes('...')) {
+      // Si es un secreto y viene enmascarado (... / ***) o vacío cuando ya existe una clave guardada,
+      // omitir la actualización para no sobrescribir ni destruir el secreto existente
+      if (
+        SECRET_CONFIG_KEYS.has(key) &&
+        (strVal.includes('...') ||
+          strVal.includes('***') ||
+          (strVal === '' && Boolean(this.inMemoryConfig[key])))
+      ) {
         continue;
       }
 

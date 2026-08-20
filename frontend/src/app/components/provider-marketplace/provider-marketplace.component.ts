@@ -21,9 +21,21 @@ import {
   X,
   Zap,
 } from 'lucide-angular';
+import {
+  SelectOption,
+  getElevenLabsModelOptions,
+  getElevenLabsVoiceOptions,
+  getGeminiImageModelOptions,
+  getGeminiModelOptions,
+  getGeminiVoiceOptions,
+  getOpenAIModelOptions,
+  getOpenAiImageModelOptions,
+  getOpenAiTtsVoiceOptions,
+} from '../../constants/provider-options';
 import { I18nService } from '../../services/i18n.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
 import {
+  ProviderCategory,
   ProviderItemConfig,
   getCategoryLabel as getCategoryLabelFromConfig,
   getProvidersList,
@@ -42,7 +54,7 @@ export interface AppConfig {
 export interface ProviderItem {
   id: string;
   name: string;
-  category: 'llm' | 'tts' | 'visuals' | 'audio';
+  category: ProviderCategory;
   description: string;
   badgeIcon: any;
   color: string;
@@ -63,11 +75,11 @@ export interface ProviderItem {
       >
         <button
           type="button"
-          (click)="activeFilter.set('all')"
+          (click)="activeFilter.set(Category.All)"
           [style.background]="
-            activeFilter() === 'all' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+            activeFilter() === Category.All ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
           "
-          [style.color]="activeFilter() === 'all' ? '#fff' : 'var(--text-secondary)'"
+          [style.color]="activeFilter() === Category.All ? '#fff' : 'var(--text-secondary)'"
           style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
         >
           <lucide-icon [img]="GlobeIcon" size="14"></lucide-icon>
@@ -76,11 +88,11 @@ export interface ProviderItem {
 
         <button
           type="button"
-          (click)="activeFilter.set('llm')"
+          (click)="activeFilter.set(Category.LLM)"
           [style.background]="
-            activeFilter() === 'llm' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+            activeFilter() === Category.LLM ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
           "
-          [style.color]="activeFilter() === 'llm' ? '#fff' : 'var(--text-secondary)'"
+          [style.color]="activeFilter() === Category.LLM ? '#fff' : 'var(--text-secondary)'"
           style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
         >
           <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
@@ -89,11 +101,11 @@ export interface ProviderItem {
 
         <button
           type="button"
-          (click)="activeFilter.set('tts')"
+          (click)="activeFilter.set(Category.TTS)"
           [style.background]="
-            activeFilter() === 'tts' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+            activeFilter() === Category.TTS ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
           "
-          [style.color]="activeFilter() === 'tts' ? '#fff' : 'var(--text-secondary)'"
+          [style.color]="activeFilter() === Category.TTS ? '#fff' : 'var(--text-secondary)'"
           style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
         >
           <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
@@ -102,11 +114,11 @@ export interface ProviderItem {
 
         <button
           type="button"
-          (click)="activeFilter.set('visuals')"
+          (click)="activeFilter.set(Category.VISUALS)"
           [style.background]="
-            activeFilter() === 'visuals' ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
+            activeFilter() === Category.VISUALS ? 'var(--accent-1)' : 'var(--bg-btn-secondary)'
           "
-          [style.color]="activeFilter() === 'visuals' ? '#fff' : 'var(--text-secondary)'"
+          [style.color]="activeFilter() === Category.VISUALS ? '#fff' : 'var(--text-secondary)'"
           style="padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
         >
           <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
@@ -156,6 +168,7 @@ export interface ProviderItem {
                         ?
                       </button>
                     </h4>
+
                     <span style="font-size: 0.76rem; color: var(--text-muted);">
                       {{ getCategoryLabel(item.category) }}
                     </span>
@@ -351,10 +364,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="gpt-4o-mini">GPT-4o Mini (Recomendado / Rápido)</option>
-                      <option value="gpt-4o">GPT-4o (Máxima Inteligencia)</option>
-                      <option value="o3-mini">o3-Mini (Razonamiento Lógico)</option>
-                      <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                      @for (opt of openAiModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -374,12 +386,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="alloy">Alloy (Neutra / Equilibrada)</option>
-                      <option value="echo">Echo (Masculina Cálida)</option>
-                      <option value="fable">Fable (Narrativa Versátil)</option>
-                      <option value="onyx">Onyx (Masculina Profunda)</option>
-                      <option value="nova">Nova (Femenina Enérgica)</option>
-                      <option value="shimmer">Shimmer (Femenina Expresiva)</option>
+                      @for (opt of openAiTtsVoiceOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -399,8 +408,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="dall-e-3">DALL-E 3 (Alta Definición HD)</option>
-                      <option value="dall-e-2">DALL-E 2 (Estándar)</option>
+                      @for (opt of openAiImageModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 </div>
@@ -424,11 +434,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="eleven_multilingual_v2">
-                        Eleven Multilingual v2 (Natural)
-                      </option>
-                      <option value="eleven_flash_v2_5">Eleven Flash v2.5 (Baja Latencia)</option>
-                      <option value="eleven_turbo_v2_5">Eleven Turbo v2.5 (Rápido)</option>
+                      @for (opt of elevenLabsModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -448,15 +456,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Femenina Profesional)</option>
-                      <option value="AZnzlk1XvdvUeBnXmlld">Domi (Femenina Enérgica)</option>
-                      <option value="EXAVITQu4vr4xnSDxMaL">Bella (Femenina Suave)</option>
-                      <option value="ErXwobaYiN019PkySvjV">Antoni (Masculino Joven)</option>
-                      <option value="MF3mGyEYCl7XYWbV9V6O">Elli (Femenina Narrativa)</option>
-                      <option value="TxGEqnScnAW6rJJIhmI5">Josh (Masculino Profundo)</option>
-                      <option value="VR6AewLTigWG4xVJgXi7">Arnold (Masculino Resonante)</option>
-                      <option value="pNInz6obpgDQGcFmaJgB">Adam (Masculino Estándar)</option>
-                      <option value="yoZ06a61x3lmErQVoT5t">Sam (Masculino Dinámico)</option>
+                      @for (opt of elevenLabsVoiceOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 </div>
@@ -480,9 +482,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultrarrápido)</option>
-                      <option value="gemini-2.5-pro">Gemini 2.5 Pro (Razonamiento Complejo)</option>
-                      <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                      @for (opt of geminiModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -502,11 +504,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="Puck">Voz Masculina Juvenil (Puck)</option>
-                      <option value="Charon">Voz Masculina Grave (Charon)</option>
-                      <option value="Kore">Voz Femenina Cálida (Kore)</option>
-                      <option value="Fenrir">Voz Masculina Intensa (Fenrir)</option>
-                      <option value="Aoede">Voz Femenina Suave (Aoede)</option>
+                      @for (opt of geminiVoiceOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
 
@@ -527,15 +527,9 @@ export interface ProviderItem {
                       class="form-select"
                       style="width: 100%;"
                     >
-                      <option value="gemini-3.1-flash-image">
-                        Gemini 3.1 Flash Image (Recomendado)
-                      </option>
-                      <option value="imagen-3.0-generate-002">
-                        Imagen 3.0 Generate (Alta Calidad HD)
-                      </option>
-                      <option value="imagen-3.0-fast-generate-001">
-                        Imagen 3.0 Fast (Baja Latencia)
-                      </option>
+                      @for (opt of geminiImageModelOptions; track opt.key) {
+                        <option [value]="opt.key">{{ opt.label }}</option>
+                      }
                     </select>
                   </div>
                 </div>
@@ -583,7 +577,7 @@ export interface ProviderItem {
 
               <button
                 type="button"
-                (click)="closeModal()"
+                (click)="saveAndCloseModal()"
                 class="btn-primary"
                 style="font-size: 0.85rem; width: auto; margin: 0; padding: 8px 20px;"
               >
@@ -610,9 +604,11 @@ export interface ProviderItem {
 })
 export class ProviderMarketplaceComponent {
   Provider = Provider;
+  Category = ProviderCategory;
 
   @Input({ required: true }) config!: AppConfig;
   @Output() configChange = new EventEmitter<AppConfig>();
+  @Output() onSave = new EventEmitter<void>();
   @Output() onTestKey = new EventEmitter<{ provider: string; key?: string }>();
   @Output() onOpenHelp = new EventEmitter<string>();
   @Input() keyStatusMap: Record<string, KeyConnectionStatus> = {};
@@ -680,8 +676,8 @@ export class ProviderMarketplaceComponent {
 
   i18n = inject(I18nService);
 
-  activeFilter = signal<'all' | 'llm' | 'tts' | 'visuals' | 'audio'>('all');
-  selectedModalProvider = signal<ProviderItem | null>(null);
+  activeFilter = signal<ProviderCategory>(ProviderCategory.All);
+  selectedModalProvider = signal<ProviderItem | ProviderItemConfig | null>(null);
   testingMap = signal<Record<string, boolean>>({});
 
   SparklesIcon = Sparkles;
@@ -701,13 +697,11 @@ export class ProviderMarketplaceComponent {
   LayersIcon = Layers;
   WavesIcon = Waves;
 
-  providers: ProviderItemConfig[] = getProvidersList();
-
-  filteredProviders() {
+  filteredProviders(): ProviderItemConfig[] {
     const filter = this.activeFilter();
     const providersList = getProvidersList(this.i18n);
 
-    if (filter === 'all') {
+    if (filter === ProviderCategory.All) {
       return providersList;
     }
 
@@ -725,6 +719,38 @@ export class ProviderMarketplaceComponent {
   setApiKeyValue(field: keyof AppConfig, value: string) {
     (this.config as any)[field] = value;
     this.configChange.emit(this.config);
+  }
+
+  get openAiModelOptions(): SelectOption[] {
+    return getOpenAIModelOptions(this.i18n);
+  }
+
+  get openAiTtsVoiceOptions(): SelectOption[] {
+    return getOpenAiTtsVoiceOptions();
+  }
+
+  get openAiImageModelOptions(): SelectOption[] {
+    return getOpenAiImageModelOptions();
+  }
+
+  get elevenLabsModelOptions(): SelectOption[] {
+    return getElevenLabsModelOptions(this.i18n);
+  }
+
+  get elevenLabsVoiceOptions(): SelectOption[] {
+    return getElevenLabsVoiceOptions();
+  }
+
+  get geminiModelOptions(): SelectOption[] {
+    return getGeminiModelOptions(this.i18n);
+  }
+
+  get geminiVoiceOptions(): SelectOption[] {
+    return getGeminiVoiceOptions();
+  }
+
+  get geminiImageModelOptions(): SelectOption[] {
+    return getGeminiImageModelOptions();
   }
 
   isPrimaryLlm(id: string): boolean {
@@ -760,11 +786,16 @@ export class ProviderMarketplaceComponent {
     }, 4000);
   }
 
-  openConfigModal(item: ProviderItem) {
+  openConfigModal(item: ProviderItem | ProviderItemConfig) {
     this.selectedModalProvider.set(item);
   }
 
   closeModal() {
     this.selectedModalProvider.set(null);
+  }
+
+  saveAndCloseModal() {
+    this.closeModal();
+    this.onSave.emit();
   }
 }

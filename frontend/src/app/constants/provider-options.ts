@@ -4,6 +4,7 @@ import {
   ElevenLabsModels,
   GeminiModels,
   GeminiTtsModels,
+  OpenAIImageModels,
   OpenAIModels,
   OpenAITtsModels,
   OpenAITtsVoices,
@@ -303,6 +304,17 @@ export function getOpenAiTtsVoiceOptions(): SelectOption[] {
     { key: OpenAITtsVoices.NOVA, label: 'Nova (Femenina Enérgica)' },
     { key: OpenAITtsVoices.SHIMMER, label: 'Shimmer (Femenina Expresiva)' },
   ];
+}
+
+export function getOpenAiImageModelOptions(): SelectOption[] {
+  return [
+    { key: OpenAIImageModels.DALL_E_3, label: 'DALL-E 3 (Alta Definición HD)' },
+    { key: OpenAIImageModels.DALL_E_2, label: 'DALL-E 2 (Estándar)' },
+  ];
+}
+
+export function getGeminiVoiceOptions(): SelectOption[] {
+  return TTS_VOICES.map((v) => ({ key: v.value, label: v.label }));
 }
 
 export function getImageProviderOptions(i18n?: I18nService): SelectOption[] {
