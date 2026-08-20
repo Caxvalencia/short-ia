@@ -194,6 +194,9 @@ const ES_TRANSLATIONS: Translations = {
       restoring: 'Restaurando...',
       restoreSuccess: '¡Copia de seguridad restaurada exitosamente ({count} parámetros)!',
       restoreError: 'Error al restaurar el archivo de copia de seguridad.',
+      authPrompt: 'Autentícate con tu huella o contraseña para acceder a la Clave Maestra',
+      authFailed: 'Autenticación del sistema requerida para ver o copiar la clave.',
+      authSuccess: 'Autenticado correctamente. Acceso temporal habilitado por 5 minutos.',
     },
   },
   common: {
@@ -866,9 +869,12 @@ const EN_TRANSLATIONS: Translations = {
       restoreBtn: 'Restore Backup',
       customPasswordOptional: 'Optional password (leave blank to use master key):',
       selectFile: 'Select backup file (.json)',
-      restoring: 'Restoring...',
+      restoring: 'Restaurating...',
       restoreSuccess: 'Backup restored successfully ({count} settings)!',
       restoreError: 'Error restoring backup file.',
+      authPrompt: 'Authenticate with your fingerprint or system password to access the Master Key',
+      authFailed: 'System authentication required to view or copy the key.',
+      authSuccess: 'Successfully authenticated. Temporary access granted for 5 minutes.',
     },
   },
   common: {
@@ -1542,6 +1548,10 @@ const PT_TRANSLATIONS: Translations = {
       restoring: 'Restaurando...',
       restoreSuccess: 'Cópia de segurança restaurada com sucesso ({count} configurações)!',
       restoreError: 'Erro ao restaurar o arquivo de cópia de segurança.',
+      authPrompt:
+        'Autentique-se com sua impressão digital ou senha do sistema para acessar a Chave Mestra',
+      authFailed: 'Autenticação do sistema necessária para visualizar ou copiar a chave.',
+      authSuccess: 'Autenticado com sucesso. Acesso temporário concedido por 5 minutos.',
     },
   },
   common: {

@@ -379,6 +379,10 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     if (this.flowBridgeInterval) {
       clearInterval(this.flowBridgeInterval);
     }
+
+    if (this.authTimeout) {
+      clearTimeout(this.authTimeout);
+    }
   }
 
   checkServerHealth() {
@@ -488,6 +492,9 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
 
   // ── Seguridad & Copias de Seguridad ─────────────────────────────────
 
+  private authenticatedUntil = signal<number>(0);
+  private authTimeout: ReturnType<typeof setTimeout> | null = null;
+
   loadMasterKey() {
     this.jobService.getMasterKey().subscribe({
       next: (res) => {
@@ -499,14 +506,77 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     });
   }
 
-  toggleShowMasterKey() {
-    this.showMasterKey.update((v) => !v);
+  async ensureAuthenticated(reason?: string): Promise<boolean> {
+    // Si ya está autenticado dentro de la ventana de tiempo (5 minutos)
+    if (Date.now() < this.authenticatedUntil()) {
+      return true;
+    }
+
+    const electron = (window as any).electronAPI;
+
+    if (electron && typeof electron.promptBiometrics === 'function') {
+      try {
+        const authRes = await electron.promptBiometrics(
+          reason || this.i18n.t('settings.backup.authPrompt'),
+        );
+
+        if (authRes && authRes.success) {
+          this.authenticatedUntil.set(Date.now() + 5 * 60 * 1000);
+
+          if (this.authTimeout) {
+            clearTimeout(this.authTimeout);
+          }
+
+          this.authTimeout = setTimeout(
+            () => {
+              this.showMasterKey.set(false);
+            },
+            5 * 60 * 1000,
+          );
+
+          return true;
+        } else {
+          this.toast.error(this.i18n.t('settings.backup.authFailed'));
+
+          return false;
+        }
+      } catch {
+        this.toast.error(this.i18n.t('settings.backup.authFailed'));
+
+        return false;
+      }
+    }
+
+    // Si corre en modo web independiente, habilitamos la sesión por 5 minutos
+    this.authenticatedUntil.set(Date.now() + 5 * 60 * 1000);
+
+    return true;
   }
 
-  copyMasterKey() {
+  async toggleShowMasterKey() {
+    if (!this.showMasterKey()) {
+      const ok = await this.ensureAuthenticated(this.i18n.t('settings.backup.authPrompt'));
+
+      if (!ok) {
+        return;
+      }
+
+      this.showMasterKey.set(true);
+    } else {
+      this.showMasterKey.set(false);
+    }
+  }
+
+  async copyMasterKey() {
     const key = this.masterKey();
 
     if (!key) {
+      return;
+    }
+
+    const ok = await this.ensureAuthenticated(this.i18n.t('settings.backup.authPrompt'));
+
+    if (!ok) {
       return;
     }
 
@@ -568,6 +638,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.jobService.restoreBackup(backupData, this.backupPassword).subscribe({
           next: (res) => {
             this.restoringBackup.set(false);
+
             if (res.success) {
               this.toast.success(
                 this.i18n

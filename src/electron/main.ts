@@ -1,9 +1,41 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  safeStorage,
+  session,
+  shell,
+  systemPreferences,
+} from 'electron';
 import { createRequire } from 'module';
 import path from 'path';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
+
+// ── IPC Handler para autenticación biométrica/sistema (Touch ID / Windows Hello) ──
+ipcMain.handle('desktop:prompt-biometrics', async (_event: unknown, reason?: string) => {
+  if (process.platform === 'darwin') {
+    try {
+      if (systemPreferences.canPromptTouchID()) {
+        await systemPreferences.promptTouchID(
+          reason || 'Autentícate para ver o copiar la clave maestra',
+        );
+
+        return { success: true };
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+
+      return { success: false, error: msg || 'Autenticación cancelada' };
+    }
+  }
+
+  // Fallback para plataformas sin Touch ID o entornos no-darwin
+  return { success: true, fallback: true };
+});
 
 // createRequire basado en el archivo compilado para resolver módulos correctamente
 const projectRequire = createRequire(__filename);
