@@ -148,7 +148,7 @@
   </div>
 
   <!-- Licencia Comercial Gumroad -->
-  <div class="card gumroad-card">
+  <div class="card gumroad-card" [class.is-activated]="licenseStatus().isActivated">
     <div class="gumroad-header">
       <h3 class="gumroad-title">
         <lucide-icon [img]="KeyIcon" size="20"></lucide-icon>
