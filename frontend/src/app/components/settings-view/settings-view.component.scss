@@ -256,6 +256,7 @@
   margin-bottom: 24px;
   border: 1px solid rgba(236, 72, 153, 0.35);
   background: linear-gradient(135deg, rgba(236, 72, 153, 0.06), rgba(168, 85, 247, 0.06));
+  transition: all 0.3s ease;
 
   .gumroad-header {
     display: flex;
@@ -264,6 +265,7 @@
     border-bottom: 1px solid rgba(236, 72, 153, 0.2);
     padding-bottom: 14px;
     margin-bottom: 16px;
+    transition: border-color 0.3s ease;
 
     .gumroad-title {
       font-size: 1.1rem;
@@ -273,6 +275,7 @@
       gap: 8px;
       margin: 0;
       color: #ec4899;
+      transition: color 0.3s ease;
     }
 
     .license-badge {
@@ -288,6 +291,20 @@
         background: rgba(34, 197, 94, 0.15);
         color: #22c55e;
         border-color: rgba(34, 197, 94, 0.3);
+      }
+    }
+  }
+
+  // Estado cuando la licencia está verificada y activa (estilo verde esmeralda)
+  &.is-activated {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.07), rgba(16, 185, 129, 0.03));
+
+    .gumroad-header {
+      border-bottom-color: rgba(34, 197, 94, 0.2);
+
+      .gumroad-title {
+        color: #22c55e;
       }
     }
   }
