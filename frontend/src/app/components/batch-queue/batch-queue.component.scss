@@ -1,7 +1,7 @@
 .batch-queue-card {
   margin-top: 24px;
   margin-bottom: 8px;
-  background: rgba(18, 18, 30, 0.7);
+  background: rgba(18, 18, 30, 0.75);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(168, 85, 247, 0.35);
   border-radius: var(--radius);
@@ -372,6 +372,10 @@
   gap: 4px;
   color: var(--accent-1);
   font-weight: 700;
+
+  &.live-indicator-done {
+    color: #10b981;
+  }
 }
 
 .inspect-hint {
@@ -384,4 +388,139 @@
 
 .queue-item-card:hover .inspect-hint {
   color: var(--text-primary);
+}
+
+/* ============================================================
+   TEMA CLARO (LIGHT THEME OVERRIDES)
+   ============================================================ */
+:host-context([data-theme='light']) {
+  .batch-queue-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    box-shadow:
+      0 10px 30px rgba(0, 0, 0, 0.05),
+      0 0 25px rgba(147, 51, 234, 0.06);
+  }
+
+  .queue-icon-badge {
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.12) 0%, rgba(8, 145, 178, 0.12) 100%);
+    border: 1px solid rgba(147, 51, 234, 0.3);
+    color: var(--accent-1);
+    box-shadow: 0 0 15px rgba(147, 51, 234, 0.1);
+  }
+
+  .queue-count-pill {
+    background: rgba(147, 51, 234, 0.1);
+    border-color: rgba(147, 51, 234, 0.25);
+    color: var(--accent-1);
+
+    &.all-done {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #059669;
+    }
+  }
+
+  .btn-gallery-quick {
+    background: rgba(147, 51, 234, 0.08);
+    border-color: rgba(147, 51, 234, 0.25);
+    color: #0f172a;
+
+    &:hover {
+      background: rgba(147, 51, 234, 0.16);
+      border-color: var(--accent-1);
+      color: var(--accent-1);
+    }
+  }
+
+  .btn-close-queue {
+    color: #64748b;
+
+    &:hover {
+      color: #0f172a;
+      background: rgba(0, 0, 0, 0.05);
+    }
+  }
+
+  .batch-progress-track {
+    background: #e2e8f0;
+  }
+
+  .chip-pending {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+  }
+
+  .chip-in-progress {
+    background: rgba(147, 51, 234, 0.1);
+    color: var(--accent-1);
+    border-color: rgba(147, 51, 234, 0.25);
+  }
+
+  .chip-done {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.25);
+  }
+
+  .queue-item-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+
+    &:hover {
+      background: #f1f5f9;
+      border-color: rgba(147, 51, 234, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    &.active-selected {
+      border-color: var(--accent-1);
+      background: rgba(147, 51, 234, 0.06);
+      box-shadow:
+        0 0 16px rgba(147, 51, 234, 0.12),
+        inset 0 0 12px rgba(147, 51, 234, 0.03);
+    }
+
+    &.status-done {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: #f0fdf4;
+
+      &:hover {
+        border-color: rgba(16, 185, 129, 0.6);
+      }
+    }
+
+    &.status-done.active-selected {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.09);
+    }
+  }
+
+  .index-num {
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+
+  .item-id-short {
+    color: #64748b;
+  }
+
+  .item-topic {
+    color: #0f172a;
+  }
+
+  .pill-pending {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+  }
+
+  .inspect-hint {
+    color: #64748b;
+  }
+
+  .queue-item-card:hover .inspect-hint {
+    color: #0f172a;
+  }
 }

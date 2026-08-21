@@ -73,7 +73,30 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private updateQueueJobs(newJobs: Job[]): void {
-    this.queueJobs.set([...newJobs]);
+    const current = this.queueJobs();
+
+    if (current.length === 0) {
+      this.queueJobs.set([...newJobs]);
+
+      return;
+    }
+
+    const merged = newJobs.map((newJob) => {
+      const existing = current.find((c) => c.id === newJob.id);
+
+      if (!existing) {
+        return newJob;
+      }
+
+      // No sobreescribir estados avanzados con 'pending'
+      if (this.isJobPending(newJob.status) && !this.isJobPending(existing.status)) {
+        return { ...newJob, ...existing };
+      }
+
+      return { ...existing, ...newJob };
+    });
+
+    this.queueJobs.set(merged);
   }
 
   totalCount(): number {
@@ -156,31 +179,31 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
 
   private startPolling(): void {
     this.stopPolling();
+
     this.pollInterval = setInterval(() => {
-      if (this.queueJobs().length === 0) return;
+      if (this.queueJobs().length === 0) {
+        return;
+      }
 
       this.jobService.getJobs().subscribe({
         next: (res) => {
-          if (!res?.jobs) return;
-
-          const currentQueueIds = new Set(this.queueJobs().map((j) => j.id));
+          if (!res?.jobs) {
+            return;
+          }
 
           const updatedList = this.queueJobs().map((oldJob) => {
-            const found = res.jobs.find((j) => j.id === oldJob.id);
-            return found || oldJob;
-          });
+            const found = res.jobs.find((job) => job.id === oldJob.id);
 
-          // Check if selected job finished and switch to next in-progress job
-          const selectedJob = updatedList.find((j) => j.id === this.selectedJobId);
-          if (selectedJob && this.isJobDone(selectedJob.status)) {
-            const nextActiveJob = updatedList.find(
-              (j) => this.isJobInProgress(j.status) || this.isJobPending(j.status),
-            );
-
-            if (nextActiveJob && nextActiveJob.id !== this.selectedJobId) {
-              this.selectJob.emit(nextActiveJob.id);
+            if (found) {
+              return {
+                ...oldJob,
+                ...found,
+                status: found.status,
+              };
             }
-          }
+
+            return oldJob;
+          });
 
           this.queueJobs.set(updatedList);
 
@@ -190,7 +213,7 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
         },
         error: () => {},
       });
-    }, 2500);
+    }, 2000);
   }
 
   private stopPolling(): void {
