@@ -19,6 +19,10 @@ contextBridge.exposeInMainWorld('bootstrapAPI', {
   checkStatus: () => ipcRenderer.invoke('bootstrap:check-status'),
   activateLicense: (licenseKey: string) =>
     ipcRenderer.invoke('bootstrap:activate-license', licenseKey),
+  checkForUpdates: () => ipcRenderer.invoke('bootstrap:check-update'),
+  downloadUpdate: () => ipcRenderer.invoke('bootstrap:download-update'),
+  installUpdate: () => ipcRenderer.invoke('bootstrap:install-update'),
+  launchApp: () => ipcRenderer.invoke('bootstrap:launch-app'),
   startDownload: () => ipcRenderer.invoke('bootstrap:start-download'),
   openExternal: (url: string) => ipcRenderer.invoke('desktop:open-external', url),
   onProgress: (callback: (data: any) => void) => {

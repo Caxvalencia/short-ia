@@ -345,7 +345,17 @@
       <div class="logo-wrapper">
         <div class="logo-glow"></div>
         <div class="logo-circle">
-          <svg class="logo-svg" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            class="logo-svg"
+            viewBox="0 0 24 24"
+            width="30"
+            height="30"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <polygon points="6 3 20 12 6 21 6 3" fill="#ffffff" stroke="#ffffff"></polygon>
           </svg>
         </div>
@@ -385,10 +395,10 @@
         <a id="get-license-link" class="footer-link">Don't have a license? Get one here</a>
       </div>
 
-      <!-- VIEW 2: DOWNLOADING COMPONENTS -->
+      <!-- VIEW 2: DOWNLOADING COMPONENTS / UPDATES -->
       <div id="view-download" class="view-section">
-        <h1 class="title">Downloading Components...</h1>
-        <p class="subtitle">Preparing rendering engine and video processing tools.</p>
+        <h1 id="download-title" class="title">Checking for updates...</h1>
+        <p id="download-subtitle" class="subtitle">Connecting to release server...</p>
 
         <div class="progress-bar-container">
           <div id="progress-fill" class="progress-bar-fill"></div>
@@ -423,6 +433,8 @@
       const licenseError = document.getElementById('license-error');
       const getLicenseLink = document.getElementById('get-license-link');
 
+      const downloadTitle = document.getElementById('download-title');
+      const downloadSubtitle = document.getElementById('download-subtitle');
       const progressFill = document.getElementById('progress-fill');
       const statusText = document.getElementById('status-text');
       const speedText = document.getElementById('speed-text');
@@ -492,12 +504,72 @@
 
           if (!status.isActivated) {
             switchView('license');
-          } else if (!status.isFfmpegInstalled) {
+          } else {
             switchView('download');
-            startDownloadFlow();
+            await handleStartupFlow(status);
           }
         } catch (err) {
           logToConsole(`[Setup] Error checking status: ${err}`);
+        }
+      }
+
+      // Flujo secuencial: Update Check -> Download Components -> Launch App
+      async function handleStartupFlow(status) {
+        try {
+          downloadTitle.textContent = 'Checking for updates...';
+          downloadSubtitle.textContent = 'Connecting to release server...';
+
+          if (bootstrap.checkForUpdates) {
+            logToConsole('[Setup] Checking for application updates...');
+            const updateResult = await bootstrap.checkForUpdates();
+
+            if (updateResult && updateResult.hasUpdate) {
+              downloadTitle.textContent = 'Updating Short-IA Studio...';
+              downloadSubtitle.textContent = `Downloading version v${updateResult.latestVersion}. Do not close the app.`;
+              logToConsole(`[Setup] Downloading update v${updateResult.latestVersion}...`);
+
+              const dlResult = await bootstrap.downloadUpdate();
+
+              if (dlResult && dlResult.success) {
+                downloadTitle.textContent = 'Update Ready';
+                downloadSubtitle.textContent = 'Restarting application to apply update...';
+
+                logToConsole('[Setup] Restarting app to apply new update...');
+
+                setTimeout(() => {
+                  bootstrap.installUpdate();
+                }, 1200);
+
+                return;
+              } else {
+                logToConsole(
+                  `[Setup] Update download could not complete: ${dlResult?.error || 'Unknown error'}. Continuing...`,
+                );
+              }
+            }
+          }
+
+          // Verificar binarios (FFmpeg)
+          if (!status.isFfmpegInstalled) {
+            downloadTitle.textContent = 'Downloading Components...';
+            downloadSubtitle.textContent = 'Preparing rendering engine and video processing tools.';
+            logToConsole('[Setup] Starting video binary download...');
+            await bootstrap.startDownload();
+          } else {
+            downloadTitle.textContent = 'Starting Short-IA Studio...';
+            downloadSubtitle.textContent = 'Launching application...';
+            logToConsole('[Setup] Environment ready. Launching main window...');
+            setTimeout(async () => {
+              if (bootstrap.launchApp) {
+                await bootstrap.launchApp();
+              }
+            }, 800);
+          }
+        } catch (err) {
+          logToConsole(`[Setup] Flow error: ${err}`);
+          if (bootstrap.launchApp) {
+            await bootstrap.launchApp();
+          }
         }
       }
 
@@ -517,9 +589,10 @@
           const res = await bootstrap.activateLicense(key);
 
           if (res.success) {
-            logToConsole(`[License] Successfully activated! Starting component download.`);
+            logToConsole(`[License] Successfully activated! Checking for updates and components.`);
             switchView('download');
-            startDownloadFlow();
+            const status = await bootstrap.checkStatus();
+            await handleStartupFlow(status);
           } else {
             licenseError.textContent = res.message || 'Invalid license key.';
             licenseError.style.display = 'block';
@@ -535,18 +608,6 @@
           btnSpinner.style.display = 'none';
         }
       });
-
-      async function startDownloadFlow() {
-        try {
-          logToConsole('[Setup] Starting video binary download...');
-
-          await bootstrap.startDownload();
-        } catch (err) {
-          logToConsole(`[Error] Download failed: ${err}`);
-
-          if (statusText) statusText.textContent = 'Download error. Retrying...';
-        }
-      }
 
       init();
     </script>

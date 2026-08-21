@@ -15,6 +15,7 @@ import path from 'path';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
+import { UpdaterService } from './updater.service';
 
 // ── IPC Handler para portapapeles nativo ──
 ipcMain.handle('desktop:copy-to-clipboard', (_event: unknown, text: string) => {
@@ -326,21 +327,8 @@ app.whenReady().then(() => {
   });
 
   createMenu();
-
-  const licenseStatus = LicenseService.getStatus();
-  const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
-
-  console.log('[Electron] Verificación de inicio:', {
-    isActivated: licenseStatus.isActivated,
-    isFfmpegInstalled,
-  });
-
-  if (licenseStatus.isActivated && isFfmpegInstalled) {
-    startBackend();
-    createWindow();
-  } else {
-    createSplashWindow();
-  }
+  // Iniciar siempre mostrando Splash Screen para verificación de licencia, updates y binarios
+  createSplashWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -448,7 +436,7 @@ ipcMain.handle('secure-store-get', (_event: unknown, _key: string, encryptedBase
   return encryptedBase64;
 });
 
-// ── IPC Handlers para Bootstrap y Licencias ──────
+// ── IPC Handlers para Bootstrap, Actualizaciones y Licencias ──────
 ipcMain.handle('bootstrap:check-status', async () => {
   const licenseStatus = LicenseService.getStatus();
   const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
@@ -461,6 +449,35 @@ ipcMain.handle('bootstrap:check-status', async () => {
 
 ipcMain.handle('bootstrap:activate-license', async (_event: unknown, licenseKey: string) => {
   return await LicenseService.verifyAndActivate(licenseKey);
+});
+
+ipcMain.handle('bootstrap:check-update', async () => {
+  return await UpdaterService.checkForUpdates((msg) => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.webContents.send('bootstrap:log', msg);
+    }
+  });
+});
+
+ipcMain.handle('bootstrap:download-update', async () => {
+  return await UpdaterService.downloadUpdate(
+    (progress) => {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.webContents.send('bootstrap:progress', progress);
+      }
+    },
+    (msg) => {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.webContents.send('bootstrap:log', msg);
+      }
+    },
+  );
+});
+
+ipcMain.handle('bootstrap:install-update', () => {
+  UpdaterService.quitAndInstall();
+
+  return { success: true };
 });
 
 ipcMain.handle('bootstrap:start-download', async () => {
@@ -488,4 +505,18 @@ ipcMain.handle('bootstrap:start-download', async () => {
 
     return { success: false, error: errMsg };
   }
+});
+
+ipcMain.handle('bootstrap:launch-app', () => {
+  startBackend();
+
+  setTimeout(() => {
+    createWindow();
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.close();
+      splashWindow = null;
+    }
+  }, 1000);
+
+  return { success: true };
 });
