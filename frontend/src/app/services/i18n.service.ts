@@ -530,7 +530,32 @@ const ES_TRANSLATIONS: Translations = {
     downloadBtn: 'Descargar Video',
     publishYoutube: 'Publicar en YouTube',
     viewGallery: 'Ver Galería',
+
+    errorBannerTitle: 'No se pudo completar la generación del video',
+    errorBannerDesc:
+      'Ocurrió un inconveniente durante el procesamiento. Puedes reintentar la operación o revisar los detalles.',
+    retryJob: 'Reintentar Generación de Video',
+    retrying: 'Reiniciando proceso...',
+    showDetails: 'Ver detalles técnicos',
+    hideDetails: 'Ocultar detalles técnicos',
+    technicalDetails: 'Detalles técnicos',
+
+    errorModelUnavailable:
+      'El modelo de IA seleccionado no está disponible temporalmente o no es soportado. Por favor, verifica la configuración de modelos en Ajustes.',
+    errorQuotaExceeded:
+      'Se ha alcanzado el límite de cuota o solicitudes de tu clave de API. Espera unos momentos antes de reintentar.',
+    errorApiKeyInvalid:
+      'La clave de API no es válida o no está configurada. Por favor, revisa tus credenciales en Configuración.',
+    errorNetwork:
+      'Ocurrió un problema de conexión con el proveedor de IA. Comprueba tu conexión a internet e inténtalo nuevamente.',
+    errorAudioStep: 'No se pudo generar el audio o la locución para las escenas del video.',
+    errorBrollStep: 'Ocurrió un error al buscar o generar las imágenes/clips de apoyo (B-Roll).',
+    errorSubtitlesStep: 'Ocurrió un error al generar y alinear los subtítulos del video.',
+    errorRenderStep:
+      'Ocurrió un error durante la composición y renderizado final del video con FFmpeg.',
+    errorGeneric: 'Ocurrió un error inesperado durante el procesamiento del video.',
   },
+
   scriptEditor: {
     headerTitle: 'Guión y Hub de Edición de Escenas',
     scenes: 'escenas',
@@ -1236,7 +1261,31 @@ const EN_TRANSLATIONS: Translations = {
     downloadBtn: 'Download Video',
     publishYoutube: 'Publish to YouTube',
     viewGallery: 'View Gallery',
+
+    errorBannerTitle: 'Could not complete video generation',
+    errorBannerDesc:
+      'An issue occurred during processing. You can retry the operation or check the details.',
+    retryJob: 'Retry Video Generation',
+    retrying: 'Restarting process...',
+    showDetails: 'View technical details',
+    hideDetails: 'Hide technical details',
+    technicalDetails: 'Technical details',
+
+    errorModelUnavailable:
+      'The selected AI model is temporarily unavailable or unsupported. Please check model settings in Settings.',
+    errorQuotaExceeded:
+      'API quota or rate limit exceeded. Please wait a few moments before retrying.',
+    errorApiKeyInvalid:
+      'API key is invalid or not configured. Please check your credentials in Settings.',
+    errorNetwork:
+      'Connection issue with the AI provider. Please check your internet connection and try again.',
+    errorAudioStep: 'Failed to generate voice and audio for video scenes.',
+    errorBrollStep: 'An error occurred while fetching or generating B-Roll clips/images.',
+    errorSubtitlesStep: 'An error occurred while aligning and generating video subtitles.',
+    errorRenderStep: 'An error occurred during final video composition and rendering with FFmpeg.',
+    errorGeneric: 'An unexpected error occurred during video processing.',
   },
+
   scriptEditor: {
     headerTitle: 'Script & Scene Editing Hub',
     scenes: 'scenes',
@@ -1946,7 +1995,32 @@ const PT_TRANSLATIONS: Translations = {
     downloadBtn: 'Baixar Vídeo',
     publishYoutube: 'Publicar no YouTube',
     viewGallery: 'Ver Galeria',
+
+    errorBannerTitle: 'Não foi possível concluir a geração do vídeo',
+    errorBannerDesc:
+      'Ocorreu um problema durante o processamento. Você pode tentar novamente ou verificar os detalhes.',
+    retryJob: 'Tentar Novamente Geração de Vídeo',
+    retrying: 'Reiniciando processo...',
+    showDetails: 'Ver detalhes técnicos',
+    hideDetails: 'Ocultar detalhes técnicos',
+    technicalDetails: 'Detalhes técnicos',
+
+    errorModelUnavailable:
+      'O modelo de IA selecionado está temporariamente indisponível ou não é suportado. Por favor, verifique as configurações do modelo em Ajustes.',
+    errorQuotaExceeded:
+      'O limite de cota ou requisições da API foi atingido. Aguarde alguns instantes antes de tentar novamente.',
+    errorApiKeyInvalid:
+      'A chave de API é inválida ou não está configurada. Por favor, verifique suas credenciais em Configurações.',
+    errorNetwork:
+      'Problema de conexão com o provedor de IA. Verifique sua conexão com a internet e tente novamente.',
+    errorAudioStep: 'Não foi possível gerar o áudio ou a locução para as cenas do vídeo.',
+    errorBrollStep: 'Ocorreu um erro ao buscar ou gerar as imagens/clipes de apoio (B-Roll).',
+    errorSubtitlesStep: 'Ocorreu um erro ao gerar e alinhar as legendas do vídeo.',
+    errorRenderStep:
+      'Ocorreu um erro durante a composição e renderização final do vídeo com FFmpeg.',
+    errorGeneric: 'Ocorreu um erro inesperado durante o processamento do vídeo.',
   },
+
   scriptEditor: {
     headerTitle: 'Roteiro e Central de Edição de Cenas',
     scenes: 'cenas',

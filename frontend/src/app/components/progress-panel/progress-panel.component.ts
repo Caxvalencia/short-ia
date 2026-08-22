@@ -13,7 +13,10 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  AlertTriangle,
   Check,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   Download,
   FileText,
@@ -28,6 +31,7 @@ import {
   Youtube,
   Zap,
 } from 'lucide-angular';
+
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 
@@ -256,24 +260,64 @@ import { JobService } from '../../services/job.service';
           </div>
         }
 
-        <!-- Error y Opción de Reintentar -->
+        <!-- Error y Opción de Reintentar Amigable -->
         @if (status === 'failed') {
-          <div
-            style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius-sm); padding: 16px; color: #ef4444;"
-          >
+          <div class="error-banner-container">
+            <div class="error-banner-header">
+              <div class="error-icon-box">
+                <lucide-icon [img]="AlertTriangleIcon" size="22"></lucide-icon>
+              </div>
+
+              <div class="error-header-content">
+                <h4 class="error-title">{{ i18n.t('progress.errorBannerTitle') }}</h4>
+                <p class="error-description">{{ getUserFriendlyErrorMessage(errorMsg) }}</p>
+              </div>
+            </div>
+
             @if (errorMsg) {
-              <div style="margin-bottom: 12px;"><strong>Error:</strong> {{ errorMsg }}</div>
+              <div class="error-tech-accordion">
+                <button
+                  type="button"
+                  class="btn-tech-toggle"
+                  (click)="showTechnicalDetails = !showTechnicalDetails"
+                >
+                  <span>
+                    {{
+                      showTechnicalDetails
+                        ? i18n.t('progress.hideDetails')
+                        : i18n.t('progress.showDetails')
+                    }}
+                  </span>
+
+                  <lucide-icon
+                    [img]="showTechnicalDetails ? ChevronUpIcon : ChevronDownIcon"
+                    size="14"
+                  ></lucide-icon>
+                </button>
+
+                @if (showTechnicalDetails) {
+                  <div class="tech-details-box">
+                    <span class="tech-details-label"
+                      >{{ i18n.t('progress.technicalDetails') }}:</span
+                    >
+                    <pre class="tech-details-pre">{{ errorMsg }}</pre>
+                  </div>
+                }
+              </div>
             }
 
-            <button
-              class="btn-primary"
-              (click)="onRetryJob()"
-              [disabled]="retrying"
-              style="background: linear-gradient(135deg, #ef4444, #dc2626); border: none; padding: 10px 18px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(239,68,68,0.3);"
-            >
-              <lucide-icon [img]="RefreshIcon" size="16"></lucide-icon>
-              {{ retrying ? 'Reiniciando...' : 'Reintentar Generación de Video' }}
-            </button>
+            <div class="error-actions">
+              <button class="btn-primary btn-retry" (click)="onRetryJob()" [disabled]="retrying">
+                <lucide-icon
+                  [img]="RefreshIcon"
+                  size="16"
+                  [class.spin-icon]="retrying"
+                ></lucide-icon>
+                <span>{{
+                  retrying ? i18n.t('progress.retrying') : i18n.t('progress.retryJob')
+                }}</span>
+              </button>
+            </div>
           </div>
         }
       </div>
@@ -432,6 +476,192 @@ import { JobService } from '../../services/job.service';
         );
         animation: line-flow 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
       }
+
+      .error-banner-container {
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-top: 16px;
+        box-shadow: 0 4px 20px rgba(239, 68, 68, 0.08);
+        animation: fadeIn 0.3s ease-out;
+      }
+
+      .error-banner-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      .error-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #ef4444;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .error-header-content {
+        flex: 1;
+      }
+
+      .error-title {
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #ef4444;
+        margin: 0 0 6px 0;
+      }
+
+      .error-description {
+        font-size: 0.88rem;
+        color: var(--text-primary);
+        line-height: 1.45;
+        margin: 0;
+      }
+
+      .error-tech-accordion {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(239, 68, 68, 0.15);
+      }
+
+      .btn-tech-toggle {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        padding: 4px 0;
+        transition: color 0.2s;
+
+        &:hover {
+          color: var(--text-primary);
+        }
+      }
+
+      .tech-details-box {
+        margin-top: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: 6px;
+        padding: 10px 12px;
+      }
+
+      .tech-details-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #ef4444;
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .tech-details-pre {
+        margin: 0;
+        font-family: monospace;
+        font-size: 0.75rem;
+        color: #fca5a5;
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+
+      .error-actions {
+        margin-top: 16px;
+      }
+
+      .btn-retry {
+        background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+        border: none !important;
+        padding: 10px 20px !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35) !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+
+        &:hover:not(:disabled) {
+          transform: translateY(-1px);
+          box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5) !important;
+        }
+
+        &:disabled {
+          opacity: 0.7;
+          cursor: not-allowed !important;
+        }
+      }
+
+      .spin-icon {
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      :host-context([data-theme='light']) {
+        .error-banner-container {
+          background: #fef2f2;
+          border-color: #fecaca;
+          box-shadow: 0 4px 20px rgba(239, 68, 68, 0.06);
+        }
+
+        .error-icon-box {
+          background: #fee2e2;
+          border-color: #fca5a5;
+        }
+
+        .error-title {
+          color: #dc2626;
+        }
+
+        .error-description {
+          color: #1f2937;
+        }
+
+        .error-tech-accordion {
+          border-top-color: #fee2e2;
+        }
+
+        .btn-tech-toggle {
+          color: #6b7280;
+
+          &:hover {
+            color: #111827;
+          }
+        }
+
+        .tech-details-box {
+          background: #ffffff;
+          border-color: #fecaca;
+        }
+
+        .tech-details-label {
+          color: #dc2626;
+        }
+
+        .tech-details-pre {
+          color: #991b1b;
+        }
+      }
     `,
   ],
 })
@@ -444,6 +674,9 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   YoutubeIcon = Youtube;
   FilmIcon = Film;
   RefreshIcon = RefreshCw;
+  AlertTriangleIcon = AlertTriangle;
+  ChevronDownIcon = ChevronDown;
+  ChevronUpIcon = ChevronUp;
 
   i18n = inject(I18nService);
 
@@ -459,6 +692,109 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   errorMsg = '';
   logs: any[] = [];
   retrying = false;
+  showTechnicalDetails = false;
+
+  getUserFriendlyErrorMessage(raw: string): string {
+    if (!raw) {
+      return this.i18n.t('progress.errorGeneric');
+    }
+
+    const lower = raw.toLowerCase();
+
+    // 1. Modelo no encontrado / no soportado
+    if (
+      lower.includes('404') ||
+      lower.includes('not found') ||
+      lower.includes('is not found for api version') ||
+      lower.includes('is not supported for generatecontent') ||
+      (lower.includes('model') && lower.includes('supported'))
+    ) {
+      return this.i18n.t('progress.errorModelUnavailable');
+    }
+
+    // 2. Límite de cuota / Rate limit
+    if (
+      lower.includes('429') ||
+      lower.includes('quota') ||
+      lower.includes('rate limit') ||
+      lower.includes('too many requests') ||
+      lower.includes('resource exhausted')
+    ) {
+      return this.i18n.t('progress.errorQuotaExceeded');
+    }
+
+    // 3. Clave de API inválida / no configurada
+    if (
+      lower.includes('401') ||
+      lower.includes('403') ||
+      lower.includes('api_key') ||
+      lower.includes('api key') ||
+      lower.includes('unauthorized') ||
+      lower.includes('forbidden') ||
+      lower.includes('no está configurada') ||
+      lower.includes('not configured')
+    ) {
+      return this.i18n.t('progress.errorApiKeyInvalid');
+    }
+
+    // 4. Conexión de red / Timeout
+    if (
+      lower.includes('enotfound') ||
+      lower.includes('etimedout') ||
+      lower.includes('econnrefused') ||
+      lower.includes('fetch failed') ||
+      lower.includes('network') ||
+      lower.includes('timeout')
+    ) {
+      return this.i18n.t('progress.errorNetwork');
+    }
+
+    // 5. Paso 2 - Generación de Audio / TTS
+    if (
+      lower.includes('paso 2') ||
+      lower.includes('audio') ||
+      lower.includes('tts') ||
+      lower.includes('speech') ||
+      lower.includes('elevenlabs')
+    ) {
+      return this.i18n.t('progress.errorAudioStep');
+    }
+
+    // 6. Paso 3 - B-Roll / Visuales
+    if (
+      lower.includes('paso 3') ||
+      lower.includes('b-roll') ||
+      lower.includes('broll') ||
+      lower.includes('pexels') ||
+      lower.includes('pixabay') ||
+      lower.includes('imagen')
+    ) {
+      return this.i18n.t('progress.errorBrollStep');
+    }
+
+    // 7. Paso 4 - Subtítulos / Whisper
+    if (
+      lower.includes('paso 4') ||
+      lower.includes('subtítulo') ||
+      lower.includes('subtitle') ||
+      lower.includes('whisper')
+    ) {
+      return this.i18n.t('progress.errorSubtitlesStep');
+    }
+
+    // 8. Paso 5/6 - Preproceso / Render FFmpeg
+    if (
+      lower.includes('paso 5') ||
+      lower.includes('paso 6') ||
+      lower.includes('render') ||
+      lower.includes('ffmpeg') ||
+      lower.includes('composition')
+    ) {
+      return this.i18n.t('progress.errorRenderStep');
+    }
+
+    return this.i18n.t('progress.errorGeneric');
+  }
 
   onRetryJob() {
     if (!this.jobId || this.retrying) {
