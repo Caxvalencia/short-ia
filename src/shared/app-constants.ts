@@ -167,6 +167,13 @@ export enum OpenAITtsVoices {
   ONYX = 'onyx',
   NOVA = 'nova',
   SHIMMER = 'shimmer',
+  ASH = 'ash',
+  BALLAD = 'ballad',
+  CORAL = 'coral',
+  SAGE = 'sage',
+  VERSE = 'verse',
+  MARIN = 'marin',
+  CEDAR = 'cedar',
 }
 
 export enum ElevenLabsDefaultVoices {
@@ -179,6 +186,22 @@ export enum ElevenLabsDefaultVoices {
   ARNOLD = 'VR6AewLTigWG4xVJgXi7',
   ADAM = 'pNInz6obpgDQGcFmaJgB',
   SAM = 'yoZ06a61x3lmErQVoT5t',
+  BRIAN = 'nPczCjzI2devNBz1zQrb',
+  DANIEL = 'onwK4e9ZLuTAKqWW03F9',
+  LIAM = 'TX3LPaxmHKxFdv7VOQHJ',
+  CHARLOTTE = 'XB0fDUnXU5powFXDhCwa',
+  ALICE = 'Xb7hH8MSUJpSbSDYk0k2',
+  MATILDA = 'XrExE9yKIg1WjnnlVkGX',
+  GEORGE = 'JBFqnCBsd6RMkjVDRZzb',
+  CALLUM = 'N2lVS1w4EtoT3dr4eOWO',
+  CHARLIE = 'IKne3meq5aSn9XLyUdCD',
+  CHRIS = 'iP95p4xoKVk53GoZ742B',
+  ERIC = 'cjVigY5qzO86Huf0OWal',
+  JESSICA = 'cgSgspJ2msm6clMCkdW9',
+  LAURA = 'FGY2WhTYpPnrIDTdsKH5',
+  LILY = 'pFZP5JQG7iQjIQuC4Bku',
+  RIVER = 'SAz9YHcvj6GT2YYXdXww',
+  WILL = 'bIHbv24MWmeRgasZH58o',
 }
 
 export const DEFAULT_OPENAI_MODEL = OpenAIModels.GPT_4O_MINI;

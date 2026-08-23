@@ -305,6 +305,22 @@ export function getElevenLabsVoiceOptions(): SelectOption[] {
     { key: ElevenLabsDefaultVoices.ARNOLD, label: 'Arnold (Masculino Resonante)' },
     { key: ElevenLabsDefaultVoices.ADAM, label: 'Adam (Masculino Estándar)' },
     { key: ElevenLabsDefaultVoices.SAM, label: 'Sam (Masculino Dinámico)' },
+    { key: ElevenLabsDefaultVoices.BRIAN, label: 'Brian (Masculino Profundo y Natural)' },
+    { key: ElevenLabsDefaultVoices.DANIEL, label: 'Daniel (Masculino Británico Elegante)' },
+    { key: ElevenLabsDefaultVoices.LIAM, label: 'Liam (Masculino Joven y Energético)' },
+    { key: ElevenLabsDefaultVoices.CHARLOTTE, label: 'Charlotte (Femenina Seductora y Clara)' },
+    { key: ElevenLabsDefaultVoices.ALICE, label: 'Alice (Femenina Confiable y Educativa)' },
+    { key: ElevenLabsDefaultVoices.MATILDA, label: 'Matilda (Femenina Cálida y Amigable)' },
+    { key: ElevenLabsDefaultVoices.GEORGE, label: 'George (Masculino Cálido)' },
+    { key: ElevenLabsDefaultVoices.CALLUM, label: 'Callum (Masculino Intenso)' },
+    { key: ElevenLabsDefaultVoices.CHARLIE, label: 'Charlie (Masculino Australiano Casual)' },
+    { key: ElevenLabsDefaultVoices.CHRIS, label: 'Chris (Masculino Casual)' },
+    { key: ElevenLabsDefaultVoices.ERIC, label: 'Eric (Masculino Medio y Confiable)' },
+    { key: ElevenLabsDefaultVoices.JESSICA, label: 'Jessica (Femenina Expresiva)' },
+    { key: ElevenLabsDefaultVoices.LAURA, label: 'Laura (Femenina Jovial)' },
+    { key: ElevenLabsDefaultVoices.LILY, label: 'Lily (Femenina Suave y Narrativa)' },
+    { key: ElevenLabsDefaultVoices.RIVER, label: 'River (Neutra / Expresiva)' },
+    { key: ElevenLabsDefaultVoices.WILL, label: 'Will (Masculino Optimista)' },
   ];
 }
 
@@ -330,6 +346,13 @@ export function getOpenAiTtsVoiceOptions(): SelectOption[] {
     { key: OpenAITtsVoices.ONYX, label: 'Onyx (Masculina Profunda)' },
     { key: OpenAITtsVoices.NOVA, label: 'Nova (Femenina Enérgica)' },
     { key: OpenAITtsVoices.SHIMMER, label: 'Shimmer (Femenina Expresiva)' },
+    { key: OpenAITtsVoices.ASH, label: 'Ash (Clara y Precisa)' },
+    { key: OpenAITtsVoices.BALLAD, label: 'Ballad (Melódica y Fluida)' },
+    { key: OpenAITtsVoices.CORAL, label: 'Coral (Cálida y Amigable)' },
+    { key: OpenAITtsVoices.SAGE, label: 'Sage (Calmada y Reflexiva)' },
+    { key: OpenAITtsVoices.VERSE, label: 'Verse (Versátil y Expresiva)' },
+    { key: OpenAITtsVoices.MARIN, label: 'Marin (Fresca y Natural)' },
+    { key: OpenAITtsVoices.CEDAR, label: 'Cedar (Suave y Envolvente)' },
   ];
 }
 
