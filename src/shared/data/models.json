@@ -1,0 +1,294 @@
+{
+  "llm": {
+    "gemini": [
+      {
+        "id": "gemini-2.5-flash",
+        "label": "Gemini 2.5 Flash",
+        "i18nKey": "createJob.geminiFlashDesc",
+        "description": "Recommended / Fast & Cost-Effective",
+        "isRecommended": true,
+        "isDefault": true
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "label": "Gemini 2.5 Pro",
+        "i18nKey": "createJob.geminiProDesc",
+        "description": "High Quality & Deep Reasoning"
+      },
+      {
+        "id": "gemini-2.5-flash-lite",
+        "label": "Gemini 2.5 Flash Lite",
+        "i18nKey": "createJob.geminiFlashLiteDesc",
+        "description": "Ultra Low Latency & Economical"
+      },
+      {
+        "id": "gemini-3.7-flash",
+        "label": "Gemini 3.7 Flash",
+        "i18nKey": "createJob.geminiFlash37Desc",
+        "description": "Hybrid Reasoning Flagship"
+      },
+      {
+        "id": "gemini-3.6-flash",
+        "label": "Gemini 3.6 Flash",
+        "i18nKey": "createJob.geminiFlash36Desc",
+        "description": "Flash 3.6 Generation"
+      },
+      {
+        "id": "gemini-3.5-flash",
+        "label": "Gemini 3.5 Flash",
+        "i18nKey": "createJob.geminiFlash35Desc",
+        "description": "Flash 3.5 Generation"
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "label": "Gemini 3.5 Flash Lite",
+        "i18nKey": "createJob.geminiFlashLite35Desc",
+        "description": "Flash Lite 3.5 Generation"
+      },
+      {
+        "id": "gemini-3.1-pro-preview",
+        "label": "Gemini 3.1 Pro Preview",
+        "i18nKey": "createJob.geminiPro31Desc",
+        "description": "Pro Preview 3.1"
+      }
+    ],
+    "openai": [
+      {
+        "id": "gpt-4o-mini",
+        "label": "GPT-4o Mini",
+        "i18nKey": "createJob.openaiGpt4oMiniDesc",
+        "description": "Recommended / Fast & Cost-Effective",
+        "isRecommended": true,
+        "isDefault": true
+      },
+      {
+        "id": "gpt-4o",
+        "label": "GPT-4o",
+        "i18nKey": "createJob.openaiGpt4oDesc",
+        "description": "Maximum Intelligence / Multimodal Flagship"
+      },
+      {
+        "id": "o3-mini",
+        "label": "o3-mini",
+        "i18nKey": "createJob.openaiO3MiniDesc",
+        "description": "STEM & Logical Reasoning"
+      },
+      {
+        "id": "chatgpt-4o-latest",
+        "label": "ChatGPT-4o Latest",
+        "i18nKey": "createJob.openaiChatGpt4oLatestDesc",
+        "description": "Dynamic ChatGPT-4o Snapshot"
+      }
+    ],
+    "openrouter": [
+      {
+        "id": "",
+        "label": "Default (Global Config)",
+        "i18nKey": "createJob.openrouterDefault",
+        "description": "Uses global setting"
+      },
+      {
+        "id": "google/gemini-2.5-flash-lite",
+        "label": "Google Gemini 2.5 Flash Lite",
+        "i18nKey": "createJob.openrouterFlashLiteDesc",
+        "description": "Recommended / Fast & Low Cost",
+        "isRecommended": true
+      },
+      {
+        "id": "google/gemini-2.5-flash",
+        "label": "Google Gemini 2.5 Flash",
+        "i18nKey": "createJob.openrouterGeminiFlashDesc",
+        "description": "Fast & High Accuracy"
+      },
+      {
+        "id": "google/gemini-2.5-pro",
+        "label": "Google Gemini 2.5 Pro",
+        "i18nKey": "createJob.openrouterGeminiProDesc",
+        "description": "Deep Reasoning"
+      },
+      {
+        "id": "google/gemini-3.7-flash",
+        "label": "Google Gemini 3.7 Flash",
+        "i18nKey": "createJob.openrouterGeminiFlash37Desc",
+        "description": "Next-Gen Reasoning"
+      },
+      {
+        "id": "deepseek/deepseek-v4-flash-0731",
+        "label": "DeepSeek V4 Flash",
+        "i18nKey": "createJob.openrouterDeepseekV4Desc",
+        "description": "Ultra Low Cost & High Performance"
+      },
+      {
+        "id": "deepseek/deepseek-chat",
+        "label": "DeepSeek Chat (V3)",
+        "i18nKey": "createJob.openrouterDeepseekV3Desc",
+        "description": "Economical Chat Model"
+      },
+      {
+        "id": "deepseek/deepseek-r1",
+        "label": "DeepSeek R1",
+        "i18nKey": "createJob.openrouterDeepseekR1Desc",
+        "description": "Open Weights Reasoning"
+      },
+      {
+        "id": "anthropic/claude-3.7-sonnet",
+        "label": "Claude 3.7 Sonnet",
+        "i18nKey": "createJob.openrouterClaude37Desc",
+        "description": "Hybrid Reasoning"
+      },
+      {
+        "id": "anthropic/claude-3.5-sonnet",
+        "label": "Claude 3.5 Sonnet",
+        "i18nKey": "createJob.openrouterClaude35Desc",
+        "description": "Industry Standard Analysis"
+      },
+      {
+        "id": "meta-llama/llama-3.3-70b-instruct",
+        "label": "Meta Llama 3.3 70B Instruct",
+        "i18nKey": "createJob.openrouterLlamaDesc",
+        "description": "Open Source Leader"
+      },
+      {
+        "id": "qwen/qwen-2.5-72b-instruct",
+        "label": "Qwen 2.5 72B Instruct",
+        "i18nKey": "createJob.openrouterQwenDesc",
+        "description": "Multilingual & Coding"
+      },
+      {
+        "id": "openai/gpt-4o-mini",
+        "label": "OpenAI GPT-4o Mini",
+        "i18nKey": "createJob.openrouterGpt4oMiniDesc",
+        "description": "Cost Efficient"
+      },
+      {
+        "id": "openai/gpt-4o",
+        "label": "OpenAI GPT-4o",
+        "i18nKey": "createJob.openrouterGpt4oDesc",
+        "description": "Multimodal Intelligence"
+      },
+      {
+        "id": "openai/o3-mini",
+        "label": "OpenAI o3-mini",
+        "i18nKey": "createJob.openrouterO3MiniDesc",
+        "description": "Reasoning Model"
+      },
+      {
+        "id": "custom",
+        "label": "Custom Model...",
+        "i18nKey": "settings.providers.llmCustomModel",
+        "description": "Specify custom OpenRouter slug"
+      }
+    ]
+  },
+  "tts": {
+    "gemini": [
+      {
+        "id": "gemini-3.1-flash-tts-preview",
+        "label": "Gemini 3.1 Flash TTS Preview",
+        "i18nKey": "createJob.geminiTtsPreview"
+      },
+      {
+        "id": "gemini-2.5-flash-preview-tts",
+        "label": "Gemini 2.5 Flash TTS",
+        "i18nKey": "createJob.geminiTtsFlash",
+        "isDefault": true
+      },
+      {
+        "id": "gemini-2.5-pro-preview-tts",
+        "label": "Gemini 2.5 Pro TTS",
+        "i18nKey": "createJob.geminiTtsPro"
+      }
+    ],
+    "elevenlabs": [
+      {
+        "id": "eleven_flash_v2_5",
+        "label": "Eleven Flash V2.5",
+        "i18nKey": "createJob.elevenFlash",
+        "description": "Ultra Fast & Low Cost",
+        "isRecommended": true
+      },
+      {
+        "id": "eleven_v3",
+        "label": "Eleven V3",
+        "i18nKey": "createJob.elevenV3",
+        "description": "Hyperrealistic Flagship (70+ languages)"
+      },
+      {
+        "id": "eleven_multilingual_v2",
+        "label": "Multilingual V2",
+        "i18nKey": "createJob.elevenMultilingual",
+        "isDefault": true
+      },
+      {
+        "id": "eleven_turbo_v2_5",
+        "label": "Eleven Turbo V2.5",
+        "i18nKey": "createJob.elevenTurbo",
+        "description": "Legacy"
+      }
+    ],
+    "openai": [
+      {
+        "id": "tts-1",
+        "label": "TTS-1",
+        "i18nKey": "createJob.openaiTtsStandard",
+        "description": "Standard - Fast & Economical",
+        "isDefault": true
+      },
+      {
+        "id": "tts-1-hd",
+        "label": "TTS-1-HD",
+        "i18nKey": "createJob.openaiTtsHd",
+        "description": "High Fidelity"
+      },
+      {
+        "id": "gpt-4o-mini-tts",
+        "label": "GPT-4o Mini TTS",
+        "i18nKey": "createJob.openaiTtsGpt4oMini",
+        "description": "Expressive & Steerable"
+      }
+    ]
+  },
+  "image": {
+    "gemini": [
+      {
+        "id": "gemini-3.1-flash-image",
+        "label": "Gemini 3.1 Flash Image",
+        "description": "Recommended",
+        "isRecommended": true,
+        "isDefault": true
+      },
+      {
+        "id": "gemini-3-pro-image",
+        "label": "Gemini 3 Pro Image",
+        "description": "High Definition"
+      },
+      {
+        "id": "gemini-3.1-flash-lite-image",
+        "label": "Gemini 3.1 Flash Lite Image",
+        "description": "Low Latency"
+      },
+      {
+        "id": "imagen-3.0-fast-generate-001",
+        "label": "Google Imagen 3.0 Fast",
+        "description": "Fast Generation"
+      },
+      {
+        "id": "gemini-2.5-flash-image",
+        "label": "Gemini 2.5 Flash Image"
+      }
+    ],
+    "openai": [
+      {
+        "id": "dall-e-3",
+        "label": "DALL-E 3",
+        "description": "High Definition HD",
+        "isDefault": true
+      },
+      {
+        "id": "dall-e-2",
+        "label": "DALL-E 2",
+        "description": "Standard"
+      }
+    ]
+  }
+}

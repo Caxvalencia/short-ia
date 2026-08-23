@@ -1,0 +1,111 @@
+{
+  "gemini": [
+    {
+      "id": "Sadaltager",
+      "label": "Sadaltager — Knowledgeable / Informative",
+      "description": "Knowledgeable",
+      "isDefault": true
+    },
+    { "id": "Zephyr", "label": "Zephyr — Bright / Clear", "description": "Bright" },
+    { "id": "Puck", "label": "Puck — Upbeat / Dynamic", "description": "Upbeat" },
+    { "id": "Charon", "label": "Charon — Informative / Calm", "description": "Informative" },
+    { "id": "Kore", "label": "Kore — Firm / Confident", "description": "Firm" },
+    { "id": "Fenrir", "label": "Fenrir — Excitable / Intense", "description": "Excitable" },
+    { "id": "Aoede", "label": "Aoede — Breezy / Soft", "description": "Breezy" },
+    { "id": "Leda", "label": "Leda — Youthful / Fresh", "description": "Youthful" },
+    { "id": "Orus", "label": "Orus — Firm / Deep", "description": "Firm Deep" },
+    { "id": "Pulcherrima", "label": "Pulcherrima — Forward / Energetic", "description": "Forward" },
+    { "id": "Schedar", "label": "Schedar — Even / Neutral", "description": "Even" },
+    { "id": "Gacrux", "label": "Gacrux — Mature / Deep", "description": "Mature" },
+    { "id": "Achernar", "label": "Achernar — Soft / Warm", "description": "Soft" },
+    { "id": "Achird", "label": "Achird — Friendly / Approachable", "description": "Friendly" },
+    { "id": "Algenib", "label": "Algenib — Resonant", "description": "Resonant" },
+    { "id": "Algieba", "label": "Algieba — Smooth / Fluid", "description": "Smooth" },
+    { "id": "Alnilam", "label": "Alnilam — Authoritative", "description": "Authoritative" },
+    { "id": "Autonoe", "label": "Autonoe — Gentle", "description": "Gentle" },
+    { "id": "Callirrhoe", "label": "Callirrhoe — Melodic", "description": "Melodic" },
+    { "id": "Despina", "label": "Despina — Clear / Precise", "description": "Clear" },
+    { "id": "Enceladus", "label": "Enceladus — Deep", "description": "Deep" },
+    { "id": "Erinome", "label": "Erinome — Narrative", "description": "Narrative" },
+    { "id": "Iapetus", "label": "Iapetus — Serious / Solemn", "description": "Solemn" },
+    { "id": "Laomedeia", "label": "Laomedeia — Elegant", "description": "Elegant" },
+    { "id": "Rasalgethi", "label": "Rasalgethi — Bold", "description": "Bold" },
+    { "id": "Sadachbia", "label": "Sadachbia — Calm", "description": "Calm" },
+    { "id": "Sulafat", "label": "Sulafat — Warm", "description": "Warm" },
+    { "id": "Umbriel", "label": "Umbriel — Expressive", "description": "Expressive" },
+    { "id": "Vindemiatrix", "label": "Vindemiatrix — Bright", "description": "Bright" },
+    { "id": "Zubenelgenubi", "label": "Zubenelgenubi — Rich / Immersive", "description": "Rich" }
+  ],
+  "elevenlabs": [
+    {
+      "id": "21m00Tcm4TlvDq8ikWAM",
+      "name": "Rachel",
+      "label": "Rachel (Female - Professional)",
+      "isDefault": true
+    },
+    { "id": "AZnzlk1XvdvUeBnXmlld", "name": "Domi", "label": "Domi (Female - Energetic)" },
+    { "id": "EXAVITQu4vr4xnSDxMaL", "name": "Bella", "label": "Bella (Female - Soft)" },
+    { "id": "ErXwobaYiN019PkySvjV", "name": "Antoni", "label": "Antoni (Male - Young)" },
+    { "id": "MF3mGyEYCl7XYWbV9V6O", "name": "Elli", "label": "Elli (Female - Narrative)" },
+    { "id": "TxGEqnScnAW6rJJIhmI5", "name": "Josh", "label": "Josh (Male - Deep)" },
+    { "id": "VR6AewLTigWG4xVJgXi7", "name": "Arnold", "label": "Arnold (Male - Resonant)" },
+    { "id": "pNInz6obpgDQGcFmaJgB", "name": "Adam", "label": "Adam (Male - Standard)" },
+    { "id": "yoZ06a61x3lmErQVoT5t", "name": "Sam", "label": "Sam (Male - Dynamic)" },
+    { "id": "nPczCjzI2devNBz1zQrb", "name": "Brian", "label": "Brian (Male - Deep & Natural)" },
+    { "id": "onwK4e9ZLuTAKqWW03F9", "name": "Daniel", "label": "Daniel (Male - British Elegant)" },
+    { "id": "TX3LPaxmHKxFdv7VOQHJ", "name": "Liam", "label": "Liam (Male - Young & Energetic)" },
+    {
+      "id": "XB0fDUnXU5powFXDhCwa",
+      "name": "Charlotte",
+      "label": "Charlotte (Female - Seductive & Clear)"
+    },
+    {
+      "id": "Xb7hH8MSUJpSbSDYk0k2",
+      "name": "Alice",
+      "label": "Alice (Female - Confident & Educational)"
+    },
+    {
+      "id": "XrExE9yKIg1WjnnlVkGX",
+      "name": "Matilda",
+      "label": "Matilda (Female - Warm & Friendly)"
+    },
+    { "id": "JBFqnCBsd6RMkjVDRZzb", "name": "George", "label": "George (Male - Warm)" },
+    { "id": "N2lVS1w4EtoT3dr4eOWO", "name": "Callum", "label": "Callum (Male - Intense)" },
+    {
+      "id": "IKne3meq5aSn9XLyUdCD",
+      "name": "Charlie",
+      "label": "Charlie (Male - Australian Casual)"
+    },
+    { "id": "iP95p4xoKVk53GoZ742B", "name": "Chris", "label": "Chris (Male - Casual)" },
+    { "id": "cjVigY5qzO86Huf0OWal", "name": "Eric", "label": "Eric (Male - Mid & Reliable)" },
+    { "id": "cgSgspJ2msm6clMCkdW9", "name": "Jessica", "label": "Jessica (Female - Expressive)" },
+    { "id": "FGY2WhTYpPnrIDTdsKH5", "name": "Laura", "label": "Laura (Female - Upbeat)" },
+    { "id": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily", "label": "Lily (Female - Soft & Narrative)" },
+    { "id": "SAz9YHcvj6GT2YYXdXww", "name": "River", "label": "River (Neutral - Expressive)" },
+    { "id": "bIHbv24MWmeRgasZH58o", "name": "Will", "label": "Will (Male - Optimistic)" }
+  ],
+  "openai": [
+    {
+      "id": "alloy",
+      "label": "Alloy (Neutral & Balanced)",
+      "description": "Neutral",
+      "isDefault": true
+    },
+    { "id": "echo", "label": "Echo (Male - Warm)", "description": "Warm Male" },
+    { "id": "fable", "label": "Fable (Narrative & Versatile)", "description": "Versatile" },
+    { "id": "onyx", "label": "Onyx (Male - Deep)", "description": "Deep Male" },
+    { "id": "nova", "label": "Nova (Female - Energetic)", "description": "Energetic Female" },
+    {
+      "id": "shimmer",
+      "label": "Shimmer (Female - Expressive)",
+      "description": "Expressive Female"
+    },
+    { "id": "ash", "label": "Ash (Clear & Precise)", "description": "Clear" },
+    { "id": "ballad", "label": "Ballad (Melodic & Smooth)", "description": "Melodic" },
+    { "id": "coral", "label": "Coral (Warm & Friendly)", "description": "Friendly" },
+    { "id": "sage", "label": "Sage (Calm & Thoughtful)", "description": "Calm" },
+    { "id": "verse", "label": "Verse (Versatile & Dynamic)", "description": "Dynamic" },
+    { "id": "marin", "label": "Marin (Fresh & Coastal)", "description": "Fresh" },
+    { "id": "cedar", "label": "Cedar (Gentle & Flowing)", "description": "Gentle" }
+  ]
+}
