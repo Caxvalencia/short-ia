@@ -1,3 +1,5 @@
+import { i18nBackend } from '@i18n';
+import { OpenAITtsModel, OpenAITtsVoice } from '@short-ia/shared';
 import * as fs from 'fs';
 import OpenAI from 'openai';
 import * as path from 'path';
@@ -19,36 +21,44 @@ export class OpenAITTSService implements ITTSService {
       this.openai = new OpenAI({ apiKey });
     }
 
-    this.model = overrideModel ?? config.OPENAI_TTS_MODEL ?? 'tts-1';
-    this.voice = config.OPENAI_TTS_VOICE ?? 'alloy';
+    this.model = overrideModel ?? config.OPENAI_TTS_MODEL ?? OpenAITtsModel.TTS_1;
+    this.voice = config.OPENAI_TTS_VOICE ?? OpenAITtsVoice.ALLOY;
   }
 
-  async generateAudio(text: string, sceneId: number, jobId: string): Promise<AudioResult> {
+  async generateAudio(
+    text: string,
+    sceneId: number,
+    jobId: string,
+    voiceName?: string,
+  ): Promise<AudioResult> {
     if (!this.openai) {
-      throw new Error(
-        'OPENAI_API_KEY no está configurada o es inválida para generar audio con OpenAI TTS.',
-      );
+      throw new Error(i18nBackend.t('openaiTts.noApiKey'));
     }
 
+    const selectedVoice = voiceName ?? this.voice;
     const tempDir = getTempDir();
     const audioDir = path.resolve(tempDir, jobId, 'audio');
     await fs.promises.mkdir(audioDir, { recursive: true });
     const outputPath = path.join(audioDir, `scene_${sceneId}.mp3`);
 
     logger.info(
-      `[OpenAITTS] Generando audio con modelo "${this.model}" y voz "${this.voice}" para escena ${sceneId}...`,
+      i18nBackend.t('openaiTts.generating', {
+        model: this.model,
+        voice: selectedVoice,
+        sceneId,
+      }),
     );
 
     const mp3 = await this.openai.audio.speech.create({
       model: this.model as any,
-      voice: this.voice as any,
+      voice: selectedVoice as any,
       input: text,
     });
 
     const buffer = Buffer.from(await mp3.arrayBuffer());
     await fs.promises.writeFile(outputPath, buffer);
 
-    logger.info(`[OpenAITTS] Audio generado exitosamente: ${outputPath}`);
+    logger.info(i18nBackend.t('openaiTts.success', { path: outputPath }));
 
     return {
       scene_id: sceneId,

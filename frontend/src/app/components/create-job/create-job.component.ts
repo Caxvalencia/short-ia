@@ -12,12 +12,12 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   AppLanguage,
-  ElevenLabsModels,
-  GeminiModels,
-  GeminiTtsModels,
-  OpenAIModels,
-  OpenAITtsModels,
-  OpenRouterModels,
+  ElevenLabsModel,
+  GeminiTextModel,
+  GeminiTtsModel,
+  OpenAITextModel,
+  OpenAITtsModel,
+  OpenRouterTextModel,
   Provider,
   VideoLanguage,
 } from '@short-ia/shared';
@@ -104,12 +104,12 @@ export class CreateJobComponent implements OnInit {
   serverConfig = signal<any>({});
 
   Provider = Provider;
-  GeminiModels = GeminiModels;
-  OpenAIModels = OpenAIModels;
-  OpenRouterModels = OpenRouterModels;
-  GeminiTtsModels = GeminiTtsModels;
-  ElevenLabsModels = ElevenLabsModels;
-  OpenAITtsModels = OpenAITtsModels;
+  GeminiModels = GeminiTextModel;
+  OpenAIModels = OpenAITextModel;
+  OpenRouterModels = OpenRouterTextModel;
+  GeminiTtsModels = GeminiTtsModel;
+  ElevenLabsModels = ElevenLabsModel;
+  OpenAITtsModels = OpenAITtsModel;
 
   ZapIcon = Zap;
   SettingsIcon = Settings;
@@ -141,15 +141,15 @@ export class CreateJobComponent implements OnInit {
   topic = '';
   webSearch = true;
   llmProvider = '';
-  geminiModel: string = GeminiModels.FLASH_2_5;
-  openaiModel: string = OpenAIModels.GPT_4O_MINI;
+  geminiModel: string = GeminiTextModel.FLASH_2_5;
+  openaiModel: string = OpenAITextModel.GPT_4O_MINI;
   openrouterModel = '';
   tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
-  geminiTtsModel: string = GeminiTtsModels.FLASH_TTS_2_5;
-  elevenlabsModel: string = ElevenLabsModels.MULTILINGUAL_V2;
-  openaiTtsModel: string = OpenAITtsModels.TTS_1;
+  geminiTtsModel: string = GeminiTtsModel.FLASH_TTS_2_5;
+  elevenlabsModel: string = ElevenLabsModel.MULTILINGUAL_V2;
+  openaiTtsModel: string = OpenAITtsModel.TTS_1;
 
   geminiVoice: string = CREATE_JOB_DEFAULTS.geminiVoice;
   elevenlabsVoice: string = CREATE_JOB_DEFAULTS.elevenlabsVoice;
@@ -646,7 +646,7 @@ export class CreateJobComponent implements OnInit {
       [Provider.GEMINI]: this.geminiModel,
       [Provider.OPENAI]: this.openaiModel,
       [Provider.OPENROUTER]:
-        this.openrouterModel && this.openrouterModel !== OpenRouterModels.CUSTOM
+        this.openrouterModel && this.openrouterModel !== OpenRouterTextModel.CUSTOM
           ? this.openrouterModel
           : undefined,
     }[this.llmProvider];

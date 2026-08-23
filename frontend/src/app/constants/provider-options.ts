@@ -1,15 +1,15 @@
 import {
   AppLanguage,
-  ElevenLabsDefaultVoices,
-  ElevenLabsModels,
-  GeminiImageModels,
-  GeminiModels,
-  GeminiTtsModels,
-  OpenAIImageModels,
-  OpenAIModels,
-  OpenAITtsModels,
-  OpenAITtsVoices,
-  OpenRouterModels,
+  ElevenLabsVoice,
+  ElevenLabsModel,
+  GeminiImageModel,
+  GeminiTextModel,
+  GeminiTtsModel,
+  OpenAIImageModel,
+  OpenAITextModel,
+  OpenAITtsModel,
+  OpenAITtsVoice,
+  OpenRouterTextModel,
   Provider,
   VideoLanguage,
 } from '@short-ia/shared';
@@ -37,19 +37,19 @@ export const PRESET_OPENROUTER_MODELS: string[] = [
 
 export const CREATE_JOB_DEFAULTS = {
   llmProvider: '',
-  geminiModel: GeminiModels.FLASH_2_5,
-  openaiModel: OpenAIModels.GPT_4O_MINI,
+  geminiModel: GeminiTextModel.FLASH_2_5,
+  openaiModel: OpenAITextModel.GPT_4O_MINI,
   openrouterModel: '',
   tone: 'entretenido',
   language: VideoLanguage.ENGLISH,
   ttsProvider: '',
-  geminiTtsModel: GeminiTtsModels.FLASH_TTS_2_5,
-  elevenlabsModel: ElevenLabsModels.MULTILINGUAL_V2,
+  geminiTtsModel: GeminiTtsModel.FLASH_TTS_2_5,
+  elevenlabsModel: ElevenLabsModel.MULTILINGUAL_V2,
 
-  openaiTtsModel: OpenAITtsModels.TTS_1,
+  openaiTtsModel: OpenAITtsModel.TTS_1,
   geminiVoice: 'Sadaltager',
-  elevenlabsVoice: ElevenLabsDefaultVoices.RACHEL,
-  openaiVoice: OpenAITtsVoices.ALLOY,
+  elevenlabsVoice: ElevenLabsVoice.RACHEL,
+  openaiVoice: OpenAITtsVoice.ALLOY,
   voice: 'Sadaltager',
   voiceStyle: 'happy',
   voiceInstructions: '',
@@ -116,43 +116,43 @@ export function getSettingsLlmProviderOptions(): SelectOption[] {
 export function getGeminiModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
-      { key: GeminiModels.FLASH_3_6, label: 'Gemini 3.6 Flash' },
-      { key: GeminiModels.FLASH_3_5, label: 'Gemini 3.5 Flash' },
-      { key: GeminiModels.FLASH_LITE_3_5, label: 'Gemini 3.5 Flash Lite' },
-      { key: GeminiModels.PRO_3_1_PREVIEW, label: 'Gemini 3.1 Pro Preview' },
-      { key: GeminiModels.FLASH_2_5, label: 'Gemini 2.5 Flash' },
-      { key: GeminiModels.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite' },
-      { key: GeminiModels.PRO_2_5, label: 'Gemini 2.5 Pro' },
+      { key: GeminiTextModel.FLASH_3_6, label: 'Gemini 3.6 Flash' },
+      { key: GeminiTextModel.FLASH_3_5, label: 'Gemini 3.5 Flash' },
+      { key: GeminiTextModel.FLASH_LITE_3_5, label: 'Gemini 3.5 Flash Lite' },
+      { key: GeminiTextModel.PRO_3_1_PREVIEW, label: 'Gemini 3.1 Pro Preview' },
+      { key: GeminiTextModel.FLASH_2_5, label: 'Gemini 2.5 Flash' },
+      { key: GeminiTextModel.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite' },
+      { key: GeminiTextModel.PRO_2_5, label: 'Gemini 2.5 Pro' },
     ];
   }
 
   return [
     {
-      key: GeminiModels.FLASH_3_6,
+      key: GeminiTextModel.FLASH_3_6,
       label: `Gemini 3.6 Flash (${i18n.t('createJob.geminiFlash36Desc')})`,
     },
     {
-      key: GeminiModels.FLASH_3_5,
+      key: GeminiTextModel.FLASH_3_5,
       label: `Gemini 3.5 Flash (${i18n.t('createJob.geminiFlash35Desc')})`,
     },
     {
-      key: GeminiModels.FLASH_LITE_3_5,
+      key: GeminiTextModel.FLASH_LITE_3_5,
       label: `Gemini 3.5 Flash Lite (${i18n.t('createJob.geminiFlashLite35Desc')})`,
     },
     {
-      key: GeminiModels.PRO_3_1_PREVIEW,
+      key: GeminiTextModel.PRO_3_1_PREVIEW,
       label: `Gemini 3.1 Pro Preview (${i18n.t('createJob.geminiPro31Desc')})`,
     },
     {
-      key: GeminiModels.FLASH_2_5,
+      key: GeminiTextModel.FLASH_2_5,
       label: `Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc')})`,
     },
     {
-      key: GeminiModels.FLASH_LITE_2_5,
+      key: GeminiTextModel.FLASH_LITE_2_5,
       label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc')})`,
     },
     {
-      key: GeminiModels.PRO_2_5,
+      key: GeminiTextModel.PRO_2_5,
       label: `Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc')})`,
     },
   ];
@@ -162,25 +162,25 @@ export function getOpenAIModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
       {
-        key: OpenAIModels.GPT_4O_MINI,
+        key: OpenAITextModel.GPT_4O_MINI,
         label: 'GPT-4o Mini (Recomendado / Rápido)',
       },
-      { key: OpenAIModels.GPT_4O, label: 'GPT-4o (Máxima Inteligencia)' },
-      { key: OpenAIModels.O3_MINI, label: 'o3-mini (Razonamiento Lógico)' },
+      { key: OpenAITextModel.GPT_4O, label: 'GPT-4o (Máxima Inteligencia)' },
+      { key: OpenAITextModel.O3_MINI, label: 'o3-mini (Razonamiento Lógico)' },
     ];
   }
 
   return [
     {
-      key: OpenAIModels.GPT_4O_MINI,
+      key: OpenAITextModel.GPT_4O_MINI,
       label: `GPT-4o Mini (${i18n.t('createJob.openaiGpt4oMiniDesc') || 'Recomendado / Rápido'})`,
     },
     {
-      key: OpenAIModels.GPT_4O,
+      key: OpenAITextModel.GPT_4O,
       label: `GPT-4o (${i18n.t('createJob.openaiGpt4oDesc') || 'Máxima Inteligencia'})`,
     },
     {
-      key: OpenAIModels.O3_MINI,
+      key: OpenAITextModel.O3_MINI,
       label: `o3-mini (${i18n.t('createJob.openaiO3MiniDesc') || 'Razonamiento Lógico'})`,
     },
   ];
@@ -191,27 +191,27 @@ export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
     return [
       { key: '', label: 'Por defecto (Configuración)' },
       {
-        key: OpenRouterModels.GEMINI_FLASH_LITE,
+        key: OpenRouterTextModel.GEMINI_FLASH_LITE,
         label: 'Google Gemini 2.5 Flash Lite (Recomendado)',
       },
-      { key: OpenRouterModels.DEEPSEEK_V3, label: 'DeepSeek V4 Flash (Económico)' },
+      { key: OpenRouterTextModel.DEEPSEEK_V3, label: 'DeepSeek V4 Flash (Económico)' },
       { key: 'google/gemini-2.5-pro', label: 'Google Gemini 2.5 Pro' },
-      { key: OpenRouterModels.DEEPSEEK_R1, label: 'DeepSeek R1 (Razonamiento)' },
-      { key: OpenRouterModels.LLAMA_3_3_70B, label: 'Meta Llama 3.3 70B Instruct' },
-      { key: OpenRouterModels.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
-      { key: OpenRouterModels.GPT_4O, label: 'OpenAI GPT-4o' },
-      { key: OpenRouterModels.CUSTOM, label: 'Otro modelo personalizado...' },
+      { key: OpenRouterTextModel.DEEPSEEK_R1, label: 'DeepSeek R1 (Razonamiento)' },
+      { key: OpenRouterTextModel.LLAMA_3_3_70B, label: 'Meta Llama 3.3 70B Instruct' },
+      { key: OpenRouterTextModel.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
+      { key: OpenRouterTextModel.GPT_4O, label: 'OpenAI GPT-4o' },
+      { key: OpenRouterTextModel.CUSTOM, label: 'Otro modelo personalizado...' },
     ];
   }
 
   return [
     { key: '', label: i18n.t('createJob.openrouterDefault') },
     {
-      key: OpenRouterModels.GEMINI_FLASH_LITE,
+      key: OpenRouterTextModel.GEMINI_FLASH_LITE,
       label: `Google Gemini 2.5 Flash Lite (${i18n.t('createJob.openrouterFlashLiteDesc') || 'Recomendado'})`,
     },
     {
-      key: OpenRouterModels.DEEPSEEK_V3,
+      key: OpenRouterTextModel.DEEPSEEK_V3,
       label: `DeepSeek V4 Flash (${i18n.t('createJob.openrouterDeepseekV3Desc') || 'Económico'})`,
     },
     {
@@ -219,17 +219,17 @@ export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
       label: 'Google Gemini 2.5 Pro',
     },
     {
-      key: OpenRouterModels.DEEPSEEK_R1,
+      key: OpenRouterTextModel.DEEPSEEK_R1,
       label: `DeepSeek R1 (${i18n.t('createJob.openrouterDeepseekR1Desc') || 'Razonamiento'})`,
     },
     {
-      key: OpenRouterModels.LLAMA_3_3_70B,
+      key: OpenRouterTextModel.LLAMA_3_3_70B,
       label: `Meta Llama 3.3 70B Instruct (${i18n.t('createJob.openrouterLlamaDesc') || 'Llama'})`,
     },
-    { key: OpenRouterModels.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
-    { key: OpenRouterModels.GPT_4O, label: 'OpenAI GPT-4o' },
+    { key: OpenRouterTextModel.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
+    { key: OpenRouterTextModel.GPT_4O, label: 'OpenAI GPT-4o' },
     {
-      key: OpenRouterModels.CUSTOM,
+      key: OpenRouterTextModel.CUSTOM,
       label: i18n.t('settings.providers.llmCustomModel') || 'Otro modelo personalizado...',
     },
   ];
@@ -255,15 +255,15 @@ export function getSettingsTtsProviderOptions(): SelectOption[] {
 export function getGeminiTtsModelOptions(i18n: I18nService): SelectOption[] {
   return [
     {
-      key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW,
+      key: GeminiTtsModel.FLASH_TTS_3_1_PREVIEW,
       label: i18n.t('createJob.geminiTtsPreview') || 'Gemini 3.1 Flash TTS Preview',
     },
     {
-      key: GeminiTtsModels.FLASH_TTS_2_5,
+      key: GeminiTtsModel.FLASH_TTS_2_5,
       label: i18n.t('createJob.geminiTtsFlash') || 'Gemini 2.5 Flash TTS',
     },
     {
-      key: GeminiTtsModels.PRO_TTS_2_5,
+      key: GeminiTtsModel.PRO_TTS_2_5,
       label: i18n.t('createJob.geminiTtsPro') || 'Gemini 2.5 Pro TTS',
     },
   ];
@@ -272,94 +272,110 @@ export function getGeminiTtsModelOptions(i18n: I18nService): SelectOption[] {
 export function getElevenLabsModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
-      { key: ElevenLabsModels.MULTILINGUAL_V2, label: 'Multilingual V2' },
-      { key: ElevenLabsModels.FLASH_V2_5, label: 'Eleven Flash V2.5' },
-      { key: ElevenLabsModels.TURBO_V2_5, label: 'Eleven Turbo V2.5' },
+      { key: ElevenLabsModel.FLASH_V2_5, label: 'Eleven Flash V2.5 (Rápido y económico)' },
+      { key: ElevenLabsModel.V3, label: 'Eleven V3 (Flagship hiperrealista - 70+ idiomas)' },
+      { key: ElevenLabsModel.MULTILINGUAL_V2, label: 'Multilingual V2 (Estándar)' },
+      { key: ElevenLabsModel.TURBO_V2_5, label: 'Eleven Turbo V2.5 (Legacy)' },
     ];
   }
 
   return [
     {
-      key: ElevenLabsModels.MULTILINGUAL_V2,
-      label: i18n.t('createJob.elevenMultilingual') || 'Multilingual V2',
+      key: ElevenLabsModel.FLASH_V2_5,
+      label: i18n.t('createJob.elevenFlash') || 'Eleven Flash V2.5 (Rápido y económico)',
     },
     {
-      key: ElevenLabsModels.FLASH_V2_5,
-      label: i18n.t('createJob.elevenFlash') || 'Eleven Flash V2.5',
+      key: ElevenLabsModel.V3,
+      label: i18n.t('createJob.elevenV3') || 'Eleven V3 (Flagship hiperrealista - 70+ idiomas)',
     },
     {
-      key: ElevenLabsModels.TURBO_V2_5,
-      label: i18n.t('createJob.elevenTurbo') || 'Eleven Turbo V2.5',
+      key: ElevenLabsModel.MULTILINGUAL_V2,
+      label: i18n.t('createJob.elevenMultilingual') || 'Multilingual V2 (Estándar)',
+    },
+    {
+      key: ElevenLabsModel.TURBO_V2_5,
+      label: i18n.t('createJob.elevenTurbo') || 'Eleven Turbo V2.5 (Legacy)',
     },
   ];
 }
 
 export function getElevenLabsVoiceOptions(): SelectOption[] {
   return [
-    { key: ElevenLabsDefaultVoices.RACHEL, label: 'Rachel (Femenina Profesional)' },
-    { key: ElevenLabsDefaultVoices.DOMI, label: 'Domi (Femenina Enérgica)' },
-    { key: ElevenLabsDefaultVoices.BELLA, label: 'Bella (Femenina Suave)' },
-    { key: ElevenLabsDefaultVoices.ANTONI, label: 'Antoni (Masculino Joven)' },
-    { key: ElevenLabsDefaultVoices.ELLI, label: 'Elli (Femenina Narrativa)' },
-    { key: ElevenLabsDefaultVoices.JOSH, label: 'Josh (Masculino Profundo)' },
-    { key: ElevenLabsDefaultVoices.ARNOLD, label: 'Arnold (Masculino Resonante)' },
-    { key: ElevenLabsDefaultVoices.ADAM, label: 'Adam (Masculino Estándar)' },
-    { key: ElevenLabsDefaultVoices.SAM, label: 'Sam (Masculino Dinámico)' },
-    { key: ElevenLabsDefaultVoices.BRIAN, label: 'Brian (Masculino Profundo y Natural)' },
-    { key: ElevenLabsDefaultVoices.DANIEL, label: 'Daniel (Masculino Británico Elegante)' },
-    { key: ElevenLabsDefaultVoices.LIAM, label: 'Liam (Masculino Joven y Energético)' },
-    { key: ElevenLabsDefaultVoices.CHARLOTTE, label: 'Charlotte (Femenina Seductora y Clara)' },
-    { key: ElevenLabsDefaultVoices.ALICE, label: 'Alice (Femenina Confiable y Educativa)' },
-    { key: ElevenLabsDefaultVoices.MATILDA, label: 'Matilda (Femenina Cálida y Amigable)' },
-    { key: ElevenLabsDefaultVoices.GEORGE, label: 'George (Masculino Cálido)' },
-    { key: ElevenLabsDefaultVoices.CALLUM, label: 'Callum (Masculino Intenso)' },
-    { key: ElevenLabsDefaultVoices.CHARLIE, label: 'Charlie (Masculino Australiano Casual)' },
-    { key: ElevenLabsDefaultVoices.CHRIS, label: 'Chris (Masculino Casual)' },
-    { key: ElevenLabsDefaultVoices.ERIC, label: 'Eric (Masculino Medio y Confiable)' },
-    { key: ElevenLabsDefaultVoices.JESSICA, label: 'Jessica (Femenina Expresiva)' },
-    { key: ElevenLabsDefaultVoices.LAURA, label: 'Laura (Femenina Jovial)' },
-    { key: ElevenLabsDefaultVoices.LILY, label: 'Lily (Femenina Suave y Narrativa)' },
-    { key: ElevenLabsDefaultVoices.RIVER, label: 'River (Neutra / Expresiva)' },
-    { key: ElevenLabsDefaultVoices.WILL, label: 'Will (Masculino Optimista)' },
+    { key: ElevenLabsVoice.RACHEL, label: 'Rachel (Femenina Profesional)' },
+    { key: ElevenLabsVoice.DOMI, label: 'Domi (Femenina Enérgica)' },
+    { key: ElevenLabsVoice.BELLA, label: 'Bella (Femenina Suave)' },
+    { key: ElevenLabsVoice.ANTONI, label: 'Antoni (Masculino Joven)' },
+    { key: ElevenLabsVoice.ELLI, label: 'Elli (Femenina Narrativa)' },
+    { key: ElevenLabsVoice.JOSH, label: 'Josh (Masculino Profundo)' },
+    { key: ElevenLabsVoice.ARNOLD, label: 'Arnold (Masculino Resonante)' },
+    { key: ElevenLabsVoice.ADAM, label: 'Adam (Masculino Estándar)' },
+    { key: ElevenLabsVoice.SAM, label: 'Sam (Masculino Dinámico)' },
+    { key: ElevenLabsVoice.BRIAN, label: 'Brian (Masculino Profundo y Natural)' },
+    { key: ElevenLabsVoice.DANIEL, label: 'Daniel (Masculino Británico Elegante)' },
+    { key: ElevenLabsVoice.LIAM, label: 'Liam (Masculino Joven y Energético)' },
+    { key: ElevenLabsVoice.CHARLOTTE, label: 'Charlotte (Femenina Seductora y Clara)' },
+    { key: ElevenLabsVoice.ALICE, label: 'Alice (Femenina Confiable y Educativa)' },
+    { key: ElevenLabsVoice.MATILDA, label: 'Matilda (Femenina Cálida y Amigable)' },
+    { key: ElevenLabsVoice.GEORGE, label: 'George (Masculino Cálido)' },
+    { key: ElevenLabsVoice.CALLUM, label: 'Callum (Masculino Intenso)' },
+    { key: ElevenLabsVoice.CHARLIE, label: 'Charlie (Masculino Australiano Casual)' },
+    { key: ElevenLabsVoice.CHRIS, label: 'Chris (Masculino Casual)' },
+    { key: ElevenLabsVoice.ERIC, label: 'Eric (Masculino Medio y Confiable)' },
+    { key: ElevenLabsVoice.JESSICA, label: 'Jessica (Femenina Expresiva)' },
+    { key: ElevenLabsVoice.LAURA, label: 'Laura (Femenina Jovial)' },
+    { key: ElevenLabsVoice.LILY, label: 'Lily (Femenina Suave y Narrativa)' },
+    { key: ElevenLabsVoice.RIVER, label: 'River (Neutra / Expresiva)' },
+    { key: ElevenLabsVoice.WILL, label: 'Will (Masculino Optimista)' },
   ];
 }
 
 export function getOpenAiTtsModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
-      { key: OpenAITtsModels.TTS_1, label: 'TTS-1' },
-      { key: OpenAITtsModels.TTS_1_HD, label: 'TTS-1-HD' },
+      { key: OpenAITtsModel.TTS_1, label: 'TTS-1 (Estándar - Rápido y económico)' },
+      { key: OpenAITtsModel.TTS_1_HD, label: 'TTS-1-HD (Alta fidelidad)' },
+      { key: OpenAITtsModel.GPT_4O_MINI_TTS, label: 'GPT-4o Mini TTS (Expresivo y dinámico)' },
     ];
   }
 
   return [
-    { key: OpenAITtsModels.TTS_1, label: i18n.t('createJob.openaiTtsStandard') || 'TTS-1' },
-    { key: OpenAITtsModels.TTS_1_HD, label: i18n.t('createJob.openaiTtsHd') || 'TTS-1-HD' },
+    {
+      key: OpenAITtsModel.TTS_1,
+      label: i18n.t('createJob.openaiTtsStandard') || 'TTS-1 (Estándar - Rápido y económico)',
+    },
+    {
+      key: OpenAITtsModel.TTS_1_HD,
+      label: i18n.t('createJob.openaiTtsHd') || 'TTS-1-HD (Alta fidelidad)',
+    },
+    {
+      key: OpenAITtsModel.GPT_4O_MINI_TTS,
+      label: i18n.t('createJob.openaiTtsGpt4oMini') || 'GPT-4o Mini TTS (Expresivo y dinámico)',
+    },
   ];
 }
 
 export function getOpenAiTtsVoiceOptions(): SelectOption[] {
   return [
-    { key: OpenAITtsVoices.ALLOY, label: 'Alloy (Neutra / Equilibrada)' },
-    { key: OpenAITtsVoices.ECHO, label: 'Echo (Masculina Cálida)' },
-    { key: OpenAITtsVoices.FABLE, label: 'Fable (Narrativa Versátil)' },
-    { key: OpenAITtsVoices.ONYX, label: 'Onyx (Masculina Profunda)' },
-    { key: OpenAITtsVoices.NOVA, label: 'Nova (Femenina Enérgica)' },
-    { key: OpenAITtsVoices.SHIMMER, label: 'Shimmer (Femenina Expresiva)' },
-    { key: OpenAITtsVoices.ASH, label: 'Ash (Clara y Precisa)' },
-    { key: OpenAITtsVoices.BALLAD, label: 'Ballad (Melódica y Fluida)' },
-    { key: OpenAITtsVoices.CORAL, label: 'Coral (Cálida y Amigable)' },
-    { key: OpenAITtsVoices.SAGE, label: 'Sage (Calmada y Reflexiva)' },
-    { key: OpenAITtsVoices.VERSE, label: 'Verse (Versátil y Expresiva)' },
-    { key: OpenAITtsVoices.MARIN, label: 'Marin (Fresca y Natural)' },
-    { key: OpenAITtsVoices.CEDAR, label: 'Cedar (Suave y Envolvente)' },
+    { key: OpenAITtsVoice.ALLOY, label: 'Alloy (Neutra / Equilibrada)' },
+    { key: OpenAITtsVoice.ECHO, label: 'Echo (Masculina Cálida)' },
+    { key: OpenAITtsVoice.FABLE, label: 'Fable (Narrativa Versátil)' },
+    { key: OpenAITtsVoice.ONYX, label: 'Onyx (Masculina Profunda)' },
+    { key: OpenAITtsVoice.NOVA, label: 'Nova (Femenina Enérgica)' },
+    { key: OpenAITtsVoice.SHIMMER, label: 'Shimmer (Femenina Expresiva)' },
+    { key: OpenAITtsVoice.ASH, label: 'Ash (Clara y Precisa)' },
+    { key: OpenAITtsVoice.BALLAD, label: 'Ballad (Melódica y Fluida)' },
+    { key: OpenAITtsVoice.CORAL, label: 'Coral (Cálida y Amigable)' },
+    { key: OpenAITtsVoice.SAGE, label: 'Sage (Calmada y Reflexiva)' },
+    { key: OpenAITtsVoice.VERSE, label: 'Verse (Versátil y Expresiva)' },
+    { key: OpenAITtsVoice.MARIN, label: 'Marin (Fresca y Natural)' },
+    { key: OpenAITtsVoice.CEDAR, label: 'Cedar (Suave y Envolvente)' },
   ];
 }
 
 export function getOpenAiImageModelOptions(): SelectOption[] {
   return [
-    { key: OpenAIImageModels.DALL_E_3, label: 'DALL-E 3 (Alta Definición HD)' },
-    { key: OpenAIImageModels.DALL_E_2, label: 'DALL-E 2 (Estándar)' },
+    { key: OpenAIImageModel.DALL_E_3, label: 'DALL-E 3 (Alta Definición HD)' },
+    { key: OpenAIImageModel.DALL_E_2, label: 'DALL-E 2 (Estándar)' },
   ];
 }
 
@@ -415,14 +431,14 @@ export function getSettingsImageProviderOptions(): SelectOption[] {
 
 export function getGeminiImageModelOptions(): SelectOption[] {
   return [
-    { key: GeminiImageModels.FLASH_IMAGE_3_1, label: 'Gemini 3.1 Flash Image (Recomendado)' },
-    { key: GeminiImageModels.PRO_IMAGE_3, label: 'Gemini 3 Pro Image (Alta Definición)' },
+    { key: GeminiImageModel.FLASH_IMAGE_3_1, label: 'Gemini 3.1 Flash Image (Recomendado)' },
+    { key: GeminiImageModel.PRO_IMAGE_3, label: 'Gemini 3 Pro Image (Alta Definición)' },
     {
-      key: GeminiImageModels.FLASH_LITE_IMAGE_3_1,
+      key: GeminiImageModel.FLASH_LITE_IMAGE_3_1,
       label: 'Gemini 3.1 Flash Lite Image (Baja Latencia)',
     },
-    { key: GeminiImageModels.IMAGEN_3_FAST, label: 'Google Imagen 3.0 Fast (Rápido)' },
-    { key: GeminiImageModels.FLASH_IMAGE_2_5, label: 'Gemini 2.5 Flash Image' },
+    { key: GeminiImageModel.IMAGEN_3_FAST, label: 'Google Imagen 3.0 Fast (Rápido)' },
+    { key: GeminiImageModel.FLASH_IMAGE_2_5, label: 'Gemini 2.5 Flash Image' },
   ];
 }
 

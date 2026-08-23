@@ -39,7 +39,7 @@ export enum Provider {
   LOCAL = 'local',
 }
 
-export enum GeminiModels {
+export enum GeminiTextModel {
   FLASH_3_6 = 'gemini-3.6-flash',
   FLASH_3_5 = 'gemini-3.5-flash',
   FLASH_LITE_3_5 = 'gemini-3.5-flash-lite',
@@ -49,13 +49,13 @@ export enum GeminiModels {
   PRO_2_5 = 'gemini-2.5-pro',
 }
 
-export enum OpenAIModels {
+export enum OpenAITextModel {
   GPT_4O_MINI = 'gpt-4o-mini',
   GPT_4O = 'gpt-4o',
   O3_MINI = 'o3-mini',
 }
 
-export enum OpenRouterModels {
+export enum OpenRouterTextModel {
   GEMINI_FLASH_3_5 = 'google/gemini-3.5-flash',
   GEMINI_FLASH_LITE = 'google/gemini-2.5-flash-lite',
   DEEPSEEK_V3 = 'deepseek/deepseek-v3',
@@ -66,13 +66,13 @@ export enum OpenRouterModels {
   CUSTOM = 'custom',
 }
 
-export enum GeminiTtsModels {
+export enum GeminiTtsModel {
   FLASH_TTS_3_1_PREVIEW = 'gemini-3.1-flash-tts-preview',
   FLASH_TTS_2_5 = 'gemini-2.5-flash-preview-tts',
   PRO_TTS_2_5 = 'gemini-2.5-pro-preview-tts',
 }
 
-export enum GeminiImageModels {
+export enum GeminiImageModel {
   FLASH_IMAGE_3_1 = 'gemini-3.1-flash-image',
   PRO_IMAGE_3 = 'gemini-3-pro-image',
   FLASH_LITE_IMAGE_3_1 = 'gemini-3.1-flash-lite-image',
@@ -80,15 +80,17 @@ export enum GeminiImageModels {
   FLASH_IMAGE_2_5 = 'gemini-2.5-flash-image',
 }
 
-export enum ElevenLabsModels {
+export enum ElevenLabsModel {
+  V3 = 'eleven_v3',
   MULTILINGUAL_V2 = 'eleven_multilingual_v2',
   FLASH_V2_5 = 'eleven_flash_v2_5',
   TURBO_V2_5 = 'eleven_turbo_v2_5',
 }
 
-export enum OpenAITtsModels {
+export enum OpenAITtsModel {
   TTS_1 = 'tts-1',
   TTS_1_HD = 'tts-1-hd',
+  GPT_4O_MINI_TTS = 'gpt-4o-mini-tts',
 }
 
 export const SUPPORTED_LANGUAGES: AppLanguage[] = [
@@ -155,12 +157,12 @@ export const DEFAULT_LLM_PROVIDER: LLMProviderOption = LLMProviderOption.GEMINI;
 export const DEFAULT_TTS_PROVIDER: TTSProviderOption = TTSProviderOption.GEMINI;
 export const DEFAULT_IMAGE_PROVIDER: ImageProviderOption = ImageProviderOption.PEXELS;
 
-export enum OpenAIImageModels {
+export enum OpenAIImageModel {
   DALL_E_3 = 'dall-e-3',
   DALL_E_2 = 'dall-e-2',
 }
 
-export enum OpenAITtsVoices {
+export enum OpenAITtsVoice {
   ALLOY = 'alloy',
   ECHO = 'echo',
   FABLE = 'fable',
@@ -176,7 +178,7 @@ export enum OpenAITtsVoices {
   CEDAR = 'cedar',
 }
 
-export enum ElevenLabsDefaultVoices {
+export enum ElevenLabsVoice {
   RACHEL = '21m00Tcm4TlvDq8ikWAM',
   DOMI = 'AZnzlk1XvdvUeBnXmlld',
   BELLA = 'EXAVITQu4vr4xnSDxMaL',
@@ -204,20 +206,20 @@ export enum ElevenLabsDefaultVoices {
   WILL = 'bIHbv24MWmeRgasZH58o',
 }
 
-export const DEFAULT_OPENAI_MODEL = OpenAIModels.GPT_4O_MINI;
-export const DEFAULT_OPENAI_TTS_MODEL = OpenAITtsModels.TTS_1;
-export const DEFAULT_OPENAI_TTS_VOICE = OpenAITtsVoices.ALLOY;
-export const DEFAULT_OPENAI_IMAGE_MODEL = OpenAIImageModels.DALL_E_3;
+export const DEFAULT_OPENAI_MODEL = OpenAITextModel.GPT_4O_MINI;
+export const DEFAULT_OPENAI_TTS_MODEL = OpenAITtsModel.TTS_1;
+export const DEFAULT_OPENAI_TTS_VOICE = OpenAITtsVoice.ALLOY;
+export const DEFAULT_OPENAI_IMAGE_MODEL = OpenAIImageModel.DALL_E_3;
 
-export const DEFAULT_ELEVENLABS_MODEL_ID = ElevenLabsModels.MULTILINGUAL_V2;
-export const DEFAULT_ELEVENLABS_VOICE_ID = ElevenLabsDefaultVoices.RACHEL;
+export const DEFAULT_ELEVENLABS_MODEL_ID = ElevenLabsModel.MULTILINGUAL_V2;
+export const DEFAULT_ELEVENLABS_VOICE_ID = ElevenLabsVoice.RACHEL;
 
-export const DEFAULT_GEMINI_TEXT_MODEL = GeminiModels.FLASH_2_5;
-export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModels.FLASH_TTS_2_5;
-export const DEFAULT_GEMINI_IMAGE_MODEL = GeminiImageModels.FLASH_IMAGE_3_1;
+export const DEFAULT_GEMINI_TEXT_MODEL = GeminiTextModel.FLASH_2_5;
+export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_2_5;
+export const DEFAULT_GEMINI_IMAGE_MODEL = GeminiImageModel.FLASH_IMAGE_3_1;
 
 export const DEFAULT_GEMINI_TTS_VOICE = 'Puck';
-export const DEFAULT_OPEN_ROUTER_MODEL = OpenRouterModels.GEMINI_FLASH_LITE;
+export const DEFAULT_OPEN_ROUTER_MODEL = OpenRouterTextModel.GEMINI_FLASH_LITE;
 
 /**
  * Claves de Configuración Global del Sistema (System Settings & App Config)

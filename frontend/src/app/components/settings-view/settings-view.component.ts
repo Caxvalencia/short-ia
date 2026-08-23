@@ -45,7 +45,7 @@ import { ToastService } from '../../services/toast.service';
 import {
   AppLanguage,
   AppTheme,
-  GeminiTtsModels,
+  GeminiTtsModel,
   KeyConnectionStatus,
   KeyStatus,
   Provider,
@@ -437,7 +437,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         }
 
         if (!this.config.GEMINI_TTS_MODEL) {
-          this.config.GEMINI_TTS_MODEL = GeminiTtsModels.FLASH_TTS_2_5;
+          this.config.GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_2_5;
         }
 
         this.keyStatusMap.set(this.providerStatus.statusMap());

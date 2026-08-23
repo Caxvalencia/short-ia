@@ -1,3 +1,5 @@
+import { i18nBackend } from '@i18n';
+import { ElevenLabsVoice, ElevenLabsModel } from '@short-ia/shared';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -11,7 +13,7 @@ export class ElevenLabsService implements ITTSService {
   private modelId: string;
   private voiceId: string;
 
-  constructor() {
+  constructor(overrideModel?: string) {
     const config = configService.getConfig();
     const key = config.ELEVENLABS_API_KEY;
 
@@ -19,25 +21,36 @@ export class ElevenLabsService implements ITTSService {
       this.apiKey = key;
     }
 
-    this.modelId = config.ELEVENLABS_MODEL_ID;
-    this.voiceId = config.ELEVENLABS_VOICE_ID;
+    this.modelId = overrideModel ?? config.ELEVENLABS_MODEL_ID ?? ElevenLabsModel.FLASH_V2_5;
+    this.voiceId = config.ELEVENLABS_VOICE_ID ?? ElevenLabsVoice.RACHEL;
   }
 
-  async generateAudio(text: string, sceneId: number, jobId: string): Promise<AudioResult> {
+  async generateAudio(
+    text: string,
+    sceneId: number,
+    jobId: string,
+    voiceName?: string,
+  ): Promise<AudioResult> {
     if (!this.apiKey) {
-      throw new Error('ELEVENLABS_API_KEY no está configurada para generar audio con ElevenLabs.');
+      throw new Error(i18nBackend.t('elevenlabs.noApiKey'));
     }
 
+    const selectedVoiceId = voiceName ?? this.voiceId;
     const tempDir = getTempDir();
     const audioDir = path.resolve(tempDir, jobId, 'audio');
     await fs.promises.mkdir(audioDir, { recursive: true });
     const outputPath = path.join(audioDir, `scene_${sceneId}.mp3`);
 
     logger.info(
-      `[ElevenLabs] Generando voz con voice_id "${this.voiceId}" y modelo "${this.modelId}" para escena ${sceneId}...`,
+      i18nBackend.t('elevenlabs.generating', {
+        voiceId: selectedVoiceId,
+        modelId: this.modelId,
+        sceneId,
+      }),
     );
 
-    const url = `https://api.elevenlabs.io/v1/text-to-speech/${this.voiceId}`;
+    const url = `https://api.elevenlabs.io/v1/text-to-speech/${selectedVoiceId}`;
+
     const response = await axios.post(
       url,
       {
@@ -61,7 +74,7 @@ export class ElevenLabsService implements ITTSService {
 
     await fs.promises.writeFile(outputPath, Buffer.from(response.data));
 
-    logger.info(`[ElevenLabs] Audio guardado exitosamente: ${outputPath}`);
+    logger.info(i18nBackend.t('elevenlabs.success', { path: outputPath }));
 
     return {
       scene_id: sceneId,

@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import { DEFAULT_GEMINI_TTS_MODEL, GeminiTtsModels } from '@short-ia/shared';
+import { DEFAULT_GEMINI_TTS_MODEL, GeminiTtsModel } from '@short-ia/shared';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -26,7 +26,6 @@ export class GeminiTTSService implements ITTSService {
     this.ttsModel = overrideModel ?? config.GEMINI_TTS_MODEL ?? DEFAULT_GEMINI_TTS_MODEL;
     this.voiceName = config.GEMINI_TTS_VOICE!;
   }
-
 
   async generateAudio(
     text: string,
@@ -190,9 +189,9 @@ export class GeminiTTSService implements ITTSService {
       // Si el modelo primario falló tras los reintentos, intentar fallback con otros modelos con retardo
       if (!result) {
         const fallbackCandidates = [
-          GeminiTtsModels.FLASH_TTS_2_5,
-          GeminiTtsModels.PRO_TTS_2_5,
-          GeminiTtsModels.FLASH_TTS_3_1_PREVIEW,
+          GeminiTtsModel.FLASH_TTS_2_5,
+          GeminiTtsModel.PRO_TTS_2_5,
+          GeminiTtsModel.FLASH_TTS_3_1_PREVIEW,
         ].filter((m) => m !== this.ttsModel);
 
         for (const fallbackModel of fallbackCandidates) {
