@@ -50,7 +50,7 @@ export class PipelineOrchestrator {
         ...options,
       });
 
-      const { guion } = await runStep1Script(
+      const { guion: script } = await runStep1Script(
         jobId,
         topic,
         {
@@ -63,17 +63,18 @@ export class PipelineOrchestrator {
           target_duration_seconds: runtimeOptions.video?.target_duration_seconds,
           num_scenes: runtimeOptions.video?.num_scenes,
           web_search: options?.web_search,
+          llm_model: runtimeOptions.llm_model,
           openrouter_model: options?.openrouter_model,
         },
         runtimeOptions,
       );
 
-      log.info(i18nBackend.t('pipeline.step1DoneScenes', { count: guion.escenas.length }));
+      log.info(i18nBackend.t('pipeline.step1DoneScenes', { count: script.escenas.length }));
 
       if (options?.auto_mode) {
         log.info(i18nBackend.t('pipeline.autoModeResume'));
 
-        await this.resume(jobId, guion, options);
+        await this.resume(jobId, script, options);
       } else {
         log.info(i18nBackend.t('pipeline.pipelinePausedStep1'));
       }
@@ -92,7 +93,7 @@ export class PipelineOrchestrator {
    */
   async resume(
     jobId: string,
-    guion: Guion,
+    script: Guion,
     options?: JobCreateInput | JobRuntimeOptions,
   ): Promise<void> {
     const log = createJobLogger(jobId, 'PIPELINE');
@@ -102,21 +103,22 @@ export class PipelineOrchestrator {
       const job = jobRepository.findById(jobId);
       const runtimeOptions = this.mergeRuntimeOptions(
         job?.options_json,
-        guion.options,
+        script.options,
         options,
         job?.topic,
       );
-      const guionConOpciones: Guion = {
-        ...guion,
+      const scriptWithOptions: Guion = {
+        ...script,
         options: runtimeOptions,
       };
       jobRepository.updateOptions(jobId, runtimeOptions);
-      jobRepository.updateScript(jobId, guionConOpciones);
+      jobRepository.updateScript(jobId, scriptWithOptions);
 
       // ── PASO 2: Audio (narración TTS) ─────────────────────────────
-      const { guion: guionConAudio } = await runStep2Audio(jobId, guionConOpciones, {
+      const { guion: scriptWithAudio } = await runStep2Audio(jobId, scriptWithOptions, {
         tts_provider: runtimeOptions.tts_provider,
-        gemini_voice: options?.gemini_voice,
+        tts_model: runtimeOptions.tts_model,
+        voice: runtimeOptions.voice,
         voice_instructions: options?.voice_instructions,
         voice_style: options?.voice_style,
       });
@@ -124,27 +126,27 @@ export class PipelineOrchestrator {
       log.info(i18nBackend.t('pipeline.step2AudioValidated'));
 
       // ── PASO 3: B-Roll ────────────────────────────────────────────
-      const { guion: guionConBroll } = await runStep3Broll(jobId, guionConAudio, {
+      const { guion: scriptWithBroll } = await runStep3Broll(jobId, scriptWithAudio, {
         image_provider: runtimeOptions.image_provider,
       });
 
       log.info(i18nBackend.t('pipeline.step3BrollAcquired'));
 
       // ── PASO 4: Subtítulos ──────────────────────────────────────────
-      const { guion: guionConSubtitulos } = await runStep4Subtitles(jobId, guionConBroll, {
+      const { guion: scriptWithSubtitles } = await runStep4Subtitles(jobId, scriptWithBroll, {
         subtitle_style: runtimeOptions.subtitle_style,
       });
 
       log.info(i18nBackend.t('pipeline.step4SubtitlesDone'));
 
       // ── PASO 5: Pre-procesamiento ──────────────────────────────────
-      const { guion: guionPreprocesado } = await runStep5Preprocess(jobId, guionConSubtitulos);
+      const { guion: preprocessedScript } = await runStep5Preprocess(jobId, scriptWithSubtitles);
       log.info(i18nBackend.t('pipeline.step5PreprocessDone'));
 
       // ── PASO 6: Renderizado Final ──────────────────────────────────
-      const { output_path } = await runStep6Render(jobId, guionPreprocesado);
+      const { output_path: outputPath } = await runStep6Render(jobId, preprocessedScript);
       log.info(i18nBackend.t('pipeline.pipelineSuccess', { jobId }));
-      log.info(i18nBackend.t('pipeline.finalVideoExported', { path: output_path }));
+      log.info(i18nBackend.t('pipeline.finalVideoExported', { path: outputPath }));
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
       log.error(i18nBackend.t('pipeline.pipelineFailed', { error: errMsg }));
@@ -189,14 +191,21 @@ export class PipelineOrchestrator {
       ...input?.bgm,
     };
 
+    const resolvedVoice = input?.voice ?? persisted?.voice ?? scriptOptions?.voice;
+
     return {
       llm_provider: input?.llm_provider ?? persisted?.llm_provider ?? scriptOptions?.llm_provider,
+      llm_model: input?.llm_model ?? persisted?.llm_model ?? scriptOptions?.llm_model,
+
       tts_provider: input?.tts_provider ?? persisted?.tts_provider ?? scriptOptions?.tts_provider,
+      tts_model: input?.tts_model ?? persisted?.tts_model ?? scriptOptions?.tts_model,
+
       image_provider:
         input?.image_provider ?? persisted?.image_provider ?? scriptOptions?.image_provider,
+
       language: input?.language ?? persisted?.language ?? scriptOptions?.language,
       tone: input?.tone ?? persisted?.tone ?? scriptOptions?.tone,
-      gemini_voice: input?.gemini_voice ?? persisted?.gemini_voice ?? scriptOptions?.gemini_voice,
+      voice: resolvedVoice,
       voice_instructions:
         input?.voice_instructions ??
         persisted?.voice_instructions ??

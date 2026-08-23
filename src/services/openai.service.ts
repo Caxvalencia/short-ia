@@ -1,3 +1,4 @@
+import { i18nBackend } from '@i18n';
 import OpenAI from 'openai';
 import { resolveLanguageName } from '../shared/app-constants';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
@@ -112,54 +113,27 @@ ESTRUCTURA REQUERIDA:
 }`;
 }
 
-export class OpenAIService implements ILLMService {
-  private client: OpenAI;
-  private model: string;
+export function buildUserPrompt(topic: string, options?: ScriptOptions, factsContext = ''): string {
+  const targetDurationSeconds = options?.target_duration_seconds ?? 60;
+  const numScenes = options?.num_scenes ?? 6;
+  const targetWords = Math.round(targetDurationSeconds * 2.6);
+  const wordsPerScene = Math.round(targetWords / numScenes);
 
-  constructor() {
-    const config = configService.getConfig();
-    const apiKey = config.OPENAI_API_KEY;
-
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY no está configurada');
-    }
-
-    this.client = new OpenAI({ apiKey });
-    this.model = config.OPENAI_MODEL!;
-  }
-
-  async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
-    const activeModel = this.model;
-    logger.info(`[OpenAI] Generando guión para: "${topic}"`, { model: activeModel });
-
-    const targetDurationSeconds = options?.target_duration_seconds ?? 60;
-    const numScenes = options?.num_scenes ?? 6;
-    const targetWords = Math.round(targetDurationSeconds * 2.6);
-    const wordsPerScene = Math.round(targetWords / numScenes);
-
-    const feedbackSection = options?.feedback
-      ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
+  const feedbackSection = options?.feedback
+    ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
 El usuario ha detectado un error en el guión anterior y ha dado el siguiente feedback: "${options.feedback}"
 Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la estructura y los demás elementos que estaban bien.
 `
-      : '';
+    : '';
 
-    let factsContext = '';
-    if (options?.web_search) {
-      factsContext = await performWebResearch(topic, options.jobId);
-    }
+  const researchSection = factsContext
+    ? `\nINFORMACIÓN EN TIEMPO REAL RECOPILADA DE BÚSQUEDA EN GOOGLE / INTERNET:\n"${factsContext}"\nUtiliza estos datos verificados como base factual principal para el guión.\n`
+    : '';
 
-    const researchSection = factsContext
-      ? `\nINFORMACIÓN EN TIEMPO REAL RECOPILADA DE BÚSQUEDA EN GOOGLE:\n"${factsContext}"\nUtiliza estos datos verificados como base factual principal para el guión.\n`
-      : '';
-
-    const systemPrompt = buildSystemPrompt(options);
-
-    const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
+  return `Genera un guión viral para un video corto sobre el siguiente tema:
 
 TEMA: ${topic}
-${feedbackSection}
-${researchSection}
+${feedbackSection}${researchSection}
 CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 - Tono: ${options?.tone ?? 'educativo y dinámico'}
 - IDIOMA OBLIGATORIO DEL GUIÓN: ${resolveLanguageName(options?.language).toUpperCase()} (${(options?.language ?? 'en').toUpperCase()})
@@ -171,9 +145,38 @@ CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
 REGLA CRÍTICA DE CIERRE: La última escena DEBE tener una conclusión o lección clara y completa. NUNCA dejes la última oración sin terminar ni suspendida con puntos suspensivos.
 
 Genera el JSON del guión ahora:`;
+}
+
+export class OpenAIService implements ILLMService {
+  private client: OpenAI;
+  private model: string;
+
+  constructor(overrideModel?: string) {
+    const config = configService.getConfig();
+    const apiKey = config.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error(i18nBackend.t('openai.noApiKey'));
+    }
+
+    this.client = new OpenAI({ apiKey });
+    this.model = overrideModel ?? config.OPENAI_MODEL!;
+  }
+
+  async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
+    const activeModel = options?.llm_model ?? this.model;
+    logger.info(i18nBackend.t('openai.generatingScript', { topic, model: activeModel }));
+
+    let factsContext = '';
+    if (options?.web_search) {
+      factsContext = await performWebResearch(topic, options.jobId);
+    }
+
+    const systemPrompt = buildSystemPrompt(options);
+    const userPrompt = buildUserPrompt(topic, options, factsContext);
 
     const response = await this.client.chat.completions.create({
-      model: this.model,
+      model: activeModel,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
@@ -185,20 +188,23 @@ Genera el JSON del guión ahora:`;
 
     const content = response.choices[0]?.message?.content;
     if (!content) {
-      throw new Error('[OpenAI] Respuesta vacía del modelo');
+      throw new Error(i18nBackend.t('openai.emptyResponse'));
     }
 
     const raw = safeParseJSON(content);
     const validation = validateGuion(raw);
+
     if (!validation.success || !validation.data) {
       logger.error(
         `[OpenAI] Guión inválido. Estructura parseada:\n${JSON.stringify(raw, null, 2)}`,
       );
 
-      throw new Error(`[OpenAI] Guión inválido: ${validation.errors?.join(', ')}`);
+      throw new Error(
+        i18nBackend.t('openai.invalidScript', { errors: validation.errors?.join(', ') || '' }),
+      );
     }
 
-    logger.info(`[OpenAI] Guión generado: ${validation.data.escenas.length} escenas`);
+    logger.info(i18nBackend.t('openai.scriptGenerated', { count: validation.data.escenas.length }));
 
     return validation.data;
   }

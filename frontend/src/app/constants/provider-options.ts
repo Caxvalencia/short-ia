@@ -2,6 +2,7 @@ import {
   AppLanguage,
   ElevenLabsDefaultVoices,
   ElevenLabsModels,
+  GeminiImageModels,
   GeminiModels,
   GeminiTtsModels,
   OpenAIImageModels,
@@ -12,6 +13,7 @@ import {
   Provider,
   VideoLanguage,
 } from '@short-ia/shared';
+
 import { BGM_MODES, FREESOUND_PRESETS } from '../models/bgm-constants';
 import { SUBTITLE_FONTS, SUBTITLE_POSITIONS, SUBTITLE_SIZES } from '../models/subtitle-constants';
 import { TTS_STYLES, TTS_VOICES } from '../models/tts-constants';
@@ -43,6 +45,7 @@ export const CREATE_JOB_DEFAULTS = {
   ttsProvider: '',
   geminiTtsModel: GeminiTtsModels.FLASH_TTS_2_5,
   elevenlabsModel: ElevenLabsModels.MULTILINGUAL_V2,
+
   openaiTtsModel: OpenAITtsModels.TTS_1,
   geminiVoice: 'Sadaltager',
   voiceStyle: 'happy',
@@ -109,24 +112,44 @@ export function getSettingsLlmProviderOptions(): SelectOption[] {
 export function getGeminiModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
-      { key: GeminiModels.FLASH_2_5, label: 'Gemini 2.5 Flash (Recomendado / Rápido)' },
-      { key: GeminiModels.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite (Ultra económico)' },
-      { key: GeminiModels.PRO_2_5, label: 'Gemini 2.5 Pro (Razonamiento Complejo)' },
+      { key: GeminiModels.FLASH_3_6, label: 'Gemini 3.6 Flash' },
+      { key: GeminiModels.FLASH_3_5, label: 'Gemini 3.5 Flash' },
+      { key: GeminiModels.FLASH_LITE_3_5, label: 'Gemini 3.5 Flash Lite' },
+      { key: GeminiModels.PRO_3_1_PREVIEW, label: 'Gemini 3.1 Pro Preview' },
+      { key: GeminiModels.FLASH_2_5, label: 'Gemini 2.5 Flash' },
+      { key: GeminiModels.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite' },
+      { key: GeminiModels.PRO_2_5, label: 'Gemini 2.5 Pro' },
     ];
   }
 
   return [
     {
+      key: GeminiModels.FLASH_3_6,
+      label: `Gemini 3.6 Flash (${i18n.t('createJob.geminiFlash36Desc')})`,
+    },
+    {
+      key: GeminiModels.FLASH_3_5,
+      label: `Gemini 3.5 Flash (${i18n.t('createJob.geminiFlash35Desc')})`,
+    },
+    {
+      key: GeminiModels.FLASH_LITE_3_5,
+      label: `Gemini 3.5 Flash Lite (${i18n.t('createJob.geminiFlashLite35Desc')})`,
+    },
+    {
+      key: GeminiModels.PRO_3_1_PREVIEW,
+      label: `Gemini 3.1 Pro Preview (${i18n.t('createJob.geminiPro31Desc')})`,
+    },
+    {
       key: GeminiModels.FLASH_2_5,
-      label: `Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc') || 'Recomendado / Rápido'})`,
+      label: `Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc')})`,
     },
     {
       key: GeminiModels.FLASH_LITE_2_5,
-      label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc') || 'Ultra económico'})`,
+      label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc')})`,
     },
     {
       key: GeminiModels.PRO_2_5,
-      label: `Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc') || 'Razonamiento Complejo'})`,
+      label: `Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc')})`,
     },
   ];
 }
@@ -228,16 +251,16 @@ export function getSettingsTtsProviderOptions(): SelectOption[] {
 export function getGeminiTtsModelOptions(i18n: I18nService): SelectOption[] {
   return [
     {
+      key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW,
+      label: i18n.t('createJob.geminiTtsPreview') || 'Gemini 3.1 Flash TTS Preview',
+    },
+    {
       key: GeminiTtsModels.FLASH_TTS_2_5,
       label: i18n.t('createJob.geminiTtsFlash') || 'Gemini 2.5 Flash TTS',
     },
     {
       key: GeminiTtsModels.PRO_TTS_2_5,
       label: i18n.t('createJob.geminiTtsPro') || 'Gemini 2.5 Pro TTS',
-    },
-    {
-      key: GeminiTtsModels.FLASH_TTS_3_1_PREVIEW,
-      label: i18n.t('createJob.geminiTtsPreview') || 'Gemini 3.1 Flash TTS Preview',
     },
   ];
 }
@@ -365,9 +388,14 @@ export function getSettingsImageProviderOptions(): SelectOption[] {
 
 export function getGeminiImageModelOptions(): SelectOption[] {
   return [
-    { key: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image (Recomendado)' },
-    { key: 'imagen-3.0-generate-002', label: 'Imagen 3.0 Generate (Alta Calidad HD)' },
-    { key: 'imagen-3.0-fast-generate-001', label: 'Imagen 3.0 Fast (Baja Latencia)' },
+    { key: GeminiImageModels.FLASH_IMAGE_3_1, label: 'Gemini 3.1 Flash Image (Recomendado)' },
+    { key: GeminiImageModels.PRO_IMAGE_3, label: 'Gemini 3 Pro Image (Alta Definición)' },
+    {
+      key: GeminiImageModels.FLASH_LITE_IMAGE_3_1,
+      label: 'Gemini 3.1 Flash Lite Image (Baja Latencia)',
+    },
+    { key: GeminiImageModels.IMAGEN_3_FAST, label: 'Google Imagen 3.0 Fast (Rápido)' },
+    { key: GeminiImageModels.FLASH_IMAGE_2_5, label: 'Gemini 2.5 Flash Image' },
   ];
 }
 

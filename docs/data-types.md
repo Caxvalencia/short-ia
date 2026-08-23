@@ -96,8 +96,7 @@ interface JobRuntimeOptions {
   tts_provider?: TTSProvider; // "elevenlabs" | "gemini" | "openai"
   image_provider?: ImageProvider; // "gemini" | "pexels" | "pixabay" | "local" | "hybrid" | "google-flow"
   language?: string;
-  tone?: string;
-  gemini_voice?: string;
+  voice?: string;
   voice_instructions?: string;
   voice_style?: string;
   video?: VideoPresetOptions;

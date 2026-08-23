@@ -53,10 +53,14 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     error: '[GeminiTTS] Error synthesizing voice with Gemini: {error}',
   },
   gemini: {
-    generatingScript: '[Gemini] Generating script for topic: "{topic}"',
+    generatingScript:
+      '[Gemini] Starting script generation for topic: "{topic}" using model {model}',
     scriptGenerated: '[Gemini] Script successfully generated with {count} scenes',
     invalidJson: '[Gemini] Invalid JSON structure received from model',
-    noApiKey: 'GEMINI_API_KEY is not configured for GeminiService',
+    noApiKey: 'GEMINI_API_KEY is not configured',
+  },
+  llmFactory: {
+    usingProvider: '[LLMFactory] Using LLM provider: {provider}{model}',
   },
   hybridImage: {
     modeImage: '[HybridImage] Generating AI image with Gemini for scene {sceneId}...',
@@ -71,8 +75,10 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   },
   openai: {
     generatingScript: '[OpenAI] Generating script for: "{topic}" with model {model}',
-    scriptGenerated: '[OpenAI] Script successfully generated with {count} scenes',
-    noApiKey: 'OPENAI_API_KEY is not configured in system',
+    scriptGenerated: '[OpenAI] Script generated: {count} scenes',
+    emptyResponse: '[OpenAI] Empty response from model',
+    invalidScript: '[OpenAI] Invalid script: {errors}',
+    noApiKey: 'OPENAI_API_KEY is not configured',
   },
   openaiTts: {
     generating:
@@ -88,9 +94,12 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   },
   openrouter: {
     generatingScript: '[OpenRouter] Generating script for: "{topic}" using model {model}',
-    scriptGenerated: '[OpenRouter] Script successfully generated with {count} scenes',
-    noApiKey: 'OPEN_ROUTER_API_KEY is not configured in system',
+    scriptGenerated: '[OpenRouter] Script generated: {count} scenes',
+    emptyResponse: '[OpenRouter] Empty response from model',
+    invalidScript: '[OpenRouter] Invalid script: {errors}',
+    noApiKey: 'OPEN_ROUTER_API_KEY is not configured',
   },
+
   whisper: {
     transcribing: '[WhisperService] [Job:{jobId}] Using OpenAI Whisper API for scene {sceneId}',
     heuristicFallback:
@@ -273,5 +282,14 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
       missingCode: 'Missing Google authorization code.',
       oauthError: 'OAuth token exchange error: {error}',
     },
+  },
+  metadata: {
+    generating: '[MetadataService] Generating social media deliverables using provider: {provider}',
+    noOpenAiKey: 'OPENAI_API_KEY is not configured for social metadata generation',
+    noGeminiKey: 'GEMINI_API_KEY is not configured for social metadata generation',
+    noOpenRouterKey: 'OPEN_ROUTER_API_KEY is not configured for social metadata generation',
+    emptyOpenAiResponse: 'Empty response from OpenAI when generating metadata',
+    emptyGeminiResponse: 'Empty response from Gemini when generating metadata',
+    emptyOpenRouterResponse: 'Empty response from OpenRouter when generating metadata',
   },
 };

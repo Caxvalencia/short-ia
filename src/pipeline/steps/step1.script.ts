@@ -33,50 +33,60 @@ export async function runStep1Script(
   jobRepository.updateStatus(jobId, 'step1_script');
 
   try {
-    const llmService = createLLMService(runtimeOptions?.llm_provider);
-    const guion = await llmService.generateScript(topic, { ...options, jobId });
-    guion.options = runtimeOptions;
+    const llmModel = options?.llm_model ?? runtimeOptions?.llm_model;
+    const llmService = createLLMService(runtimeOptions?.llm_provider, llmModel);
+    const script = await llmService.generateScript(topic, {
+      ...options,
+      llm_model: llmModel,
+      jobId,
+    });
+    script.options = runtimeOptions;
 
     // Validaciones adicionales de coherencia
-    const totalDuration = guion.escenas.reduce(
-      (acc: number, e: Guion['escenas'][number]) => acc + e.duracion_escena_segundos,
+    const totalDuration = script.escenas.reduce(
+      (acc: number, scene: Guion['escenas'][number]) => acc + scene.duracion_escena_segundos,
       0,
     );
+
     log.info(
       i18nBackend.t('pipeline.step1GeneratedSummary', {
-        scenes: guion.escenas.length,
+        scenes: script.escenas.length,
         duration: totalDuration,
       }),
     );
 
     // Asignar IDs secuenciales si no están asignados correctamente
-    guion.escenas = guion.escenas.map((escena: Guion['escenas'][number], index: number) => ({
-      ...escena,
+    script.escenas = script.escenas.map((scene: Guion['escenas'][number], index: number) => ({
+      ...scene,
       id: index + 1,
     }));
 
     // Generar entregables de redes sociales síncronamente usando la LLM configurada para metadatos
     try {
       log.info(i18nBackend.t('pipeline.step1GeneratingDeliverables'));
-      const entregables = await metadataService.generateDeliverables(guion, topic);
-      guion.entregables = entregables;
-    } catch (metaErr) {
-      log.warn(i18nBackend.t('pipeline.step1DeliverablesError', { error: String(metaErr) }));
+
+      const deliverables = await metadataService.generateDeliverables(script, topic);
+      script.entregables = deliverables;
+    } catch (deliverablesError) {
+      log.warn(
+        i18nBackend.t('pipeline.step1DeliverablesError', { error: String(deliverablesError) }),
+      );
     }
 
     // Persistir en base de datos
-    jobRepository.updateScript(jobId, guion);
+    jobRepository.updateScript(jobId, script);
     jobRepository.updateStatus(jobId, 'step1_done');
 
     log.info(i18nBackend.t('pipeline.stepSuccess', { step: 1 }));
-    return { guion };
+    return { guion: script };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
+
     log.error(i18nBackend.t('pipeline.stepFailed', { step: 1, error: errMsg }));
 
-    jobRepository.markFailed(jobId, `[Paso 1] ${errMsg}`);
+    jobRepository.markFailed(jobId, errMsg);
     await cleanupJobTemp(jobId);
 
-    throw new Error(`[Paso 1 - Generación de Guión] ${errMsg}`);
+    throw new Error(i18nBackend.t('pipeline.stepFailed', { step: 1, error: errMsg }));
   }
 }

@@ -1,10 +1,10 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
-import { resolveLanguageName } from '../shared/app-constants';
+import { i18nBackend } from '@i18n';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { configService } from './config.service';
-import { buildSystemPrompt } from './openai.service';
+import { buildSystemPrompt, buildUserPrompt } from './openai.service';
 import { performWebResearch } from './web-search.service';
 
 const GUION_RESPONSE_SCHEMA = {
@@ -160,24 +160,23 @@ export class GeminiService implements ILLMService {
   private genAI: GoogleGenerativeAI;
   private textModel: string;
 
-  constructor() {
+  constructor(overrideModel?: string) {
     const config = configService.getConfig();
     const apiKey = config.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error('GEMINI_API_KEY no está configurada');
+      throw new Error(i18nBackend.t('gemini.noApiKey'));
     }
 
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.textModel = config.GEMINI_TEXT_MODEL!;
+    this.textModel = overrideModel ?? config.GEMINI_TEXT_MODEL!;
   }
 
   async generateScript(topic: string, options?: ScriptOptions): Promise<Guion> {
     const log = options?.jobId ? createJobLogger(options.jobId, 'PASO-1') : logger;
+    const activeModel = options?.llm_model ?? this.textModel;
 
-    log.info(
-      `[Gemini] Iniciando generación de guión para el tema: "${topic}" usando modelo ${this.textModel}`,
-    );
+    log.info(i18nBackend.t('gemini.generatingScript', { topic, model: activeModel }));
 
     let factsContext = '';
     if (options?.web_search) {
@@ -185,9 +184,10 @@ export class GeminiService implements ILLMService {
     }
 
     const systemPrompt = buildSystemPrompt(options);
+    const userPrompt = buildUserPrompt(topic, options, factsContext);
 
     const model = this.genAI.getGenerativeModel({
-      model: this.textModel,
+      model: activeModel,
       systemInstruction: systemPrompt,
       generationConfig: {
         responseMimeType: 'application/json',
@@ -197,38 +197,10 @@ export class GeminiService implements ILLMService {
       },
     });
 
-    const targetDurationSeconds = options?.target_duration_seconds ?? 60;
-    const numScenes = options?.num_scenes ?? 6;
-    const targetWords = Math.round(targetDurationSeconds * 2.6);
-    const wordsPerScene = Math.round(targetWords / numScenes);
-
-    const feedbackSection = options?.feedback
-      ? `\nREGENERACIÓN POR CORRECCIÓN DE ERROR:
-El usuario ha detectado un error en el guión anterior y ha dado el siguiente feedback: "${options.feedback}"
-Por favor, reescribe el guión corrigiendo el error indicado y manteniendo la estructura y los demás elementos que estaban bien.
-`
-      : '';
-
-    const userPrompt = `Genera un guión viral para un video corto sobre el siguiente tema:
-    
-TEMA: ${topic}
-${factsContext ? `\nDATOS DE INVESTIGACIÓN RESPALDADOS (Verificados por internet):\n${factsContext}\n` : ''}${feedbackSection}
-CONFIGURACIÓN DE DURACIÓN Y RITMO (CUMPLIMIENTO OBLIGATORIO):
-- Tono: ${options?.tone ?? 'educativo y dinámico'}
-- IDIOMA OBLIGATORIO DEL GUIÓN: ${resolveLanguageName(options?.language).toUpperCase()} (${(options?.language ?? 'en').toUpperCase()})
-- Plataforma: ${options?.platform ?? 'YouTube Shorts / TikTok'}
-- DURACIÓN OBJETIVO TOTAL: ${targetDurationSeconds} segundos
-- NÚMERO DE ESCENAS: ${numScenes} escenas
-- CANTIDAD TOTAL DE PALABRAS HABLADAS REQUERIDAS: ~${targetWords} palabras en total (~${wordsPerScene} palabras por escena).
-
-REGLA CRÍTICA DE CIERRE: La última escena DEBE tener una conclusión o lección clara y completa. NUNCA dejes la última oración sin terminar ni suspendida con puntos suspensivos.
-
-Genera el JSON del guión ahora:`;
-
     const result = await model.generateContent(userPrompt);
     const content = result.response.text();
 
-    if (!content) throw new Error('[Gemini] Respuesta vacía del modelo');
+    if (!content) throw new Error(i18nBackend.t('gemini.invalidJson'));
 
     const raw = safeParseJSON(content);
     const validation = validateGuion(raw);
@@ -238,7 +210,7 @@ Genera el JSON del guión ahora:`;
       throw new Error(`[Gemini] Guión inválido: ${validation.errors?.join(', ')}`);
     }
 
-    logger.info(`[Gemini] Guión generado: ${validation.data.escenas.length} escenas`);
+    log.info(i18nBackend.t('gemini.scriptGenerated', { count: validation.data.escenas.length }));
 
     return validation.data;
   }

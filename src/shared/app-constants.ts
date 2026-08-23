@@ -40,6 +40,10 @@ export enum Provider {
 }
 
 export enum GeminiModels {
+  FLASH_3_6 = 'gemini-3.6-flash',
+  FLASH_3_5 = 'gemini-3.5-flash',
+  FLASH_LITE_3_5 = 'gemini-3.5-flash-lite',
+  PRO_3_1_PREVIEW = 'gemini-3.1-pro-preview',
   FLASH_2_5 = 'gemini-2.5-flash',
   FLASH_LITE_2_5 = 'gemini-2.5-flash-lite',
   PRO_2_5 = 'gemini-2.5-pro',
@@ -52,6 +56,7 @@ export enum OpenAIModels {
 }
 
 export enum OpenRouterModels {
+  GEMINI_FLASH_3_5 = 'google/gemini-3.5-flash',
   GEMINI_FLASH_LITE = 'google/gemini-2.5-flash-lite',
   DEEPSEEK_V3 = 'deepseek/deepseek-v3',
   DEEPSEEK_R1 = 'deepseek/deepseek-r1',
@@ -62,15 +67,17 @@ export enum OpenRouterModels {
 }
 
 export enum GeminiTtsModels {
-  FLASH_TTS_2_5 = 'gemini-2.5-flash-tts',
-  PRO_TTS_2_5 = 'gemini-2.5-pro-tts',
   FLASH_TTS_3_1_PREVIEW = 'gemini-3.1-flash-tts-preview',
+  FLASH_TTS_2_5 = 'gemini-2.5-flash-preview-tts',
+  PRO_TTS_2_5 = 'gemini-2.5-pro-preview-tts',
 }
 
 export enum GeminiImageModels {
   FLASH_IMAGE_3_1 = 'gemini-3.1-flash-image',
-  IMAGEN_3_GENERATE_002 = 'imagen-3.0-generate-002',
+  PRO_IMAGE_3 = 'gemini-3-pro-image',
+  FLASH_LITE_IMAGE_3_1 = 'gemini-3.1-flash-lite-image',
   IMAGEN_3_FAST = 'imagen-3.0-fast-generate-001',
+  FLASH_IMAGE_2_5 = 'gemini-2.5-flash-image',
 }
 
 export enum ElevenLabsModels {
@@ -130,9 +137,6 @@ export enum TTSProviderOption {
   ELEVENLABS = 'elevenlabs',
   GEMINI = 'gemini',
   OPENAI = 'openai',
-  GEMINI_2_5_FLASH = 'gemini-2.5-flash-tts',
-  GEMINI_2_5_PRO = 'gemini-2.5-pro-tts',
-  GEMINI_3_1_FLASH_PREVIEW = 'gemini-3.1-flash-tts-preview',
 }
 
 export enum ImageProviderOption {
@@ -188,6 +192,7 @@ export const DEFAULT_ELEVENLABS_VOICE_ID = ElevenLabsDefaultVoices.RACHEL;
 export const DEFAULT_GEMINI_TEXT_MODEL = GeminiModels.FLASH_2_5;
 export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModels.FLASH_TTS_2_5;
 export const DEFAULT_GEMINI_IMAGE_MODEL = GeminiImageModels.FLASH_IMAGE_3_1;
+
 export const DEFAULT_GEMINI_TTS_VOICE = 'Puck';
 export const DEFAULT_OPEN_ROUTER_MODEL = OpenRouterModels.GEMINI_FLASH_LITE;
 
@@ -226,13 +231,8 @@ export enum ConfigKey {
 
   OPEN_ROUTER_MODEL = 'OPEN_ROUTER_MODEL',
 
-  // Metadatos
-  METADATA_LLM_PROVIDER = 'METADATA_LLM_PROVIDER',
-  METADATA_OPENROUTER_MODEL = 'METADATA_OPENROUTER_MODEL',
-  METADATA_OPENAI_MODEL = 'METADATA_OPENAI_MODEL',
-  METADATA_GEMINI_MODEL = 'METADATA_GEMINI_MODEL',
-
   // Servidor & Video
+
   PORT = 'PORT',
   VIDEO_WIDTH = 'VIDEO_WIDTH',
   VIDEO_HEIGHT = 'VIDEO_HEIGHT',

@@ -22,10 +22,10 @@ Crea un nuevo job y lanza el pipeline en background. Si `auto_mode: false` (por 
 | `tone` | string | — | Tono narrativo (ej: `educativo`, `misterioso`) |
 | `aspect_ratio` | string | — | `9:16` \| `16:9` \| `1:1`. Default: `9:16` |
 | `target_duration_seconds` | number | — | Duración objetivo en segundos. Default: `60` |
-| `num_scenes` | number | — | Número de escenas. Default: `6` |
 | `clip_duration_seconds` | number | — | Duración por escena. Default: `10` |
-| `gemini_voice` | string | — | Nombre de voz Gemini TTS (ej: `Puck`, `Kore`, `Zephyr`) |
+| `voice` | string | — | Nombre o ID de la voz seleccionada (ej: `Puck`, `alloy`, `nova`) |
 | `voice_instructions` | string | — | Instrucciones de dirección de voz en lenguaje natural |
+
 | `voice_style` | string | — | Estilo emocional inline (ej: `excited`, `whispers`) |
 | `subtitle_style` | object | — | Ver [Objeto SubtitleStyle](#objeto-subtitlestyle) |
 | `bgm` | object | — | Ver [Objeto BGM](#objeto-bgm) |
@@ -284,7 +284,7 @@ Genera un audio corto de muestra para previsualizar una voz y estilo sin crear u
 {
   "text": "Este es un preview de la voz seleccionada.",
   "tts_provider": "gemini",
-  "gemini_voice": "Kore",
+  "voice": "Kore",
   "voice_instructions": "Habla con entusiasmo y energía",
   "voice_style": "excited"
 }

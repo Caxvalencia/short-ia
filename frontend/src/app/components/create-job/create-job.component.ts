@@ -136,16 +136,17 @@ export class CreateJobComponent implements OnInit {
   topic = '';
   webSearch = true;
   llmProvider = '';
-  geminiModel = 'gemini-2.5-flash';
-  openaiModel = 'gpt-4o-mini';
+  geminiModel: string = GeminiModels.FLASH_2_5;
+  openaiModel: string = OpenAIModels.GPT_4O_MINI;
   openrouterModel = '';
   tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
-  geminiTtsModel = 'gemini-2.5-flash-tts';
-  elevenlabsModel = 'eleven_multilingual_v2';
-  openaiTtsModel = 'tts-1';
+  geminiTtsModel: string = GeminiTtsModels.FLASH_TTS_2_5;
+  elevenlabsModel: string = ElevenLabsModels.MULTILINGUAL_V2;
+  openaiTtsModel: string = OpenAITtsModels.TTS_1;
   geminiVoice = 'Sadaltager';
+
   voiceStyle = 'happy';
   voiceInstructions = '';
   imageProvider = '';
@@ -588,28 +589,35 @@ export class CreateJobComponent implements OnInit {
     this.loading.set(true);
     const isBatch = this.creationMode === 'batch' && parsedBatchTopics.length > 0;
 
+    const selectedLlmModel = {
+      [Provider.GEMINI]: this.geminiModel,
+      [Provider.OPENAI]: this.openaiModel,
+      [Provider.OPENROUTER]:
+        this.openrouterModel && this.openrouterModel !== OpenRouterModels.CUSTOM
+          ? this.openrouterModel
+          : undefined,
+    }[this.llmProvider];
+
+    const selectedTtsModel = {
+      [Provider.GEMINI]: this.geminiTtsModel,
+      [Provider.ELEVENLABS]: this.elevenlabsModel,
+      [Provider.OPENAI]: this.openaiTtsModel,
+    }[this.ttsProvider];
+
     const payload: any = {
       topic: this.creationMode === 'single' ? this.topic : parsedBatchTopics[0],
       web_search: this.webSearch,
       llm_provider: this.llmProvider || undefined,
-      gemini_text_model: this.llmProvider === Provider.GEMINI ? this.geminiModel : undefined,
-      openai_model: this.llmProvider === Provider.OPENAI ? this.openaiModel : undefined,
-      openrouter_model:
-        this.llmProvider === Provider.OPENROUTER &&
-        this.openrouterModel &&
-        this.openrouterModel !== OpenRouterModels.CUSTOM
-          ? this.openrouterModel
-          : undefined,
+      llm_model: selectedLlmModel,
       tone: this.tone,
       language: this.language,
       tts_provider: this.ttsProvider || undefined,
-      gemini_tts_model: this.ttsProvider === Provider.GEMINI ? this.geminiTtsModel : undefined,
-      elevenlabs_model: this.ttsProvider === Provider.ELEVENLABS ? this.elevenlabsModel : undefined,
-      openai_tts_model: this.ttsProvider === Provider.OPENAI ? this.openaiTtsModel : undefined,
-      gemini_voice: this.geminiVoice || undefined,
+      tts_model: selectedTtsModel,
+      voice: this.geminiVoice || undefined,
       voice_style: this.voiceStyle || undefined,
       voice_instructions: this.voiceInstructions.trim() || undefined,
       image_provider: this.imageProvider || undefined,
+
       aspect_ratio: this.aspectRatio,
       target_duration_seconds: this.targetDuration,
       num_scenes: this.numScenes,

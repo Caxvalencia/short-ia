@@ -52,7 +52,9 @@ export function normalizeVideoOptions(input?: VideoPresetOptions): Required<Vide
 export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOptions {
   return {
     llm_provider: input.llm_provider,
+    llm_model: input.llm_model,
     tts_provider: input.tts_provider,
+    tts_model: input.tts_model,
     image_provider: input.image_provider,
     language: input.language,
     tone: input.tone,
@@ -64,7 +66,7 @@ export function normalizeRuntimeOptions(input: JobCreateInput): JobRuntimeOption
     }),
     subtitle_style: normalizeSubtitleStyle(input.subtitle_style),
     bgm: normalizeBgmOptions(input.bgm),
-    gemini_voice: input.gemini_voice,
+    voice: input.voice,
     voice_instructions: input.voice_instructions,
     voice_style: input.voice_style,
   };

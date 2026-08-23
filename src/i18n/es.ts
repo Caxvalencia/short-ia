@@ -52,10 +52,14 @@ export const ES_TRANSLATIONS = {
     error: '[GeminiTTS] Error al sintetizar voz con Gemini: {error}',
   },
   gemini: {
-    generatingScript: '[Gemini] Generando guión para el tema: "{topic}"',
+    generatingScript:
+      '[Gemini] Iniciando generación de guión para el tema: "{topic}" usando modelo {model}',
     scriptGenerated: '[Gemini] Guión generado exitosamente con {count} escenas',
     invalidJson: '[Gemini] Estructura JSON inválida recibida del modelo',
-    noApiKey: 'GEMINI_API_KEY no configurada para GeminiService',
+    noApiKey: 'GEMINI_API_KEY no está configurada',
+  },
+  llmFactory: {
+    usingProvider: '[LLMFactory] Usando proveedor LLM: {provider}{model}',
   },
   hybridImage: {
     modeImage: '[HybridImage] Generando imagen IA con Gemini para escena {sceneId}...',
@@ -70,8 +74,10 @@ export const ES_TRANSLATIONS = {
   },
   openai: {
     generatingScript: '[OpenAI] Generando guión para: "{topic}" con modelo {model}',
-    scriptGenerated: '[OpenAI] Guión generado exitosamente con {count} escenas',
-    noApiKey: 'OPENAI_API_KEY no configurada en el sistema',
+    scriptGenerated: '[OpenAI] Guión generado: {count} escenas',
+    emptyResponse: '[OpenAI] Respuesta vacía del modelo',
+    invalidScript: '[OpenAI] Guión inválido: {errors}',
+    noApiKey: 'OPENAI_API_KEY no está configurada',
   },
   openaiTts: {
     generating:
@@ -87,9 +93,12 @@ export const ES_TRANSLATIONS = {
   },
   openrouter: {
     generatingScript: '[OpenRouter] Generando guión para: "{topic}" usando modelo {model}',
-    scriptGenerated: '[OpenRouter] Guión generado exitosamente con {count} escenas',
-    noApiKey: 'OPEN_ROUTER_API_KEY no configurada en el sistema',
+    scriptGenerated: '[OpenRouter] Guión generado: {count} escenas',
+    emptyResponse: '[OpenRouter] Respuesta vacía del modelo',
+    invalidScript: '[OpenRouter] Guión inválido: {errors}',
+    noApiKey: 'OPEN_ROUTER_API_KEY no está configurada',
   },
+
   whisper: {
     transcribing: '[WhisperService] [Job:{jobId}] Usando OpenAI Whisper API para escena {sceneId}',
     heuristicFallback:
@@ -283,5 +292,14 @@ export const ES_TRANSLATIONS = {
       missingCode: 'Falta el código de autorización de Google.',
       oauthError: 'Error en el intercambio de tokens OAuth: {error}',
     },
+  },
+  metadata: {
+    generating: '[MetadataService] Generando entregables para redes usando proveedor: {provider}',
+    noOpenAiKey: 'OPENAI_API_KEY no está configurada para generar metadatos de redes',
+    noGeminiKey: 'GEMINI_API_KEY no está configurada para generar metadatos de redes',
+    noOpenRouterKey: 'OPEN_ROUTER_API_KEY no está configurada para generar metadatos de redes',
+    emptyOpenAiResponse: 'Respuesta vacía de OpenAI al generar metadatos',
+    emptyGeminiResponse: 'Respuesta vacía de Gemini al generar metadatos',
+    emptyOpenRouterResponse: 'Respuesta vacía de OpenRouter al generar metadatos',
   },
 };

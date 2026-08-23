@@ -1,5 +1,12 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { Provider } from '@short-ia/shared';
+import { i18nBackend } from '@i18n';
+import {
+  DEFAULT_GEMINI_TEXT_MODEL,
+  DEFAULT_OPENAI_MODEL,
+  DEFAULT_OPEN_ROUTER_MODEL,
+  Provider,
+  resolveLanguageName,
+} from '@short-ia/shared';
 import OpenAI from 'openai';
 import { EntregablesRedes, Guion } from '../types/script.types';
 import { logger } from '../utils/logger';
@@ -57,20 +64,28 @@ export class MetadataService {
 
   async generateDeliverables(guion: Guion, topic?: string): Promise<EntregablesRedes> {
     const config = configService.getConfig();
-    const provider = config.METADATA_LLM_PROVIDER;
+    const provider = config.LLM_PROVIDER;
 
-    logger.info(`[MetadataService] Generando entregables usando proveedor: ${provider}`);
+    logger.info(i18nBackend.t('metadata.generating', { provider }));
+
+    const targetLanguage = resolveLanguageName(
+      guion.meta.idioma || (guion.options as any)?.idioma || (guion.options as any)?.language,
+    );
 
     const scriptTopic =
       topic || guion.meta.scene_context || guion.meta.angulo_narrativo || guion.meta.tono;
 
-    const prompt = `Eres un experto copywriter de redes sociales. Basándote en el siguiente guión de video corto (Short/Reel/TikTok), genera un objeto JSON que contenga los entregables de publicación para YouTube, TikTok, Instagram y Facebook.
+    const prompt = `Eres un experto copywriter de redes sociales de clase mundial.
+Basándote en el siguiente guión de video corto (Short/Reel/TikTok), genera un objeto JSON que contenga los entregables de publicación para YouTube, TikTok, Instagram y Facebook.
+
+IDIOMA OBLIGATORIO DE SALIDA: ${targetLanguage.toUpperCase()}
+Todos los títulos, descripciones, captions, posts y hashtags que generes DEBEN estar redactados de forma nativa, persuasiva y coherente en idioma "${targetLanguage}".
 
 GUIÓN DE VIDEO:
 Tema del video: ${scriptTopic}
 Tono del video: ${guion.meta.tono}
 ${guion.meta.angulo_narrativo ? `Ángulo narrativo: ${guion.meta.angulo_narrativo}\n` : ''}Escenas del video:
-${guion.escenas.map((e) => `- Escena ${e.id}: [Voz: ${e.texto_voz}] [Texto Pantalla: ${e.texto_pantalla}]`).join('\n')}
+${guion.escenas.map((scene) => `- Escena ${scene.id}: [Voz: ${scene.texto_voz}] [Texto Pantalla: ${scene.texto_pantalla}]`).join('\n')}
 
 Debes responder ÚNICAMENTE con un objeto JSON válido que siga exactamente este formato:
 {
@@ -94,9 +109,10 @@ Debes responder ÚNICAMENTE con un objeto JSON válido que siga exactamente este
 }
 
 REGLAS ESTRICTAS DE CONTENIDO:
-1. PROHIBICIÓN ABSOLUTA DE PLACEHOLDERS DE ENLACE: NUNCA incluyas textos de relleno ni marcadores como "[Tu enlace aquí]", "[Link aquí]", "[Inserta tu enlace]", "[Tu URL]", ni ninguna frase entre corchetes relativa a enlaces ficticios. Las descripciones y copys deben estar 100% listas para publicar sin requerir edición manual.
-2. Cada texto debe estar completamente adaptado al tono del video y captar la atención de la audiencia en los primeros 3 segundos.
-3. Incluye hashtags relevantes directamente integrados o al final de la descripción.
+1. IDIOMA: Todo el contenido devuelto debe estar exclusivamente en "${targetLanguage}".
+2. PROHIBICIÓN ABSOLUTA DE PLACEHOLDERS DE ENLACE: NUNCA incluyas textos de relleno ni marcadores como "[Tu enlace aquí]", "[Link aquí]", "[Inserta tu enlace]", "[Tu URL]", ni ninguna frase entre corchetes relativa a enlaces ficticios. Las descripciones y copys deben estar 100% listas para publicar sin requerir edición manual.
+3. Cada texto debe estar completamente adaptado al tono del video y captar la atención de la audiencia en los primeros 3 segundos.
+4. Incluye hashtags relevantes directamente integrados o al final de la descripción.
 
 IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markdown ni texto adicional.`;
 
@@ -106,10 +122,10 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       const apiKey = config.OPENAI_API_KEY;
 
       if (!apiKey) {
-        throw new Error('OPENAI_API_KEY no está configurada para metadatos');
+        throw new Error(i18nBackend.t('metadata.noOpenAiKey'));
       }
 
-      const modelName = config.METADATA_OPENAI_MODEL!;
+      const modelName = config.OPENAI_MODEL || DEFAULT_OPENAI_MODEL;
       const client = new OpenAI({ apiKey });
 
       const response = await client.chat.completions.create({
@@ -122,7 +138,7 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       const content = response.choices[0]?.message?.content;
 
       if (!content) {
-        throw new Error('Respuesta vacía de OpenAI');
+        throw new Error(i18nBackend.t('metadata.emptyOpenAiResponse'));
       }
 
       rawDeliverables = safeParseJSON(content) as EntregablesRedes;
@@ -130,10 +146,10 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       const apiKey = config.GEMINI_API_KEY;
 
       if (!apiKey) {
-        throw new Error('GEMINI_API_KEY no está configurada para metadatos');
+        throw new Error(i18nBackend.t('metadata.noGeminiKey'));
       }
 
-      const modelName = config.METADATA_GEMINI_MODEL || 'gemini-2.0-flash';
+      const modelName = config.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_TEXT_MODEL;
       const genAI = new GoogleGenerativeAI(apiKey);
 
       const model = genAI.getGenerativeModel({
@@ -145,17 +161,17 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       const content = result.response.text();
 
       if (!content) {
-        throw new Error('Respuesta vacía de Gemini');
+        throw new Error(i18nBackend.t('metadata.emptyGeminiResponse'));
       }
 
       rawDeliverables = safeParseJSON(content) as EntregablesRedes;
     } else {
       // Default: openrouter
       const apiKey = config.OPEN_ROUTER_API_KEY;
-      const modelName = config.METADATA_OPENROUTER_MODEL!;
+      const modelName = config.OPEN_ROUTER_MODEL || DEFAULT_OPEN_ROUTER_MODEL;
 
       if (!apiKey) {
-        throw new Error('OPEN_ROUTER_API_KEY no está configurada para metadatos');
+        throw new Error(i18nBackend.t('metadata.noOpenRouterKey'));
       }
 
       const client = new OpenAI({
@@ -176,7 +192,7 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       const content = response.choices[0]?.message?.content;
 
       if (!content) {
-        throw new Error('Respuesta vacía de OpenRouter');
+        throw new Error(i18nBackend.t('metadata.emptyOpenRouterResponse'));
       }
 
       rawDeliverables = safeParseJSON(content) as EntregablesRedes;

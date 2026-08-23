@@ -658,10 +658,11 @@ export class RerenderModalComponent implements OnChanges, OnInit {
             }
 
             // Precargar opciones de Voz
-            const voice = job.options?.gemini_voice || job.options_json?.gemini_voice;
+            const voice = job.options?.voice || job.options_json?.voice;
             if (voice !== undefined) {
               this.rrVoice = voice;
             }
+
             const vStyle = job.options?.voice_style || job.options_json?.voice_style;
             if (vStyle !== undefined) {
               this.rrVoiceStyle = vStyle;
@@ -874,7 +875,7 @@ export class RerenderModalComponent implements OnChanges, OnInit {
     if (this.rrRegenerateAudio || this.rrRebuildVideo) {
       // Regenerar audio o reconstruir completo
       const payload: any = {
-        gemini_voice: this.rrVoice || undefined,
+        voice: this.rrVoice || undefined,
         voice_instructions: this.rrVoiceInstructions || undefined,
         voice_style: this.rrVoiceStyle || undefined,
         subtitle_style,

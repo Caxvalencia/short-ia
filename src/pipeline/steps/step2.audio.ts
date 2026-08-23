@@ -14,7 +14,8 @@ export interface Step2Result {
 
 export interface Step2Options {
   tts_provider?: TTSProvider;
-  gemini_voice?: string;
+  tts_model?: string;
+  voice?: string;
   voice_instructions?: string;
   voice_style?: string;
 }
@@ -27,12 +28,13 @@ export interface Step2Options {
  * - Mide la duración exacta de cada audio y aplica la validación del 15%.
  * - Si la duración real difiere más de un 15% de la planificada, reajusta la escena.
  * - Guarda los resultados en DB y actualiza el estado a 'step2_done'.
- *
- * Si falla, marca el job como 'failed', limpia los temporales y lanza el error.
+ * @param jobId - ID del Job
+ * @param script - Objeto Guion del Paso 1
+ * @param options - Opciones de configuración de TTS y voz
  */
 export async function runStep2Audio(
   jobId: string,
-  guion: Guion,
+  script: Guion,
   options?: Step2Options,
 ): Promise<Step2Result> {
   const log = createJobLogger(jobId, 'PASO-2');
@@ -42,8 +44,12 @@ export async function runStep2Audio(
   jobRepository.updateStatus(jobId, 'step2_audio');
 
   try {
-    const ttsService = createTTSService(options?.tts_provider ?? guion.options?.tts_provider);
-    const escenasActualizadas = [...guion.escenas];
+    const ttsProvider = options?.tts_provider ?? script.options?.tts_provider;
+    const ttsModel = options?.tts_model ?? script.options?.tts_model;
+    const ttsService = createTTSService(ttsProvider, ttsModel);
+
+    const selectedVoice = options?.voice ?? script.options?.voice;
+    const escenasActualizadas = [...script.escenas];
 
     // Procesamos de forma secuencial para evitar rate-limits/concurrencia excesiva en la API de Gemini TTS
     for (let i = 0; i < escenasActualizadas.length; i++) {
@@ -85,11 +91,11 @@ export async function runStep2Audio(
           escena.texto_voz,
           escena.id,
           jobId,
-          options?.gemini_voice,
+          selectedVoice,
           options?.voice_instructions,
           options?.voice_style,
-          guion.meta.audio_profile,
-          guion.meta.scene_context,
+          script.meta.audio_profile,
+          script.meta.scene_context,
           escena.director_notes,
         );
       }
@@ -146,9 +152,9 @@ export async function runStep2Audio(
       0,
     );
     const guionActualizado: Guion = {
-      ...guion,
+      ...script,
       meta: {
-        ...guion.meta,
+        ...script.meta,
         duracion_estimada_segundos: nuevaDuracionTotal,
       },
       escenas: escenasActualizadas,

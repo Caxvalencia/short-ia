@@ -16,21 +16,12 @@ import {
   DEFAULT_OPENAI_TTS_VOICE,
   DEFAULT_OPEN_ROUTER_MODEL,
   DEFAULT_TTS_PROVIDER,
-  GeminiTtsModels,
   SECRET_CONFIG_KEYS,
 } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
 import { getOutputDir } from '../utils/paths';
-
-function normalizeGeminiTtsModel(model?: string): string {
-  if (!model) return DEFAULT_GEMINI_TTS_MODEL;
-  if (model === 'gemini-2.5-flash-preview-tts') return GeminiTtsModels.FLASH_TTS_2_5;
-  if (model === 'gemini-2.5-pro-preview-tts') return GeminiTtsModels.PRO_TTS_2_5;
-
-  return model;
-}
 
 export interface AppConfig {
   // API Keys
@@ -64,13 +55,8 @@ export interface AppConfig {
 
   OPEN_ROUTER_MODEL?: string;
 
-  // Metadatos
-  METADATA_LLM_PROVIDER?: string;
-  METADATA_OPENROUTER_MODEL?: string;
-  METADATA_OPENAI_MODEL?: string;
-  METADATA_GEMINI_MODEL?: string;
-
   // Configuración Servidor & Video
+
   PORT?: number;
   VIDEO_WIDTH?: number;
   VIDEO_HEIGHT?: number;
@@ -173,10 +159,9 @@ class ConfigService {
       OPENAI_IMAGE_MODEL: this.get(ConfigKey.OPENAI_IMAGE_MODEL, DEFAULT_OPENAI_IMAGE_MODEL),
 
       GEMINI_TEXT_MODEL: this.get(ConfigKey.GEMINI_TEXT_MODEL, DEFAULT_GEMINI_TEXT_MODEL),
-      GEMINI_TTS_MODEL: normalizeGeminiTtsModel(
-        this.get(ConfigKey.GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_MODEL),
-      ),
+      GEMINI_TTS_MODEL: this.get(ConfigKey.GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_MODEL),
       GEMINI_IMAGE_MODEL: this.get(ConfigKey.GEMINI_IMAGE_MODEL, DEFAULT_GEMINI_IMAGE_MODEL),
+
       GEMINI_TTS_VOICE: this.get(ConfigKey.GEMINI_TTS_VOICE, DEFAULT_GEMINI_TTS_VOICE),
 
       ELEVENLABS_MODEL_ID: this.get(ConfigKey.ELEVENLABS_MODEL_ID, DEFAULT_ELEVENLABS_MODEL_ID),
@@ -184,15 +169,8 @@ class ConfigService {
 
       OPEN_ROUTER_MODEL: this.get(ConfigKey.OPEN_ROUTER_MODEL, DEFAULT_OPEN_ROUTER_MODEL),
 
-      METADATA_LLM_PROVIDER: this.get(ConfigKey.METADATA_LLM_PROVIDER, 'openrouter'),
-      METADATA_OPENROUTER_MODEL: this.get(
-        ConfigKey.METADATA_OPENROUTER_MODEL,
-        'google/gemini-2.5-flash-lite',
-      ),
-      METADATA_OPENAI_MODEL: this.get(ConfigKey.METADATA_OPENAI_MODEL, 'gpt-4o-mini'),
-      METADATA_GEMINI_MODEL: this.get(ConfigKey.METADATA_GEMINI_MODEL, 'gemini-2.5-flash-lite'),
-
       PORT: parseInt(this.get(ConfigKey.PORT, '3030'), 10),
+
       VIDEO_WIDTH: parseInt(this.get(ConfigKey.VIDEO_WIDTH, '1080'), 10),
       VIDEO_HEIGHT: parseInt(this.get(ConfigKey.VIDEO_HEIGHT, '1920'), 10),
       VIDEO_FPS: parseInt(this.get(ConfigKey.VIDEO_FPS, '30'), 10),

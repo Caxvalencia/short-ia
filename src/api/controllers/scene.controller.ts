@@ -209,17 +209,18 @@ export class SceneController {
       }
 
       const opts = job.options_json ?? {};
-      const geminiVoice: string | undefined =
-        req.body?.gemini_voice ?? opts.gemini_voice ?? undefined;
+      const voiceName: string | undefined = req.body?.voice ?? opts.voice ?? undefined;
+
       const voiceInstructions: string | undefined =
         req.body?.voice_instructions ?? opts.voice_instructions ?? undefined;
+
       const voiceStyle: string | undefined = req.body?.voice_style ?? opts.voice_style ?? undefined;
 
       const result = await tts.generateAudio(
         textoVoz,
         targetSceneId,
         job.id,
-        geminiVoice,
+        voiceName,
         voiceInstructions,
         voiceStyle,
       );

@@ -128,14 +128,16 @@ export interface SubtitleStyleOptions {
 
 export interface JobRuntimeOptions {
   llm_provider?: LLMProvider;
+  llm_model?: string;
   tts_provider?: TTSProvider;
+  tts_model?: string;
   image_provider?: ImageProvider;
   language?: string;
   tone?: string;
   video?: VideoPresetOptions;
   subtitle_style?: SubtitleStyleOptions;
   bgm?: BgmOptions;
-  gemini_voice?: string;
+  voice?: string;
   voice_instructions?: string;
   voice_style?: string;
 }
@@ -178,17 +180,20 @@ export interface Job {
 export interface JobCreateInput {
   topic: string;
   llm_provider?: LLMProvider;
+  llm_model?: string;
   openrouter_model?: string;
   tts_provider?: TTSProvider;
+  tts_model?: string;
   image_provider?: ImageProvider;
   language?: string;
   tone?: string;
-  /** Nombre de voz de Gemini TTS (ej: Puck, Charon, Kore, Zephyr, etc.) */
-  gemini_voice?: string;
+  /** Nombre o ID de la voz para el proveedor de TTS activo */
+  voice?: string;
   /** Instrucciones de entonación/acento en lenguaje natural para el Director's Notes */
   voice_instructions?: string;
   /** Audio Tag de Gemini TTS: estilo emocional inline (ej: excited, whispers, serious) */
   voice_style?: string;
+
   /** Si es true, el pipeline no se pausa en step1_done y corre los 6 pasos automáticamente */
   auto_mode?: boolean;
   aspect_ratio?: VideoAspectRatio;
@@ -267,6 +272,7 @@ export interface ScriptOptions {
   web_search?: boolean;
   jobId?: string;
   feedback?: string;
+  llm_model?: string;
   openrouter_model?: string;
 }
 

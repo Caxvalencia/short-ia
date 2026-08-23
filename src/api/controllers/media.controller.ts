@@ -224,13 +224,15 @@ export class MediaController {
     const {
       text = 'Hola, este es un preview de voz para Short IA.',
       tts_provider,
-      gemini_voice,
+      tts_model,
+      voice,
       voice_instructions,
       voice_style,
     } = req.body as {
       text?: string;
       tts_provider?: any;
-      gemini_voice?: string;
+      tts_model?: string;
+      voice?: string;
       voice_instructions?: string;
       voice_style?: string;
     };
@@ -244,15 +246,16 @@ export class MediaController {
 
     const jobId = `preview-${Date.now()}`;
     try {
-      const hasGeminiSpecificOptions = Boolean(gemini_voice || voice_instructions || voice_style);
+      const hasGeminiSpecificOptions = Boolean(voice || voice_instructions || voice_style);
       const effectiveProvider = (tts_provider ??
         (hasGeminiSpecificOptions ? 'gemini' : undefined)) as TTSProvider | undefined;
-      const tts = createTTSService(effectiveProvider);
+      const tts = createTTSService(effectiveProvider, tts_model);
+
       const result = await tts.generateAudio(
         previewText,
         1,
         jobId,
-        gemini_voice,
+        voice,
         voice_instructions,
         voice_style,
       );

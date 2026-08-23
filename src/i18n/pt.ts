@@ -54,10 +54,14 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     error: '[GeminiTTS] Erro ao sintetizar voz com o Gemini: {error}',
   },
   gemini: {
-    generatingScript: '[Gemini] Gerando roteiro para o tema: "{topic}"',
+    generatingScript:
+      '[Gemini] Iniciando geração de roteiro para o tema: "{topic}" usando modelo {model}',
     scriptGenerated: '[Gemini] Roteiro gerado com sucesso com {count} cenas',
     invalidJson: '[Gemini] Estrutura JSON inválida recebida do modelo',
-    noApiKey: 'GEMINI_API_KEY não configurada para o GeminiService',
+    noApiKey: 'GEMINI_API_KEY não está configurada',
+  },
+  llmFactory: {
+    usingProvider: '[LLMFactory] Usando provedor LLM: {provider}{model}',
   },
   hybridImage: {
     modeImage: '[HybridImage] Gerando imagem IA com o Gemini para a cena {sceneId}...',
@@ -72,8 +76,10 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   },
   openai: {
     generatingScript: '[OpenAI] Gerando roteiro para: "{topic}" com o modelo {model}',
-    scriptGenerated: '[OpenAI] Roteiro gerado com sucesso com {count} cenas',
-    noApiKey: 'OPENAI_API_KEY não configurada no sistema',
+    scriptGenerated: '[OpenAI] Roteiro gerado: {count} cenas',
+    emptyResponse: '[OpenAI] Resposta vazia do modelo',
+    invalidScript: '[OpenAI] Roteiro inválido: {errors}',
+    noApiKey: 'OPENAI_API_KEY não está configurada',
   },
   openaiTts: {
     generating:
@@ -89,9 +95,12 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
   },
   openrouter: {
     generatingScript: '[OpenRouter] Gerando roteiro para: "{topic}" usando o modelo {model}',
-    scriptGenerated: '[OpenRouter] Roteiro gerado com sucesso com {count} cenas',
-    noApiKey: 'OPEN_ROUTER_API_KEY não configurada no sistema',
+    scriptGenerated: '[OpenRouter] Roteiro gerado: {count} cenas',
+    emptyResponse: '[OpenRouter] Resposta vazia do modelo',
+    invalidScript: '[OpenRouter] Roteiro inválido: {errors}',
+    noApiKey: 'OPEN_ROUTER_API_KEY não está configurada',
   },
+
   whisper: {
     transcribing: '[WhisperService] [Job:{jobId}] Usando OpenAI Whisper API para a cena {sceneId}',
     heuristicFallback:
@@ -282,5 +291,15 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
       missingCode: 'Código de autorização do Google ausente.',
       oauthError: 'Erro na troca de tokens OAuth: {error}',
     },
+  },
+  metadata: {
+    generating:
+      '[MetadataService] Gerando entregáveis para redes sociais usando provedor: {provider}',
+    noOpenAiKey: 'OPENAI_API_KEY não configurada para gerar metadados de redes',
+    noGeminiKey: 'GEMINI_API_KEY não configurada para gerar metadados de redes',
+    noOpenRouterKey: 'OPEN_ROUTER_API_KEY não configurada para gerar metadados de redes',
+    emptyOpenAiResponse: 'Resposta vazia do OpenAI ao gerar metadados',
+    emptyGeminiResponse: 'Resposta vazia do Gemini ao gerar metadados',
+    emptyOpenRouterResponse: 'Resposta vazia do OpenRouter ao gerar metadados',
   },
 };

@@ -1,16 +1,16 @@
-import { GeminiTtsModels, TTSProviderOption } from '@short-ia/shared';
+import { TTSProviderOption } from '@short-ia/shared';
 import { ITTSService, TTSProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
 
 /**
  * Factory que instancia el servicio TTS correcto
- * según la configuración del sistema.
+ * según la configuración del sistema o parámetros solicitados.
  *
  * La importación es dinámica para no fallar si faltan dependencias
  * de proveedores que no se van a usar.
  */
-export function createTTSService(provider?: TTSProvider): ITTSService {
+export function createTTSService(provider?: TTSProvider, model?: string): ITTSService {
   const activeProvider: TTSProvider =
     provider ?? (configService.getConfig().TTS_PROVIDER as TTSProvider);
 
@@ -20,56 +20,29 @@ export function createTTSService(provider?: TTSProvider): ITTSService {
     case TTSProviderOption.ELEVENLABS: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ElevenLabsService } = require('./elevenlabs.service') as {
-        ElevenLabsService: new () => ITTSService;
+        ElevenLabsService: new (model?: string) => ITTSService;
       };
 
-      return new ElevenLabsService();
+      return new ElevenLabsService(model);
     }
 
     case TTSProviderOption.OPENAI: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { OpenAITTSService } = require('./openai-tts.service') as {
-        OpenAITTSService: new () => ITTSService;
+        OpenAITTSService: new (model?: string) => ITTSService;
       };
 
-      return new OpenAITTSService();
-    }
-
-    case TTSProviderOption.GEMINI_2_5_FLASH: {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { GeminiTTSService } = require('./gemini-tts.service') as {
-        GeminiTTSService: new (model?: string) => ITTSService;
-      };
-
-      return new GeminiTTSService(GeminiTtsModels.FLASH_TTS_2_5);
-    }
-
-    case TTSProviderOption.GEMINI_2_5_PRO: {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { GeminiTTSService } = require('./gemini-tts.service') as {
-        GeminiTTSService: new (model?: string) => ITTSService;
-      };
-
-      return new GeminiTTSService(GeminiTtsModels.PRO_TTS_2_5);
-    }
-
-    case TTSProviderOption.GEMINI_3_1_FLASH_PREVIEW: {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { GeminiTTSService } = require('./gemini-tts.service') as {
-        GeminiTTSService: new (model?: string) => ITTSService;
-      };
-
-      return new GeminiTTSService(GeminiTtsModels.FLASH_TTS_3_1_PREVIEW);
+      return new OpenAITTSService(model);
     }
 
     case TTSProviderOption.GEMINI:
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { GeminiTTSService } = require('./gemini-tts.service') as {
-        GeminiTTSService: new () => ITTSService;
+        GeminiTTSService: new (model?: string) => ITTSService;
       };
 
-      return new GeminiTTSService();
+      return new GeminiTTSService(model);
     }
   }
 }

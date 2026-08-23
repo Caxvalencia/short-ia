@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import { GeminiTtsModels } from '@short-ia/shared';
+import { DEFAULT_GEMINI_TTS_MODEL, GeminiTtsModels } from '@short-ia/shared';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -23,9 +23,10 @@ export class GeminiTTSService implements ITTSService {
     }
 
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.ttsModel = overrideModel ?? config.GEMINI_TTS_MODEL!;
+    this.ttsModel = overrideModel ?? config.GEMINI_TTS_MODEL ?? DEFAULT_GEMINI_TTS_MODEL;
     this.voiceName = config.GEMINI_TTS_VOICE!;
   }
+
 
   async generateAudio(
     text: string,
