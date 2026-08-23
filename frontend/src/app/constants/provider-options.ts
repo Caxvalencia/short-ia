@@ -48,8 +48,12 @@ export const CREATE_JOB_DEFAULTS = {
 
   openaiTtsModel: OpenAITtsModels.TTS_1,
   geminiVoice: 'Sadaltager',
+  elevenlabsVoice: ElevenLabsDefaultVoices.RACHEL,
+  openaiVoice: OpenAITtsVoices.ALLOY,
+  voice: 'Sadaltager',
   voiceStyle: 'happy',
   voiceInstructions: '',
+
   imageProvider: '',
   aspectRatio: '9:16',
   targetDuration: 60,

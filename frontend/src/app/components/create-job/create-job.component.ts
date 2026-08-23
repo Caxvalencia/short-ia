@@ -44,19 +44,23 @@ import {
   Zap,
 } from 'lucide-angular';
 import {
+  CREATE_JOB_DEFAULTS,
   FREESOUND_PRESETS,
   PRESET_OPENROUTER_MODELS,
   SUBTITLE_FONTS,
-  TTS_VOICES,
+  SelectOption,
   getAspectRatioOptions,
   getBgmModeOptions,
   getElevenLabsModelOptions,
+  getElevenLabsVoiceOptions,
   getGeminiModelOptions,
   getGeminiTtsModelOptions,
+  getGeminiVoiceOptions,
   getImageProviderOptions,
   getLlmProviderOptions,
   getOpenAIModelOptions,
   getOpenAiTtsModelOptions,
+  getOpenAiTtsVoiceOptions,
   getOpenRouterPresetOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
@@ -65,6 +69,7 @@ import {
   getTtsStyleOptions,
   getVideoLanguageOptions,
 } from '../../constants/provider-options';
+
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
@@ -145,9 +150,40 @@ export class CreateJobComponent implements OnInit {
   geminiTtsModel: string = GeminiTtsModels.FLASH_TTS_2_5;
   elevenlabsModel: string = ElevenLabsModels.MULTILINGUAL_V2;
   openaiTtsModel: string = OpenAITtsModels.TTS_1;
-  geminiVoice = 'Sadaltager';
+
+  geminiVoice: string = CREATE_JOB_DEFAULTS.geminiVoice;
+  elevenlabsVoice: string = CREATE_JOB_DEFAULTS.elevenlabsVoice;
+  openaiVoice: string = CREATE_JOB_DEFAULTS.openaiVoice;
+
+  get voice(): string {
+    switch (this.ttsProvider) {
+      case Provider.ELEVENLABS:
+        return this.elevenlabsVoice;
+      case Provider.OPENAI:
+        return this.openaiVoice;
+      case Provider.GEMINI:
+      default:
+        return this.geminiVoice;
+    }
+  }
+
+  set voice(val: string) {
+    switch (this.ttsProvider) {
+      case Provider.ELEVENLABS:
+        this.elevenlabsVoice = val;
+        break;
+      case Provider.OPENAI:
+        this.openaiVoice = val;
+        break;
+      case Provider.GEMINI:
+      default:
+        this.geminiVoice = val;
+        break;
+    }
+  }
 
   voiceStyle = 'happy';
+
   voiceInstructions = '';
   imageProvider = '';
   aspectRatio = '9:16';
@@ -204,8 +240,16 @@ export class CreateJobComponent implements OnInit {
     return getSubtitlePositionOptions(this.i18n);
   }
 
-  get ttsVoices() {
-    return TTS_VOICES;
+  get ttsVoices(): SelectOption[] {
+    switch (this.ttsProvider) {
+      case Provider.ELEVENLABS:
+        return getElevenLabsVoiceOptions();
+      case Provider.OPENAI:
+        return getOpenAiTtsVoiceOptions();
+      case Provider.GEMINI:
+      default:
+        return getGeminiVoiceOptions();
+    }
   }
 
   get ttsStyles() {
@@ -300,7 +344,7 @@ export class CreateJobComponent implements OnInit {
   }
 
   playVoicePreview() {
-    const voice = (this.geminiVoice || 'Sadaltager').toLowerCase();
+    const voice = (this.voice || 'Sadaltager').toLowerCase();
     const langCode = this.language || this.i18n.currentLanguage() || AppLanguage.ENGLISH;
 
     if (this.voiceAudioPlayer && this.voiceAudioPlayer.nativeElement) {
@@ -396,6 +440,9 @@ export class CreateJobComponent implements OnInit {
         elevenlabsModel: this.elevenlabsModel,
         openaiTtsModel: this.openaiTtsModel,
         geminiVoice: this.geminiVoice,
+        elevenlabsVoice: this.elevenlabsVoice,
+        openaiVoice: this.openaiVoice,
+        voice: this.voice,
         voiceStyle: this.voiceStyle,
         voiceInstructions: this.voiceInstructions,
         imageProvider: this.imageProvider,
@@ -454,6 +501,12 @@ export class CreateJobComponent implements OnInit {
         if (setting.elevenlabsModel !== undefined) this.elevenlabsModel = setting.elevenlabsModel;
         if (setting.openaiTtsModel !== undefined) this.openaiTtsModel = setting.openaiTtsModel;
         if (setting.geminiVoice !== undefined) this.geminiVoice = setting.geminiVoice;
+        if (setting.elevenlabsVoice !== undefined) this.elevenlabsVoice = setting.elevenlabsVoice;
+        if (setting.openaiVoice !== undefined) this.openaiVoice = setting.openaiVoice;
+        if (setting.voice !== undefined && setting.geminiVoice === undefined) {
+          this.voice = setting.voice;
+        }
+
         if (setting.voiceStyle !== undefined) this.voiceStyle = setting.voiceStyle;
         if (setting.voiceInstructions !== undefined)
           this.voiceInstructions = setting.voiceInstructions;
@@ -613,7 +666,7 @@ export class CreateJobComponent implements OnInit {
       language: this.language,
       tts_provider: this.ttsProvider || undefined,
       tts_model: selectedTtsModel,
-      voice: this.geminiVoice || undefined,
+      voice: this.voice || undefined,
       voice_style: this.voiceStyle || undefined,
       voice_instructions: this.voiceInstructions.trim() || undefined,
       image_provider: this.imageProvider || undefined,

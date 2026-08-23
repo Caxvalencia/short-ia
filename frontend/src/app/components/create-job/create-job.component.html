@@ -360,14 +360,14 @@
             <div class="input-with-action-btn">
               <select
                 class="form-select"
-                [(ngModel)]="geminiVoice"
+                [(ngModel)]="voice"
                 (ngModelChange)="saveSettings()"
-                name="geminiVoice"
+                name="voice"
               >
                 <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
 
-                @for (voice of ttsVoices; track voice.value) {
-                  <option [value]="voice.value">{{ voice.label }}</option>
+                @for (opt of ttsVoices; track opt.key) {
+                  <option [value]="opt.key">{{ opt.label }}</option>
                 }
               </select>
 
@@ -382,23 +382,25 @@
             </div>
           </div>
 
-          <!-- Estilo Emocional -->
-          <div class="form-group">
-            <label class="form-label">
-              {{ i18n.t('createJob.voiceStyleLabel') }}
-            </label>
+          <!-- Estilo Emocional (Audio Tag - Gemini TTS) -->
+          @if (!ttsProvider || ttsProvider === Provider.GEMINI) {
+            <div class="form-group">
+              <label class="form-label">
+                {{ i18n.t('createJob.voiceStyleLabel') }}
+              </label>
 
-            <select
-              class="form-select"
-              [(ngModel)]="voiceStyle"
-              (ngModelChange)="saveSettings()"
-              name="voiceStyle"
-            >
-              @for (style of ttsStyles; track style.key) {
-                <option [value]="style.key">{{ style.label }}</option>
-              }
-            </select>
-          </div>
+              <select
+                class="form-select"
+                [(ngModel)]="voiceStyle"
+                (ngModelChange)="saveSettings()"
+                name="voiceStyle"
+              >
+                @for (style of ttsStyles; track style.key) {
+                  <option [value]="style.key">{{ style.label }}</option>
+                }
+              </select>
+            </div>
+          }
         </div>
 
         <!-- Instrucciones de Entonación / Director's Notes -->
