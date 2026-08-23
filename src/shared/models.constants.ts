@@ -3,6 +3,7 @@
  */
 
 export enum GeminiTextModel {
+  FLASH_3_7 = 'gemini-3.7-flash',
   FLASH_3_6 = 'gemini-3.6-flash',
   FLASH_3_5 = 'gemini-3.5-flash',
   FLASH_LITE_3_5 = 'gemini-3.5-flash-lite',
@@ -16,16 +17,26 @@ export enum OpenAITextModel {
   GPT_4O_MINI = 'gpt-4o-mini',
   GPT_4O = 'gpt-4o',
   O3_MINI = 'o3-mini',
+  CHATGPT_4O_LATEST = 'chatgpt-4o-latest',
 }
 
 export enum OpenRouterTextModel {
-  GEMINI_FLASH_3_5 = 'google/gemini-3.5-flash',
   GEMINI_FLASH_LITE = 'google/gemini-2.5-flash-lite',
-  DEEPSEEK_V3 = 'deepseek/deepseek-v3',
+  GEMINI_FLASH_2_5 = 'google/gemini-2.5-flash',
+  GEMINI_PRO_2_5 = 'google/gemini-2.5-pro',
+  GEMINI_FLASH_3_7 = 'google/gemini-3.7-flash',
+
+  DEEPSEEK_V4_FLASH = 'deepseek/deepseek-v4-flash-0731',
+  DEEPSEEK_V3 = 'deepseek/deepseek-chat',
   DEEPSEEK_R1 = 'deepseek/deepseek-r1',
+
+  CLAUDE_3_7_SONNET = 'anthropic/claude-3.7-sonnet',
+  CLAUDE_3_5_SONNET = 'anthropic/claude-3.5-sonnet',
   LLAMA_3_3_70B = 'meta-llama/llama-3.3-70b-instruct',
+  QWEN_2_5_72B = 'qwen/qwen-2.5-72b-instruct',
   GPT_4O_MINI = 'openai/gpt-4o-mini',
   GPT_4O = 'openai/gpt-4o',
+  O3_MINI = 'openai/o3-mini',
   CUSTOM = 'custom',
 }
 

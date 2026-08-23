@@ -1,7 +1,7 @@
 import {
   AppLanguage,
-  ElevenLabsVoice,
   ElevenLabsModel,
+  ElevenLabsVoice,
   GeminiImageModel,
   GeminiTextModel,
   GeminiTtsModel,
@@ -26,13 +26,20 @@ export interface SelectOption<T = string> {
 
 export const PRESET_OPENROUTER_MODELS: string[] = [
   '',
-  'google/gemini-2.5-flash-lite',
-  'deepseek/deepseek-v4-flash',
-  'google/gemini-2.5-pro',
-  'deepseek/deepseek-r1',
-  'meta-llama/llama-3.3-70b-instruct',
-  'openai/gpt-4o-mini',
-  'openai/gpt-4o',
+  OpenRouterTextModel.GEMINI_FLASH_LITE,
+  OpenRouterTextModel.GEMINI_FLASH_2_5,
+  OpenRouterTextModel.GEMINI_PRO_2_5,
+  OpenRouterTextModel.GEMINI_FLASH_3_7,
+  OpenRouterTextModel.DEEPSEEK_V4_FLASH,
+  OpenRouterTextModel.DEEPSEEK_V3,
+  OpenRouterTextModel.DEEPSEEK_R1,
+  OpenRouterTextModel.CLAUDE_3_7_SONNET,
+  OpenRouterTextModel.CLAUDE_3_5_SONNET,
+  OpenRouterTextModel.LLAMA_3_3_70B,
+  OpenRouterTextModel.QWEN_2_5_72B,
+  OpenRouterTextModel.GPT_4O_MINI,
+  OpenRouterTextModel.GPT_4O,
+  OpenRouterTextModel.O3_MINI,
 ];
 
 export const CREATE_JOB_DEFAULTS = {
@@ -116,44 +123,49 @@ export function getSettingsLlmProviderOptions(): SelectOption[] {
 export function getGeminiModelOptions(i18n?: I18nService): SelectOption[] {
   if (!i18n) {
     return [
+      { key: GeminiTextModel.FLASH_2_5, label: 'Gemini 2.5 Flash (Recomendado / Rápido)' },
+      { key: GeminiTextModel.PRO_2_5, label: 'Gemini 2.5 Pro (Alta Calidad)' },
+      { key: GeminiTextModel.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite (Económico)' },
+      { key: GeminiTextModel.FLASH_3_7, label: 'Gemini 3.7 Flash (Razonamiento Híbrido)' },
       { key: GeminiTextModel.FLASH_3_6, label: 'Gemini 3.6 Flash' },
       { key: GeminiTextModel.FLASH_3_5, label: 'Gemini 3.5 Flash' },
       { key: GeminiTextModel.FLASH_LITE_3_5, label: 'Gemini 3.5 Flash Lite' },
       { key: GeminiTextModel.PRO_3_1_PREVIEW, label: 'Gemini 3.1 Pro Preview' },
-      { key: GeminiTextModel.FLASH_2_5, label: 'Gemini 2.5 Flash' },
-      { key: GeminiTextModel.FLASH_LITE_2_5, label: 'Gemini 2.5 Flash Lite' },
-      { key: GeminiTextModel.PRO_2_5, label: 'Gemini 2.5 Pro' },
     ];
   }
 
   return [
     {
-      key: GeminiTextModel.FLASH_3_6,
-      label: `Gemini 3.6 Flash (${i18n.t('createJob.geminiFlash36Desc')})`,
-    },
-    {
-      key: GeminiTextModel.FLASH_3_5,
-      label: `Gemini 3.5 Flash (${i18n.t('createJob.geminiFlash35Desc')})`,
-    },
-    {
-      key: GeminiTextModel.FLASH_LITE_3_5,
-      label: `Gemini 3.5 Flash Lite (${i18n.t('createJob.geminiFlashLite35Desc')})`,
-    },
-    {
-      key: GeminiTextModel.PRO_3_1_PREVIEW,
-      label: `Gemini 3.1 Pro Preview (${i18n.t('createJob.geminiPro31Desc')})`,
-    },
-    {
       key: GeminiTextModel.FLASH_2_5,
-      label: `Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc')})`,
-    },
-    {
-      key: GeminiTextModel.FLASH_LITE_2_5,
-      label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc')})`,
+      label: `Gemini 2.5 Flash (${i18n.t('createJob.geminiFlashDesc') || 'Recomendado / Rápido'})`,
     },
     {
       key: GeminiTextModel.PRO_2_5,
-      label: `Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc')})`,
+      label: `Gemini 2.5 Pro (${i18n.t('createJob.geminiProDesc') || 'Alta Calidad'})`,
+    },
+    {
+      key: GeminiTextModel.FLASH_LITE_2_5,
+      label: `Gemini 2.5 Flash Lite (${i18n.t('createJob.geminiFlashLiteDesc') || 'Económico'})`,
+    },
+    {
+      key: GeminiTextModel.FLASH_3_7,
+      label: 'Gemini 3.7 Flash (Razonamiento Híbrido)',
+    },
+    {
+      key: GeminiTextModel.FLASH_3_6,
+      label: `Gemini 3.6 Flash (${i18n.t('createJob.geminiFlash36Desc') || 'Flash 3.6'})`,
+    },
+    {
+      key: GeminiTextModel.FLASH_3_5,
+      label: `Gemini 3.5 Flash (${i18n.t('createJob.geminiFlash35Desc') || 'Flash 3.5'})`,
+    },
+    {
+      key: GeminiTextModel.FLASH_LITE_3_5,
+      label: `Gemini 3.5 Flash Lite (${i18n.t('createJob.geminiFlashLite35Desc') || 'Flash Lite 3.5'})`,
+    },
+    {
+      key: GeminiTextModel.PRO_3_1_PREVIEW,
+      label: `Gemini 3.1 Pro Preview (${i18n.t('createJob.geminiPro31Desc') || 'Pro Preview'})`,
     },
   ];
 }
@@ -163,10 +175,11 @@ export function getOpenAIModelOptions(i18n?: I18nService): SelectOption[] {
     return [
       {
         key: OpenAITextModel.GPT_4O_MINI,
-        label: 'GPT-4o Mini (Recomendado / Rápido)',
+        label: 'GPT-4o Mini (Recomendado / Rápido y económico)',
       },
-      { key: OpenAITextModel.GPT_4O, label: 'GPT-4o (Máxima Inteligencia)' },
-      { key: OpenAITextModel.O3_MINI, label: 'o3-mini (Razonamiento Lógico)' },
+      { key: OpenAITextModel.GPT_4O, label: 'GPT-4o (Máxima Inteligencia / Multimodal)' },
+      { key: OpenAITextModel.O3_MINI, label: 'o3-mini (Razonamiento Lógico y STEM)' },
+      { key: OpenAITextModel.CHATGPT_4O_LATEST, label: 'ChatGPT-4o Latest (Dinámico)' },
     ];
   }
 
@@ -183,6 +196,10 @@ export function getOpenAIModelOptions(i18n?: I18nService): SelectOption[] {
       key: OpenAITextModel.O3_MINI,
       label: `o3-mini (${i18n.t('createJob.openaiO3MiniDesc') || 'Razonamiento Lógico'})`,
     },
+    {
+      key: OpenAITextModel.CHATGPT_4O_LATEST,
+      label: 'ChatGPT-4o Latest (Dinámico)',
+    },
   ];
 }
 
@@ -194,12 +211,19 @@ export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
         key: OpenRouterTextModel.GEMINI_FLASH_LITE,
         label: 'Google Gemini 2.5 Flash Lite (Recomendado)',
       },
-      { key: OpenRouterTextModel.DEEPSEEK_V3, label: 'DeepSeek V4 Flash (Económico)' },
-      { key: 'google/gemini-2.5-pro', label: 'Google Gemini 2.5 Pro' },
+      { key: OpenRouterTextModel.GEMINI_FLASH_2_5, label: 'Google Gemini 2.5 Flash' },
+      { key: OpenRouterTextModel.GEMINI_PRO_2_5, label: 'Google Gemini 2.5 Pro' },
+      { key: OpenRouterTextModel.GEMINI_FLASH_3_7, label: 'Google Gemini 3.7 Flash' },
+      { key: OpenRouterTextModel.DEEPSEEK_V4_FLASH, label: 'DeepSeek V4 Flash (Ultra Económico)' },
+      { key: OpenRouterTextModel.DEEPSEEK_V3, label: 'DeepSeek Chat (V3)' },
       { key: OpenRouterTextModel.DEEPSEEK_R1, label: 'DeepSeek R1 (Razonamiento)' },
+      { key: OpenRouterTextModel.CLAUDE_3_7_SONNET, label: 'Claude 3.7 Sonnet (Híbrido)' },
+      { key: OpenRouterTextModel.CLAUDE_3_5_SONNET, label: 'Claude 3.5 Sonnet' },
       { key: OpenRouterTextModel.LLAMA_3_3_70B, label: 'Meta Llama 3.3 70B Instruct' },
+      { key: OpenRouterTextModel.QWEN_2_5_72B, label: 'Qwen 2.5 72B Instruct' },
       { key: OpenRouterTextModel.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
       { key: OpenRouterTextModel.GPT_4O, label: 'OpenAI GPT-4o' },
+      { key: OpenRouterTextModel.O3_MINI, label: 'OpenAI o3-mini' },
       { key: OpenRouterTextModel.CUSTOM, label: 'Otro modelo personalizado...' },
     ];
   }
@@ -211,23 +235,48 @@ export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
       label: `Google Gemini 2.5 Flash Lite (${i18n.t('createJob.openrouterFlashLiteDesc') || 'Recomendado'})`,
     },
     {
-      key: OpenRouterTextModel.DEEPSEEK_V3,
-      label: `DeepSeek V4 Flash (${i18n.t('createJob.openrouterDeepseekV3Desc') || 'Económico'})`,
+      key: OpenRouterTextModel.GEMINI_FLASH_2_5,
+      label: 'Google Gemini 2.5 Flash',
     },
     {
-      key: 'google/gemini-2.5-pro',
+      key: OpenRouterTextModel.GEMINI_PRO_2_5,
       label: 'Google Gemini 2.5 Pro',
+    },
+    {
+      key: OpenRouterTextModel.GEMINI_FLASH_3_7,
+      label: 'Google Gemini 3.7 Flash',
+    },
+    {
+      key: OpenRouterTextModel.DEEPSEEK_V4_FLASH,
+      label: `DeepSeek V4 Flash (${i18n.t('createJob.openrouterDeepseekV4Desc') || 'Ultra Económico'})`,
+    },
+    {
+      key: OpenRouterTextModel.DEEPSEEK_V3,
+      label: `DeepSeek Chat / V3 (${i18n.t('createJob.openrouterDeepseekV3Desc') || 'Económico'})`,
     },
     {
       key: OpenRouterTextModel.DEEPSEEK_R1,
       label: `DeepSeek R1 (${i18n.t('createJob.openrouterDeepseekR1Desc') || 'Razonamiento'})`,
     },
     {
+      key: OpenRouterTextModel.CLAUDE_3_7_SONNET,
+      label: 'Claude 3.7 Sonnet (Razonamiento Híbrido)',
+    },
+    {
+      key: OpenRouterTextModel.CLAUDE_3_5_SONNET,
+      label: 'Claude 3.5 Sonnet',
+    },
+    {
       key: OpenRouterTextModel.LLAMA_3_3_70B,
       label: `Meta Llama 3.3 70B Instruct (${i18n.t('createJob.openrouterLlamaDesc') || 'Llama'})`,
     },
+    {
+      key: OpenRouterTextModel.QWEN_2_5_72B,
+      label: 'Qwen 2.5 72B Instruct',
+    },
     { key: OpenRouterTextModel.GPT_4O_MINI, label: 'OpenAI GPT-4o Mini' },
     { key: OpenRouterTextModel.GPT_4O, label: 'OpenAI GPT-4o' },
+    { key: OpenRouterTextModel.O3_MINI, label: 'OpenAI o3-mini' },
     {
       key: OpenRouterTextModel.CUSTOM,
       label: i18n.t('settings.providers.llmCustomModel') || 'Otro modelo personalizado...',
