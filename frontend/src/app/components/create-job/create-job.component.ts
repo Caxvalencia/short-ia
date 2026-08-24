@@ -201,8 +201,9 @@ export class CreateJobComponent implements OnInit {
   subUppercase = true;
 
   batchTopics = '';
-  bgmMode = 'freesound';
+  bgmMode = 'tone';
   bgmTrack = '';
+
 
   presetOpenRouterModels = PRESET_OPENROUTER_MODELS;
 

@@ -265,10 +265,10 @@ export class JobService {
     }
 
     const path =
-      bItem.broll_preprocessed_path ||
       bItem.broll_path ||
+      bItem.broll_preprocessed_path ||
       (brollIndex === 0 || brollIndex === undefined
-        ? escena.broll_preprocessed_path || escena.broll_path
+        ? escena.broll_path || escena.broll_preprocessed_path
         : undefined);
 
     if (path && /\.(jpg|jpeg|png|webp)($|\?)/i.test(path)) {

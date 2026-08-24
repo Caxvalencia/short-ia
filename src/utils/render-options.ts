@@ -94,11 +94,13 @@ export function normalizeSubtitleStyle(
 }
 
 const DEFAULT_BGM: Required<BgmOptions> = {
-  mode: 'tone',
+  get mode() {
+    return (configService.getConfig().DEFAULT_BGM_MODE as any) || 'tone';
+  },
   filename: '',
 
   get volume() {
-    return configService.getConfig().BACKGROUND_MUSIC_VOLUME!;
+    return configService.getConfig().BACKGROUND_MUSIC_VOLUME ?? 0.25;
   },
 };
 
@@ -151,7 +153,12 @@ export async function resolveBgmPath(
       customQuery,
     );
 
-    return downloaded;
+    if (downloaded) {
+      return downloaded;
+    }
+
+    // Fallback a pista local según tono si Freesound no está configurado o no tiene resultados
+    return selectBgmPath(tone, { ...options, mode: 'tone' });
   }
 
   return selectBgmPath(tone, options);

@@ -1,11 +1,11 @@
-export interface EscenaMeta {
+export interface SceneMeta {
   duracion_estimada_segundos: number;
   tono: string;
   idioma?: string;
   plataforma?: string;
 }
 
-export interface EscenaBrollItem {
+export interface SceneBrollItem {
   id?: string;
   descripcion_visual_broll: string;
   broll_keywords?: string;
@@ -17,7 +17,7 @@ export interface EscenaBrollItem {
   broll_preprocessed_path?: string;
 }
 
-export interface Escena {
+export interface Scene {
   id: number;
   texto_voz: string;
   texto_pantalla: string;
@@ -34,7 +34,7 @@ export interface Escena {
   broll_source?: 'pexels' | 'pixabay' | 'picsum' | 'local' | 'gemini';
   broll_provider?: string;
   broll_preprocessed_path?: string;
-  brolls?: EscenaBrollItem[];
+  brolls?: SceneBrollItem[];
   timestamps_srt?: string;
 }
 
@@ -52,9 +52,9 @@ export interface EntregablesRedes {
   facebook?: EntregablePlataforma;
 }
 
-export interface Guion {
-  meta: EscenaMeta;
-  escenas: Escena[];
+export interface Script {
+  meta: SceneMeta;
+  escenas: Scene[];
   entregables?: EntregablesRedes;
   options?: any;
 }
@@ -66,8 +66,8 @@ export interface Job {
   error?: string | null;
   created_at: string;
   updated_at: string;
-  script?: Guion | null;
-  script_json?: Guion | null;
+  script?: Script | null;
+  script_json?: Script | null;
   output_path?: string | null;
   options_json?: any;
   options?: any;

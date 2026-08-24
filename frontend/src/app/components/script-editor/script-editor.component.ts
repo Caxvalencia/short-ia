@@ -28,7 +28,7 @@ import {
   Upload,
   Video,
 } from 'lucide-angular';
-import { Escena, EscenaBrollItem, Guion, Job } from '../../models/script.models';
+import { Job, Scene, SceneBrollItem, Script } from '../../models/script.models';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
@@ -74,7 +74,7 @@ export class ScriptEditorComponent implements OnChanges {
     brollIndex?: number;
   }>();
 
-  get script(): Guion | null {
+  get script(): Script | null {
     return this.job?.script || this.job?.script_json || null;
   }
 
@@ -97,8 +97,18 @@ export class ScriptEditorComponent implements OnChanges {
   dragOverTakeIndex: number | null = null;
 
   isConfirmDeleteTakeOpen = false;
-  pendingDeleteScene: Escena | null = null;
+  pendingDeleteScene: Scene | null = null;
   pendingDeleteTakeIndex: number | null = null;
+
+  invalidateSceneBrollCache(sceneId: number) {
+    const now = Date.now();
+    const scene = this.script?.escenas.find((e) => e.id === sceneId);
+    const count = Math.max((scene?.brolls?.length || 1) + 2, 10);
+
+    for (let i = 0; i < count; i++) {
+      this.brollCacheKey[`${sceneId}_${i}`] = now;
+    }
+  }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['job'] && this.job) {
@@ -115,7 +125,7 @@ export class ScriptEditorComponent implements OnChanges {
     }
   }
 
-  hasTakeMedia(escena: Escena, takeIndex: number): boolean {
+  hasTakeMedia(escena: Scene, takeIndex: number): boolean {
     const brolls = this.ensureBrolls(escena);
     const item = brolls[takeIndex];
 
@@ -131,35 +141,35 @@ export class ScriptEditorComponent implements OnChanges {
     return !!mediaPath;
   }
 
-  ensureBrolls(escena: Escena): EscenaBrollItem[] {
-    if (!escena.brolls || escena.brolls.length === 0) {
-      escena.brolls = [
+  ensureBrolls(scene: Scene): SceneBrollItem[] {
+    if (!scene.brolls || scene.brolls.length === 0) {
+      scene.brolls = [
         {
           id: 'broll_0',
-          descripcion_visual_broll: escena.descripcion_visual_broll || '',
-          broll_keywords: escena.broll_keywords || '',
-          duracion_segundos: escena.duracion_escena_segundos,
-          broll_path: escena.broll_path,
-          broll_type: escena.broll_type,
-          broll_source: escena.broll_source,
-          broll_preprocessed_path: escena.broll_preprocessed_path,
+          descripcion_visual_broll: scene.descripcion_visual_broll || '',
+          broll_keywords: scene.broll_keywords || '',
+          duracion_segundos: scene.duracion_escena_segundos,
+          broll_path: scene.broll_path,
+          broll_type: scene.broll_type,
+          broll_source: scene.broll_source,
+          broll_preprocessed_path: scene.broll_preprocessed_path,
         },
       ];
-    } else if (escena.brolls[0]) {
-      if (!escena.brolls[0].broll_path && escena.broll_path) {
-        escena.brolls[0].broll_path = escena.broll_path;
+    } else if (scene.brolls[0]) {
+      if (!scene.brolls[0].broll_path && scene.broll_path) {
+        scene.brolls[0].broll_path = scene.broll_path;
       }
 
-      if (!escena.brolls[0].broll_type && escena.broll_type) {
-        escena.brolls[0].broll_type = escena.broll_type;
+      if (!scene.brolls[0].broll_type && scene.broll_type) {
+        scene.brolls[0].broll_type = scene.broll_type;
       }
 
-      if (!escena.brolls[0].broll_preprocessed_path && escena.broll_preprocessed_path) {
-        escena.brolls[0].broll_preprocessed_path = escena.broll_preprocessed_path;
+      if (!scene.brolls[0].broll_preprocessed_path && scene.broll_preprocessed_path) {
+        scene.brolls[0].broll_preprocessed_path = scene.broll_preprocessed_path;
       }
     }
 
-    return escena.brolls;
+    return scene.brolls;
   }
 
   getActiveTakeIndex(sceneId: number, totalTakes: number): number {
@@ -176,17 +186,17 @@ export class ScriptEditorComponent implements OnChanges {
     this.activeTakeIndex[sceneId] = index;
   }
 
-  getActiveBrollItem(escena: Escena): EscenaBrollItem {
-    const brolls = this.ensureBrolls(escena);
-    const idx = this.getActiveTakeIndex(escena.id, brolls.length);
+  getActiveBrollItem(scene: Scene): SceneBrollItem {
+    const brolls = this.ensureBrolls(scene);
+    const idx = this.getActiveTakeIndex(scene.id, brolls.length);
 
     return brolls[idx] || brolls[0]!;
   }
 
-  addTake(escena: Escena) {
-    const brolls = this.ensureBrolls(escena);
+  addTake(scene: Scene) {
+    const brolls = this.ensureBrolls(scene);
     const newIndex = brolls.length;
-    const defaultDur = Math.round((escena.duracion_escena_segundos / (newIndex + 1)) * 10) / 10;
+    const defaultDur = Math.round((scene.duracion_escena_segundos / (newIndex + 1)) * 10) / 10;
 
     brolls.push({
       id: `broll_${newIndex}`,
@@ -194,42 +204,59 @@ export class ScriptEditorComponent implements OnChanges {
       broll_keywords: '',
       duracion_segundos: defaultDur,
     });
-    this.setActiveTake(escena.id, newIndex);
-    this.saveScene(escena);
+
+    this.setActiveTake(scene.id, newIndex);
+    this.invalidateSceneBrollCache(scene.id);
+    this.saveScene(scene);
 
     this.toast.info(
-      this.i18n.t('scriptEditor.takeAddedToast', { index: newIndex + 1, sceneId: escena.id }),
+      this.i18n.t('scriptEditor.takeAddedToast', { index: newIndex + 1, sceneId: scene.id }),
     );
   }
 
-  removeTake(escena: Escena, index: number, event: Event) {
+  removeTake(scene: Scene, index: number, event: Event) {
     event.stopPropagation();
-    const brolls = this.ensureBrolls(escena);
+    const brolls = this.ensureBrolls(scene);
 
     if (brolls.length <= 1) {
       return;
     }
 
-    this.pendingDeleteScene = escena;
+    this.pendingDeleteScene = scene;
     this.pendingDeleteTakeIndex = index;
     this.isConfirmDeleteTakeOpen = true;
   }
 
   confirmDeleteTake() {
     if (this.pendingDeleteScene && this.pendingDeleteTakeIndex !== null) {
-      const escena = this.pendingDeleteScene;
+      const scene = this.pendingDeleteScene;
       const index = this.pendingDeleteTakeIndex;
-      const brolls = this.ensureBrolls(escena);
+      const brolls = this.ensureBrolls(scene);
 
       if (brolls.length > 1 && index >= 0 && index < brolls.length) {
         brolls.splice(index, 1);
-        const curr = this.getActiveTakeIndex(escena.id, brolls.length);
+
+        brolls.forEach((broll, idx) => {
+          broll.id = `broll_${idx}`;
+        });
+
+        const curr = this.getActiveTakeIndex(scene.id, brolls.length);
 
         if (curr >= brolls.length) {
-          this.setActiveTake(escena.id, brolls.length - 1);
+          this.setActiveTake(scene.id, brolls.length - 1);
         }
 
-        this.saveScene(escena);
+        if (brolls[0]) {
+          scene.broll_path = brolls[0].broll_path;
+          scene.broll_type = brolls[0].broll_type;
+          scene.broll_source = brolls[0].broll_source as any;
+          scene.broll_preprocessed_path = brolls[0].broll_preprocessed_path;
+          scene.broll_keywords = brolls[0].broll_keywords;
+          scene.descripcion_visual_broll = brolls[0].descripcion_visual_broll;
+        }
+
+        this.invalidateSceneBrollCache(scene.id);
+        this.saveScene(scene);
       }
     }
 
@@ -276,16 +303,16 @@ export class ScriptEditorComponent implements OnChanges {
     }
   }
 
-  onTakeDrop(escena: Escena, targetIndex: number, event: DragEvent) {
+  onTakeDrop(scene: Scene, targetIndex: number, event: DragEvent) {
     event.preventDefault();
 
     if (
-      this.draggedSceneId === escena.id &&
+      this.draggedSceneId === scene.id &&
       this.draggedTakeIndex !== null &&
       this.draggedTakeIndex !== targetIndex
     ) {
       const fromIndex = this.draggedTakeIndex;
-      const brolls = this.ensureBrolls(escena);
+      const brolls = this.ensureBrolls(scene);
       const [movedItem] = brolls.splice(fromIndex, 1);
 
       if (movedItem) {
@@ -297,23 +324,27 @@ export class ScriptEditorComponent implements OnChanges {
         });
 
         // Actualizar la toma activa si correspondía a la movida
-        const currentActive = this.getActiveTakeIndex(escena.id, brolls.length);
+        const currentActive = this.getActiveTakeIndex(scene.id, brolls.length);
         if (currentActive === fromIndex) {
-          this.setActiveTake(escena.id, targetIndex);
+          this.setActiveTake(scene.id, targetIndex);
         } else if (fromIndex < currentActive && targetIndex >= currentActive) {
-          this.setActiveTake(escena.id, currentActive - 1);
+          this.setActiveTake(scene.id, currentActive - 1);
         } else if (fromIndex > currentActive && targetIndex <= currentActive) {
-          this.setActiveTake(escena.id, currentActive + 1);
+          this.setActiveTake(scene.id, currentActive + 1);
         }
 
         // Sincronizar la escena principal con la nueva toma 0
         if (brolls[0]) {
-          escena.broll_path = brolls[0].broll_path;
-          escena.broll_type = brolls[0].broll_type;
-          escena.broll_preprocessed_path = brolls[0].broll_preprocessed_path;
+          scene.broll_path = brolls[0].broll_path;
+          scene.broll_type = brolls[0].broll_type;
+          scene.broll_source = brolls[0].broll_source as any;
+          scene.broll_preprocessed_path = brolls[0].broll_preprocessed_path;
+          scene.broll_keywords = brolls[0].broll_keywords;
+          scene.descripcion_visual_broll = brolls[0].descripcion_visual_broll;
         }
 
-        this.saveScene(escena);
+        this.invalidateSceneBrollCache(scene.id);
+        this.saveScene(scene);
         this.toast.info(this.i18n.t('scriptEditor.takeReorderedToast'));
       }
     }
@@ -327,104 +358,100 @@ export class ScriptEditorComponent implements OnChanges {
     this.dragOverTakeIndex = null;
   }
 
-  onSceneFieldChange(escena: Escena) {
-    if (this.saveDebounceTimers[escena.id]) {
-      clearTimeout(this.saveDebounceTimers[escena.id]);
+  onSceneFieldChange(scene: Scene) {
+    if (this.saveDebounceTimers[scene.id]) {
+      clearTimeout(this.saveDebounceTimers[scene.id]);
     }
 
-    this.savingScene.add(escena.id);
-    this.saveDebounceTimers[escena.id] = setTimeout(() => {
-      this.saveScene(escena, true);
-    }, 600);
+    this.saveDebounceTimers[scene.id] = setTimeout(() => {
+      this.saveScene(scene, true);
+    }, 800);
   }
 
-  onBrollPromptChange(escena: Escena, val: string) {
-    const active = this.getActiveBrollItem(escena);
+  onBrollPromptChange(scene: Scene, val: string) {
+    const active = this.getActiveBrollItem(scene);
     active.descripcion_visual_broll = val;
 
-    if (this.getActiveTakeIndex(escena.id, escena.brolls?.length ?? 1) === 0) {
-      escena.descripcion_visual_broll = val;
+    if (this.getActiveTakeIndex(scene.id, scene.brolls?.length ?? 1) === 0) {
+      scene.descripcion_visual_broll = val;
     }
 
-    this.onSceneFieldChange(escena);
+    this.onSceneFieldChange(scene);
   }
 
-  onBrollKeywordsChange(escena: Escena, val: string) {
-    const active = this.getActiveBrollItem(escena);
+  onBrollKeywordsChange(scene: Scene, val: string) {
+    const active = this.getActiveBrollItem(scene);
     active.broll_keywords = val;
 
-    if (this.getActiveTakeIndex(escena.id, escena.brolls?.length ?? 1) === 0) {
-      escena.broll_keywords = val;
+    if (this.getActiveTakeIndex(scene.id, scene.brolls?.length ?? 1) === 0) {
+      scene.broll_keywords = val;
     }
 
-    this.onSceneFieldChange(escena);
+    this.onSceneFieldChange(scene);
   }
 
-  generatePromptForTake(escena: Escena) {
-    if (!this.job || this.generatingPrompt.has(escena.id)) {
-      return;
-    }
-
-    const brolls = this.ensureBrolls(escena);
-    const takeIdx = this.getActiveTakeIndex(escena.id, brolls.length);
+  generatePromptForTake(scene: Scene) {
+    const brolls = this.ensureBrolls(scene);
+    const takeIdx = this.getActiveTakeIndex(scene.id, brolls.length);
     const currentTake = brolls[takeIdx];
+    const promptHint =
+      currentTake?.descripcion_visual_broll || scene.descripcion_visual_broll || '';
 
-    this.generatingPrompt.add(escena.id);
+    this.generatingPrompt.add(scene.id);
 
-    this.jobService
-      .generateBrollPrompt(this.job.id, escena.id, takeIdx, currentTake?.descripcion_visual_broll)
-      .subscribe({
-        next: (res) => {
-          if (currentTake) {
-            currentTake.descripcion_visual_broll = res.descripcion_visual_broll;
+    this.jobService.generateBrollPrompt(this.job!.id, scene.id, takeIdx, promptHint).subscribe({
+      next: (res: any) => {
+        if (currentTake) {
+          currentTake.descripcion_visual_broll = res.descripcion_visual_broll;
 
-            if (res.broll_keywords) {
-              currentTake.broll_keywords = res.broll_keywords;
-            }
+          if (res.broll_keywords) {
+            currentTake.broll_keywords = res.broll_keywords;
           }
+        }
 
-          if (takeIdx === 0) {
-            escena.descripcion_visual_broll = res.descripcion_visual_broll;
+        if (takeIdx === 0) {
+          scene.descripcion_visual_broll = res.descripcion_visual_broll;
 
-            if (res.broll_keywords) {
-              escena.broll_keywords = res.broll_keywords;
-            }
+          if (res.broll_keywords) {
+            scene.broll_keywords = res.broll_keywords;
           }
+        }
 
-          this.saveScene(escena);
-          this.generatingPrompt.delete(escena.id);
+        this.saveScene(scene);
+        this.generatingPrompt.delete(scene.id);
 
-          this.toast.success(
-            this.i18n.t('scriptEditor.promptGeneratedSuccess', { index: takeIdx + 1 }),
-          );
-        },
-        error: (err: any) => {
-          this.generatingPrompt.delete(escena.id);
-          this.toast.error(err.error?.error || this.i18n.t('scriptEditor.promptGeneratedError'));
-        },
-      });
+        this.toast.success(
+          this.i18n.t('scriptEditor.promptGeneratedSuccess', { index: takeIdx + 1 }),
+        );
+      },
+      error: (err: any) => {
+        this.generatingPrompt.delete(scene.id);
+        this.toast.error(err.error?.error || this.i18n.t('scriptEditor.promptGeneratedError'));
+      },
+    });
   }
 
-  saveScene(escena: any, silent = false) {
+  saveScene(scene: any, silent = false) {
     if (!this.job) {
       return;
     }
 
-    this.savingScene.add(escena.id);
-    this.jobService.updateScene(this.job.id, escena.id, escena).subscribe({
+    this.savingScene.add(scene.id);
+    this.jobService.updateScene(this.job.id, scene.id, scene).subscribe({
       next: () => {
         if (!silent) {
-          this.toast.success(this.i18n.t('scriptEditor.sceneSavedSuccess', { sceneId: escena.id }));
+          this.toast.success(this.i18n.t('scriptEditor.sceneSavedSuccess', { sceneId: scene.id }));
         }
 
-        this.lastSavedTime[escena.id] = new Date();
-        this.savingScene.delete(escena.id);
+        this.lastSavedTime[scene.id] = new Date();
+        this.savingScene.delete(scene.id);
+        this.invalidateSceneBrollCache(scene.id);
       },
       error: (err: any) => {
         this.toast.error(
-          err.error?.error || this.i18n.t('scriptEditor.sceneSaveError', { sceneId: escena.id }),
+          err.error?.error || this.i18n.t('scriptEditor.sceneSaveError', { sceneId: scene.id }),
         );
-        this.savingScene.delete(escena.id);
+        this.savingScene.delete(scene.id);
       },
     });
   }
@@ -459,30 +486,30 @@ export class ScriptEditorComponent implements OnChanges {
     }
   }
 
-  onIaGenerate(escena: Escena) {
-    const brolls = this.ensureBrolls(escena);
-    const idx = this.getActiveTakeIndex(escena.id, brolls.length);
+  onIaGenerate(scene: Scene) {
+    const brolls = this.ensureBrolls(scene);
+    const idx = this.getActiveTakeIndex(scene.id, brolls.length);
     const active = brolls[idx]!;
 
     this.generateIaBroll.emit({
-      sceneId: escena.id,
-      prompt: active.descripcion_visual_broll || escena.descripcion_visual_broll,
+      sceneId: scene.id,
+      prompt: active.descripcion_visual_broll || scene.descripcion_visual_broll,
       brollIndex: idx,
     });
   }
 
-  onStockSearch(escena: Escena) {
-    const brolls = this.ensureBrolls(escena);
-    const idx = this.getActiveTakeIndex(escena.id, brolls.length);
+  onStockSearch(scene: Scene) {
+    const brolls = this.ensureBrolls(scene);
+    const idx = this.getActiveTakeIndex(scene.id, brolls.length);
     const active = brolls[idx]!;
 
     this.openBrollSearch.emit({
-      sceneId: escena.id,
+      sceneId: scene.id,
       query:
         active.broll_keywords ||
         active.descripcion_visual_broll ||
-        escena.broll_keywords ||
-        escena.descripcion_visual_broll ||
+        scene.broll_keywords ||
+        scene.descripcion_visual_broll ||
         '',
       brollIndex: idx,
     });
@@ -495,14 +522,31 @@ export class ScriptEditorComponent implements OnChanges {
       return;
     }
 
-    const escena = this.script?.escenas.find((e) => e.id === sceneId);
-    const brolls = escena ? this.ensureBrolls(escena) : [];
+    const scene = this.script?.escenas.find((e) => e.id === sceneId);
+    const brolls = scene ? this.ensureBrolls(scene) : [];
     const idx = this.getActiveTakeIndex(sceneId, brolls.length || 1);
 
     const file = input.files[0];
     this.jobService.uploadBrollLocal(this.job.id, sceneId, file, idx).subscribe({
-      next: () => {
-        this.brollCacheKey[`${sceneId}_${idx}`] = Date.now();
+      next: (res: any) => {
+        if (scene) {
+          const bs = this.ensureBrolls(scene);
+
+          if (bs[idx]) {
+            bs[idx].broll_path = res.broll_path;
+            bs[idx].broll_type = this.isImageFile(res.broll_path) ? 'image' : 'video';
+            bs[idx].broll_source = 'local';
+            bs[idx].broll_preprocessed_path = undefined;
+          }
+          if (idx === 0) {
+            scene.broll_path = res.broll_path;
+            scene.broll_type = bs[0]?.broll_type;
+            scene.broll_source = 'local';
+            scene.broll_preprocessed_path = undefined;
+          }
+        }
+
+        this.invalidateSceneBrollCache(sceneId);
 
         this.toast.success(
           this.i18n.t('scriptEditor.localFileAssignedToast', {
@@ -520,57 +564,57 @@ export class ScriptEditorComponent implements OnChanges {
     });
   }
 
-  getMediaUrl(escenaId: number, brollIndex?: number): string {
+  getMediaUrl(sceneId: number, brollIndex?: number): string {
     if (!this.job) {
       return '';
     }
 
     const idx = brollIndex ?? 0;
     const cacheKey =
-      this.brollCacheKey[`${escenaId}_${idx}`] ??
+      this.brollCacheKey[`${sceneId}_${idx}`] ??
       (this.job.updated_at ? new Date(this.job.updated_at).getTime() : Date.now());
 
-    return this.jobService.getMediaUrl(this.job.id, escenaId, String(cacheKey), brollIndex);
+    return this.jobService.getMediaUrl(this.job.id, sceneId, String(cacheKey), brollIndex);
   }
 
-  getAudioUrl(escenaId: number): string {
+  getAudioUrl(sceneId: number): string {
     if (!this.job) return '';
 
-    const ts = this.audioCacheKey[escenaId] ?? 0;
+    const ts = this.audioCacheKey[sceneId] ?? 0;
 
-    return `/api/jobs/${this.job.id}/scenes/${escenaId}/audio${ts ? '?v=' + ts : ''}`;
+    return `/api/jobs/${this.job.id}/scenes/${sceneId}/audio${ts ? '?v=' + ts : ''}`;
   }
 
-  isImagePreview(escena: any, brollIndex?: number): boolean {
-    return this.jobService.isImagePreview(escena, brollIndex);
+  isImagePreview(scene: any, brollIndex?: number): boolean {
+    return this.jobService.isImagePreview(scene, brollIndex);
   }
 
-  regenerateAudio(escena: any) {
-    if (!this.job || this.regeneratingAudio.has(escena.id)) {
+  regenerateAudio(scene: any) {
+    if (!this.job || this.regeneratingAudio.has(scene.id)) {
       return;
     }
 
-    this.regeneratingAudio.add(escena.id);
+    this.regeneratingAudio.add(scene.id);
     this.jobService
-      .regenerateSceneAudio(this.job.id, escena.id, {
-        texto_voz: escena.texto_voz,
-        texto_subtitulo: escena.texto_subtitulo,
+      .regenerateSceneAudio(this.job.id, scene.id, {
+        texto_voz: scene.texto_voz,
+        texto_subtitulo: scene.texto_subtitulo,
       })
       .subscribe({
         next: (res: any) => {
           this.toast.success(
             this.i18n.t('scriptEditor.audioRegeneratedSuccess', {
-              sceneId: escena.id,
+              sceneId: scene.id,
               duration: (res.duration_ms / 1000).toFixed(1),
             }),
           );
           // Actualizar el cache key para forzar recarga del audio en el browser
-          this.audioCacheKey[escena.id] = Date.now();
-          this.regeneratingAudio.delete(escena.id);
+          this.audioCacheKey[scene.id] = Date.now();
+          this.regeneratingAudio.delete(scene.id);
 
           // Refrescar duración real en la escena local
           if (this.job?.script?.escenas) {
-            const esc = this.job.script.escenas.find((e: any) => e.id === escena.id);
+            const esc = this.job.script.escenas.find((e: any) => e.id === scene.id);
 
             if (esc) {
               esc.duracion_audio_real_ms = res.duration_ms;
@@ -580,9 +624,9 @@ export class ScriptEditorComponent implements OnChanges {
         error: (err: any) => {
           this.toast.error(
             err.error?.error ||
-              this.i18n.t('scriptEditor.audioRegenerateError', { sceneId: escena.id }),
+              this.i18n.t('scriptEditor.audioRegenerateError', { sceneId: scene.id }),
           );
-          this.regeneratingAudio.delete(escena.id);
+          this.regeneratingAudio.delete(scene.id);
         },
       });
   }

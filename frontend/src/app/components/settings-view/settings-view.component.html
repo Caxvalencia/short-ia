@@ -392,7 +392,11 @@
             {{ i18n.t('settings.providers.mainEngine') }}
           </label>
 
-          <select class="form-select" [(ngModel)]="config.LLM_PROVIDER">
+          <select
+            class="form-select"
+            [(ngModel)]="config.LLM_PROVIDER"
+            (ngModelChange)="onSettingChange()"
+          >
             @for (opt of llmProviderOptions; track opt.key) {
               <option [value]="opt.key">{{ opt.label }}</option>
             }
@@ -407,7 +411,11 @@
                 {{ i18n.t('settings.providers.llmModelOpenai') }}
               </label>
 
-              <select class="form-select select-nested" [(ngModel)]="config.OPENAI_MODEL">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.OPENAI_MODEL"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of openAiModelOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
@@ -421,7 +429,11 @@
                 {{ i18n.t('settings.providers.llmModelGemini') }}
               </label>
 
-              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_TEXT_MODEL">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.GEMINI_TEXT_MODEL"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of geminiModelOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
@@ -455,6 +467,7 @@
                   type="text"
                   class="form-input openrouter-custom-input"
                   [(ngModel)]="config.OPEN_ROUTER_MODEL"
+                  (ngModelChange)="onSettingChange()"
                   placeholder="Ej: qwen/qwen-2.5-72b-instruct"
                 />
               }
@@ -487,7 +500,11 @@
           <label class="provider-field-label">
             {{ i18n.t('settings.providers.voiceEngine') }}
           </label>
-          <select class="form-select" [(ngModel)]="config.TTS_PROVIDER">
+          <select
+            class="form-select"
+            [(ngModel)]="config.TTS_PROVIDER"
+            (ngModelChange)="onSettingChange()"
+          >
             @for (opt of ttsProviderOptions; track opt.key) {
               <option [value]="opt.key">{{ opt.label }}</option>
             }
@@ -502,7 +519,11 @@
                 {{ i18n.t('settings.providers.ttsModelGemini') }}
               </label>
 
-              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_TTS_MODEL">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.GEMINI_TTS_MODEL"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of geminiTtsModelOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
@@ -513,7 +534,11 @@
               <label class="provider-field-label">
                 {{ i18n.t('settings.providers.ttsVoiceOpenai') }}
               </label>
-              <select class="form-select select-nested" [(ngModel)]="config.OPENAI_TTS_VOICE">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.OPENAI_TTS_VOICE"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of openAiTtsVoiceOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
@@ -524,7 +549,11 @@
               <label class="provider-field-label">
                 {{ i18n.t('settings.providers.ttsVoiceElevenlabs') }}
               </label>
-              <select class="form-select select-nested" [(ngModel)]="config.ELEVENLABS_VOICE_ID">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.ELEVENLABS_VOICE_ID"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of elevenLabsVoiceOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }
@@ -564,7 +593,11 @@
           <label class="provider-field-label">
             {{ i18n.t('settings.providers.scenesSource') }}
           </label>
-          <select class="form-select" [(ngModel)]="config.IMAGE_PROVIDER">
+          <select
+            class="form-select"
+            [(ngModel)]="config.IMAGE_PROVIDER"
+            (ngModelChange)="onSettingChange()"
+          >
             @for (opt of imageProviderOptions; track opt.key) {
               <option [value]="opt.key">{{ opt.label }}</option>
             }
@@ -583,7 +616,11 @@
                 {{ i18n.t('settings.providers.imgModelGenai') }}
               </label>
 
-              <select class="form-select select-nested" [(ngModel)]="config.GEMINI_IMAGE_MODEL">
+              <select
+                class="form-select select-nested"
+                [(ngModel)]="config.GEMINI_IMAGE_MODEL"
+                (ngModelChange)="onSettingChange()"
+              >
                 @for (opt of geminiImageModelOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
                 }

@@ -252,20 +252,20 @@
     "gemini": [
       {
         "id": "gemini-3.1-flash-image",
-        "label": "Gemini 3.1 Flash Image",
-        "description": "Recommended",
+        "label": "Nano Banana 2",
+        "description": "Recommended - Gemini 3.1 Flash Image",
         "isRecommended": true,
         "isDefault": true
       },
       {
         "id": "gemini-3-pro-image",
-        "label": "Gemini 3 Pro Image",
-        "description": "High Definition"
+        "label": "Nano Banana Pro",
+        "description": "High Definition - Gemini 3 Pro Image"
       },
       {
         "id": "gemini-3.1-flash-lite-image",
-        "label": "Gemini 3.1 Flash Lite Image",
-        "description": "Low Latency"
+        "label": "Nano Banana 2 Lite",
+        "description": "Low Latency - Gemini 3.1 Flash Lite Image"
       },
       {
         "id": "imagen-3.0-fast-generate-001",
@@ -274,9 +274,11 @@
       },
       {
         "id": "gemini-2.5-flash-image",
-        "label": "Gemini 2.5 Flash Image"
+        "label": "Nano Banana",
+        "description": "Gemini 2.5 Flash Image"
       }
     ],
+
     "openai": [
       {
         "id": "dall-e-3",

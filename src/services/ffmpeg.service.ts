@@ -484,15 +484,17 @@ export class FFMpegService {
       ];
 
       if (hasBgm) {
-        // Filtro complejo para autoducking
+        // Filtro complejo para autoducking profesional
         // 1. Duplicar la pista de voz (0:a) usando asplit para evitar consumirla en un solo filtro
-        // 2. Escalar el volumen de la música (1:a) al volumen configurado (para que sea fondo sutil pero audible)
-        // 3. Aplicar sidechaincompress a la música escalada usando la primera copia de la voz (voice1) como control
-        //    - threshold=0.3: comienza a comprimir solo cuando la voz supera el 30% de amplitud
-        //    - ratio=2: compresión suave 2:1 (no aplasta la BGM)
-        //    - attack=50ms: la reducción no es instantánea, preserva transientes musicales
-        //    - release=400ms: recupera el volumen de forma gradual tras cada frase hablada
-        // 4. Mezclar la música comprimida con la segunda copia de la voz (voice2) y limitar a la duración del video (first)
+        // 2. Escalar el volumen de la música (1:a) con una curva perceptual equilibrada
+        // 3. Aplicar sidechaincompress a la música usando la voz (voice1) como disparador:
+        //    - threshold=0.08: comprime la música en cuanto la voz supera ~ -22 dB
+        //    - ratio=6: compresión efectiva 6:1 (atenúa notablemente la música mientras se habla)
+        //    - attack=15ms: reacción rápida para que las primeras palabras sean nítidas
+        //    - release=350ms: recuperación suave y musical en los silencios
+        // 4. Mezclar la música comprimida con la voz (voice2) y limitar a la duración del video (first)
+        const effectiveBgmVolume = Math.max(0.01, Math.min(1.0, bgmVolume * 0.45));
+
         command.complexFilter([
           {
             filter: 'asplit',
@@ -502,13 +504,13 @@ export class FFMpegService {
           },
           {
             filter: 'volume',
-            options: { volume: bgmVolume },
+            options: { volume: effectiveBgmVolume },
             inputs: '1:a',
             outputs: 'bg_scaled',
           },
           {
             filter: 'sidechaincompress',
-            options: { threshold: 0.3, ratio: 2, attack: 50, release: 400 },
+            options: { threshold: 0.08, ratio: 6, attack: 15, release: 350 },
             inputs: ['bg_scaled', 'voice1'],
             outputs: 'bg_compressed',
           },

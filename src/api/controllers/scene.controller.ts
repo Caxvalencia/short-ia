@@ -66,22 +66,52 @@ export class SceneController {
         ? parseInt(String(req.query['broll_index']), 10)
         : undefined;
 
+    const getValidPath = (p1?: string, p2?: string): string | undefined => {
+      if (
+        p1 &&
+        (p1.startsWith('http://') ||
+          p1.startsWith('https://') ||
+          fs.existsSync(path.resolve(p1)) ||
+          fs.existsSync(path.resolve(getAppBaseDir(), p1)))
+      ) {
+        return p1;
+      }
+
+      if (
+        p2 &&
+        (p2.startsWith('http://') ||
+          p2.startsWith('https://') ||
+          fs.existsSync(path.resolve(p2)) ||
+          fs.existsSync(path.resolve(getAppBaseDir(), p2)))
+      ) {
+        return p2;
+      }
+
+      return p1 || p2;
+    };
+
     let mediaPath: string | undefined = undefined;
 
     if (brollIdx !== undefined && !isNaN(brollIdx)) {
       if (escena.brolls && escena.brolls[brollIdx]) {
         const bItem = escena.brolls[brollIdx]!;
-        mediaPath = bItem.broll_preprocessed_path || bItem.broll_path;
+
+        mediaPath = getValidPath(bItem.broll_path, bItem.broll_preprocessed_path);
+
         if (!mediaPath && brollIdx === 0) {
-          mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+          mediaPath = getValidPath(escena.broll_path, escena.broll_preprocessed_path);
         }
       } else if (brollIdx === 0) {
-        mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+        mediaPath = getValidPath(escena.broll_path, escena.broll_preprocessed_path);
       }
     } else {
-      mediaPath = escena.broll_preprocessed_path || escena.broll_path;
+      mediaPath = getValidPath(escena.broll_path, escena.broll_preprocessed_path);
+
       if (!mediaPath && escena.brolls && escena.brolls.length > 0) {
-        mediaPath = escena.brolls[0]?.broll_preprocessed_path || escena.brolls[0]?.broll_path;
+        mediaPath = getValidPath(
+          escena.brolls[0]?.broll_path,
+          escena.brolls[0]?.broll_preprocessed_path,
+        );
       }
     }
 
@@ -306,8 +336,25 @@ export class SceneController {
         typeof body.broll_keywords === 'string'
           ? body.broll_keywords.trim()
           : origEscena.broll_keywords,
+      broll_path: body.broll_path !== undefined ? body.broll_path : origEscena.broll_path,
+      broll_type: body.broll_type !== undefined ? body.broll_type : origEscena.broll_type,
+      broll_source: body.broll_source !== undefined ? body.broll_source : origEscena.broll_source,
+      broll_preprocessed_path:
+        body.broll_preprocessed_path !== undefined
+          ? body.broll_preprocessed_path
+          : origEscena.broll_preprocessed_path,
       brolls: Array.isArray(body.brolls) ? body.brolls : origEscena.brolls,
     };
+
+    if (Array.isArray(body.brolls) && body.brolls.length > 0 && body.brolls[0]) {
+      updatedEscenas[escenaIndex].broll_path =
+        body.brolls[0].broll_path ?? updatedEscenas[escenaIndex].broll_path;
+      updatedEscenas[escenaIndex].broll_type =
+        body.brolls[0].broll_type ?? updatedEscenas[escenaIndex].broll_type;
+      updatedEscenas[escenaIndex].broll_source =
+        body.brolls[0].broll_source ?? updatedEscenas[escenaIndex].broll_source;
+      updatedEscenas[escenaIndex].broll_preprocessed_path = body.brolls[0].broll_preprocessed_path;
+    }
 
     const updatedScript = { ...job.script_json, escenas: updatedEscenas };
     jobRepository.updateScript(job.id, updatedScript);
@@ -650,10 +697,14 @@ export class SceneController {
         fs.mkdirSync(brollDir, { recursive: true });
       }
 
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const localBrollPath =
         targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
-          ? path.join(brollDir, `escena_${targetSceneId}_toma_${targetBrollIdx + 1}.mp4`)
-          : path.join(brollDir, `escena_${targetSceneId}.mp4`);
+          ? path.join(
+              brollDir,
+              `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_stock_${uniqueSuffix}.mp4`,
+            )
+          : path.join(brollDir, `escena_${targetSceneId}_stock_${uniqueSuffix}.mp4`);
 
       const { PexelsService } = require('../../services/pexels.service');
       const pexelsService = new PexelsService();
@@ -742,16 +793,19 @@ export class SceneController {
 
     if (!job) {
       res.status(404).json({ error: 'Job not found' });
+
       return;
     }
 
     if (!job.script_json) {
       res.status(400).json({ error: 'Job does not have a generated script' });
+
       return;
     }
 
     if (!req.file) {
       res.status(400).json({ error: 'Please upload a file in the multipart field "file"' });
+
       return;
     }
 
@@ -760,6 +814,7 @@ export class SceneController {
 
     if (escenaIndex === -1) {
       res.status(404).json({ error: 'Scene not found' });
+
       return;
     }
 
@@ -774,6 +829,7 @@ export class SceneController {
 
     if (!['.mp4', '.mov', '.m4v', '.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
       res.status(400).json({ error: 'Unsupported format. Use mp4, mov, jpg, jpeg, png, or webp.' });
+
       return;
     }
 
@@ -782,10 +838,14 @@ export class SceneController {
       const brollDir = path.resolve(tempDir, job.id, 'broll');
 
       await fs.promises.mkdir(brollDir, { recursive: true });
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const localBrollPath =
         targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
-          ? path.join(brollDir, `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_local${ext}`)
-          : path.join(brollDir, `escena_${targetSceneId}_local${ext}`);
+          ? path.join(
+              brollDir,
+              `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_local_${uniqueSuffix}${ext}`,
+            )
+          : path.join(brollDir, `escena_${targetSceneId}_local_${uniqueSuffix}${ext}`);
 
       await fs.promises.writeFile(localBrollPath, req.file.buffer);
 

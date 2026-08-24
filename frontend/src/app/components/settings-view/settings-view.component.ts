@@ -45,11 +45,14 @@ import { ToastService } from '../../services/toast.service';
 import {
   AppLanguage,
   AppTheme,
+  GeminiImageModel,
+  GeminiTextModel,
   GeminiTtsModel,
   KeyConnectionStatus,
   KeyStatus,
   Provider,
 } from '@short-ia/shared';
+
 import { copyTextToClipboard } from '@short-ia/shared/helpers';
 import {
   getAppLanguageOptions,
@@ -200,6 +203,13 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     return this.presetOpenRouterModels.includes(model);
   }
 
+  onSettingChange() {
+    this.jobService.saveSettings(this.config).subscribe({
+      next: () => {},
+      error: () => {},
+    });
+  }
+
   onOpenRouterModelSelect(value: string) {
     if (value === 'custom') {
       this.customModelSelected.set(true);
@@ -211,6 +221,8 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       this.customModelSelected.set(false);
       this.config.OPEN_ROUTER_MODEL = value;
     }
+
+    this.onSettingChange();
   }
 
   openHelp(key: string) {
@@ -436,8 +448,36 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
           this.providerStatus.loadStatuses(res.PROVIDER_STATUSES as any);
         }
 
-        if (!this.config.GEMINI_TTS_MODEL) {
+        let hasSanitized = false;
+        const validGeminiTtsModels = this.geminiTtsModelOptions.map((o) => o.key);
+        if (
+          !this.config.GEMINI_TTS_MODEL ||
+          !validGeminiTtsModels.includes(this.config.GEMINI_TTS_MODEL)
+        ) {
           this.config.GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_2_5;
+          hasSanitized = true;
+        }
+
+        const validGeminiModels = this.geminiModelOptions.map((o) => o.key);
+        if (
+          !this.config.GEMINI_TEXT_MODEL ||
+          !validGeminiModels.includes(this.config.GEMINI_TEXT_MODEL)
+        ) {
+          this.config.GEMINI_TEXT_MODEL = GeminiTextModel.FLASH_2_5;
+          hasSanitized = true;
+        }
+
+        const validGeminiImages = this.geminiImageModelOptions.map((o) => o.key);
+        if (
+          !this.config.GEMINI_IMAGE_MODEL ||
+          !validGeminiImages.includes(this.config.GEMINI_IMAGE_MODEL)
+        ) {
+          this.config.GEMINI_IMAGE_MODEL = GeminiImageModel.FLASH_IMAGE_3_1;
+          hasSanitized = true;
+        }
+
+        if (hasSanitized) {
+          this.onSettingChange();
         }
 
         this.keyStatusMap.set(this.providerStatus.statusMap());
