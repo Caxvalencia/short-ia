@@ -150,7 +150,7 @@
               <span class="live-indicator" [class.live-indicator-done]="isJobDone(job.status)">
                 @if (isJobDone(job.status)) {
                   <lucide-icon [img]="FilmIcon" size="12"></lucide-icon>
-                  <span>Viendo video</span>
+                  <span>{{ i18n.t('batchQueue.viewingVideo') }}</span>
                 } @else {
                   <lucide-icon [img]="EyeIcon" size="12"></lucide-icon>
                   <span>{{ i18n.t('batchQueue.viewingLive') }}</span>
@@ -159,7 +159,11 @@
             } @else {
               <span class="inspect-hint">
                 <span>
-                  {{ isJobDone(job.status) ? 'Ver video' : i18n.t('batchQueue.inspect') }}
+                  {{
+                    isJobDone(job.status)
+                      ? i18n.t('batchQueue.watchVideo')
+                      : i18n.t('batchQueue.inspect')
+                  }}
                 </span>
 
                 <lucide-icon [img]="ChevronRightIcon" size="12"></lucide-icon>

@@ -161,13 +161,14 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
 
   formatStatusLabel(status: string): string {
     const s = (status || '').toLowerCase();
+    const prefix = this.i18n.t('batchQueue.stepPrefix') || 'STEP';
 
-    if (s.startsWith('step1')) return 'Paso 1';
-    if (s.startsWith('step2')) return 'Paso 2';
-    if (s.startsWith('step3')) return 'Paso 3';
-    if (s.startsWith('step4')) return 'Paso 4';
-    if (s.startsWith('step5')) return 'Paso 5';
-    if (s.startsWith('step6')) return 'Paso 6';
+    if (s.startsWith('step1')) return `${prefix} 1`;
+    if (s.startsWith('step2')) return `${prefix} 2`;
+    if (s.startsWith('step3')) return `${prefix} 3`;
+    if (s.startsWith('step4')) return `${prefix} 4`;
+    if (s.startsWith('step5')) return `${prefix} 5`;
+    if (s.startsWith('step6')) return `${prefix} 6`;
     if (s === 'processing') return this.i18n.t('batchQueue.inProgress');
 
     return status || this.i18n.t('batchQueue.inProgress');
