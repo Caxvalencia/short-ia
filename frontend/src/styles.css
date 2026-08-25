@@ -142,6 +142,7 @@ body {
     linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
   background-size: 48px 48px;
   pointer-events: none;
+  transform: translateZ(0);
 }
 
 .bg-glow {
@@ -150,6 +151,8 @@ body {
   filter: blur(120px);
   pointer-events: none;
   z-index: 0;
+  transform: translateZ(0);
+  will-change: transform;
   animation: drift 20s ease-in-out infinite alternate;
 }
 .bg-glow-1 {
@@ -178,10 +181,10 @@ body {
 
 @keyframes drift {
   from {
-    transform: translate(0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   to {
-    transform: translate(40px, 30px) scale(1.1);
+    transform: translate3d(40px, 30px, 0) scale(1.1);
   }
 }
 
@@ -193,11 +196,12 @@ body {
   border-radius: var(--radius);
   padding: 28px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  isolation: isolate;
   transition:
     border-color 0.3s,
     box-shadow 0.3s;
 }
+
 .card:hover,
 .card:has([data-tooltip]:hover) {
   border-color: var(--border-hover);
@@ -257,7 +261,9 @@ input[type='color'],
   cursor: pointer;
   outline: none;
   overflow: hidden;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.35);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;

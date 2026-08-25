@@ -105,10 +105,12 @@ import { JobService } from '../../services/job.service';
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border-bottom: 1px solid var(--border);
+        transform: translateZ(0);
         transition:
           background 0.3s ease,
           border-color 0.3s ease;
       }
+
       .header-inner {
         max-width: 900px;
         margin: 0 auto;

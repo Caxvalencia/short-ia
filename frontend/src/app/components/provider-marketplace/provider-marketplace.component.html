@@ -1,0 +1,417 @@
+<div class="marketplace-container">
+  <!-- Barra de Filtros por Categoría -->
+  <div class="filter-bar">
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="activeFilter() === Category.All"
+      (click)="activeFilter.set(Category.All)"
+    >
+      <lucide-icon [img]="GlobeIcon" size="14"></lucide-icon>
+      {{ i18n.t('settings.marketplace.filterAll') }}
+    </button>
+
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="activeFilter() === Category.LLM"
+      (click)="activeFilter.set(Category.LLM)"
+    >
+      <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+      {{ i18n.t('settings.marketplace.filterLlm') }}
+    </button>
+
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="activeFilter() === Category.TTS"
+      (click)="activeFilter.set(Category.TTS)"
+    >
+      <lucide-icon [img]="MicIcon" size="14"></lucide-icon>
+      {{ i18n.t('settings.marketplace.filterTts') }}
+    </button>
+
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="activeFilter() === Category.VISUALS"
+      (click)="activeFilter.set(Category.VISUALS)"
+    >
+      <lucide-icon [img]="FilmIcon" size="14"></lucide-icon>
+      {{ i18n.t('settings.marketplace.filterVisuals') }}
+    </button>
+  </div>
+
+  <!-- Grid de Tarjetas de Proveedores -->
+  <div class="providers-grid">
+    @for (item of filteredProviders(); track item.id) {
+      <div class="provider-card" [style.border-color]="getCardBorderColor(item.id)">
+        <div>
+          <!-- Header de la Tarjeta (Icono, Título y Badges) -->
+          <div class="card-header">
+            <div class="header-left">
+              <div
+                class="provider-icon-badge"
+                [style.background]="item.color + '18'"
+                [style.color]="item.color"
+              >
+                <lucide-icon [img]="item.badgeIcon" size="22"></lucide-icon>
+              </div>
+
+              <div>
+                <h4 class="provider-title">
+                  {{ item.name }}
+
+                  <button
+                    type="button"
+                    (click)="
+                      $event.stopPropagation();
+                      onOpenHelp.emit(item.id === Provider.GOOGLE_FLOW ? 'flow' : item.id)
+                    "
+                    [attr.data-tooltip]="'Guía paso a paso para ' + item.name"
+                    class="help-circle-btn"
+                  >
+                    ?
+                  </button>
+                </h4>
+
+                <span class="provider-category">
+                  {{ getCategoryLabel(item.category) }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Status Indicator (Badge Conectado / Sin Key / Error / Sin Verificar) -->
+            <span
+              class="status-badge"
+              [style.color]="getStatusColor(item.id)"
+              [style.border-color]="getStatusColor(item.id) + '40'"
+              [style.background]="getStatusColor(item.id) + '12'"
+            >
+              <span class="status-dot" [style.background]="getStatusColor(item.id)"></span>
+              {{ getStatusText(item.id) }}
+            </span>
+          </div>
+
+          <!-- Descripción -->
+          <p class="provider-desc">
+            {{ item.description }}
+          </p>
+
+          <!-- Tags de Proveedor Principal Activo -->
+          <div class="provider-tags">
+            @if (isPrimaryLlm(item.id)) {
+              <span class="tag-badge tag-llm">
+                <lucide-icon [img]="SparklesIcon" size="12"></lucide-icon>
+                {{ i18n.t('settings.marketplace.activeForLlm') }}
+              </span>
+            }
+            @if (isPrimaryTts(item.id)) {
+              <span class="tag-badge tag-tts">
+                <lucide-icon [img]="VolumeIcon" size="12"></lucide-icon>
+                {{ i18n.t('settings.marketplace.activeForTts') }}
+              </span>
+            }
+            @if (isPrimaryVisuals(item.id)) {
+              <span class="tag-badge tag-visuals">
+                <lucide-icon [img]="ImageIcon" size="12"></lucide-icon>
+                {{ i18n.t('settings.marketplace.activeForVisuals') }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <!-- Botones de Acción (Configurar & Testear) -->
+        <div class="card-actions">
+          <button type="button" (click)="openConfigModal(item)" class="configure-btn">
+            <lucide-icon [img]="SlidersIcon" size="14"></lucide-icon>
+            {{ i18n.t('settings.marketplace.configure') }}
+          </button>
+
+          @if (item.apiKeyField) {
+            <button
+              type="button"
+              (click)="testKey(item.id)"
+              [disabled]="testingMap()[item.id]"
+              [style.background]="item.color"
+              class="test-btn"
+            >
+              @if (testingMap()[item.id]) {
+                <lucide-icon [img]="RefreshIcon" size="14" class="spin"></lucide-icon>
+                {{ i18n.t('settings.marketplace.testing') }}
+              } @else {
+                <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+                {{ i18n.t('settings.marketplace.testConnection') }}
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal de Configuración Individual por Proveedor -->
+  @if (selectedModalProvider(); as item) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <!-- Header Fijo -->
+        <div class="modal-header">
+          <div class="modal-header-info">
+            <div
+              class="modal-header-icon"
+              [style.background]="item.color + '18'"
+              [style.color]="item.color"
+            >
+              <lucide-icon [img]="item.badgeIcon" size="22"></lucide-icon>
+            </div>
+
+            <div>
+              <h3 class="modal-title">Configurar {{ item.name }}</h3>
+              <p class="modal-desc">
+                {{ item.description }}
+              </p>
+            </div>
+          </div>
+
+          <button type="button" (click)="closeModal()" class="btn-secondary modal-close-btn">
+            <lucide-icon [img]="XIcon" size="18"></lucide-icon>
+          </button>
+        </div>
+
+        <!-- Cuerpo Con Scroll Interno -->
+        <div class="modal-body">
+          <!-- Input para API Key -->
+          @if (item.apiKeyField) {
+            <div class="form-group">
+              <label class="form-label">
+                <lucide-icon [img]="KeyIcon" size="14"></lucide-icon>
+                API Key de {{ item.name }}
+
+                <button
+                  type="button"
+                  (click)="onOpenHelp.emit(item.id === Provider.GOOGLE_FLOW ? 'flow' : item.id)"
+                  [attr.data-tooltip]="'Paso a paso para obtener ' + item.name + ' API Key'"
+                  class="help-circle-btn modal-help-btn"
+                >
+                  ?
+                </button>
+              </label>
+              <input
+                type="password"
+                autocomplete="new-password"
+                name="api_key_marketplace_input"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                [value]="getApiKeyValue(item.apiKeyField)"
+                (input)="setApiKeyValue(item.apiKeyField, $any($event.target).value)"
+                placeholder="sk-..."
+                class="form-input api-key-input"
+              />
+              <p class="field-hint">
+                La clave se almacena de forma segura encriptada localmente en SQLite.
+              </p>
+            </div>
+          }
+
+          <!-- Selección de Modelo Específico del Proveedor -->
+          @if (item.id === Provider.OPENAI) {
+            <div class="form-group-fields">
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                  Modelo de OpenAI LLM (Redacción)
+                </label>
+                <select
+                  [value]="config['OPENAI_MODEL'] || 'gpt-4o-mini'"
+                  (change)="
+                    config['OPENAI_MODEL'] = $any($event.target).value; configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of openAiModelOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                  Voz Sintetizada de OpenAI TTS
+                </label>
+                <select
+                  [value]="config['OPENAI_TTS_VOICE'] || 'alloy'"
+                  (change)="
+                    config['OPENAI_TTS_VOICE'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of openAiTtsVoiceOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="ImageIcon" size="14"></lucide-icon>
+                  Modelo de Imagen Generativa (DALL-E)
+                </label>
+                <select
+                  [value]="config['OPENAI_IMAGE_MODEL'] || 'dall-e-3'"
+                  (change)="
+                    config['OPENAI_IMAGE_MODEL'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of openAiImageModelOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+
+          @if (item.id === Provider.ELEVENLABS) {
+            <div class="form-group-fields">
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                  Modelo de Voz ElevenLabs
+                </label>
+                <select
+                  [value]="config['ELEVENLABS_MODEL_ID'] || 'eleven_multilingual_v2'"
+                  (change)="
+                    config['ELEVENLABS_MODEL_ID'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of elevenLabsModelOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                  Voz Sintetizada Predeterminada (Voice ID)
+                </label>
+                <select
+                  [value]="config['ELEVENLABS_VOICE_ID'] || '21m00Tcm4TlvDq8ikWAM'"
+                  (change)="
+                    config['ELEVENLABS_VOICE_ID'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of elevenLabsVoiceOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+
+          @if (item.id === Provider.GEMINI) {
+            <div class="form-group-fields">
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                  Modelo de Google Gemini
+                </label>
+                <select
+                  [value]="config['GEMINI_TEXT_MODEL'] || 'gemini-2.5-flash'"
+                  (change)="
+                    config['GEMINI_TEXT_MODEL'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of geminiModelOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="VolumeIcon" size="14"></lucide-icon>
+                  Voz Sintetizada de Gemini TTS
+                </label>
+                <select
+                  [value]="config['GEMINI_TTS_VOICE'] || 'Puck'"
+                  (change)="
+                    config['GEMINI_TTS_VOICE'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of geminiVoiceOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label">
+                  <lucide-icon [img]="ImageIcon" size="14"></lucide-icon>
+                  Modelo de Imagen Generativa (B-Roll IA)
+                </label>
+
+                <select
+                  [value]="config['GEMINI_IMAGE_MODEL'] || 'gemini-3.1-flash-image'"
+                  (change)="
+                    config['GEMINI_IMAGE_MODEL'] = $any($event.target).value;
+                    configChange.emit(config)
+                  "
+                  class="form-select full-select"
+                >
+                  @for (opt of geminiImageModelOptions; track opt.key) {
+                    <option [value]="opt.key">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+
+          @if (item.id === Provider.OPENROUTER) {
+            <div class="form-group">
+              <label class="form-label">
+                <lucide-icon [img]="CpuIcon" size="14"></lucide-icon>
+                Modelo de OpenRouter
+              </label>
+              <input
+                type="text"
+                [value]="config['OPEN_ROUTER_MODEL'] || 'deepseek/deepseek-r1:free'"
+                (input)="
+                  config['OPEN_ROUTER_MODEL'] = $any($event.target).value; configChange.emit(config)
+                "
+                placeholder="deepseek/deepseek-r1:free"
+                class="form-input full-select"
+              />
+              <p class="field-hint">
+                Identificador exacto del modelo en OpenRouter (ej.
+                meta-llama/llama-3.3-70b-instruct)
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- Footer Fijo con botones -->
+        <div class="modal-footer">
+          <button type="button" (click)="closeModal()" class="btn-secondary modal-cancel-btn">
+            Cancelar
+          </button>
+
+          <button type="button" (click)="saveAndCloseModal()" class="btn-primary modal-save-btn">
+            Guardar & Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
