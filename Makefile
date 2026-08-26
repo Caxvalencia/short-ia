@@ -2,13 +2,17 @@
 # Makefile — Short-IA Desktop Multiplatform Builder
 # ==============================================================================
 
-.PHONY: help build build-mac build-win build-desktop-all dist-linux dist-all clean
+.PHONY: help build build-mac build-win build-desktop dist-linux dist-all clean release release-minor release-major version
 
 # Imagen de Docker para Linux packaging
 IMAGE_NAME = short-ia-builder
 
 help:
 	@echo "🛠️ Short-IA Desktop Build Commands:"
+	@echo "  make version       - Muestra la versión actual de package.json"
+	@echo "  make release       - Incrementa versión patch (v0.1.7 -> v0.1.8), commitea y sube tag"
+	@echo "  make release-minor - Incrementa versión minor (v0.1.7 -> v0.2.0), commitea y sube tag"
+	@echo "  make release-major - Incrementa versión major (v0.1.7 -> v1.0.0), commitea y sube tag"
 	@echo "  make build         - Compila la app web/backend (TypeScript + Angular)"
 	@echo "  make build-mac     - Compila el instalador nativo para macOS (.dmg y .zip)"
 	@echo "  make build-win     - Compila el instalador para Windows (.exe)"
@@ -16,6 +20,22 @@ help:
 	@echo "  make dist-linux    - Compila los paquetes para Linux (.AppImage y .deb) usando Docker"
 	@echo "  make dist-all      - Compila para TODOS los sistemas (macOS + Windows nativos, Linux en Docker)"
 	@echo "  make clean         - Limpia las carpetas de dist y dist-desktop"
+
+# 🏷️ Consultar versión actual
+version:
+	@node -e "console.log('📌 Versión actual: v' + require('./package.json').version)"
+
+# 🚀 Publicar nuevo release (patch por defecto)
+release:
+	@bash scripts/release.sh patch
+
+# 🚀 Publicar nuevo release minor
+release-minor:
+	@bash scripts/release.sh minor
+
+# 🚀 Publicar nuevo release major
+release-major:
+	@bash scripts/release.sh major
 
 # 🏗️ Compilar código fuente web & backend
 build:
