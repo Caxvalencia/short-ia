@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Short-IA Flow Bridge",
-  "version": "1.1.0",
+  "version": "0.1.8",
   "description": "Puente de automatización entre Short-IA y Google Labs Flow/ImageFX para generación gratuita de imágenes y videos con IA.",
-  "permissions": ["tabs"],
+  "permissions": [
+    "tabs"
+  ],
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*",
@@ -14,8 +16,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://labs.google/fx/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://labs.google/fx/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle",
       "world": "MAIN"
     }
