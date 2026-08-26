@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('bootstrapAPI', {
   checkForUpdates: () => ipcRenderer.invoke('bootstrap:check-update'),
   downloadUpdate: () => ipcRenderer.invoke('bootstrap:download-update'),
   installUpdate: () => ipcRenderer.invoke('bootstrap:install-update'),
+  downloadAssets: () => ipcRenderer.invoke('bootstrap:download-assets'),
   launchApp: () => ipcRenderer.invoke('bootstrap:launch-app'),
   startDownload: () => ipcRenderer.invoke('bootstrap:start-download'),
   openExternal: (url: string) => ipcRenderer.invoke('desktop:open-external', url),

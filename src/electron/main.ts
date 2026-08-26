@@ -12,6 +12,7 @@ import {
 } from 'electron';
 import { createRequire } from 'module';
 import path from 'path';
+import { AssetManagerService } from '../services/asset-manager.service';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
@@ -440,10 +441,12 @@ ipcMain.handle('secure-store-get', (_event: unknown, _key: string, encryptedBase
 ipcMain.handle('bootstrap:check-status', async () => {
   const licenseStatus = LicenseService.getStatus();
   const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
+  const isAssetsInstalled = AssetManagerService.areAssetsInstalled();
 
   return {
     isActivated: licenseStatus.isActivated,
     isFfmpegInstalled,
+    isAssetsInstalled,
   };
 });
 
@@ -480,13 +483,41 @@ ipcMain.handle('bootstrap:install-update', () => {
   return { success: true };
 });
 
-ipcMain.handle('bootstrap:start-download', async () => {
+ipcMain.handle('bootstrap:download-assets', async () => {
   try {
-    await BinaryManagerService.downloadAndInstallFfmpeg((progress) => {
+    await AssetManagerService.downloadAndInstallAssets((progress) => {
       if (splashWindow && !splashWindow.isDestroyed()) {
         splashWindow.webContents.send('bootstrap:progress', progress);
       }
     });
+
+    return { success: true };
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+
+    return { success: false, error: errMsg };
+  }
+});
+
+ipcMain.handle('bootstrap:start-download', async () => {
+  try {
+    // 1. Descargar FFmpeg si es necesario
+    if (!BinaryManagerService.isFfmpegInstalled()) {
+      await BinaryManagerService.downloadAndInstallFfmpeg((progress) => {
+        if (splashWindow && !splashWindow.isDestroyed()) {
+          splashWindow.webContents.send('bootstrap:progress', progress);
+        }
+      });
+    }
+
+    // 2. Descargar Assets de audio y catálogos si es necesario
+    if (!AssetManagerService.areAssetsInstalled()) {
+      await AssetManagerService.downloadAndInstallAssets((progress) => {
+        if (splashWindow && !splashWindow.isDestroyed()) {
+          splashWindow.webContents.send('bootstrap:progress', progress);
+        }
+      });
+    }
 
     // Iniciar backend y abrir ventana principal
     startBackend();

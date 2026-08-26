@@ -499,7 +499,7 @@
         try {
           const status = await bootstrap.checkStatus();
           logToConsole(
-            `[Setup] Status: activated=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}`,
+            `[Setup] Status: activated=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}, assets=${status.isAssetsInstalled}`,
           );
 
           if (!status.isActivated) {
@@ -513,7 +513,7 @@
         }
       }
 
-      // Flujo secuencial: Update Check -> Download Components -> Launch App
+      // Flujo secuencial: Update Check -> Download Components / Assets -> Launch App
       async function handleStartupFlow(status) {
         try {
           downloadTitle.textContent = 'Checking for updates...';
@@ -549,16 +549,33 @@
             }
           }
 
-          // Verificar binarios (FFmpeg)
-          if (!status.isFfmpegInstalled) {
-            downloadTitle.textContent = 'Downloading Components...';
-            downloadSubtitle.textContent = 'Preparing rendering engine and video processing tools.';
-            logToConsole('[Setup] Starting video binary download...');
+          // Verificar componentes (FFmpeg y Assets de voces)
+          const needsFfmpeg = !status.isFfmpegInstalled;
+          const needsAssets = !status.isAssetsInstalled;
+
+          if (needsFfmpeg || needsAssets) {
+            if (needsFfmpeg && needsAssets) {
+              downloadTitle.textContent = 'Downloading Components & Voice Assets...';
+              downloadSubtitle.textContent = 'Preparing video engine, audio catalogs and voices.';
+            } else if (needsFfmpeg) {
+              downloadTitle.textContent = 'Downloading Components...';
+              downloadSubtitle.textContent =
+                'Preparing rendering engine and video processing tools.';
+            } else {
+              downloadTitle.textContent = 'Downloading Voice Assets...';
+              downloadSubtitle.textContent = 'Downloading voice previews and data catalogs.';
+            }
+
+            logToConsole(
+              `[Setup] Downloading required resources (ffmpeg=${needsFfmpeg}, assets=${needsAssets})...`,
+            );
             await bootstrap.startDownload();
           } else {
             downloadTitle.textContent = 'Starting Short-IA Studio...';
             downloadSubtitle.textContent = 'Launching application...';
+
             logToConsole('[Setup] Environment ready. Launching main window...');
+
             setTimeout(async () => {
               if (bootstrap.launchApp) {
                 await bootstrap.launchApp();
@@ -567,6 +584,7 @@
           }
         } catch (err) {
           logToConsole(`[Setup] Flow error: ${err}`);
+
           if (bootstrap.launchApp) {
             await bootstrap.launchApp();
           }
@@ -577,7 +595,10 @@
       licenseForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const key = licenseInput.value.trim();
-        if (!key) return;
+
+        if (!key) {
+          return;
+        }
 
         licenseError.style.display = 'none';
         btnActivate.disabled = true;
@@ -591,7 +612,9 @@
           if (res.success) {
             logToConsole(`[License] Successfully activated! Checking for updates and components.`);
             switchView('download');
+
             const status = await bootstrap.checkStatus();
+
             await handleStartupFlow(status);
           } else {
             licenseError.textContent = res.message || 'Invalid license key.';

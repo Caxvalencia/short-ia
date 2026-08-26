@@ -31,7 +31,7 @@ export class UpdaterService {
   /**
    * Inicializa la configuración de autoUpdater con la URL privada del VPS y el header de licencia.
    */
-  public static configure(updateUrl = 'https://releases.experimentarium.dev/short-ia/api/updates') {
+  public static configure(updateUrl = 'https://releases.experimentarium.dev/api/updates/short-ia') {
     const licenseKey = this.getLicenseKey() || '';
 
     autoUpdater.autoDownload = false;
@@ -47,10 +47,10 @@ export class UpdaterService {
       });
 
       this.isInitialized = true;
-      logger.info(`[UpdaterService] Configurado feed URL: ${updateUrl}`);
+      logger.info(`[UpdaterService] Feed URL configured: ${updateUrl}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      logger.error(`[UpdaterService] Error configurando feed URL: ${msg}`);
+      logger.error(`[UpdaterService] Error configuring feed URL: ${msg}`);
     }
   }
 
@@ -62,7 +62,7 @@ export class UpdaterService {
 
     // No ejecutar chequeo en modo desarrollo sin empaquetar a menos que se fuerce
     if (!app.isPackaged && process.env['FORCE_UPDATE_CHECK'] !== 'true') {
-      onLog?.(`[Updater] Modo desarrollo detectado (v${currentVersion}). Omitiendo auto-updater.`);
+      onLog?.(`[Updater] Development mode detected (v${currentVersion}). Skipping auto-updater.`);
 
       return {
         hasUpdate: false,
@@ -73,14 +73,14 @@ export class UpdaterService {
     this.configure();
 
     return new Promise((resolve) => {
-      onLog?.(`[Updater] Buscando actualizaciones en el servidor privado...`);
+      onLog?.(`[Updater] Looking for updates on the private server...`);
 
       const onUpdateAvailable = (info: UpdateInfo) => {
         cleanup();
         this.currentUpdateInfo = info;
-        onLog?.(
-          `[Updater] ¡Nueva versión encontrada: v${info.version}! (Actual: v${currentVersion})`,
-        );
+
+        onLog?.(`[Updater] New version found: v${info.version}! (Current: v${currentVersion})`);
+
         resolve({
           hasUpdate: true,
           currentVersion,
@@ -91,7 +91,7 @@ export class UpdaterService {
 
       const onUpdateNotAvailable = (info: UpdateInfo) => {
         cleanup();
-        onLog?.(`[Updater] La aplicación está al día (v${currentVersion}).`);
+        onLog?.(`[Updater] Application is up to date (v${currentVersion}).`);
         resolve({
           hasUpdate: false,
           currentVersion,
@@ -102,8 +102,8 @@ export class UpdaterService {
       const onError = (error: Error) => {
         cleanup();
         const errorMsg = error?.message || String(error);
-        onLog?.(`[Updater] No se pudo verificar actualización: ${errorMsg}`);
-        logger.warn(`[UpdaterService] Error al buscar actualizaciones: ${errorMsg}`);
+        onLog?.(`[Updater] Failed to check for updates: ${errorMsg}`);
+        logger.warn(`[UpdaterService] Error checking for updates: ${errorMsg}`);
         resolve({
           hasUpdate: false,
           currentVersion,
@@ -124,7 +124,7 @@ export class UpdaterService {
       autoUpdater.checkForUpdates().catch((err: unknown) => {
         cleanup();
         const msg = err instanceof Error ? err.message : String(err);
-        onLog?.(`[Updater] Error en checkForUpdates: ${msg}`);
+        onLog?.(`[Updater] Error in checkForUpdates: ${msg}`);
         resolve({
           hasUpdate: false,
           currentVersion,
@@ -142,7 +142,7 @@ export class UpdaterService {
     onLog?: (msg: string) => void,
   ): Promise<{ success: boolean; error?: string }> {
     return new Promise((resolve) => {
-      onLog?.(`[Updater] Iniciando descarga de la actualización...`);
+      onLog?.(`[Updater] Starting update download...`);
 
       const onDownloadProgress = (progress: ProgressInfo) => {
         const percent = Math.round(progress.percent || 0);
@@ -153,22 +153,22 @@ export class UpdaterService {
         onProgress?.({
           percent,
           speed: speedText,
-          status: `Descargando actualización: ${percent}%`,
+          status: `Downloading update: ${percent}%`,
         });
 
         onLog?.(
-          `[Updater] Descargado: ${percent}% (${(progress.transferred / (1024 * 1024)).toFixed(1)}MB / ${(progress.total / (1024 * 1024)).toFixed(1)}MB) a ${speedText}`,
+          `[Updater] Downloaded: ${percent}% (${(progress.transferred / (1024 * 1024)).toFixed(1)}MB / ${(progress.total / (1024 * 1024)).toFixed(1)}MB) at ${speedText}`,
         );
       };
 
       const onUpdateDownloaded = (info: UpdateInfo) => {
         cleanup();
         this.isDownloaded = true;
-        onLog?.(`[Updater] Actualización v${info.version} descargada y validada con éxito.`);
+        onLog?.(`[Updater] Update v${info.version} downloaded and validated successfully.`);
         onProgress?.({
           percent: 100,
           speed: '',
-          status: 'Descarga completada. Preparando instalación...',
+          status: 'Download complete. Preparing installation...',
         });
         resolve({ success: true });
       };
@@ -176,7 +176,7 @@ export class UpdaterService {
       const onError = (error: Error) => {
         cleanup();
         const errorMsg = error?.message || String(error);
-        onLog?.(`[Updater] Error durante la descarga: ${errorMsg}`);
+        onLog?.(`[Updater] Error during download: ${errorMsg}`);
         resolve({ success: false, error: errorMsg });
       };
 
@@ -193,7 +193,7 @@ export class UpdaterService {
       autoUpdater.downloadUpdate().catch((err: unknown) => {
         cleanup();
         const msg = err instanceof Error ? err.message : String(err);
-        onLog?.(`[Updater] Error en downloadUpdate: ${msg}`);
+        onLog?.(`[Updater] Error in downloadUpdate: ${msg}`);
         resolve({ success: false, error: msg });
       });
     });
@@ -204,7 +204,7 @@ export class UpdaterService {
    */
   public static quitAndInstall() {
     if (this.isDownloaded) {
-      logger.info('[UpdaterService] Reiniciando aplicación para instalar actualización...');
+      logger.info('[UpdaterService] Restarting application to install update...');
       autoUpdater.quitAndInstall(false, true);
     }
   }

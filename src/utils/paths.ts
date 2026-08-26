@@ -117,3 +117,43 @@ export function getTempDir(): string {
 
   return dir;
 }
+
+export function getUserResourcesDir(): string {
+  const dir = path.join(getAppBaseDir(), 'resources');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}
+
+export function getUserAudioDir(): string {
+  const dir = path.join(getUserResourcesDir(), 'audio');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}
+
+export function getUserVoicesDir(): string {
+  const dir = path.join(getUserAudioDir(), 'voices');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}
+
+export function getUserCatalogsDir(): string {
+  const dir = path.join(getUserResourcesDir(), 'data');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}

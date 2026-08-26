@@ -22,10 +22,10 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-import { getDataDir, getLogsDir, getOutputDir, getTempDir } from './utils/paths';
+import { getDataDir, getLogsDir, getOutputDir, getTempDir, getUserAudioDir } from './utils/paths';
 
 // ── Directorios necesarios ───────────────────────────────────
-const requiredDirs = [getOutputDir(), getTempDir(), getDataDir(), getLogsDir()];
+const requiredDirs = [getOutputDir(), getTempDir(), getDataDir(), getLogsDir(), getUserAudioDir()];
 
 for (const dir of requiredDirs) {
   if (dir && !fs.existsSync(dir)) {
@@ -40,8 +40,12 @@ jobRepository.resetRunningJobsOnStartup();
 // ── Frontend estático (Angular ó Vanilla fallback) ────────────
 const angularDistDir = path.join(__dirname, '..', 'frontend', 'dist', 'frontend', 'browser');
 const publicDir = path.join(__dirname, '..', 'public');
+const userAudioDir = getUserAudioDir();
 
-// Servir siempre la carpeta de audios públicos (previews de voces, etc.)
+// Servir la carpeta de audios (primero desde datos del usuario, luego fallback público)
+if (fs.existsSync(userAudioDir)) {
+  app.use('/audio', express.static(userAudioDir));
+}
 app.use('/audio', express.static(path.join(publicDir, 'audio')));
 
 if (fs.existsSync(angularDistDir)) {
