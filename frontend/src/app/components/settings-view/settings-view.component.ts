@@ -569,7 +569,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
         this.toast.error(err.message || 'Error al extraer la extensión');
       }
     } else {
-      window.location.href = '/api/flow-bridge/download';
+      window.location.href = '/api/extension/download';
     }
   }
 

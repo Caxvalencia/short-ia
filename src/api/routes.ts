@@ -1,6 +1,7 @@
 import { IRouter, Router } from 'express';
 import multer from 'multer';
 
+import { ExtensionController } from './controllers/extension.controller';
 import { FlowBridgeController } from './controllers/flow-bridge.controller';
 import { JobController } from './controllers/job.controller';
 import { LicenseController } from './controllers/license.controller';
@@ -68,14 +69,18 @@ router.post('/jobs/:id/publish/youtube', YoutubeController.publishJob);
 router.get('/jobs/:id/publish/youtube/status', YoutubeController.getJobStatus);
 
 // ──────────────────────────────────────────────
-// FLOW BRIDGE (CHROME EXTENSION)
+// FLOW BRIDGE (PROVIDER TASK QUEUE)
 // ──────────────────────────────────────────────
 router.get('/flow-bridge/pending', FlowBridgeController.getPendingTask);
 router.post('/flow-bridge/ack', FlowBridgeController.acknowledgeTask);
 router.post('/flow-bridge/complete', FlowBridgeController.completeTask);
 router.get('/flow-bridge/status', FlowBridgeController.getStatus);
-router.get('/flow-bridge/download', FlowBridgeController.downloadExtension);
-router.get('/extension/download', FlowBridgeController.downloadExtension);
+
+// ──────────────────────────────────────────────
+// CHROME EXTENSION (AGNOSTIC WEB BRIDGE)
+// ──────────────────────────────────────────────
+router.get('/extension/download', ExtensionController.downloadExtension);
+router.get('/extension/info', ExtensionController.getInfo);
 
 // ──────────────────────────────────────────────
 // SETTINGS & BACKUPS
