@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { AppLanguage } from '../shared/app-constants';
+import { AppLanguage, resolveTranslation } from '../shared/app-constants';
 import { getUserCatalogsDir } from '../utils/paths';
 import { configService } from './config.service';
 
@@ -67,44 +67,10 @@ export class BackendI18nService {
 
   public t(key: string, params?: Record<string, string | number>): string {
     const lang = this.getLanguage();
-    const dict = this.loadLanguageTranslations(lang);
-    const keys = key.split('.');
-    let current: any = dict;
+    const translations = this.loadLanguageTranslations(lang);
+    const fallback = this.loadLanguageTranslations(AppLanguage.ENGLISH);
 
-    for (const k of keys) {
-      if (current && typeof current === 'object' && k in current) {
-        current = current[k];
-      } else {
-        const fallback = this.loadLanguageTranslations(AppLanguage.ENGLISH);
-        let fbCurrent: any = fallback;
-
-        for (const fk of keys) {
-          if (fbCurrent && typeof fbCurrent === 'object' && fk in fbCurrent) {
-            fbCurrent = fbCurrent[fk];
-          } else {
-            return key;
-          }
-        }
-
-        current = fbCurrent;
-
-        break;
-      }
-    }
-
-    if (typeof current !== 'string') {
-      return key;
-    }
-
-    let result = current;
-
-    if (params) {
-      for (const [pKey, pVal] of Object.entries(params)) {
-        result = result.replace(new RegExp(`\\{${pKey}\\}`, 'g'), String(pVal));
-      }
-    }
-
-    return result;
+    return resolveTranslation(translations, key, params, fallback);
   }
 }
 

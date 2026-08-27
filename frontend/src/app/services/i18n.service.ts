@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { AppLanguage } from '@short-ia/shared';
+import { resolveTranslation } from '@short-ia/shared/helpers';
 
 export interface Translations {
   [key: string]: string | Translations;
@@ -95,30 +96,6 @@ export class I18nService {
   }
 
   public t(path: string, params?: Record<string, any>): string {
-    const dict = this.translations();
-    const keys = path.split('.');
-    let current: any = dict;
-
-    for (const key of keys) {
-      if (current && typeof current === 'object' && key in current) {
-        current = current[key];
-      } else {
-        return path;
-      }
-    }
-
-    if (typeof current === 'string') {
-      let result = current;
-
-      if (params) {
-        Object.keys(params).forEach((paramKey) => {
-          result = result.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(params[paramKey]));
-        });
-      }
-
-      return result;
-    }
-
-    return path;
+    return resolveTranslation(this.translations(), path, params);
   }
 }

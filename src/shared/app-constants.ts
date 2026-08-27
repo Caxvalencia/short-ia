@@ -5,9 +5,8 @@
 
 export * from './bgm-constants';
 export * from './config.constants';
+export * from './data';
 export * from './language-theme.constants';
 export * from './models.constants';
 export * from './providers.constants';
 export * from './voices.constants';
-export * from './data';
-
