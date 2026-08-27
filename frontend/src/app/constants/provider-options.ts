@@ -295,8 +295,8 @@ export function getSubtitlePositionOptions(i18n?: I18nService): SelectOption[] {
 
   return [
     { key: 'top', label: i18n.t('createJob.subPosTop') },
-    { key: 'bottom', label: i18n.t('createJob.subPosBottom') },
     { key: 'center', label: i18n.t('createJob.subPosCenter') },
+    { key: 'bottom', label: i18n.t('createJob.subPosBottom') },
   ];
 }
 

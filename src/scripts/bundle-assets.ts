@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /**
- * Script para empaquetar los assets de audio (.mp3) y catálogos (.json)
+ * Script para empaquetar los assets de la app (audios .mp3, modelos y traducciones .json)
  * en un archivo comprimido voices-pack.zip para distribución y CDN.
  */
 function main() {
@@ -27,14 +27,10 @@ function main() {
     console.warn(`[BundleAssets] Directorio de voces no encontrado en ${publicVoicesDir}`);
   }
 
-  // 2. Agregar catálogos JSON
+  // 2. Agregar catálogos JSON (modelos, voces e i18n)
   if (fs.existsSync(sharedDataDir)) {
-    console.log(`[BundleAssets] Agregando catálogos JSON desde: ${sharedDataDir}`);
-    const jsonFiles = fs.readdirSync(sharedDataDir).filter((f) => f.endsWith('.json'));
-    for (const file of jsonFiles) {
-      zip.addLocalFile(path.join(sharedDataDir, file), 'data');
-      console.log(` -> Incluido catálogo: ${file}`);
-    }
+    console.log(`[BundleAssets] Agregando catálogos y traducciones i18n desde: ${sharedDataDir}`);
+    zip.addLocalFolder(sharedDataDir, 'data');
   }
 
   // 3. Escribir archivo ZIP final

@@ -22,10 +22,24 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-import { getDataDir, getLogsDir, getOutputDir, getTempDir, getUserAudioDir } from './utils/paths';
+import {
+  getDataDir,
+  getLogsDir,
+  getOutputDir,
+  getTempDir,
+  getUserAudioDir,
+  getUserCatalogsDir,
+} from './utils/paths';
 
 // ── Directorios necesarios ───────────────────────────────────
-const requiredDirs = [getOutputDir(), getTempDir(), getDataDir(), getLogsDir(), getUserAudioDir()];
+const requiredDirs = [
+  getOutputDir(),
+  getTempDir(),
+  getDataDir(),
+  getLogsDir(),
+  getUserAudioDir(),
+  getUserCatalogsDir(),
+];
 
 for (const dir of requiredDirs) {
   if (dir && !fs.existsSync(dir)) {
@@ -41,12 +55,25 @@ jobRepository.resetRunningJobsOnStartup();
 const angularDistDir = path.join(__dirname, '..', 'frontend', 'dist', 'frontend', 'browser');
 const publicDir = path.join(__dirname, '..', 'public');
 const userAudioDir = getUserAudioDir();
+const userCatalogsDir = getUserCatalogsDir();
+const sharedDataDir = path.join(__dirname, 'shared', 'data');
+const fallbackSharedDataDir = path.join(__dirname, '..', 'src', 'shared', 'data');
 
 // Servir la carpeta de audios (primero desde datos del usuario, luego fallback público)
 if (fs.existsSync(userAudioDir)) {
   app.use('/audio', express.static(userAudioDir));
 }
 app.use('/audio', express.static(path.join(publicDir, 'audio')));
+
+// Servir la carpeta de datos, catálogos e i18n
+if (fs.existsSync(userCatalogsDir)) {
+  app.use('/data', express.static(userCatalogsDir));
+}
+if (fs.existsSync(sharedDataDir)) {
+  app.use('/data', express.static(sharedDataDir));
+} else if (fs.existsSync(fallbackSharedDataDir)) {
+  app.use('/data', express.static(fallbackSharedDataDir));
+}
 
 if (fs.existsSync(angularDistDir)) {
   app.use(express.static(angularDistDir));

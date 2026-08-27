@@ -22,7 +22,7 @@
     "format": "prettier --write \"src/**/*.{ts,js,json}\" \"frontend/src/**/*.{ts,html,css,scss}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bundle:assets": "ts-node src/scripts/bundle-voice-assets.ts",
+    "bundle:assets": "ts-node src/scripts/bundle-assets.ts",
     "tunnel": "cloudflared tunnel --url http://localhost:3030",
     "release": "bash scripts/release.sh"
   },

@@ -442,11 +442,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <audio #rrVoicePlayer style="display: none;"></audio>
                 </div>
                 <div>
-                  <label class="form-label" style="font-size: 0.78rem;">{{
-                    i18n.t('rerenderModal.voiceStyleLabel')
-                  }}</label>
+                  <label class="form-label" style="font-size: 0.78rem;">
+                    {{ i18n.t('rerenderModal.voiceStyleLabel') }}
+                  </label>
+
                   <select class="form-select" [(ngModel)]="rrVoiceStyle" name="rrVoiceStyle">
-                    <option value="">{{ i18n.t('rerenderModal.voiceStyleNormal') }}</option>
                     @for (style of ttsStyles; track style.key) {
                       <option [value]="style.key">{{ style.label }}</option>
                     }

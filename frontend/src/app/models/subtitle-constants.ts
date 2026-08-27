@@ -48,7 +48,7 @@ export const SUBTITLE_SIZES: SizeOption[] = [
 ];
 
 export const SUBTITLE_POSITIONS: PositionOption[] = [
-  { value: 'bottom', label: 'Abajo' },
-  { value: 'center', label: 'Centro' },
   { value: 'top', label: 'Arriba' },
+  { value: 'center', label: 'Centro' },
+  { value: 'bottom', label: 'Abajo' },
 ];
