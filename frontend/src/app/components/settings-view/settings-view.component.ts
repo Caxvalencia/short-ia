@@ -551,6 +551,28 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     });
   }
 
+  isDesktop(): boolean {
+    return !!(window as any).electronAPI?.isDesktop;
+  }
+
+  async downloadOrOpenExtension() {
+    if (this.isDesktop() && (window as any).electronAPI?.extractExtension) {
+      try {
+        const res = await (window as any).electronAPI.extractExtension();
+
+        if (res && res.ok) {
+          this.toast.success(this.i18n.t('settings.flowBridge.extractedSuccess'));
+        } else {
+          this.toast.error(res?.error || 'Error al extraer la extensión');
+        }
+      } catch (err: any) {
+        this.toast.error(err.message || 'Error al extraer la extensión');
+      }
+    } else {
+      window.location.href = '/api/flow-bridge/download';
+    }
+  }
+
   // ── Seguridad & Copias de Seguridad ─────────────────────────────────
 
   private authenticatedUntil = signal<number>(0);

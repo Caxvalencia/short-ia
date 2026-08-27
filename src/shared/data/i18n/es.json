@@ -152,7 +152,15 @@
       "installHint": "Instala la extensión y abre",
       "inTabHint": "en una pestaña de Chrome",
       "verifyBtn": "Verificar",
-      "extensionFolder": "Carpeta de la extensión:"
+      "extensionFolder": "Carpeta de la extensión:",
+      "downloadZipBtn": "Descargar Extensión (.zip)",
+      "openFolderBtn": "Abrir Carpeta de Extensión",
+      "openChromeBtn": "Abrir chrome://extensions",
+      "quickGuideTitle": "Instalación en 3 Pasos",
+      "step1Desc": "Descarga o extrae la carpeta de la extensión.",
+      "step2Desc": "En Chrome, ve a chrome://extensions y activa el <strong>Modo de desarrollador</strong>.",
+      "step3Desc": "Haz clic en <strong>Cargar descomprimida</strong> y selecciona la carpeta.",
+      "extractedSuccess": "Carpeta de la extensión abierta en el explorador"
     },
     "providers": {
       "sectionTitle": "Selección de proveedores predeterminados",

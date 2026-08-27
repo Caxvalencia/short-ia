@@ -412,6 +412,56 @@ ipcMain.handle('desktop:open-external', async (_event: unknown, targetUrl: strin
   }
 });
 
+ipcMain.handle('desktop:extract-extension', async () => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const { getAppBaseDir } = require('../utils/paths');
+    const targetDir = path.join(getAppBaseDir(), 'extension');
+    const rootDir = path.resolve(__dirname, '../..');
+    const distZip = path.join(rootDir, 'dist', 'short-ia-extension.zip');
+    const toolsDir = path.join(rootDir, 'tools', 'chrome-extension');
+
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+
+    if (fs.existsSync(toolsDir)) {
+      const copyDir = (src: string, dest: string) => {
+        if (!fs.existsSync(dest)) {
+          fs.mkdirSync(dest, { recursive: true });
+        }
+
+        for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+          const s = path.join(src, entry.name);
+          const d = path.join(dest, entry.name);
+
+          if (entry.isDirectory()) {
+            copyDir(s, d);
+          } else {
+            fs.copyFileSync(s, d);
+          }
+        }
+      };
+
+      copyDir(toolsDir, targetDir);
+    } else if (fs.existsSync(distZip)) {
+      const AdmZip = require('adm-zip');
+      const zip = new AdmZip(distZip);
+
+      zip.extractAllTo(targetDir, true);
+    }
+
+    await shell.openPath(targetDir);
+
+    return { ok: true, path: targetDir };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+
+    return { ok: false, error: msg };
+  }
+});
+
 // ── IPC Handlers para almacenamiento seguro de credenciales ──────
 ipcMain.handle('secure-store-set', (_event: unknown, key: string, value: string) => {
   if (safeStorage.isEncryptionAvailable()) {

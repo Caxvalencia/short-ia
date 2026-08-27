@@ -77,4 +77,37 @@ export class FlowBridgeController {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
     res.json(flowBridgeService.getStatus());
   }
+
+  /**
+   * GET /api/flow-bridge/download
+   * Descarga el paquete ZIP de la extensión de Chrome.
+   */
+  static downloadExtension(_req: Request, res: Response): void {
+    const fs = require('fs');
+    const path = require('path');
+    const rootDir = path.resolve(__dirname, '../../..');
+    const distZip = path.join(rootDir, 'dist', 'short-ia-extension.zip');
+    const toolsDir = path.join(rootDir, 'tools', 'chrome-extension');
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="short-ia-flow-bridge.zip"');
+
+    if (fs.existsSync(distZip)) {
+      res.sendFile(distZip);
+
+      return;
+    }
+
+    if (fs.existsSync(toolsDir)) {
+      const AdmZip = require('adm-zip');
+      const zip = new AdmZip();
+      zip.addLocalFolder(toolsDir);
+      const buffer = zip.toBuffer();
+      res.send(buffer);
+
+      return;
+    }
+
+    res.status(404).json({ error: 'Extensión no encontrada en el servidor' });
+  }
 }

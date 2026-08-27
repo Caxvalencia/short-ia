@@ -565,20 +565,84 @@
     }
   }
 
-  .flow-folder-box {
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-family: monospace;
-    border: 1px solid var(--border);
+  .flow-actions-panel {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    gap: 12px;
 
-    .folder-prefix {
-      opacity: 0.5;
+    .flow-action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+
+      .btn-flow-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s ease;
+
+        &.btn-flow-primary {
+          background: #06b6d4;
+          color: #ffffff;
+          border: 1px solid rgba(6, 182, 212, 0.4);
+
+          &:hover {
+            background: #0891b2;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+          }
+        }
+
+        &.btn-flow-secondary {
+          background: rgba(255, 255, 255, 0.05);
+          color: var(--text-primary);
+          border: 1px solid var(--border);
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #06b6d4;
+          }
+        }
+      }
+    }
+
+    .flow-guide-box {
+      background: rgba(6, 182, 212, 0.04);
+      border: 1px dashed rgba(6, 182, 212, 0.25);
+      border-radius: 8px;
+      padding: 10px 14px;
+
+      .guide-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #06b6d4;
+        margin-bottom: 6px;
+      }
+
+      .guide-steps {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+
+        li {
+          margin-bottom: 3px;
+
+          &:last-child {
+            margin-bottom: 0;
+          }
+        }
+      }
     }
   }
 }

@@ -152,7 +152,15 @@
       "installHint": "Install the extension and open",
       "inTabHint": "in a Chrome tab",
       "verifyBtn": "Verify",
-      "extensionFolder": "Extension folder:"
+      "extensionFolder": "Extension folder:",
+      "downloadZipBtn": "Download Extension (.zip)",
+      "openFolderBtn": "Open Extension Folder",
+      "openChromeBtn": "Open chrome://extensions",
+      "quickGuideTitle": "Quick 3-Step Setup",
+      "step1Desc": "Download or extract the extension folder.",
+      "step2Desc": "In Chrome, go to chrome://extensions and enable <strong>Developer mode</strong>.",
+      "step3Desc": "Click <strong>Load unpacked</strong> and select the folder.",
+      "extractedSuccess": "Extension folder opened in file explorer"
     },
     "providers": {
       "sectionTitle": "Default Provider Selection",

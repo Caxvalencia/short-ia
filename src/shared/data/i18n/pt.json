@@ -152,7 +152,15 @@
       "installHint": "Instale a extensão e abra",
       "inTabHint": "em uma aba do Chrome",
       "verifyBtn": "Verificar",
-      "extensionFolder": "Pasta da extensão:"
+      "extensionFolder": "Pasta da extensão:",
+      "downloadZipBtn": "Baixar Extensão (.zip)",
+      "openFolderBtn": "Abrir Pasta da Extensão",
+      "openChromeBtn": "Abrir chrome://extensions",
+      "quickGuideTitle": "Instalação em 3 Passos",
+      "step1Desc": "Baixe ou extraia a pasta da extensão.",
+      "step2Desc": "No Chrome, vá para chrome://extensions e ative o <strong>Modo de desenvolvedor</strong>.",
+      "step3Desc": "Clique em <strong>Carregar sem compactação</strong> e selecione a pasta.",
+      "extractedSuccess": "Pasta da extensão aberta no explorador"
     },
     "providers": {
       "sectionTitle": "Seleção de provedores padrão",

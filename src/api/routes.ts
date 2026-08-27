@@ -74,6 +74,8 @@ router.get('/flow-bridge/pending', FlowBridgeController.getPendingTask);
 router.post('/flow-bridge/ack', FlowBridgeController.acknowledgeTask);
 router.post('/flow-bridge/complete', FlowBridgeController.completeTask);
 router.get('/flow-bridge/status', FlowBridgeController.getStatus);
+router.get('/flow-bridge/download', FlowBridgeController.downloadExtension);
+router.get('/extension/download', FlowBridgeController.downloadExtension);
 
 // ──────────────────────────────────────────────
 // SETTINGS & BACKUPS
