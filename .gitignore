@@ -1,14 +1,23 @@
+# Environment & Secrets
 .env
+
+# Dependencies & Build Output
 node_modules/
 /dist/
+/dist-desktop/
 /temp/
-/data/
 /logs/
 /output/
-*.log
+
+# SQLite Database in root folder (do NOT ignore src/shared/data)
+/data/
 *.db
+*.log
+
+# System files
 .DS_Store
+
+# Media library & Assets
 resources/library/*
-dist-desktop/*
 /public/extension/
 *.zip
