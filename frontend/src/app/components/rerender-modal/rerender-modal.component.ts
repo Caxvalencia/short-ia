@@ -12,7 +12,12 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SubtitlePosition } from '@short-ia/shared';
+import {
+  AppLanguage,
+  DEFAULT_GEMINI_TTS_VOICE,
+  Provider,
+  SubtitlePosition,
+} from '@short-ia/shared';
 import {
   Film,
   Loader,
@@ -31,8 +36,11 @@ import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 import {
   FREESOUND_PRESETS,
-  TTS_VOICES,
+  SelectOption,
   getBgmModeOptions,
+  getElevenLabsVoiceOptions,
+  getGeminiVoiceOptions,
+  getOpenAiTtsVoiceOptions,
   getSubtitleFontOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
@@ -428,8 +436,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     >
                       <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
 
-                      @for (voice of ttsVoices; track voice.value) {
-                        <option [value]="voice.value">{{ voice.label }}</option>
+                      @for (voice of ttsVoices; track voice.key) {
+                        <option [value]="voice.key">{{ voice.label }}</option>
                       }
                     </select>
 
@@ -577,8 +585,18 @@ export class RerenderModalComponent implements OnChanges, OnInit {
     return getSubtitlePositionOptions(this.i18n);
   }
 
-  get ttsVoices() {
-    return TTS_VOICES;
+  ttsProvider = '';
+
+  get ttsVoices(): SelectOption[] {
+    switch (this.ttsProvider) {
+      case Provider.ELEVENLABS:
+        return getElevenLabsVoiceOptions(this.i18n);
+      case Provider.OPENAI:
+        return getOpenAiTtsVoiceOptions(this.i18n);
+      case Provider.GEMINI:
+      default:
+        return getGeminiVoiceOptions(this.i18n);
+    }
   }
 
   get ttsStyles() {
@@ -666,6 +684,9 @@ export class RerenderModalComponent implements OnChanges, OnInit {
             }
 
             // Precargar opciones de Voz
+            const ttsProv = job.options?.tts_provider || job.options_json?.tts_provider || '';
+            this.ttsProvider = ttsProv;
+
             const voice = job.options?.voice || job.options_json?.voice;
             if (voice !== undefined) {
               this.rrVoice = voice;
@@ -780,10 +801,16 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   }
 
   previewRerenderVoice() {
-    const voice = this.rrVoice || 'Puck';
+    const voice = (this.rrVoice || DEFAULT_GEMINI_TTS_VOICE).toLowerCase();
+    const langCode = this.i18n.currentLanguage() || AppLanguage.ENGLISH;
+
     const audio = document.createElement('audio');
-    audio.src = `/audio/voices/${voice.toLowerCase()}.mp3`;
-    audio.play().catch(() => {});
+    audio.src = `/audio/voices/${langCode}/${voice}.mp3`;
+
+    audio.play().catch((err) => {
+      console.warn('Error al reproducir preview de voz en re-render:', err);
+      this.toast.error(this.i18n.t('createJob.voicePreviewError'));
+    });
   }
 
   playBgmPreview() {

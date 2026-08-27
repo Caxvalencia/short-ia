@@ -1,19 +1,7 @@
-import { VOICES_CATALOG } from '@short-ia/shared';
-
-export interface VoiceOption {
-  value: string;
-  label: string;
-}
-
 interface Option {
   key: string;
   label: string;
 }
-
-export const TTS_VOICES: VoiceOption[] = VOICES_CATALOG.gemini.map((voice) => ({
-  value: voice.id,
-  label: voice.label,
-}));
 
 export const TTS_STYLES: Option[] = [
   { key: '', label: 'createJob.ttsStyleNormal' },

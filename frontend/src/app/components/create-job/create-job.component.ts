@@ -248,12 +248,12 @@ export class CreateJobComponent implements OnInit {
   get ttsVoices(): SelectOption[] {
     switch (this.ttsProvider) {
       case Provider.ELEVENLABS:
-        return getElevenLabsVoiceOptions();
+        return getElevenLabsVoiceOptions(this.i18n);
       case Provider.OPENAI:
-        return getOpenAiTtsVoiceOptions();
+        return getOpenAiTtsVoiceOptions(this.i18n);
       case Provider.GEMINI:
       default:
-        return getGeminiVoiceOptions();
+        return getGeminiVoiceOptions(this.i18n);
     }
   }
 

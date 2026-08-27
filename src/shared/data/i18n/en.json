@@ -443,6 +443,7 @@
     "fontHelvetica": "Helvetica",
     "fontComicSansMS": "Comic Sans MS",
 
+    "defaultOption": "Default",
     "ttsStyleNormal": "Normal",
     "ttsStyleHappy": "Happy / Cheerful",
     "ttsStyleExcited": "Excited",

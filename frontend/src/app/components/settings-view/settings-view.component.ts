@@ -183,11 +183,11 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   }
 
   get openAiTtsVoiceOptions(): SelectOption[] {
-    return getOpenAiTtsVoiceOptions();
+    return getOpenAiTtsVoiceOptions(this.i18n);
   }
 
   get elevenLabsVoiceOptions(): SelectOption[] {
-    return getElevenLabsVoiceOptions();
+    return getElevenLabsVoiceOptions(this.i18n);
   }
 
   get imageProviderOptions(): SelectOption[] {

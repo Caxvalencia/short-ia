@@ -193,7 +193,7 @@ export class ProviderMarketplaceComponent {
   }
 
   get openAiTtsVoiceOptions(): SelectOption[] {
-    return getOpenAiTtsVoiceOptions();
+    return getOpenAiTtsVoiceOptions(this.i18n);
   }
 
   get openAiImageModelOptions(): SelectOption[] {
@@ -205,7 +205,7 @@ export class ProviderMarketplaceComponent {
   }
 
   get elevenLabsVoiceOptions(): SelectOption[] {
-    return getElevenLabsVoiceOptions();
+    return getElevenLabsVoiceOptions(this.i18n);
   }
 
   get geminiModelOptions(): SelectOption[] {
@@ -213,7 +213,7 @@ export class ProviderMarketplaceComponent {
   }
 
   get geminiVoiceOptions(): SelectOption[] {
-    return getGeminiVoiceOptions();
+    return getGeminiVoiceOptions(this.i18n);
   }
 
   get geminiImageModelOptions(): SelectOption[] {
