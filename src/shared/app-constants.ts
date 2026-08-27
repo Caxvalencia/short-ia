@@ -9,4 +9,5 @@ export * from './data';
 export * from './language-theme.constants';
 export * from './models.constants';
 export * from './providers.constants';
+export * from './subtitle.constants';
 export * from './voices.constants';

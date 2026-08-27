@@ -19,6 +19,7 @@ import {
   OpenAITtsModel,
   OpenRouterTextModel,
   Provider,
+  SubtitlePosition,
   VideoLanguage,
 } from '@short-ia/shared';
 import {
@@ -194,7 +195,7 @@ export class CreateJobComponent implements OnInit {
   // Subtitle Style Defaults
   subFont = 'Arial Black';
   subSize = '150';
-  subPosition = 'bottom';
+  subPosition: SubtitlePosition = SubtitlePosition.BOTTOM;
   subPrimaryColor = '#ffffff';
   subActiveColor = '#ffff00';
   subWords = 3;

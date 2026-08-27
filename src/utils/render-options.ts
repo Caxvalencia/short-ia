@@ -7,6 +7,7 @@ import {
   BgmOptions,
   JobCreateInput,
   JobRuntimeOptions,
+  SubtitlePosition,
   SubtitleStyleOptions,
   VideoAspectRatio,
   VideoPresetOptions,
@@ -22,15 +23,18 @@ export interface VideoDimensions {
 
 function getSubtitleDefaults(): Required<SubtitleStyleOptions> {
   const conf = configService.getConfig();
+  const rawPos = conf.DEFAULT_SUBTITLE_POSITION;
+  const position =
+    rawPos === SubtitlePosition.TOP ||
+    rawPos === SubtitlePosition.CENTER ||
+    rawPos === SubtitlePosition.BOTTOM
+      ? (rawPos as SubtitlePosition)
+      : SubtitlePosition.CENTER;
+
   return {
     font_name: conf.DEFAULT_SUBTITLE_FONT || 'Arial Black',
     font_size: conf.DEFAULT_SUBTITLE_SIZE || 150,
-    position:
-      conf.DEFAULT_SUBTITLE_POSITION === 'top' ||
-      conf.DEFAULT_SUBTITLE_POSITION === 'center' ||
-      conf.DEFAULT_SUBTITLE_POSITION === 'bottom'
-        ? conf.DEFAULT_SUBTITLE_POSITION
-        : 'center',
+    position,
     primary_color: conf.DEFAULT_SUBTITLE_PRIMARY_COLOR || '#ffffff',
     active_color: conf.DEFAULT_SUBTITLE_ACTIVE_COLOR || '#ffff00',
     outline_color: '#000000',
@@ -81,7 +85,9 @@ export function normalizeSubtitleStyle(
     font_name: cleanString(input?.font_name) || defaults.font_name,
     font_size: clampInt(input?.font_size, 48, 280, defaults.font_size),
     position:
-      input?.position === 'top' || input?.position === 'center' || input?.position === 'bottom'
+      input?.position === SubtitlePosition.TOP ||
+      input?.position === SubtitlePosition.CENTER ||
+      input?.position === SubtitlePosition.BOTTOM
         ? input.position
         : defaults.position,
     primary_color: normalizeHexColor(input?.primary_color, defaults.primary_color),

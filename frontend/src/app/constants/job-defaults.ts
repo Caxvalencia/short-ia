@@ -7,6 +7,7 @@ import {
   OpenAITtsModel,
   OpenAITtsVoice,
   VideoLanguage,
+  SubtitlePosition,
 } from '@short-ia/shared';
 
 export const CREATE_JOB_DEFAULTS = {
@@ -35,7 +36,7 @@ export const CREATE_JOB_DEFAULTS = {
   clipDuration: 10,
   subFont: 'Arial Black',
   subSize: '150',
-  subPosition: 'bottom',
+  subPosition: SubtitlePosition.BOTTOM,
   subPrimaryColor: '#ffffff',
   subActiveColor: '#ffff00',
   subWords: 3,

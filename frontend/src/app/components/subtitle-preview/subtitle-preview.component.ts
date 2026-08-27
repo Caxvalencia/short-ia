@@ -9,6 +9,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SubtitlePosition } from '@short-ia/shared';
 import { LucideAngularModule, Pause, Play, RefreshCw } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 
@@ -330,7 +331,7 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
 
   @Input() font: string = 'Arial Black';
   @Input() size: number | string = 120;
-  @Input() position: string = 'center';
+  @Input() position: SubtitlePosition | string = SubtitlePosition.CENTER;
   @Input() primaryColor: string = '#FFFFFF';
   @Input() activeColor: string = '#00FF00';
   @Input() wordsPerBlock: number | string = 3;
@@ -386,11 +387,11 @@ export class SubtitlePreviewComponent implements OnInit, OnDestroy {
 
   getPositionClass(): string {
     switch (this.position) {
-      case 'top':
+      case SubtitlePosition.TOP:
         return 'pos-top';
-      case 'bottom':
+      case SubtitlePosition.BOTTOM:
         return 'pos-bottom';
-      case 'center':
+      case SubtitlePosition.CENTER:
       default:
         return 'pos-center';
     }

@@ -1,12 +1,16 @@
+import { SubtitlePosition } from '@short-ia/shared';
+
 export interface FontOption {
   value: string;
   label: string;
 }
 
-interface Option {
-  key: string;
+interface Option<T = string> {
+  key: T;
   label: string;
 }
+
+export { SubtitlePosition };
 
 export const SUBTITLE_FONTS: FontOption[] = [
   { value: 'Montserrat', label: 'Montserrat (Viral)' },
@@ -42,8 +46,8 @@ export const SUBTITLE_SIZES: Option[] = [
   { key: '280', label: 'createJob.subSizeSuperGiant' },
 ];
 
-export const SUBTITLE_POSITIONS: Option[] = [
-  { key: 'top', label: 'createJob.subPosTop' },
-  { key: 'center', label: 'createJob.subPosCenter' },
-  { key: 'bottom', label: 'createJob.subPosBottom' },
+export const SUBTITLE_POSITIONS: Option<SubtitlePosition>[] = [
+  { key: SubtitlePosition.TOP, label: 'createJob.subPosTop' },
+  { key: SubtitlePosition.CENTER, label: 'createJob.subPosCenter' },
+  { key: SubtitlePosition.BOTTOM, label: 'createJob.subPosBottom' },
 ];

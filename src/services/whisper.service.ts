@@ -2,7 +2,12 @@ import * as fs from 'fs';
 import OpenAI from 'openai';
 import * as path from 'path';
 
-import { SubtitleResult, SubtitleStyleOptions, WordTimestamp } from '../types/script.types';
+import {
+  SubtitlePosition,
+  SubtitleResult,
+  SubtitleStyleOptions,
+  WordTimestamp,
+} from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { hexToAssColor, normalizeSubtitleStyle } from '../utils/render-options';
@@ -231,7 +236,7 @@ export class WhisperService {
   public getASSHeader(
     fontName: string = 'Arial Black',
     fontSize: number = 150,
-    position: 'top' | 'center' | 'bottom' = 'bottom',
+    position: SubtitlePosition = SubtitlePosition.BOTTOM,
     style?: SubtitleStyleOptions,
   ): string {
     const normalizedStyle = normalizeSubtitleStyle({
@@ -241,9 +246,10 @@ export class WhisperService {
       position,
     });
     let marginV = 600;
-    if (normalizedStyle.position === 'center') {
+
+    if (normalizedStyle.position === SubtitlePosition.CENTER) {
       marginV = 960;
-    } else if (normalizedStyle.position === 'top') {
+    } else if (normalizedStyle.position === SubtitlePosition.TOP) {
       marginV = 1500;
     }
 

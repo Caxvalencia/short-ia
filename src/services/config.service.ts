@@ -17,6 +17,7 @@ import {
   DEFAULT_OPEN_ROUTER_MODEL,
   DEFAULT_TTS_PROVIDER,
   SECRET_CONFIG_KEYS,
+  SubtitlePosition,
 } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
@@ -195,7 +196,10 @@ class ConfigService {
 
       DEFAULT_SUBTITLE_FONT: this.get(ConfigKey.DEFAULT_SUBTITLE_FONT, 'Helvetica'),
       DEFAULT_SUBTITLE_SIZE: parseInt(this.get(ConfigKey.DEFAULT_SUBTITLE_SIZE, '120'), 10),
-      DEFAULT_SUBTITLE_POSITION: this.get(ConfigKey.DEFAULT_SUBTITLE_POSITION, 'center'),
+      DEFAULT_SUBTITLE_POSITION: this.get(
+        ConfigKey.DEFAULT_SUBTITLE_POSITION,
+        SubtitlePosition.CENTER,
+      ),
       DEFAULT_SUBTITLE_PRIMARY_COLOR: this.get(ConfigKey.DEFAULT_SUBTITLE_PRIMARY_COLOR, '#FFFFFF'),
       DEFAULT_SUBTITLE_ACTIVE_COLOR: this.get(ConfigKey.DEFAULT_SUBTITLE_ACTIVE_COLOR, '#FFFF00'),
       DEFAULT_SUBTITLE_WORDS_PER_BLOCK: parseInt(

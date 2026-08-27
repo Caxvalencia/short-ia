@@ -3,6 +3,10 @@
 // Estructura estricta del JSON de guión y tipos del pipeline
 // =============================================================
 
+import { SubtitlePosition } from '../shared/subtitle.constants';
+
+export { SubtitlePosition };
+
 export interface EscenaMeta {
   duracion_estimada_segundos: number;
   tono: string;
@@ -111,8 +115,6 @@ export interface BgmOptions {
   filename?: string;
   volume?: number;
 }
-
-export type SubtitlePosition = 'top' | 'center' | 'bottom';
 
 export interface SubtitleStyleOptions {
   font_name?: string;

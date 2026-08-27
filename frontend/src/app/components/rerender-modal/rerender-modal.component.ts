@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SubtitlePosition } from '@short-ia/shared';
 import {
   Film,
   Loader,
@@ -223,8 +224,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
 
                   <!-- Contenedor del subtítulo (Karaoke reactivo en tiempo real) -->
                   <div
-                    [style.top]="subPosition === 'top' ? '12%' : 'auto'"
-                    [style.bottom]="subPosition === 'bottom' ? '12%' : 'auto'"
+                    [style.top]="subPosition === SubtitlePosition.TOP ? '12%' : 'auto'"
+                    [style.bottom]="subPosition === SubtitlePosition.BOTTOM ? '12%' : 'auto'"
                     style="position: absolute; left: 0; right: 0; padding: 10px; text-align: center; pointer-events: none; display: flex; justify-content: center; z-index: 10;"
                   >
                     <div
@@ -556,9 +557,10 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   bgmTracks: string[] = [];
 
   // Subtítulos
+  readonly SubtitlePosition = SubtitlePosition;
   subFont = 'Arial Black';
   subSize = '150';
-  subPosition = 'bottom';
+  subPosition: SubtitlePosition = SubtitlePosition.BOTTOM;
   subtitleFonts = SUBTITLE_FONTS;
 
   get subtitleSizes() {
