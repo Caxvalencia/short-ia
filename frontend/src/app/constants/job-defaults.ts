@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GEMINI_TTS_VOICE,
   ElevenLabsModel,
   ElevenLabsVoice,
   GeminiTextModel,
@@ -23,10 +24,10 @@ export const CREATE_JOB_DEFAULTS = {
   elevenlabsModel: ElevenLabsModel.MULTILINGUAL_V2,
 
   openaiTtsModel: OpenAITtsModel.TTS_1,
-  geminiVoice: 'Sadaltager',
+  geminiVoice: DEFAULT_GEMINI_TTS_VOICE,
   elevenlabsVoice: ElevenLabsVoice.RACHEL,
   openaiVoice: OpenAITtsVoice.ALLOY,
-  voice: 'Sadaltager',
+  voice: DEFAULT_GEMINI_TTS_VOICE,
   voiceStyle: 'happy',
   voiceInstructions: '',
 

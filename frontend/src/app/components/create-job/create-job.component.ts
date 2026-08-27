@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   AppLanguage,
+  DEFAULT_GEMINI_TTS_VOICE,
   ElevenLabsModel,
   GeminiTextModel,
   GeminiTtsModel,
@@ -348,7 +349,7 @@ export class CreateJobComponent implements OnInit {
   }
 
   playVoicePreview() {
-    const voice = (this.voice || 'Sadaltager').toLowerCase();
+    const voice = (this.voice || DEFAULT_GEMINI_TTS_VOICE).toLowerCase();
     const langCode = this.language || this.i18n.currentLanguage() || AppLanguage.ENGLISH;
 
     if (this.voiceAudioPlayer && this.voiceAudioPlayer.nativeElement) {

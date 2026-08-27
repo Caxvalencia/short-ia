@@ -418,6 +418,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                   <label class="form-label" style="font-size: 0.78rem;">{{
                     i18n.t('rerenderModal.voiceLabel')
                   }}</label>
+
                   <div style="display: flex; gap: 6px; align-items: flex-end;">
                     <select
                       class="form-select"
@@ -426,10 +427,12 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       style="flex: 1;"
                     >
                       <option value="">{{ i18n.t('createJob.autoConfig') }}</option>
+
                       @for (voice of ttsVoices; track voice.value) {
                         <option [value]="voice.value">{{ voice.label }}</option>
                       }
                     </select>
+
                     <button
                       class="btn-secondary"
                       type="button"

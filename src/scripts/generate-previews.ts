@@ -3,24 +3,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { GeminiTTSService } from '../services/gemini-tts.service';
 
-import { AppLanguage } from '../shared/app-constants';
+import { AppLanguage, VOICES_CATALOG } from '../shared/app-constants';
 
 dotenv.config();
 
-const voices = [
-  'Zephyr',
-  'Kore',
-  'Aoede',
-  'Leda',
-  'Pulcherrima',
-  'Puck',
-  'Charon',
-  'Fenrir',
-  'Orus',
-  'Schedar',
-  'Gacrux',
-  'Sadaltager',
-];
+const voices = VOICES_CATALOG.gemini.map((v) => v.id);
 
 const languages: { code: AppLanguage; template: string }[] = [
   {

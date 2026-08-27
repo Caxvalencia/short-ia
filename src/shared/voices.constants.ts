@@ -2,6 +2,39 @@
  * Constantes y Enums de Voces Oficiales (OpenAI, ElevenLabs, Gemini)
  */
 
+export enum GeminiTtsVoice {
+  SADALTAGER = 'Sadaltager',
+  ZEPHYR = 'Zephyr',
+  PUCK = 'Puck',
+  CHARON = 'Charon',
+  KORE = 'Kore',
+  FENRIR = 'Fenrir',
+  AOEDE = 'Aoede',
+  LEDA = 'Leda',
+  ORUS = 'Orus',
+  PULCHERRIMA = 'Pulcherrima',
+  SCHEDAR = 'Schedar',
+  GACRUX = 'Gacrux',
+  ACHERNAR = 'Achernar',
+  ACHIRD = 'Achird',
+  ALGENIB = 'Algenib',
+  ALGIEBA = 'Algieba',
+  ALNILAM = 'Alnilam',
+  AUTONOE = 'Autonoe',
+  CALLIRRHOE = 'Callirrhoe',
+  DESPINA = 'Despina',
+  ENCELADUS = 'Enceladus',
+  ERINOME = 'Erinome',
+  IAPETUS = 'Iapetus',
+  LAOMEDEIA = 'Laomedeia',
+  RASALGETHI = 'Rasalgethi',
+  SADACHBIA = 'Sadachbia',
+  SULAFAT = 'Sulafat',
+  UMBRIEL = 'Umbriel',
+  VINDEMIATRIX = 'Vindemiatrix',
+  ZUBENELGENUBI = 'Zubenelgenubi',
+}
+
 export enum OpenAITtsVoice {
   ALLOY = 'alloy',
   ECHO = 'echo',
@@ -49,4 +82,4 @@ export enum ElevenLabsVoice {
 // Voces Predeterminadas por Proveedor
 export const DEFAULT_OPENAI_TTS_VOICE = OpenAITtsVoice.ALLOY;
 export const DEFAULT_ELEVENLABS_VOICE_ID = ElevenLabsVoice.RACHEL;
-export const DEFAULT_GEMINI_TTS_VOICE = 'Puck';
+export const DEFAULT_GEMINI_TTS_VOICE = GeminiTtsVoice.SADALTAGER;
