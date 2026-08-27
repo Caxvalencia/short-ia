@@ -10,3 +10,5 @@ node_modules/
 .DS_Store
 resources/library/*
 dist-desktop/*
+/public/extension/
+*.zip

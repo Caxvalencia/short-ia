@@ -8,7 +8,7 @@
   },
   "files": [
     "dist/**/*",
-    "!dist/*.zip",
+    "!dist/voices-pack.zip",
     "frontend/dist/**/*",
     "public/**/*",
     "!public/audio/voices/**/*",
