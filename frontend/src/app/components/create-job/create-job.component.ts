@@ -204,7 +204,6 @@ export class CreateJobComponent implements OnInit {
   bgmMode = 'tone';
   bgmTrack = '';
 
-
   presetOpenRouterModels = PRESET_OPENROUTER_MODELS;
 
   isPresetOpenRouterModel(model?: string): boolean {

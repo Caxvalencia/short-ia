@@ -191,7 +191,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   }
 
   get imageProviderOptions(): SelectOption[] {
-    return getSettingsImageProviderOptions();
+    return getSettingsImageProviderOptions(this.i18n);
   }
 
   get geminiImageModelOptions(): SelectOption[] {
