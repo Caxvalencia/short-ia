@@ -18,6 +18,7 @@ import {
   DEFAULT_TTS_PROVIDER,
   SECRET_CONFIG_KEYS,
   SubtitlePosition,
+  VideoAspectRatio,
 } from '@short-ia/shared';
 import { settingsRepository } from '../db/repository';
 import { decryptText, encryptText } from '../utils/encryption';
@@ -175,7 +176,7 @@ class ConfigService {
       VIDEO_WIDTH: parseInt(this.get(ConfigKey.VIDEO_WIDTH, '1080'), 10),
       VIDEO_HEIGHT: parseInt(this.get(ConfigKey.VIDEO_HEIGHT, '1920'), 10),
       VIDEO_FPS: parseInt(this.get(ConfigKey.VIDEO_FPS, '30'), 10),
-      DEFAULT_ASPECT_RATIO: this.get(ConfigKey.DEFAULT_ASPECT_RATIO, '9:16'),
+      DEFAULT_ASPECT_RATIO: this.get(ConfigKey.DEFAULT_ASPECT_RATIO, VideoAspectRatio.PORTRAIT),
       DEFAULT_TARGET_DURATION_SECONDS: parseInt(
         this.get(ConfigKey.DEFAULT_TARGET_DURATION_SECONDS, '60'),
         10,

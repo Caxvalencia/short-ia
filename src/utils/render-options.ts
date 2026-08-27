@@ -172,11 +172,11 @@ export async function resolveBgmPath(
 
 export function dimensionsForAspectRatio(aspectRatio?: VideoAspectRatio): VideoDimensions {
   switch (normalizeAspectRatio(aspectRatio)) {
-    case '16:9':
+    case VideoAspectRatio.LANDSCAPE:
       return { width: 1920, height: 1080 };
-    case '1:1':
+    case VideoAspectRatio.SQUARE:
       return { width: 1080, height: 1080 };
-    case '9:16':
+    case VideoAspectRatio.PORTRAIT:
     default:
       return { width: 1080, height: 1920 };
   }
@@ -275,7 +275,9 @@ export function hexToAssColor(hex: string): string {
 }
 
 function normalizeAspectRatio(aspectRatio?: VideoAspectRatio): VideoAspectRatio {
-  return aspectRatio === '16:9' || aspectRatio === '1:1' ? aspectRatio : '9:16';
+  return aspectRatio === VideoAspectRatio.LANDSCAPE || aspectRatio === VideoAspectRatio.SQUARE
+    ? aspectRatio
+    : VideoAspectRatio.PORTRAIT;
 }
 
 function normalizeHexColor(value: string | undefined, fallback: string): string {

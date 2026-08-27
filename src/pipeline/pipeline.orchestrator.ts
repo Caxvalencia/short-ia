@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { jobRepository } from '../db/repository';
 import { i18nBackend } from '../services/i18n.service';
 import type { Job } from '../types/script.types';
-import { Guion, JobCreateInput, JobRuntimeOptions } from '../types/script.types';
+import { Guion, JobCreateInput, JobRuntimeOptions, VideoAspectRatio } from '../types/script.types';
 import { createJobLogger } from '../utils/logger';
 import {
   normalizeBgmOptions,
@@ -57,7 +57,7 @@ export class PipelineOrchestrator {
           tone: options?.tone,
           language: options?.language,
           platform:
-            runtimeOptions.video?.aspect_ratio === '16:9'
+            runtimeOptions.video?.aspect_ratio === VideoAspectRatio.LANDSCAPE
               ? 'YouTube horizontal'
               : 'YouTube Shorts / TikTok',
           target_duration_seconds: runtimeOptions.video?.target_duration_seconds,

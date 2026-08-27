@@ -5,7 +5,7 @@ import * as path from 'path';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 import { i18nBackend } from '@i18n';
-import { BrollResult, IImageService } from '../types/script.types';
+import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
@@ -172,7 +172,7 @@ export class PexelsService implements IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
-    aspectRatio?: '9:16' | '16:9' | '1:1',
+    aspectRatio?: VideoAspectRatio,
     keywords?: string,
   ): Promise<BrollResult> {
     logger.info(
@@ -333,7 +333,7 @@ export class PexelsService implements IImageService {
     durationSeconds: number,
     brollDir: string,
     keywords?: string,
-    aspectRatio?: '9:16' | '16:9' | '1:1',
+    aspectRatio?: VideoAspectRatio,
   ): Promise<BrollResult> {
     // 1. Intentar Pixabay
     try {

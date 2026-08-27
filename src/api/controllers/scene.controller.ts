@@ -4,7 +4,7 @@ import path from 'path';
 
 import { jobRepository } from '../../db/repository';
 import { createTTSService } from '../../services/tts.factory';
-import { TTSProvider } from '../../types/script.types';
+import { TTSProvider, VideoAspectRatio } from '../../types/script.types';
 import { logger } from '../../utils/logger';
 import { getAppBaseDir, getTempDir } from '../../utils/paths';
 
@@ -552,7 +552,7 @@ export class SceneController {
         imageService = new GeminiImageService();
       }
 
-      const aspectRatio = job.options_json?.video?.aspect_ratio || '9:16';
+      const aspectRatio = job.options_json?.video?.aspect_ratio || VideoAspectRatio.PORTRAIT;
       const brollResult = await imageService.getBroll(
         promptToUse,
         targetSceneId,

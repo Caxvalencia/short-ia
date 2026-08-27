@@ -17,7 +17,7 @@ export class FlowImageService implements IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
-    aspectRatio: VideoAspectRatio = '9:16',
+    aspectRatio: VideoAspectRatio = VideoAspectRatio.PORTRAIT,
     keywords?: string,
   ): Promise<BrollResult> {
     const tempDir = getTempDir();
@@ -109,9 +109,9 @@ export class FlowImageService implements IImageService {
 
   private buildPrompt(description: string, aspectRatio: VideoAspectRatio): string {
     const format =
-      aspectRatio === '16:9'
+      aspectRatio === VideoAspectRatio.LANDSCAPE
         ? 'horizontal 16:9 widescreen'
-        : aspectRatio === '1:1'
+        : aspectRatio === VideoAspectRatio.SQUARE
           ? 'square 1:1'
           : 'vertical 9:16 smartphone';
 

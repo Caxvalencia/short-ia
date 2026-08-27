@@ -6,8 +6,9 @@ import {
   OpenAITextModel,
   OpenAITtsModel,
   OpenAITtsVoice,
-  VideoLanguage,
   SubtitlePosition,
+  VideoAspectRatio,
+  VideoLanguage,
 } from '@short-ia/shared';
 
 export const CREATE_JOB_DEFAULTS = {
@@ -30,7 +31,7 @@ export const CREATE_JOB_DEFAULTS = {
   voiceInstructions: '',
 
   imageProvider: '',
-  aspectRatio: '9:16',
+  aspectRatio: VideoAspectRatio.PORTRAIT,
   targetDuration: 60,
   numScenes: 6,
   clipDuration: 10,

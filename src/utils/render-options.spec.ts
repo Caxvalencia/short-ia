@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 
+import { VideoAspectRatio } from '../types/script.types';
 import {
   dimensionsForAspectRatio,
   hexToAssColor,
@@ -14,32 +15,44 @@ import {
 describe('render-options', () => {
   it('normalizes runtime defaults and clamps numeric inputs', () => {
     const options = normalizeRuntimeOptions({
-      topic: 'demo',
+      topic: 'Test Topic',
+      aspect_ratio: 'invalid' as any,
       target_duration_seconds: 999,
-      num_scenes: 0,
-      clip_duration_seconds: 1,
+      num_scenes: 999,
+      clip_duration_seconds: 999,
       subtitle_style: {
         font_size: 999,
-        words_per_block: 99,
+        outline_size: 999,
+        words_per_block: 999,
       },
       bgm: {
-        mode: 'tone',
-        volume: 3,
+        volume: 5,
       },
     });
 
+    expect(options.video?.aspect_ratio).toBe(VideoAspectRatio.PORTRAIT);
     expect(options.video?.target_duration_seconds).toBe(180);
-    expect(options.video?.num_scenes).toBe(1);
-    expect(options.video?.clip_duration_seconds).toBe(2);
+    expect(options.video?.num_scenes).toBe(20);
+    expect(options.video?.clip_duration_seconds).toBe(30);
     expect(options.subtitle_style?.font_size).toBe(280);
+    expect(options.subtitle_style?.outline_size).toBe(30);
     expect(options.subtitle_style?.words_per_block).toBe(6);
     expect(options.bgm?.volume).toBe(1);
   });
 
   it('maps supported aspect ratios to dimensions', () => {
-    expect(dimensionsForAspectRatio('9:16')).toEqual({ width: 1080, height: 1920 });
-    expect(dimensionsForAspectRatio('16:9')).toEqual({ width: 1920, height: 1080 });
-    expect(dimensionsForAspectRatio('1:1')).toEqual({ width: 1080, height: 1080 });
+    expect(dimensionsForAspectRatio(VideoAspectRatio.PORTRAIT)).toEqual({
+      width: 1080,
+      height: 1920,
+    });
+    expect(dimensionsForAspectRatio(VideoAspectRatio.LANDSCAPE)).toEqual({
+      width: 1920,
+      height: 1080,
+    });
+    expect(dimensionsForAspectRatio(VideoAspectRatio.SQUARE)).toEqual({
+      width: 1080,
+      height: 1080,
+    });
   });
 
   it('normalizes subtitle colors and converts them to ASS BGR format', () => {

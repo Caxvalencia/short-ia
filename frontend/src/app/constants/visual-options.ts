@@ -1,6 +1,8 @@
-import { MODELS_CATALOG, Provider } from '@short-ia/shared';
+import { MODELS_CATALOG, Provider, VideoAspectRatio } from '@short-ia/shared';
 import { I18nService } from '../services/i18n.service';
 import { SelectOption } from './common.options';
+
+export { VideoAspectRatio };
 
 const IMAGE_PROVIDER_OPTIONS: SelectOption[] = [
   { key: Provider.HYBRID, label: 'createJob.brollHybridOption' },
@@ -14,10 +16,10 @@ const IMAGE_PROVIDER_OPTIONS: SelectOption[] = [
   { key: Provider.LOCAL, label: 'createJob.brollLocalOption' },
 ];
 
-const ASPECT_RATIO_OPTIONS: SelectOption[] = [
-  { key: '9:16', label: 'createJob.formatVertical' },
-  { key: '16:9', label: 'createJob.formatHorizontal' },
-  { key: '1:1', label: 'createJob.formatSquare' },
+const ASPECT_RATIO_OPTIONS: SelectOption<VideoAspectRatio>[] = [
+  { key: VideoAspectRatio.PORTRAIT, label: 'createJob.formatVertical' },
+  { key: VideoAspectRatio.LANDSCAPE, label: 'createJob.formatHorizontal' },
+  { key: VideoAspectRatio.SQUARE, label: 'createJob.formatSquare' },
 ];
 
 export function getImageProviderOptions(i18n: I18nService): SelectOption[] {

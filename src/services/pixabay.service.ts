@@ -2,7 +2,7 @@ import { i18nBackend } from '@i18n';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
-import { BrollResult, IImageService } from '../types/script.types';
+import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
@@ -27,7 +27,7 @@ export class PixabayService implements IImageService {
     sceneId: number,
     jobId: string,
     durationSeconds: number,
-    aspectRatio?: '9:16' | '16:9' | '1:1',
+    aspectRatio?: VideoAspectRatio,
     keywords?: string,
   ): Promise<BrollResult> {
     const tempDir = getTempDir();
@@ -170,11 +170,15 @@ export class PixabayService implements IImageService {
    */
   private async searchVideo(
     query: string,
-    aspectRatio?: string,
+    aspectRatio?: VideoAspectRatio | string,
     jobId?: string,
   ): Promise<any | null> {
     const targetOrientation =
-      aspectRatio === '9:16' ? 'vertical' : aspectRatio === '16:9' ? 'horizontal' : 'all';
+      aspectRatio === VideoAspectRatio.PORTRAIT
+        ? 'vertical'
+        : aspectRatio === VideoAspectRatio.LANDSCAPE
+          ? 'horizontal'
+          : 'all';
 
     // Intento 1: Idioma español con orientación target
     let results = await this.searchVideosList(query, targetOrientation, 'es');
@@ -201,13 +205,17 @@ export class PixabayService implements IImageService {
    */
   private async searchImage(
     query: string,
-    aspectRatio?: string,
+    aspectRatio?: VideoAspectRatio | string,
     jobId?: string,
   ): Promise<any | null> {
     if (!this.apiKey) return null;
 
     const targetOrientation =
-      aspectRatio === '9:16' ? 'vertical' : aspectRatio === '16:9' ? 'horizontal' : 'all';
+      aspectRatio === VideoAspectRatio.PORTRAIT
+        ? 'vertical'
+        : aspectRatio === VideoAspectRatio.LANDSCAPE
+          ? 'horizontal'
+          : 'all';
 
     try {
       for (const lang of ['es', 'en']) {

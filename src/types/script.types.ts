@@ -4,8 +4,9 @@
 // =============================================================
 
 import { SubtitlePosition } from '../shared/subtitle.constants';
+import { VideoAspectRatio } from '../shared/video.constants';
 
-export { SubtitlePosition };
+export { SubtitlePosition, VideoAspectRatio };
 
 export interface EscenaMeta {
   duracion_estimada_segundos: number;
@@ -98,8 +99,6 @@ export interface Guion {
   entregables?: EntregablesRedes;
   options?: JobRuntimeOptions;
 }
-
-export type VideoAspectRatio = '9:16' | '16:9' | '1:1';
 
 export interface VideoPresetOptions {
   aspect_ratio?: VideoAspectRatio;

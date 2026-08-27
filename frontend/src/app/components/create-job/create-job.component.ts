@@ -20,6 +20,7 @@ import {
   OpenRouterTextModel,
   Provider,
   SubtitlePosition,
+  VideoAspectRatio,
   VideoLanguage,
 } from '@short-ia/shared';
 import {
@@ -187,7 +188,7 @@ export class CreateJobComponent implements OnInit {
 
   voiceInstructions = '';
   imageProvider = '';
-  aspectRatio = '9:16';
+  aspectRatio: VideoAspectRatio = VideoAspectRatio.PORTRAIT;
   targetDuration = 60;
   numScenes = 6;
   clipDuration = 10;
