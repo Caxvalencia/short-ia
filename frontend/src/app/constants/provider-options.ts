@@ -63,122 +63,162 @@ export const CREATE_JOB_DEFAULTS = {
   editScript: true,
 };
 
-export function getToneOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return [
-      { key: 'entretenido', label: 'Entretenido' },
-      { key: 'educativo y dinámico', label: 'Educativo y dinámico' },
-      { key: 'motivacional', label: 'Motivacional' },
-      { key: 'dramático', label: 'Dramático' },
-      { key: 'humorístico', label: 'Humorístico' },
-      { key: 'misterioso', label: 'Misterioso' },
-      { key: 'informativo', label: 'Informativo' },
-    ];
-  }
+export const TONE_OPTIONS: SelectOption[] = [
+  { key: 'entretenido', label: 'createJob.toneEntertainment' },
+  { key: 'educativo y dinámico', label: 'createJob.toneEducational' },
+  { key: 'motivacional', label: 'createJob.toneMotivational' },
+  { key: 'dramático', label: 'createJob.toneDramatic' },
+  { key: 'humorístico', label: 'createJob.toneHumorous' },
+  { key: 'misterioso', label: 'createJob.toneMystery' },
+  { key: 'informativo', label: 'createJob.toneInformative' },
+];
 
-  return [
-    { key: 'entretenido', label: i18n.t('createJob.toneEntertainment') },
-    { key: 'educativo y dinámico', label: i18n.t('createJob.toneEducational') },
-    { key: 'motivacional', label: i18n.t('createJob.toneMotivational') },
-    { key: 'dramático', label: i18n.t('createJob.toneDramatic') },
-    { key: 'humorístico', label: i18n.t('createJob.toneHumorous') },
-    { key: 'misterioso', label: i18n.t('createJob.toneMystery') },
-    { key: 'informativo', label: i18n.t('createJob.toneInformative') },
-  ];
+export const LLM_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: '', label: 'createJob.autoConfig' },
+  { key: Provider.GEMINI, label: 'Google Gemini' },
+  { key: Provider.OPENAI, label: 'OpenAI (ChatGPT)' },
+  { key: Provider.OPENROUTER, label: 'OpenRouter' },
+];
+
+export const SETTINGS_LLM_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: Provider.GEMINI, label: 'Google Gemini' },
+  { key: Provider.OPENAI, label: 'OpenAI (ChatGPT)' },
+  { key: Provider.OPENROUTER, label: 'OpenRouter' },
+];
+
+export const TTS_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: '', label: 'createJob.autoConfig' },
+  { key: Provider.GEMINI, label: 'Google Gemini TTS' },
+  { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
+  { key: Provider.OPENAI, label: 'OpenAI Speech' },
+];
+
+export const SETTINGS_TTS_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: Provider.GEMINI, label: 'Google Gemini TTS' },
+  { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
+  { key: Provider.OPENAI, label: 'OpenAI Speech' },
+];
+
+export const IMAGE_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: '', label: 'createJob.autoConfig' },
+  { key: Provider.HYBRID, label: 'createJob.brollHybridOption' },
+  { key: Provider.GOOGLE_FLOW_ALT, label: 'Google Flow Bridge (Chrome Ext)' },
+  { key: Provider.GEMINI, label: 'createJob.brollGeminiOption' },
+  { key: Provider.PEXELS, label: 'Pexels Stock' },
+  { key: Provider.PIXABAY, label: 'Pixabay Stock' },
+  { key: Provider.UNSPLASH, label: 'createJob.brollUnsplashOption' },
+  { key: Provider.NASA, label: 'createJob.brollNasaOption' },
+  { key: Provider.COVERR, label: 'createJob.brollCoverrOption' },
+  { key: Provider.LOCAL, label: 'createJob.brollLocalOption' },
+];
+
+export const SETTINGS_IMAGE_PROVIDER_OPTIONS: SelectOption[] = [
+  { key: 'hybrid', label: 'Modo Híbrido (IA + Stock)' },
+  { key: 'pexels', label: 'Pexels Stock' },
+  { key: 'pixabay', label: 'Pixabay Stock' },
+  { key: 'unsplash', label: 'Unsplash Stock (Fotos HD)' },
+  { key: 'nasa', label: 'NASA Library (Ciencia/Espacio)' },
+  { key: 'coverr', label: 'Coverr (Video HD)' },
+  { key: 'gemini', label: 'Gemini Image (Generativo)' },
+  { key: 'google-flow', label: 'Google Flow Bridge (Chrome Ext)' },
+];
+
+export const BGM_MODE_OPTIONS: SelectOption[] = [
+  { key: 'freesound', label: 'createJob.bgmFreesound' },
+  { key: 'tone', label: 'createJob.bgmAutoTone' },
+  { key: 'none', label: 'createJob.bgmNone' },
+  { key: 'random', label: 'createJob.bgmRandom' },
+  { key: 'specific', label: 'createJob.bgmSpecific' },
+];
+
+export const ASPECT_RATIO_OPTIONS: SelectOption[] = [
+  { key: '9:16', label: 'createJob.formatVertical' },
+  { key: '16:9', label: 'createJob.formatHorizontal' },
+  { key: '1:1', label: 'createJob.formatSquare' },
+];
+
+export const VIDEO_LANGUAGE_OPTIONS: SelectOption<VideoLanguage>[] = [
+  { key: VideoLanguage.SPANISH, label: 'createJob.langEs' },
+  { key: VideoLanguage.ENGLISH, label: 'createJob.langEn' },
+  { key: VideoLanguage.PORTUGUESE, label: 'createJob.langPt' },
+  { key: VideoLanguage.FRENCH, label: 'createJob.langFr' },
+  { key: VideoLanguage.ITALIAN, label: 'createJob.langIt' },
+  { key: VideoLanguage.GERMAN, label: 'createJob.langDe' },
+];
+
+export const APP_LANGUAGE_OPTIONS: SelectOption<AppLanguage>[] = [
+  { key: AppLanguage.SPANISH, label: 'settings.preferences.langEs' },
+  { key: AppLanguage.ENGLISH, label: 'settings.preferences.langEn' },
+  { key: AppLanguage.PORTUGUESE, label: 'settings.preferences.langPt' },
+];
+
+export function getToneOptions(i18n: I18nService): SelectOption[] {
+  return TONE_OPTIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getLlmProviderOptions(i18n?: I18nService): SelectOption[] {
-  return [
-    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
-    { key: Provider.GEMINI, label: 'Google Gemini' },
-    { key: Provider.OPENAI, label: 'OpenAI (ChatGPT)' },
-    { key: Provider.OPENROUTER, label: 'OpenRouter' },
-  ];
+export function getLlmProviderOptions(i18n: I18nService): SelectOption[] {
+  return LLM_PROVIDER_OPTIONS.map(({ key, label }) => ({
+    key,
+    label: label.startsWith('createJob.') ? i18n.t(label) : label,
+  }));
 }
 
 export function getSettingsLlmProviderOptions(): SelectOption[] {
-  return [
-    { key: Provider.GEMINI, label: 'Google Gemini' },
-    { key: Provider.OPENAI, label: 'OpenAI (ChatGPT)' },
-    { key: Provider.OPENROUTER, label: 'OpenRouter' },
-  ];
+  return SETTINGS_LLM_PROVIDER_OPTIONS;
 }
 
-export function getGeminiModelOptions(i18n?: I18nService): SelectOption[] {
-  return MODELS_CATALOG.llm.gemini.map((model) => {
-    const localized = i18n && model.i18nKey ? i18n.t(model.i18nKey) : undefined;
-
-    return {
-      key: model.id,
-      label: localized ? `${model.label} (${localized})` : model.label,
-    };
-  });
+export function getGeminiModelOptions(i18n: I18nService): SelectOption[] {
+  return MODELS_CATALOG.llm.gemini.map((model) => ({
+    key: model.id,
+    label: model.i18nKey ? `${model.label} (${i18n.t(model.i18nKey)})` : model.label,
+  }));
 }
 
-export function getOpenAIModelOptions(i18n?: I18nService): SelectOption[] {
-  return MODELS_CATALOG.llm.openai.map((model) => {
-    const localized = i18n && model.i18nKey ? i18n.t(model.i18nKey) : undefined;
-
-    return {
-      key: model.id,
-      label: localized ? `${model.label} (${localized})` : model.label,
-    };
-  });
+export function getOpenAIModelOptions(i18n: I18nService): SelectOption[] {
+  return MODELS_CATALOG.llm.openai.map((model) => ({
+    key: model.id,
+    label: model.i18nKey ? `${model.label} (${i18n.t(model.i18nKey)})` : model.label,
+  }));
 }
 
-export function getOpenRouterPresetOptions(i18n?: I18nService): SelectOption[] {
+export function getOpenRouterPresetOptions(i18n: I18nService): SelectOption[] {
   return MODELS_CATALOG.llm.openrouter.map((model) => {
-    if (!model.id) {
+    if (!model.id || model.id === OpenRouterTextModel.CUSTOM) {
       return {
-        key: '',
-        label: i18n && model.i18nKey ? i18n.t(model.i18nKey) || model.label : model.label,
+        key: model.id,
+        label: model.i18nKey ? i18n.t(model.i18nKey) : model.label,
       };
     }
-
-    if (model.id === OpenRouterTextModel.CUSTOM) {
-      return {
-        key: OpenRouterTextModel.CUSTOM,
-        label: i18n && model.i18nKey ? i18n.t(model.i18nKey) || model.label : model.label,
-      };
-    }
-
-    const localized = i18n && model.i18nKey ? i18n.t(model.i18nKey) : undefined;
 
     return {
       key: model.id,
-      label: localized ? `${model.label} (${localized})` : model.label,
+      label: model.i18nKey ? `${model.label} (${i18n.t(model.i18nKey)})` : model.label,
     };
   });
 }
 
-export function getTtsProviderOptions(i18n?: I18nService): SelectOption[] {
-  return [
-    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
-    { key: Provider.GEMINI, label: 'Google Gemini TTS' },
-    { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
-    { key: Provider.OPENAI, label: 'OpenAI Speech' },
-  ];
+export function getTtsProviderOptions(i18n: I18nService): SelectOption[] {
+  return TTS_PROVIDER_OPTIONS.map(({ key, label }) => ({
+    key,
+    label: label.startsWith('createJob.') ? i18n.t(label) : label,
+  }));
 }
 
 export function getSettingsTtsProviderOptions(): SelectOption[] {
-  return [
-    { key: Provider.GEMINI, label: 'Google Gemini TTS' },
-    { key: Provider.ELEVENLABS, label: 'ElevenLabs' },
-    { key: Provider.OPENAI, label: 'OpenAI Speech' },
-  ];
+  return SETTINGS_TTS_PROVIDER_OPTIONS;
 }
 
 export function getGeminiTtsModelOptions(i18n: I18nService): SelectOption[] {
   return MODELS_CATALOG.tts.gemini.map((m) => ({
     key: m.id,
-    label: i18n && m.i18nKey ? i18n.t(m.i18nKey) || m.label : m.label,
+    label: m.i18nKey ? i18n.t(m.i18nKey) : m.label,
   }));
 }
 
-export function getElevenLabsModelOptions(i18n?: I18nService): SelectOption[] {
+export function getElevenLabsModelOptions(i18n: I18nService): SelectOption[] {
   return MODELS_CATALOG.tts.elevenlabs.map((m) => ({
     key: m.id,
-    label: i18n && m.i18nKey ? i18n.t(m.i18nKey) || m.label : m.label,
+    label: m.i18nKey ? i18n.t(m.i18nKey) : m.label,
   }));
 }
 
@@ -189,10 +229,10 @@ export function getElevenLabsVoiceOptions(): SelectOption[] {
   }));
 }
 
-export function getOpenAiTtsModelOptions(i18n?: I18nService): SelectOption[] {
+export function getOpenAiTtsModelOptions(i18n: I18nService): SelectOption[] {
   return MODELS_CATALOG.tts.openai.map((m) => ({
     key: m.id,
-    label: i18n && m.i18nKey ? i18n.t(m.i18nKey) || m.label : m.label,
+    label: m.i18nKey ? i18n.t(m.i18nKey) : m.label,
   }));
 }
 
@@ -217,50 +257,15 @@ export function getGeminiVoiceOptions(): SelectOption[] {
   }));
 }
 
-export function getImageProviderOptions(i18n?: I18nService): SelectOption[] {
-  return [
-    { key: '', label: i18n ? i18n.t('createJob.autoConfig') : 'Auto (config global)' },
-    {
-      key: Provider.HYBRID,
-      label: i18n ? i18n.t('createJob.brollHybridOption') : 'Modo Híbrido (IA + Stock)',
-    },
-    { key: Provider.GOOGLE_FLOW_ALT, label: 'Google Flow Bridge (Chrome Ext)' },
-    {
-      key: Provider.GEMINI,
-      label: i18n ? i18n.t('createJob.brollGeminiOption') : 'Gemini Image (Generativo)',
-    },
-    { key: Provider.PEXELS, label: 'Pexels Stock' },
-    { key: Provider.PIXABAY, label: 'Pixabay Stock' },
-    {
-      key: Provider.UNSPLASH,
-      label: i18n ? i18n.t('createJob.brollUnsplashOption') : 'Unsplash Stock (Fotos HD)',
-    },
-    {
-      key: Provider.NASA,
-      label: i18n ? i18n.t('createJob.brollNasaOption') : 'NASA Library (Ciencia/Espacio)',
-    },
-    {
-      key: Provider.COVERR,
-      label: i18n ? i18n.t('createJob.brollCoverrOption') : 'Coverr (Video HD)',
-    },
-    {
-      key: Provider.LOCAL,
-      label: i18n ? i18n.t('createJob.brollLocalOption') : 'Local manual + fallback stock',
-    },
-  ];
+export function getImageProviderOptions(i18n: I18nService): SelectOption[] {
+  return IMAGE_PROVIDER_OPTIONS.map(({ key, label }) => ({
+    key,
+    label: label.startsWith('createJob.') ? i18n.t(label) : label,
+  }));
 }
 
 export function getSettingsImageProviderOptions(): SelectOption[] {
-  return [
-    { key: 'hybrid', label: 'Modo Híbrido (IA + Stock)' },
-    { key: 'pexels', label: 'Pexels Stock' },
-    { key: 'pixabay', label: 'Pixabay Stock' },
-    { key: 'unsplash', label: 'Unsplash Stock (Fotos HD)' },
-    { key: 'nasa', label: 'NASA Library (Ciencia/Espacio)' },
-    { key: 'coverr', label: 'Coverr (Video HD)' },
-    { key: 'gemini', label: 'Gemini Image (Generativo)' },
-    { key: 'google-flow', label: 'Google Flow Bridge (Chrome Ext)' },
-  ];
+  return SETTINGS_IMAGE_PROVIDER_OPTIONS;
 }
 
 export function getGeminiImageModelOptions(): SelectOption[] {
@@ -270,112 +275,32 @@ export function getGeminiImageModelOptions(): SelectOption[] {
   }));
 }
 
-export function getSubtitleSizeOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return SUBTITLE_SIZES.map((s) => ({ key: s.value, label: s.label }));
-  }
-
-  return [
-    { key: '60', label: i18n.t('createJob.subSizeVerySmall') },
-    { key: '80', label: i18n.t('createJob.subSizeSmall') },
-    { key: '100', label: i18n.t('createJob.subSizeNormal') },
-    { key: '120', label: i18n.t('createJob.subSizeMedium') },
-    { key: '150', label: i18n.t('createJob.subSizeLarge') },
-    { key: '180', label: i18n.t('createJob.subSizeExtraLarge') },
-    { key: '200', label: i18n.t('createJob.subSizeVeryLarge') },
-    { key: '240', label: i18n.t('createJob.subSizeGiant') },
-    { key: '280', label: i18n.t('createJob.subSizeSuperGiant') },
-  ];
+export function getSubtitleSizeOptions(i18n: I18nService): SelectOption[] {
+  return SUBTITLE_SIZES.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getSubtitlePositionOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return SUBTITLE_POSITIONS.map((p) => ({ key: p.value, label: p.label }));
-  }
-
-  return [
-    { key: 'top', label: i18n.t('createJob.subPosTop') },
-    { key: 'center', label: i18n.t('createJob.subPosCenter') },
-    { key: 'bottom', label: i18n.t('createJob.subPosBottom') },
-  ];
+export function getSubtitlePositionOptions(i18n: I18nService): SelectOption[] {
+  return SUBTITLE_POSITIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getTtsStyleOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return TTS_STYLES.map((s) => ({ key: s.value, label: s.label }));
-  }
-
-  return [
-    { key: '', label: i18n.t('createJob.ttsStyleNormal') },
-    { key: 'happy', label: i18n.t('createJob.ttsStyleHappy') },
-    { key: 'excited', label: i18n.t('createJob.ttsStyleExcited') },
-    { key: 'whispers', label: i18n.t('createJob.ttsStyleWhispers') },
-    { key: 'shouting', label: i18n.t('createJob.ttsStyleShouting') },
-    { key: 'very fast', label: i18n.t('createJob.ttsStyleVeryFast') },
-    { key: 'slow', label: i18n.t('createJob.ttsStyleSlow') },
-    { key: 'serious', label: i18n.t('createJob.ttsStyleSerious') },
-    { key: 'sad', label: i18n.t('createJob.ttsStyleSad') },
-    { key: 'poetic', label: i18n.t('createJob.ttsStylePoetic') },
-    { key: 'horror', label: i18n.t('createJob.ttsStyleHorror') },
-    { key: 'funny_female', label: i18n.t('createJob.ttsStyleFunnyFemale') },
-  ];
+export function getTtsStyleOptions(i18n: I18nService): SelectOption[] {
+  return TTS_STYLES.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getBgmModeOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return BGM_MODES.map((b) => ({ key: b.value, label: b.label }));
-  }
-
-  return [
-    { key: 'freesound', label: i18n.t('createJob.bgmFreesound') },
-    { key: 'tone', label: i18n.t('createJob.bgmAutoTone') },
-    { key: 'none', label: i18n.t('createJob.bgmNone') },
-    { key: 'random', label: i18n.t('createJob.bgmRandom') },
-    { key: 'specific', label: i18n.t('createJob.bgmSpecific') },
-  ];
+export function getBgmModeOptions(i18n: I18nService): SelectOption[] {
+  return BGM_MODE_OPTIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getAspectRatioOptions(i18n?: I18nService): SelectOption[] {
-  if (!i18n) {
-    return [
-      { key: '9:16', label: '9:16 (TikTok, Shorts, Reels - Vertical)' },
-      { key: '16:9', label: '16:9 (YouTube Standard, TV - Horizontal)' },
-      { key: '1:1', label: '1:1 (Instagram Feed, Post - Cuadrado)' },
-    ];
-  }
-
-  return [
-    { key: '9:16', label: i18n.t('createJob.formatVertical') },
-    { key: '16:9', label: i18n.t('createJob.formatHorizontal') },
-    { key: '1:1', label: i18n.t('createJob.formatSquare') },
-  ];
+export function getAspectRatioOptions(i18n: I18nService): SelectOption[] {
+  return ASPECT_RATIO_OPTIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
 export function getVideoLanguageOptions(i18n: I18nService): SelectOption[] {
-  return [
-    { key: VideoLanguage.SPANISH, label: i18n.t('createJob.langEs') },
-    { key: VideoLanguage.ENGLISH, label: i18n.t('createJob.langEn') },
-    { key: VideoLanguage.PORTUGUESE, label: i18n.t('createJob.langPt') },
-    { key: VideoLanguage.FRENCH, label: i18n.t('createJob.langFr') },
-    { key: VideoLanguage.ITALIAN, label: i18n.t('createJob.langIt') },
-    { key: VideoLanguage.GERMAN, label: i18n.t('createJob.langDe') },
-  ];
+  return VIDEO_LANGUAGE_OPTIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
-export function getAppLanguageOptions(i18n?: I18nService): SelectOption<AppLanguage>[] {
-  if (!i18n) {
-    return [
-      { key: AppLanguage.SPANISH, label: 'Español' },
-      { key: AppLanguage.ENGLISH, label: 'English' },
-      { key: AppLanguage.PORTUGUESE, label: 'Português' },
-    ];
-  }
-
-  return [
-    { key: AppLanguage.SPANISH, label: i18n.t('settings.preferences.langEs') },
-    { key: AppLanguage.ENGLISH, label: i18n.t('settings.preferences.langEn') },
-    { key: AppLanguage.PORTUGUESE, label: i18n.t('settings.preferences.langPt') },
-  ];
+export function getAppLanguageOptions(i18n: I18nService): SelectOption<AppLanguage>[] {
+  return APP_LANGUAGE_OPTIONS.map(({ key, label }) => ({ key, label: i18n.t(label) }));
 }
 
 export {

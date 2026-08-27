@@ -3,13 +3,8 @@ export interface FontOption {
   label: string;
 }
 
-export interface SizeOption {
-  value: string;
-  label: string;
-}
-
-export interface PositionOption {
-  value: string;
+interface Option {
+  key: string;
   label: string;
 }
 
@@ -35,20 +30,20 @@ export const SUBTITLE_FONTS: FontOption[] = [
   { value: 'Comic Sans MS', label: 'Comic Sans MS' },
 ];
 
-export const SUBTITLE_SIZES: SizeOption[] = [
-  { value: '60', label: 'Muy Pequeño (60)' },
-  { value: '80', label: 'Pequeño (80)' },
-  { value: '100', label: 'Normal (100)' },
-  { value: '120', label: 'Mediano (120)' },
-  { value: '150', label: 'Grande (150)' },
-  { value: '180', label: 'Extra Grande (180)' },
-  { value: '200', label: 'Muy Grande (200)' },
-  { value: '240', label: 'Gigante (240)' },
-  { value: '280', label: 'Súper Gigante (280)' },
+export const SUBTITLE_SIZES: Option[] = [
+  { key: '60', label: 'createJob.subSizeVerySmall' },
+  { key: '80', label: 'createJob.subSizeSmall' },
+  { key: '100', label: 'createJob.subSizeNormal' },
+  { key: '120', label: 'createJob.subSizeMedium' },
+  { key: '150', label: 'createJob.subSizeLarge' },
+  { key: '180', label: 'createJob.subSizeExtraLarge' },
+  { key: '200', label: 'createJob.subSizeVeryLarge' },
+  { key: '240', label: 'createJob.subSizeGiant' },
+  { key: '280', label: 'createJob.subSizeSuperGiant' },
 ];
 
-export const SUBTITLE_POSITIONS: PositionOption[] = [
-  { value: 'top', label: 'Arriba' },
-  { value: 'center', label: 'Centro' },
-  { value: 'bottom', label: 'Abajo' },
+export const SUBTITLE_POSITIONS: Option[] = [
+  { key: 'top', label: 'createJob.subPosTop' },
+  { key: 'center', label: 'createJob.subPosCenter' },
+  { key: 'bottom', label: 'createJob.subPosBottom' },
 ];

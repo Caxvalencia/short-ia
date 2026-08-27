@@ -5,8 +5,8 @@ export interface VoiceOption {
   label: string;
 }
 
-export interface VoiceStyleOption {
-  value: string;
+interface Option {
+  key: string;
   label: string;
 }
 
@@ -15,16 +15,17 @@ export const TTS_VOICES: VoiceOption[] = VOICES_CATALOG.gemini.map((voice) => ({
   label: voice.label,
 }));
 
-export const TTS_STYLES: VoiceStyleOption[] = [
-  { value: 'happy', label: 'Alegre / Feliz (happy)' },
-  { value: 'excited', label: 'Entusiasmado (excited)' },
-  { value: 'whispers', label: 'Susurrado (whispers)' },
-  { value: 'shouting', label: 'Gritado (shouting)' },
-  { value: 'very fast', label: 'Muy Rápido (very fast)' },
-  { value: 'slow', label: 'Lento y pausado (slow)' },
-  { value: 'serious', label: 'Serio y solemne (serious)' },
-  { value: 'sad', label: 'Triste / Melancólico (sad)' },
-  { value: 'poetic', label: 'Poético / Recital de Poemas' },
-  { value: 'horror', label: 'Voz Grave de Terror' },
-  { value: 'funny_female', label: 'Voz Graciosa Femenina' },
+export const TTS_STYLES: Option[] = [
+  { key: '', label: 'createJob.ttsStyleNormal' },
+  { key: 'happy', label: 'createJob.ttsStyleHappy' },
+  { key: 'excited', label: 'createJob.ttsStyleExcited' },
+  { key: 'whispers', label: 'createJob.ttsStyleWhispers' },
+  { key: 'shouting', label: 'createJob.ttsStyleShouting' },
+  { key: 'very fast', label: 'createJob.ttsStyleVeryFast' },
+  { key: 'slow', label: 'createJob.ttsStyleSlow' },
+  { key: 'serious', label: 'createJob.ttsStyleSerious' },
+  { key: 'sad', label: 'createJob.ttsStyleSad' },
+  { key: 'poetic', label: 'createJob.ttsStylePoetic' },
+  { key: 'horror', label: 'createJob.ttsStyleHorror' },
+  { key: 'funny_female', label: 'createJob.ttsStyleFunnyFemale' },
 ];
