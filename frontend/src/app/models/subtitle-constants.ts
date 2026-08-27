@@ -12,26 +12,26 @@ interface Option<T = string> {
 
 export { SubtitlePosition };
 
-export const SUBTITLE_FONTS: FontOption[] = [
-  { value: 'Montserrat', label: 'Montserrat (Viral)' },
-  { value: 'Anton', label: 'Anton (Impactante)' },
-  { value: 'Bebas Neue', label: 'Bebas Neue (Condensada)' },
-  { value: 'Poppins', label: 'Poppins (Moderna)' },
-  { value: 'Roboto', label: 'Roboto (Limpia)' },
-  { value: 'Oswald', label: 'Oswald (Titular)' },
-  { value: 'Archivo Black', label: 'Archivo Black (Pesada)' },
-  { value: 'Permanent Marker', label: 'Permanent Marker (Marcador)' },
-  { value: 'Pacifico', label: 'Pacifico (Cursiva)' },
-  { value: 'Righteous', label: 'Righteous (Futurista)' },
-  { value: 'Inter', label: 'Inter' },
-  { value: 'Arial Black', label: 'Arial Black' },
-  { value: 'Impact', label: 'Impact' },
-  { value: 'Courier New', label: 'Courier New' },
-  { value: 'Trebuchet MS', label: 'Trebuchet MS' },
-  { value: 'Georgia', label: 'Georgia' },
-  { value: 'Verdana', label: 'Verdana' },
-  { value: 'Helvetica', label: 'Helvetica' },
-  { value: 'Comic Sans MS', label: 'Comic Sans MS' },
+export const SUBTITLE_FONTS: Option[] = [
+  { key: 'Montserrat', label: 'createJob.fontMontserrat' },
+  { key: 'Anton', label: 'createJob.fontAnton' },
+  { key: 'Bebas Neue', label: 'createJob.fontBebasNeue' },
+  { key: 'Poppins', label: 'createJob.fontPoppins' },
+  { key: 'Roboto', label: 'createJob.fontRoboto' },
+  { key: 'Oswald', label: 'createJob.fontOswald' },
+  { key: 'Archivo Black', label: 'createJob.fontArchivoBlack' },
+  { key: 'Permanent Marker', label: 'createJob.fontPermanentMarker' },
+  { key: 'Pacifico', label: 'createJob.fontPacifico' },
+  { key: 'Righteous', label: 'createJob.fontRighteous' },
+  { key: 'Inter', label: 'createJob.fontInter' },
+  { key: 'Arial Black', label: 'createJob.fontArialBlack' },
+  { key: 'Impact', label: 'createJob.fontImpact' },
+  { key: 'Courier New', label: 'createJob.fontCourierNew' },
+  { key: 'Trebuchet MS', label: 'createJob.fontTrebuchetMS' },
+  { key: 'Georgia', label: 'createJob.fontGeorgia' },
+  { key: 'Verdana', label: 'createJob.fontVerdana' },
+  { key: 'Helvetica', label: 'createJob.fontHelvetica' },
+  { key: 'Comic Sans MS', label: 'createJob.fontComicSansMS' },
 ];
 
 export const SUBTITLE_SIZES: Option[] = [

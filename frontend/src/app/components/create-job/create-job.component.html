@@ -667,8 +667,8 @@
               (ngModelChange)="saveSettings()"
               name="subFont"
             >
-              @for (font of subtitleFonts; track font.value) {
-                <option [value]="font.value">{{ font.label }}</option>
+              @for (font of subtitleFonts; track font.key) {
+                <option [value]="font.key">{{ font.label }}</option>
               }
             </select>
           </div>

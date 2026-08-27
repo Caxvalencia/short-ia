@@ -31,9 +31,9 @@ import { JobService } from '../../services/job.service';
 import { ToastService } from '../../services/toast.service';
 import {
   FREESOUND_PRESETS,
-  SUBTITLE_FONTS,
   TTS_VOICES,
   getBgmModeOptions,
+  getSubtitleFontOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
   getTtsStyleOptions,
@@ -269,8 +269,8 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                     i18n.t('rerenderModal.subFont')
                   }}</label>
                   <select class="form-select" [(ngModel)]="subFont" name="subFont">
-                    @for (font of subtitleFonts; track font.value) {
-                      <option [value]="font.value">{{ font.label }}</option>
+                    @for (font of subtitleFonts; track font.key) {
+                      <option [value]="font.key">{{ font.label }}</option>
                     }
                   </select>
                 </div>
@@ -561,7 +561,10 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   subFont = 'Arial Black';
   subSize = '150';
   subPosition: SubtitlePosition = SubtitlePosition.BOTTOM;
-  subtitleFonts = SUBTITLE_FONTS;
+
+  get subtitleFonts() {
+    return getSubtitleFontOptions(this.i18n);
+  }
 
   get subtitleSizes() {
     return getSubtitleSizeOptions(this.i18n);

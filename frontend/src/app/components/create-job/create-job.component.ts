@@ -49,7 +49,6 @@ import {
   CREATE_JOB_DEFAULTS,
   FREESOUND_PRESETS,
   PRESET_OPENROUTER_MODELS,
-  SUBTITLE_FONTS,
   SelectOption,
   getAspectRatioOptions,
   getBgmModeOptions,
@@ -64,6 +63,7 @@ import {
   getOpenAiTtsModelOptions,
   getOpenAiTtsVoiceOptions,
   getOpenRouterPresetOptions,
+  getSubtitleFontOptions,
   getSubtitlePositionOptions,
   getSubtitleSizeOptions,
   getToneOptions,
@@ -232,7 +232,9 @@ export class CreateJobComponent implements OnInit {
   bgmTracks: string[] = [];
   editScript = true;
 
-  subtitleFonts = SUBTITLE_FONTS;
+  get subtitleFonts() {
+    return getSubtitleFontOptions(this.i18n);
+  }
 
   get subtitleSizes() {
     return getSubtitleSizeOptions(this.i18n);
