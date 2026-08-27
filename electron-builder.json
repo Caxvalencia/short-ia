@@ -8,8 +8,10 @@
   },
   "files": [
     "dist/**/*",
+    "!dist/*.zip",
     "frontend/dist/**/*",
     "public/**/*",
+    "!public/audio/voices/**/*",
     "data/**/*",
     "package.json",
     "src/electron/splash.html"

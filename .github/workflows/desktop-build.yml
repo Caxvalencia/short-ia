@@ -65,6 +65,7 @@ jobs:
             dist-desktop/*.yml
             dist-desktop/*.yaml
             dist-desktop/*.blockmap
+            dist/*.zip
           if-no-files-found: error
           retention-days: 14
 

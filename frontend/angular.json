@@ -27,6 +27,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "../src/shared/data",
+                "output": "data"
               }
             ],
             "styles": [
