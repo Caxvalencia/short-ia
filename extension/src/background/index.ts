@@ -1,0 +1,65 @@
+/**
+ * Short-IA Web Bridge — Background Service Worker
+ *
+ * Monitorea el backend de Short-IA en segundo plano y levanta las pestañas web correspondientes
+ * (Google Labs Flow, Gemini Chat, ChatGPT) cuando detecta tareas en la cola.
+ */
+
+import { logger } from '../shared/logger';
+import { PortDiscovery } from '../shared/port-discovery';
+import { BridgePendingResponse } from '../types/bridge.types';
+
+const POLL_INTERVAL_MS = 3000;
+const TAB_OPEN_COOLDOWN_MS = 15000;
+let lastTabOpeningTime = 0;
+
+async function checkPendingTasks(): Promise<void> {
+  try {
+    const port = await PortDiscovery.discoverActivePort();
+    const resp = await fetch(`http://localhost:${port}/api/flow-bridge/pending?peek=true`);
+
+    if (!resp.ok) return;
+
+    const data: BridgePendingResponse = await resp.json();
+
+    if (data && data.task) {
+      logger.log(`Tarea detectada en cola: ${data.task.id} (Escena ${data.task.sceneId || 'N/A'})`);
+
+      // Determinar la URL destino según la plataforma de la tarea
+      const platform = data.task.platform || 'flow';
+      let targetUrl = 'https://labs.google/fx/tools/flow';
+      let queryPattern = ['https://labs.google/fx/*', 'https://labs.google/fx/tools/flow*'];
+
+      if (platform === 'gemini') {
+        targetUrl = 'https://gemini.google.com/app';
+        queryPattern = ['https://gemini.google.com/*'];
+      } else if (platform === 'chatgpt') {
+        targetUrl = 'https://chatgpt.com';
+        queryPattern = ['https://chatgpt.com/*', 'https://chat.openai.com/*'];
+      }
+
+      // Verificar si ya existe una pestaña abierta
+      const existingTabs = await chrome.tabs.query({ url: queryPattern });
+
+      if (existingTabs.length === 0) {
+        const now = Date.now();
+
+        if (now - lastTabOpeningTime > TAB_OPEN_COOLDOWN_MS) {
+          lastTabOpeningTime = now;
+          logger.log(`Abriendo pestaña automáticamente para ${platform}: ${targetUrl}`);
+
+          await chrome.tabs.create({
+            url: targetUrl,
+            active: true,
+          });
+        }
+      }
+    }
+  } catch {
+    // Silencioso en fondo
+  }
+}
+
+// Iniciar polling en background
+setInterval(checkPendingTasks, POLL_INTERVAL_MS);
+checkPendingTasks();

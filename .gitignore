@@ -19,5 +19,4 @@ node_modules/
 
 # Media library & Assets
 resources/library/*
-/public/extension/
 *.zip

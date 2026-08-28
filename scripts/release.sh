@@ -56,8 +56,8 @@ if (fs.existsSync(frontendPkgPath)) {
   fs.writeFileSync(frontendPkgPath, JSON.stringify(frontPkg, null, 2) + '\n');
 }
 
-// 3. tools/chrome-extension/manifest.json
-const manifestPath = './tools/chrome-extension/manifest.json';
+// 3. extension/manifest.json
+const manifestPath = './extension/manifest.json';
 if (fs.existsSync(manifestPath)) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   manifest.version = nextVersion;
@@ -73,7 +73,7 @@ TAG_NAME="v${CLEAN_VERSION}"
 echo "🚀 Generando nuevo release: $TAG_NAME"
 
 # 5. Commit y Tag en Git
-git add package.json frontend/package.json tools/chrome-extension/manifest.json 2>/dev/null || git add package.json frontend/package.json
+git add package.json frontend/package.json extension/manifest.json 2>/dev/null || git add package.json frontend/package.json
 git commit -m "chore(release): $TAG_NAME"
 git tag -a "$TAG_NAME" -m "Release $TAG_NAME"
 

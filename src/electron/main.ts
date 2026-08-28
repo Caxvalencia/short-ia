@@ -420,13 +420,13 @@ ipcMain.handle('desktop:extract-extension', async () => {
     const targetDir = path.join(getAppBaseDir(), 'extension');
     const rootDir = path.resolve(__dirname, '../..');
     const distZip = path.join(rootDir, 'dist', 'short-ia-extension.zip');
-    const toolsDir = path.join(rootDir, 'tools', 'chrome-extension');
+    const distExtDir = path.join(rootDir, 'dist', 'extension');
 
     if (!fs.existsSync(targetDir)) {
       fs.mkdirSync(targetDir, { recursive: true });
     }
 
-    if (fs.existsSync(toolsDir)) {
+    if (fs.existsSync(distExtDir)) {
       const copyDir = (src: string, dest: string) => {
         if (!fs.existsSync(dest)) {
           fs.mkdirSync(dest, { recursive: true });
@@ -444,7 +444,7 @@ ipcMain.handle('desktop:extract-extension', async () => {
         }
       };
 
-      copyDir(toolsDir, targetDir);
+      copyDir(distExtDir, targetDir);
     } else if (fs.existsSync(distZip)) {
       const AdmZip = require('adm-zip');
       const zip = new AdmZip(distZip);

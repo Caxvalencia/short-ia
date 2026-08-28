@@ -380,7 +380,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
         number: 3,
         title: 'Haz clic en "Cargar extensión sin empaquetar"',
         desc: 'Selecciona la carpeta local del proyecto:',
-        code: 'short-ia/tools/chrome-extension/',
+        code: 'short-ia/dist/extension/',
       },
       {
         number: 4,
@@ -862,7 +862,7 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
         number: 3,
         title: 'Click "Load unpacked"',
         desc: 'Select the local project folder:',
-        code: 'short-ia/tools/chrome-extension/',
+        code: 'short-ia/dist/extension/',
       },
       {
         number: 4,
@@ -1344,7 +1344,7 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
         number: 3,
         title: 'Clique em "Carregar sem compactação"',
         desc: 'Selecione a pasta local do projeto:',
-        code: 'short-ia/tools/chrome-extension/',
+        code: 'short-ia/dist/extension/',
       },
       {
         number: 4,
