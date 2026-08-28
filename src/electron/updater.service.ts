@@ -31,7 +31,7 @@ export class UpdaterService {
   /**
    * Inicializa la configuración de autoUpdater con la URL privada del VPS y el header de licencia.
    */
-  public static configure(updateUrl = 'https://releases.experimentarium.dev/api/updates/short-ia') {
+  public static configure(updateUrl = process.env['UPDATE_SERVER_URL']) {
     const licenseKey = this.getLicenseKey() || '';
 
     autoUpdater.autoDownload = false;

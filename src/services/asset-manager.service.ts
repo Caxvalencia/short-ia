@@ -12,10 +12,7 @@ import {
 import { DownloadProgress } from './binary-manager.service';
 
 export const DEFAULT_RESOURCES_VERSION = '1.0.0';
-export const DEFAULT_RESOURCES_DOWNLOAD_URL =
-  process.env['RESOURCES_DOWNLOAD_URL'] ||
-  process.env['VOICE_ASSETS_URL'] ||
-  'https://releases.experimentarium.dev/api/updates/short-ia/resources-pack.zip';
+export const DEFAULT_RESOURCES_DOWNLOAD_URL = process.env['RESOURCES_DOWNLOAD_URL'];
 
 export class AssetManagerService {
   /**
