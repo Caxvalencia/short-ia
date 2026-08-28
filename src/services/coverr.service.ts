@@ -58,7 +58,7 @@ export class CoverrService implements IImageService {
         throw new Error(i18nBackend.t('coverr.invalidUrl'));
       }
 
-      const outputPath = path.join(brollDir, `escena_${sceneId}_coverr.mp4`);
+      const outputPath = path.join(brollDir, `scene_${sceneId}_coverr.mp4`);
       await this.downloadFile(mp4Url, outputPath, jobId);
 
       logger.info(i18nBackend.t('coverr.downloaded', { jobId: jobId.substring(0, 8), sceneId }));

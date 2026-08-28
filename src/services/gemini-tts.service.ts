@@ -55,8 +55,8 @@ export class GeminiTTSService implements ITTSService {
       fs.mkdirSync(audioDir, { recursive: true });
     }
 
-    const tempPcmPath = path.join(audioDir, `escena_${sceneId}_raw.pcm`);
-    const outputMp3Path = path.join(audioDir, `escena_${sceneId}.mp3`);
+    const tempPcmPath = path.join(audioDir, `scene_${sceneId}_raw.pcm`);
+    const outputMp3Path = path.join(audioDir, `scene_${sceneId}.mp3`);
 
     try {
       const model = this.genAI.getGenerativeModel({ model: this.ttsModel });

@@ -51,7 +51,7 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
           ? escena.duracion_audio_real_ms / 1000
           : escena.duracion_escena_segundos;
 
-      const outputClipPath = path.join(preprocessDir, `escena_${escena.id}.mp4`);
+      const outputClipPath = path.join(preprocessDir, `scene_${escena.id}.mp4`);
 
       // Verificar si tiene múltiples tomas definidas
       if (escena.brolls && escena.brolls.length > 1) {
@@ -91,7 +91,7 @@ export async function runStep5Preprocess(jobId: string, guion: Guion): Promise<S
 
           const subOutputPath = path.join(
             preprocessDir,
-            `escena_${escena.id}_toma_${bIdx + 1}.mp4`,
+            `scene_${escena.id}_take_${bIdx + 1}.mp4`,
           );
 
           const ext = path.extname(brollFilePath).toLowerCase();

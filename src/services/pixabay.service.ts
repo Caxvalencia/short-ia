@@ -53,7 +53,7 @@ export class PixabayService implements IImageService {
       const videoResult = await this.searchVideo(query, aspectRatio, jobId);
 
       if (videoResult) {
-        const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.mp4`);
+        const outputPath = path.join(brollDir, `scene_${sceneId}_pixabay.mp4`);
         await this.downloadFile(videoResult.download_url, outputPath, jobId);
 
         logger.info(
@@ -77,7 +77,7 @@ export class PixabayService implements IImageService {
       const imageResult = await this.searchImage(query, aspectRatio, jobId);
 
       if (imageResult) {
-        const outputPath = path.join(brollDir, `escena_${sceneId}_pixabay.jpg`);
+        const outputPath = path.join(brollDir, `scene_${sceneId}_pixabay.jpg`);
         await this.downloadFile(imageResult.download_url, outputPath, jobId);
 
         logger.info(i18nBackend.t('pixabay.downloaded', { jobId: jobId.substring(0, 8), sceneId }));
@@ -253,7 +253,7 @@ export class PixabayService implements IImageService {
     jobId: string,
     brollDir: string,
   ): Promise<BrollResult> {
-    const outputPath = path.join(brollDir, `escena_${sceneId}.jpg`);
+    const outputPath = path.join(brollDir, `scene_${sceneId}.jpg`);
     const randomId = Math.floor(Math.random() * 1000) + sceneId;
     const url = `https://picsum.photos/1080/1920?random=${randomId}`;
 

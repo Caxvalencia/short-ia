@@ -52,7 +52,15 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
   }
 
   const finalVideoPath = path.join(finalOutputDir, `${jobId}.mp4`);
-  const consolidatedAssPath = path.join(subtitlesDir, 'consolidado.ass');
+  let consolidatedAssPath = path.join(subtitlesDir, 'consolidated.ass');
+
+  if (!fs.existsSync(consolidatedAssPath)) {
+    const legacyAssPath = path.join(subtitlesDir, 'consolidado.ass');
+
+    if (fs.existsSync(legacyAssPath)) {
+      consolidatedAssPath = legacyAssPath;
+    }
+  }
 
   const assembledClips: string[] = [];
 
@@ -68,7 +76,7 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
         throw new Error(i18nBackend.t('pipeline.step6MissingResources', { sceneId: escena.id }));
       }
 
-      const sceneAssembledPath = path.join(brollPreprocessDir, `ensamblado_${escena.id}.mp4`);
+      const sceneAssembledPath = path.join(brollPreprocessDir, `assembled_${escena.id}.mp4`);
 
       await ffmpegService.assembleScene(
         escena.broll_preprocessed_path,
@@ -82,7 +90,7 @@ export async function runStep6Render(jobId: string, guion: Guion): Promise<Step6
 
     // ── FASE 2: Concatenación de Escenas ───────────────────────────
     log.info(i18nBackend.t('pipeline.step6Phase2'));
-    const tempConcatenatedPath = path.join(brollPreprocessDir, 'consolidado_sin_sub.mp4');
+    const tempConcatenatedPath = path.join(brollPreprocessDir, 'concatenated_raw.mp4');
 
     await ffmpegService.concatClips(assembledClips, tempConcatenatedPath, jobId);
 

@@ -103,8 +103,8 @@ export async function runStep4Subtitles(
     log.info(i18nBackend.t('pipeline.step4Consolidating'));
     const tempDir = getTempDir();
     const subtitleDir = path.resolve(tempDir, jobId, 'subtitles');
-    const consolidatedSrtPath = path.join(subtitleDir, 'consolidado.srt');
-    const consolidatedAssPath = path.join(subtitleDir, 'consolidado.ass');
+    const consolidatedSrtPath = path.join(subtitleDir, 'consolidated.srt');
+    const consolidatedAssPath = path.join(subtitleDir, 'consolidated.ass');
     const subtitleStyle = normalizeSubtitleStyle(
       options?.subtitle_style ?? guion.options?.subtitle_style,
     );

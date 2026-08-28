@@ -103,7 +103,7 @@ export async function runStep3Broll(
           const fileExt = path.extname(cachedItem.file_path);
           const localBrollPath = path.join(
             jobBrollDir,
-            `escena_${escena.id}${indexSuffix.replace(/[^a-zA-Z0-9_]/g, '_')}${fileExt}`,
+            `scene_${escena.id}${indexSuffix.replace(/[^a-zA-Z0-9_]/g, '_')}${fileExt}`,
           );
 
           fs.copyFileSync(cachedItem.file_path, localBrollPath);
@@ -196,7 +196,7 @@ export async function runStep3Broll(
             bDesc,
             bKeywords,
             bDuration,
-            `_toma_${bIdx + 1}`,
+            `_take_${bIdx + 1}`,
             brollItem.broll_path,
             brollItem.broll_type,
           );

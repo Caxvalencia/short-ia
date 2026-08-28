@@ -41,7 +41,7 @@ export class GeminiImageService implements IImageService {
 
     try {
       const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const outputPath = path.join(brollDir, `escena_${sceneId}_${uniqueSuffix}_gemini.png`);
+      const outputPath = path.join(brollDir, `scene_${sceneId}_${uniqueSuffix}_gemini.png`);
       const prompt = this.buildPrompt(description, aspectRatio);
 
       logger.info(i18nBackend.t('geminiImage.generating', { model: this.imageModel, sceneId }));

@@ -84,7 +84,7 @@ export class FlowImageService implements IImageService {
       }
 
       const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const outputPath = path.join(brollDir, `escena_${sceneId}_${uniqueSuffix}_flow.${fileExt}`);
+      const outputPath = path.join(brollDir, `scene_${sceneId}_${uniqueSuffix}_flow.${fileExt}`);
 
       await fs.promises.writeFile(outputPath, buffer);
 

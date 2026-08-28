@@ -139,7 +139,7 @@ export class PexelsService implements IImageService {
     jobId: string,
     brollDir: string,
   ): Promise<BrollResult> {
-    const outputPath = path.join(brollDir, `escena_${sceneId}.jpg`);
+    const outputPath = path.join(brollDir, `scene_${sceneId}.jpg`);
     // Picsum con id aleatorio para forzar variación
     const randomId = Math.floor(Math.random() * 1000) + sceneId;
     const url = `https://picsum.photos/1080/1920?random=${randomId}`;
@@ -239,7 +239,7 @@ export class PexelsService implements IImageService {
           const chosenFile = verticalFile ?? files.find((f: any) => f.file_type === 'video/mp4');
 
           if (chosenFile && chosenFile.link) {
-            const outputPath = path.join(brollDir, `escena_${sceneId}.mp4`);
+            const outputPath = path.join(brollDir, `scene_${sceneId}.mp4`);
             logger.info(
               `[PexelsService] [Job:${jobId.substring(0, 8)}] Video encontrado en Pexels para escena ${sceneId}. ID: ${video.id}`,
             );
@@ -278,7 +278,7 @@ export class PexelsService implements IImageService {
         const downloadUrl = photo.src?.portrait ?? photo.src?.large2x ?? photo.src?.original;
 
         if (downloadUrl) {
-          const outputPath = path.join(brollDir, `escena_${sceneId}.jpg`);
+          const outputPath = path.join(brollDir, `scene_${sceneId}.jpg`);
           logger.info(
             `[PexelsService] [Job:${jobId.substring(0, 8)}] Foto encontrada en Pexels para escena ${sceneId}. ID: ${photo.id}`,
           );

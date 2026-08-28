@@ -47,7 +47,7 @@ export class WhisperService {
       fs.mkdirSync(subtitleDir, { recursive: true });
     }
 
-    const srtPath = path.join(subtitleDir, `escena_${sceneId}.srt`);
+    const srtPath = path.join(subtitleDir, `scene_${sceneId}.srt`);
     let wordTimestamps: WordTimestamp[] = [];
 
     // 1. Intentar usar la API oficial de Whisper si la clave es válida

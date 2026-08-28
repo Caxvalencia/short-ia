@@ -100,7 +100,7 @@ export class NasaService implements IImageService {
             );
 
             if (mp4Url) {
-              const outputPath = path.join(brollDir, `escena_${sceneId}_nasa.mp4`);
+              const outputPath = path.join(brollDir, `scene_${sceneId}_nasa.mp4`);
 
               logger.info(
                 i18nBackend.t('nasa.downloaded', { jobId: jobId.substring(0, 8), sceneId }),
@@ -139,7 +139,7 @@ export class NasaService implements IImageService {
               );
 
             if (imgUrl) {
-              const outputPath = path.join(brollDir, `escena_${sceneId}_nasa.jpg`);
+              const outputPath = path.join(brollDir, `scene_${sceneId}_nasa.jpg`);
 
               logger.info(
                 i18nBackend.t('nasa.imageFound', { jobId: jobId.substring(0, 8), sceneId }),

@@ -702,9 +702,9 @@ export class SceneController {
         targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
           ? path.join(
               brollDir,
-              `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_stock_${uniqueSuffix}.mp4`,
+              `scene_${targetSceneId}_take_${targetBrollIdx + 1}_stock_${uniqueSuffix}.mp4`,
             )
-          : path.join(brollDir, `escena_${targetSceneId}_stock_${uniqueSuffix}.mp4`);
+          : path.join(brollDir, `scene_${targetSceneId}_stock_${uniqueSuffix}.mp4`);
 
       const { PexelsService } = require('../../services/pexels.service');
       const pexelsService = new PexelsService();
@@ -843,9 +843,9 @@ export class SceneController {
         targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
           ? path.join(
               brollDir,
-              `escena_${targetSceneId}_toma_${targetBrollIdx + 1}_local_${uniqueSuffix}${ext}`,
+              `scene_${targetSceneId}_take_${targetBrollIdx + 1}_local_${uniqueSuffix}${ext}`,
             )
-          : path.join(brollDir, `escena_${targetSceneId}_local_${uniqueSuffix}${ext}`);
+          : path.join(brollDir, `scene_${targetSceneId}_local_${uniqueSuffix}${ext}`);
 
       await fs.promises.writeFile(localBrollPath, req.file.buffer);
 

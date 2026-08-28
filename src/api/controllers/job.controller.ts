@@ -729,7 +729,7 @@ export class JobController {
       if (!fs.existsSync(tempAssDir)) {
         fs.mkdirSync(tempAssDir, { recursive: true });
       }
-      const tempAssPath = path.join(tempAssDir, 'consolidado_re-render.ass');
+      const tempAssPath = path.join(tempAssDir, 'consolidated_rerender.ass');
       fs.writeFileSync(tempAssPath, consolidatedAssContent, 'utf-8');
 
       const selectedBgm = await resolveBgmPath(job.id, job.script_json.meta?.tono, bgmOptions);

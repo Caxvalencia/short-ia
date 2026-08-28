@@ -59,10 +59,13 @@ export async function runStep2Audio(
 
       if (!audioPathCandidate) {
         const baseTemp = getTempDir();
-        const expectedMp3 = path.resolve(baseTemp, jobId, 'audio', `escena_${escena.id}.mp3`);
+        const expectedMp3 = path.resolve(baseTemp, jobId, 'audio', `scene_${escena.id}.mp3`);
+        const legacyMp3 = path.resolve(baseTemp, jobId, 'audio', `escena_${escena.id}.mp3`);
 
         if (fs.existsSync(expectedMp3) && fs.statSync(expectedMp3).size > 0) {
           audioPathCandidate = expectedMp3;
+        } else if (fs.existsSync(legacyMp3) && fs.statSync(legacyMp3).size > 0) {
+          audioPathCandidate = legacyMp3;
         }
       }
 

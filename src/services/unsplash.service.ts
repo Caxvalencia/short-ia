@@ -106,7 +106,7 @@ export class UnsplashService implements IImageService {
         throw new Error('URL de descarga inválida en resultado de Unsplash');
       }
 
-      const outputPath = path.join(brollDir, `escena_${sceneId}_unsplash.jpg`);
+      const outputPath = path.join(brollDir, `scene_${sceneId}_unsplash.jpg`);
       await this.downloadFile(downloadUrl, outputPath, jobId);
 
       logger.info(i18nBackend.t('unsplash.downloaded', { jobId: jobId.substring(0, 8), sceneId }));
