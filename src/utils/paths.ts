@@ -157,3 +157,13 @@ export function getUserCatalogsDir(): string {
 
   return dir;
 }
+
+export function getUserExtensionDir(): string {
+  const dir = path.join(getUserResourcesDir(), 'extension');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}

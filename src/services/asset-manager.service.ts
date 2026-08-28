@@ -5,35 +5,42 @@ import { logger } from '../utils/logger';
 import {
   getTempDir,
   getUserCatalogsDir,
+  getUserExtensionDir,
   getUserResourcesDir,
   getUserVoicesDir,
 } from '../utils/paths';
 import { DownloadProgress } from './binary-manager.service';
 
-export const DEFAULT_ASSETS_VERSION = '1.0.0';
-export const DEFAULT_ASSETS_DOWNLOAD_URL =
+export const DEFAULT_RESOURCES_VERSION = '1.0.0';
+export const DEFAULT_RESOURCES_DOWNLOAD_URL =
+  process.env['RESOURCES_DOWNLOAD_URL'] ||
   process.env['VOICE_ASSETS_URL'] ||
-  'https://releases.experimentarium.dev/api/updates/short-ia/voices-pack.zip';
+  'https://releases.experimentarium.dev/api/updates/short-ia/resources-pack.zip';
 
 export class AssetManagerService {
   /**
-   * Obtiene la ruta del archivo de versión local de assets
+   * Returns the path to the local resources version file
    */
   public static getAssetsVersionPath(): string {
-    return path.join(getUserResourcesDir(), '.assets_version');
+    return path.join(getUserResourcesDir(), '.resources_version');
   }
 
   /**
-   * Verifica si los assets multimedia (audios de voces y catálogos) están instalados localmente
+   * Checks if required app resources (voice samples, data catalogs, extension) are installed
    */
   public static areAssetsInstalled(): boolean {
     const voicesDir = getUserVoicesDir();
     const versionFile = this.getAssetsVersionPath();
+    const legacyVersionFile = path.join(getUserResourcesDir(), '.assets_version');
 
-    // 1. Si existe el archivo de versión y el directorio de voces contiene carpetas/archivos
-    if (fs.existsSync(versionFile) && fs.existsSync(voicesDir)) {
+    // 1. Check if version file and voice directory exist with content
+    if (
+      (fs.existsSync(versionFile) || fs.existsSync(legacyVersionFile)) &&
+      fs.existsSync(voicesDir)
+    ) {
       try {
         const entries = fs.readdirSync(voicesDir);
+
         if (entries.length > 0) {
           return true;
         }
@@ -42,22 +49,55 @@ export class AssetManagerService {
       }
     }
 
-    // 2. Si existen en public/audio/voices
-    const publicVoicesDir = path.resolve(__dirname, '../../public/audio/voices');
-    if (fs.existsSync(publicVoicesDir)) {
-      try {
-        const subdirs = fs.readdirSync(publicVoicesDir);
+    // 2. Check if assets exist in public/audio/voices in project root
+    const candidates = [
+      path.resolve(process.cwd(), 'public/audio/voices'),
+      path.resolve(__dirname, '../../public/audio/voices'),
+      path.resolve(__dirname, '../../../public/audio/voices'),
+    ];
 
-        if (subdirs.length > 0) {
-          logger.info(
-            `[AssetManager] Assets detectados en directorio público de la app: ${publicVoicesDir}`,
-          );
-          this.copyBundledAssetsToUserData(publicVoicesDir);
+    for (const path of candidates) {
+      if (fs.existsSync(path)) {
+        try {
+          const subdirs = fs.readdirSync(path);
+
+          if (subdirs.length > 0) {
+            logger.info(`[AssetManager] Local resources detected at: ${path}`);
+            this.copyBundledAssetsToUserData(path);
+
+            return true;
+          }
+        } catch {
+          // Ignore
+        }
+      }
+    }
+
+    // 3. Check if local resources package exists in dist/
+    const localZipCandidates = [
+      path.resolve(process.cwd(), 'dist/resources-pack.zip'),
+      path.resolve(process.cwd(), 'dist/voices-pack.zip'),
+      path.resolve(__dirname, '../../dist/resources-pack.zip'),
+      path.resolve(__dirname, '../../dist/voices-pack.zip'),
+      path.resolve(__dirname, '../../../dist/resources-pack.zip'),
+      path.resolve(__dirname, '../../../dist/voices-pack.zip'),
+    ];
+
+    for (const zipPath of localZipCandidates) {
+      if (fs.existsSync(zipPath)) {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          const AdmZip = require('adm-zip');
+
+          const zip = new AdmZip(zipPath);
+          zip.extractAllTo(getUserResourcesDir(), true);
+          fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
+          logger.info(`[AssetManager] Local resources successfully extracted from ${zipPath}`);
 
           return true;
+        } catch {
+          // Ignore
         }
-      } catch {
-        // Ignorar
       }
     }
 
@@ -65,31 +105,55 @@ export class AssetManagerService {
   }
 
   /**
-   * Copia los assets embebidos locales al directorio del usuario si están disponibles
+   * Copies bundled assets to user data directory if available
    */
   private static copyBundledAssetsToUserData(sourceDir: string): void {
     try {
       const targetVoicesDir = getUserVoicesDir();
       this.copyDirRecursive(sourceDir, targetVoicesDir);
 
-      // Copiar catálogos si existen en shared/data
-      const sharedDataDir = path.resolve(__dirname, '../shared/data');
+      // Copy catalogs if present in shared/data
+      const sharedDataCandidates = [
+        path.resolve(process.cwd(), 'src/shared/data'),
+        path.resolve(__dirname, '../shared/data'),
+        path.resolve(__dirname, '../../src/shared/data'),
+      ];
 
-      if (fs.existsSync(sharedDataDir)) {
-        const targetCatalogsDir = getUserCatalogsDir();
-        this.copyDirRecursive(sharedDataDir, targetCatalogsDir);
+      for (const sharedDataDir of sharedDataCandidates) {
+        if (fs.existsSync(sharedDataDir)) {
+          const targetCatalogsDir = getUserCatalogsDir();
+          this.copyDirRecursive(sharedDataDir, targetCatalogsDir);
+
+          break;
+        }
       }
 
-      fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_ASSETS_VERSION, 'utf-8');
-      logger.info('[AssetManager] Assets sincronizados al directorio de datos del usuario.');
+      // Copy extension if present in dist/extension
+      const extCandidates = [
+        path.resolve(process.cwd(), 'dist/extension'),
+        path.resolve(__dirname, '../../dist/extension'),
+        path.resolve(__dirname, '../../../dist/extension'),
+      ];
+
+      for (const extDir of extCandidates) {
+        if (fs.existsSync(extDir)) {
+          const targetExtDir = getUserExtensionDir();
+          this.copyDirRecursive(extDir, targetExtDir);
+
+          break;
+        }
+      }
+
+      fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
+      logger.info('[AssetManager] Resources synchronized to user data directory.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      logger.warn(`[AssetManager] No se pudieron copiar assets locales: ${msg}`);
+      logger.warn(`[AssetManager] Could not copy local resources: ${msg}`);
     }
   }
 
   /**
-   * Copia recursiva de un directorio a otro
+   * Recursive directory copy
    */
   private static copyDirRecursive(src: string, dest: string): void {
     if (!fs.existsSync(dest)) {
@@ -111,16 +175,16 @@ export class AssetManagerService {
   }
 
   /**
-   * Descarga y extrae el paquete de assets de audio y datos con reporte de progreso
+   * Downloads and installs the unified resources package (voices, data catalogs, extension)
    */
   public static async downloadAndInstallAssets(
     onProgress?: (progress: DownloadProgress) => void,
   ): Promise<boolean> {
-    const downloadUrl = DEFAULT_ASSETS_DOWNLOAD_URL;
-    const tempZipPath = path.join(getTempDir(), `voices-pack-${Date.now()}.zip`);
+    const downloadUrl = DEFAULT_RESOURCES_DOWNLOAD_URL;
+    const tempZipPath = path.join(getTempDir(), `resources-pack-${Date.now()}.zip`);
     const targetDir = getUserResourcesDir();
 
-    logger.info(`[AssetManager] Iniciando descarga de assets de voces desde ${downloadUrl}...`);
+    logger.info(`[AssetManager] Starting download of resources package from ${downloadUrl}...`);
 
     if (onProgress) {
       onProgress({
@@ -128,7 +192,7 @@ export class AssetManagerService {
         downloadedBytes: 0,
         totalBytes: 0,
         speed: '0 KB/s',
-        status: 'Conectando con el servidor de recursos...',
+        status: 'Connecting to resources server...',
       });
     }
 
@@ -174,7 +238,7 @@ export class AssetManagerService {
                 downloadedBytes,
                 totalBytes,
                 speed: speedStr,
-                status: `Descargando paquete de voces (${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB${
+                status: `Downloading resources (${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB${
                   totalBytes > 0 ? ` / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : ''
                 })...`,
               });
@@ -195,24 +259,24 @@ export class AssetManagerService {
           downloadedBytes,
           totalBytes,
           speed: speedStr,
-          status: 'Extrayendo catálogo y audios de voces...',
+          status: 'Extracting voice previews, catalogs and extension...',
         });
       }
 
-      // Extraer archivo ZIP con adm-zip
+      // Extract ZIP archive with adm-zip
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const AdmZip = require('adm-zip');
       const zip = new AdmZip(tempZipPath);
       zip.extractAllTo(targetDir, true);
 
-      // Guardar versión
-      fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_ASSETS_VERSION, 'utf-8');
+      // Write resources version
+      fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
 
-      // Limpiar archivo temporal
+      // Clean up temp file
       try {
         fs.unlinkSync(tempZipPath);
       } catch {
-        // Ignorar
+        // Ignore
       }
 
       if (onProgress) {
@@ -221,22 +285,35 @@ export class AssetManagerService {
           downloadedBytes,
           totalBytes,
           speed: '',
-          status: 'Voces y catálogos instalados con éxito.',
+          status: 'Resources installed successfully.',
         });
       }
 
-      logger.info('[AssetManager] Paquete de assets instalado exitosamente en resources.');
+      logger.info('[AssetManager] Resources package installed successfully.');
 
       return true;
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      logger.error(`[AssetManager] Error descargando paquete de assets: ${errMsg}`);
+      logger.error(`[AssetManager] Error downloading resources package: ${errMsg}`);
 
-      // Si falla la descarga remota y existen assets embebidos en el paquete, intentar fallback local
+      // Try fallback from local public/audio/voices
       const publicVoicesDir = path.resolve(__dirname, '../../public/audio/voices');
       if (fs.existsSync(publicVoicesDir)) {
-        logger.info('[AssetManager] Aplicando fallback con assets embebidos locales...');
+        logger.info('[AssetManager] Applying fallback from local bundled resources...');
         this.copyBundledAssetsToUserData(publicVoicesDir);
+
+        return true;
+      }
+
+      // Try fallback from dist/resources-pack.zip
+      const localZip = path.resolve(process.cwd(), 'dist/resources-pack.zip');
+      if (fs.existsSync(localZip)) {
+        logger.info('[AssetManager] Applying fallback from local dist/resources-pack.zip...');
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const AdmZip = require('adm-zip');
+        const zip = new AdmZip(localZip);
+        zip.extractAllTo(targetDir, true);
+        fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
 
         return true;
       }

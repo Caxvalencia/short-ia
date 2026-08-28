@@ -8,7 +8,9 @@
   },
   "files": [
     "dist/**/*",
+    "!dist/resources-pack.zip",
     "!dist/voices-pack.zip",
+    "!dist/short-ia-extension.zip",
     "frontend/dist/**/*",
     "public/**/*",
     "!public/audio/voices/**/*",

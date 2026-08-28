@@ -303,19 +303,43 @@
 
       .console-box {
         width: 100%;
-        height: 110px;
-        background: rgba(5, 8, 16, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        height: 125px;
+        max-height: 125px;
+        background: rgba(5, 8, 16, 0.92);
+        border: 1px solid rgba(139, 92, 246, 0.2);
         border-radius: var(--radius-sm);
-        padding: 8px 10px;
+        padding: 10px 12px;
         font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace;
         font-size: 0.72rem;
         color: #94a3b8;
         overflow-y: auto;
+        overflow-x: hidden;
         margin-top: 12px;
         display: none;
         text-align: left;
-        line-height: 1.4;
+        line-height: 1.5;
+        box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
+        scrollbar-width: thin;
+        scrollbar-color: rgba(139, 92, 246, 0.5) rgba(15, 23, 42, 0.6);
+      }
+
+      .console-box::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .console-box::-webkit-scrollbar-track {
+        background: rgba(10, 15, 29, 0.8);
+        border-radius: 4px;
+      }
+
+      .console-box::-webkit-scrollbar-thumb {
+        background: rgba(139, 92, 246, 0.45);
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .console-box::-webkit-scrollbar-thumb:hover {
+        background: rgba(139, 92, 246, 0.85);
       }
 
       .console-box div {
@@ -442,12 +466,44 @@
       const toggleArrow = document.getElementById('toggle-arrow');
       const consoleBox = document.getElementById('console-box');
 
+      function formatLogLine(msg) {
+        let textColor = '#94a3b8';
+        const isError = /error|failed|err_|exception|falló/i.test(msg);
+        const isWarn = /warn|warning|reintent|falta/i.test(msg);
+        const isSuccess = /success|complet|éxito|exitos|installed|activated=true|ready/i.test(msg);
+
+        if (isError) textColor = '#f87171';
+        else if (isWarn) textColor = '#fbbf24';
+        else if (isSuccess) textColor = '#34d399';
+
+        const formatted = msg.replace(/^(\[[^\]]+\])/, (match) => {
+          let tagColor = '#818cf8';
+
+          if (/error/i.test(match)) tagColor = '#f87171';
+          else if (/updater/i.test(match)) tagColor = '#c084fc';
+          else if (/download/i.test(match)) tagColor = '#38bdf8';
+          else if (/setup/i.test(match)) tagColor = '#a78bfa';
+          else if (/asset/i.test(match)) tagColor = '#2dd4bf';
+
+          return `<span style="color: ${tagColor}; font-weight: 700;">${match}</span>`;
+        });
+
+        return `<div style="color: ${textColor}; padding: 1px 0;">${formatted}</div>`;
+      }
+
       function logToConsole(msg) {
         if (!consoleBox) return;
-        const row = document.createElement('div');
-        row.textContent = msg;
-        consoleBox.appendChild(row);
-        consoleBox.scrollTop = consoleBox.scrollHeight;
+
+        const temp = document.createElement('div');
+        temp.innerHTML = formatLogLine(msg);
+
+        if (temp.firstElementChild) {
+          consoleBox.appendChild(temp.firstElementChild);
+        }
+
+        requestAnimationFrame(() => {
+          consoleBox.scrollTop = consoleBox.scrollHeight;
+        });
       }
 
       function switchView(viewName) {
@@ -555,15 +611,15 @@
 
           if (needsFfmpeg || needsAssets) {
             if (needsFfmpeg && needsAssets) {
-              downloadTitle.textContent = 'Downloading Components & Voice Assets...';
-              downloadSubtitle.textContent = 'Preparing video engine, audio catalogs and voices.';
+              downloadTitle.textContent = 'Downloading Engine & Resources...';
+              downloadSubtitle.textContent = 'Preparing video engine, audio catalogs and web extension.';
             } else if (needsFfmpeg) {
-              downloadTitle.textContent = 'Downloading Components...';
+              downloadTitle.textContent = 'Downloading Video Engine...';
               downloadSubtitle.textContent =
                 'Preparing rendering engine and video processing tools.';
             } else {
-              downloadTitle.textContent = 'Downloading Voice Assets...';
-              downloadSubtitle.textContent = 'Downloading voice previews and data catalogs.';
+              downloadTitle.textContent = 'Downloading App Resources...';
+              downloadSubtitle.textContent = 'Downloading voice previews, catalogs and web extension.';
             }
 
             logToConsole(

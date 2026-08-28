@@ -416,11 +416,19 @@ ipcMain.handle('desktop:extract-extension', async () => {
   try {
     const fs = require('fs');
     const path = require('path');
-    const { getAppBaseDir } = require('../utils/paths');
+    const { getAppBaseDir, getUserExtensionDir } = require('../utils/paths');
+    const userExtDir = getUserExtensionDir();
     const targetDir = path.join(getAppBaseDir(), 'extension');
     const rootDir = path.resolve(__dirname, '../..');
     const distZip = path.join(rootDir, 'dist', 'short-ia-extension.zip');
     const distExtDir = path.join(rootDir, 'dist', 'extension');
+
+    // 1. Si ya existe en el directorio de recursos del usuario
+    if (fs.existsSync(path.join(userExtDir, 'manifest.json'))) {
+      await shell.openPath(userExtDir);
+
+      return { ok: true, path: userExtDir };
+    }
 
     if (!fs.existsSync(targetDir)) {
       fs.mkdirSync(targetDir, { recursive: true });

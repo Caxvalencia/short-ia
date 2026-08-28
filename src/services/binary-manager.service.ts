@@ -147,7 +147,7 @@ export class BinaryManagerService {
     const downloadUrl = this.getDownloadUrl();
     const tempGzPath = `${targetPath}.download.gz`;
 
-    logger.info(`[BinaryManager] Iniciando descarga de FFmpeg desde ${downloadUrl}...`);
+    logger.info(`[BinaryManager] Starting download of FFmpeg from ${downloadUrl}...`);
 
     if (onProgress) {
       onProgress({
@@ -155,7 +155,7 @@ export class BinaryManagerService {
         downloadedBytes: 0,
         totalBytes: 0,
         speed: '0 KB/s',
-        status: 'Conectando con el servidor de descargas...',
+        status: 'Connecting to download server...',
       });
     }
 
@@ -198,7 +198,7 @@ export class BinaryManagerService {
               downloadedBytes,
               totalBytes,
               speed: speedStr,
-              status: `Descargando componentes de video (${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB${totalBytes > 0 ? ` / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : ''})...`,
+              status: `Downloading video engine (${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB${totalBytes > 0 ? ` / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : ''})...`,
             });
           }
         }
@@ -217,7 +217,7 @@ export class BinaryManagerService {
         downloadedBytes,
         totalBytes,
         speed: speedStr,
-        status: 'Descomprimiendo e instalando binarios...',
+        status: 'Decompressing and installing video binaries...',
       });
     }
 
@@ -248,12 +248,12 @@ export class BinaryManagerService {
       try {
         fs.chmodSync(targetPath, 0o755);
       } catch (err) {
-        logger.warn(`[BinaryManager] No se pudo aplicar chmod a ${targetPath}:`, err);
+        logger.warn(`[BinaryManager] Could not apply chmod to ${targetPath}:`, err);
       }
     }
 
     process.env['FFMPEG_PATH'] = targetPath;
-    logger.info(`[BinaryManager] FFmpeg instalado con éxito en: ${targetPath}`);
+    logger.info(`[BinaryManager] FFmpeg installed successfully at: ${targetPath}`);
 
     if (onProgress) {
       onProgress({
@@ -261,7 +261,7 @@ export class BinaryManagerService {
         downloadedBytes: totalBytes || downloadedBytes,
         totalBytes: totalBytes || downloadedBytes,
         speed: speedStr,
-        status: '¡Instalación completada! Iniciando Short-IA Studio...',
+        status: 'Installation completed! Launching Short-IA Studio...',
       });
     }
 

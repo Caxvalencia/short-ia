@@ -4,8 +4,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /**
- * Script multiplataforma para compilar la extensión de Chrome en TypeScript
- * y empaquetarla en dist/extension/ y dist/short-ia-extension.zip.
+ * Cross-platform script to build the Chrome extension in TypeScript
+ * and package it into dist/extension/ and dist/short-ia-extension.zip.
  */
 async function main() {
   const rootDir = path.resolve(__dirname, '../..');
@@ -14,22 +14,20 @@ async function main() {
   const distDir = path.join(rootDir, 'dist');
 
   if (!fs.existsSync(extensionDir)) {
-    console.error(
-      `❌ [BundleExtension] No se encontró el directorio fuente de la extensión en ${extensionDir}`,
-    );
+    console.error(`❌ [BundleExtension] Source extension directory not found at ${extensionDir}`);
     process.exit(1);
   }
 
-  // Asegurar directorios de salida
+  // Ensure output directories exist
   for (const dir of [distExtDir, distDir]) {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
   }
 
-  console.log('📦 [BundleExtension] Compilando TypeScript de la extensión...');
+  console.log('📦 [BundleExtension] Compiling extension TypeScript...');
 
-  // 1. Compilar con esbuild hacia dist/extension/
+  // 1. Compile with esbuild to dist/extension/
   await esbuild.build({
     entryPoints: {
       background: path.join(extensionDir, 'src', 'background', 'index.ts'),
@@ -43,7 +41,7 @@ async function main() {
     minify: false,
   });
 
-  // 2. Copiar manifest.json e iconos a dist/extension/
+  // 2. Copy manifest.json and icons to dist/extension/
   fs.copyFileSync(path.join(extensionDir, 'manifest.json'), path.join(distExtDir, 'manifest.json'));
   if (fs.existsSync(path.join(extensionDir, 'assets', 'icon48.png'))) {
     fs.copyFileSync(
@@ -58,7 +56,7 @@ async function main() {
     );
   }
 
-  // 3. Empaquetar dist/extension/ como único ZIP
+  // 3. Package dist/extension/ into a single ZIP
   const zip = new AdmZip();
   zip.addLocalFolder(distExtDir);
 
@@ -68,14 +66,12 @@ async function main() {
   const stats = fs.statSync(distZipPath);
   const sizeKb = (stats.size / 1024).toFixed(1);
 
-  console.log(
-    `✅ [BundleExtension] Extensión compilada y empaquetada exitosamente (${sizeKb} KB):`,
-  );
-  console.log(` -> Carpeta lista para Chrome: ${distExtDir}`);
-  console.log(` -> ZIP: ${distZipPath}`);
+  console.log(`✅ [BundleExtension] Extension compiled and packaged successfully (${sizeKb} KB):`);
+  console.log(` -> Unpacked folder for Chrome: ${distExtDir}`);
+  console.log(` -> ZIP archive: ${distZipPath}`);
 }
 
 main().catch((err) => {
-  console.error('❌ [BundleExtension] Error durante la compilación/empaquetado:', err);
+  console.error('❌ [BundleExtension] Error during build/packaging:', err);
   process.exit(1);
 });
