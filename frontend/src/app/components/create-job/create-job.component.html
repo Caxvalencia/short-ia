@@ -42,10 +42,17 @@
     @if (creationMode === 'single') {
       <!-- Tema del Video Único -->
       <div class="form-group form-group-topic">
-        <label class="form-label field-label-icon" for="topic-input">
-          <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
-          {{ i18n.t('createJob.topicLabel') }}
-        </label>
+        <div class="topic-header-flex">
+          <label class="form-label field-label-icon" for="topic-input">
+            <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
+            {{ i18n.t('createJob.topicLabel') }}
+          </label>
+
+          <button type="button" class="btn-primary btn-open-ideas" (click)="openIdeasModal()">
+            <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+            {{ i18n.t('createJob.generateIdeasBtn') }}
+          </button>
+        </div>
 
         <textarea
           id="topic-input"
@@ -66,14 +73,22 @@
             {{ i18n.t('createJob.batchTopicsTitle') }}
           </label>
 
-          <span class="batch-counter-badge">
-            {{
-              i18n.t('createJob.batchTopicsReady', {
-                active: getActiveBatchBlocksCount(),
-                total: batchTopicBlocks.length,
-              })
-            }}
-          </span>
+          <div class="batch-header-actions">
+            <span class="batch-counter-badge">
+              {{
+                i18n.t('createJob.batchTopicsReady', {
+                  active: getActiveBatchBlocksCount(),
+                  total: batchTopicBlocks.length,
+                })
+              }}
+            </span>
+
+            <button type="button" class="btn-primary btn-open-ideas" (click)="openIdeasModal()">
+              <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+
+              {{ i18n.t('createJob.generateIdeasBtn') }}
+            </button>
+          </div>
         </div>
 
         <div class="batch-blocks-list">
@@ -814,3 +829,16 @@
   (closeEvent)="closeConfigHelp()"
   (closeModal)="closeConfigHelp()"
 ></app-config-help-modal>
+
+<!-- Modal de Generación de Ideas con IA -->
+<app-ideas-modal
+  [isOpen]="showIdeasModal()"
+  [creationMode]="creationMode"
+  [llmProvider]="llmProvider"
+  [llmModel]="activeLlmModel"
+  [openrouterModel]="openrouterModel"
+  [language]="language"
+  (close)="closeIdeasModal()"
+  (selectIdea)="onSelectIdea($event)"
+  (fillBatch)="onFillBatchIdeas($event)"
+></app-ideas-modal>

@@ -302,4 +302,9 @@ export const PT_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     emptyGeminiResponse: 'Resposta vazia do Gemini ao gerar metadados',
     emptyOpenRouterResponse: 'Resposta vazia do OpenRouter ao gerar metadados',
   },
+  ideas: {
+    generating: '[IdeasService] Gerando ideias de conteúdo científico usando provedor: {provider}',
+    emptyResponse: 'Resposta vazia do modelo ao gerar ideias',
+    invalidFormat: 'O modelo não retornou um formato JSON válido de ideias',
+  },
 };

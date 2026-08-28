@@ -292,4 +292,9 @@ export const EN_TRANSLATIONS: typeof ES_TRANSLATIONS = {
     emptyGeminiResponse: 'Empty response from Gemini when generating metadata',
     emptyOpenRouterResponse: 'Empty response from OpenRouter when generating metadata',
   },
+  ideas: {
+    generating: '[IdeasService] Generating scientific content ideas using provider: {provider}',
+    emptyResponse: 'Empty response from model when generating ideas',
+    invalidFormat: 'The model did not return a valid JSON format of ideas',
+  },
 };

@@ -3,6 +3,7 @@ import multer from 'multer';
 
 import { ExtensionController } from './controllers/extension.controller';
 import { FlowBridgeController } from './controllers/flow-bridge.controller';
+import { IdeasController } from './controllers/ideas.controller';
 import { JobController } from './controllers/job.controller';
 import { LicenseController } from './controllers/license.controller';
 import { MediaController } from './controllers/media.controller';
@@ -58,6 +59,7 @@ router.get('/bgm', MediaController.listBgm);
 router.post('/bgm/preview', MediaController.previewBgm);
 router.post('/tts/preview', MediaController.previewTts);
 router.get('/broll/search', MediaController.searchBroll);
+router.post('/ideas/generate', IdeasController.generateIdeas);
 
 // ──────────────────────────────────────────────
 // YOUTUBE INTEGRATION & PUBLISHING

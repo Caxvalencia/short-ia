@@ -89,6 +89,31 @@
   }
 }
 
+.topic-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+
+  .field-label-icon {
+    margin: 0;
+  }
+}
+
+.btn-open-ideas {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(168, 85, 247, 0.25);
+  }
+}
+
 .topic-textarea {
   width: 100%;
   min-height: 80px;
@@ -102,10 +127,18 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 
   .field-label-icon {
     margin: 0;
   }
+}
+
+.batch-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .batch-counter-badge {

@@ -289,4 +289,36 @@ export class JobService {
 
     return false;
   }
+
+  // ── Ideas ───────────────────────────────────────────────────────────
+  cachedIdeas = signal<any[]>([]);
+  cachedIdeasNiche = signal<string>('');
+  cachedIdeasCount = signal<number>(5);
+
+  generateIdeas(payload: {
+    topic?: string;
+    count?: number;
+    language?: string;
+    llm_provider?: string;
+    llm_model?: string;
+    openrouter_model?: string;
+  }): Observable<{ success: boolean; ideas: any[] }> {
+    return this.http
+      .post<{ success: boolean; ideas: any[] }>(`${this.apiUrl}/ideas/generate`, payload)
+      .pipe(
+        tap((res) => {
+          if (res.success && Array.isArray(res.ideas)) {
+            this.cachedIdeas.set(res.ideas);
+
+            if (payload.topic !== undefined) {
+              this.cachedIdeasNiche.set(payload.topic);
+            }
+
+            if (payload.count !== undefined) {
+              this.cachedIdeasCount.set(payload.count);
+            }
+          }
+        }),
+      );
+  }
 }

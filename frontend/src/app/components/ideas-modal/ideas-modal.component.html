@@ -1,0 +1,249 @@
+@if (isOpen) {
+  <div class="modal-overlay" (click)="onClose()">
+    <div class="modal-card card ideas-modal-card" (click)="$event.stopPropagation()">
+      <!-- Modal Header -->
+      <div class="ideas-modal-header">
+        <div class="header-titles">
+          <div class="header-badges-row">
+            <div class="header-badge">
+              <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+              {{ i18n.t('createJob.aiPowered') }}
+            </div>
+
+            <div class="model-badge">
+              <span class="pulse-dot"></span>
+
+              {{
+                i18n.t('ideasModal.usingModel', {
+                  provider: (llmProvider || 'gemini').toUpperCase(),
+                  model: llmModel || openrouterModel || 'Default',
+                })
+              }}
+            </div>
+          </div>
+
+          <h2 class="header-title">
+            <lucide-icon [img]="LightbulbIcon" size="22" class="title-icon"></lucide-icon>
+            {{ i18n.t('ideasModal.title') }}
+          </h2>
+
+          <p class="header-subtitle">{{ i18n.t('ideasModal.subtitle') }}</p>
+        </div>
+
+        <button type="button" class="btn-close-modal" (click)="onClose()" aria-label="Cerrar modal">
+          <lucide-icon [img]="XIcon" size="18"></lucide-icon>
+        </button>
+      </div>
+
+      <!-- Controls Form Bar -->
+      <div class="ideas-controls-bar">
+        <div class="control-field niche-field">
+          <label class="control-label" for="niche-input">
+            <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+            {{ i18n.t('ideasModal.nicheLabel') }}
+          </label>
+
+          <div
+            class="niche-input-wrapper tooltip-bottom"
+            [attr.data-tooltip]="i18n.t('ideasModal.nichePlaceholder')"
+          >
+            <input
+              id="niche-input"
+              type="text"
+              class="form-input niche-input"
+              [placeholder]="i18n.t('ideasModal.nichePlaceholder')"
+              [(ngModel)]="nicheInput"
+              (keyup.enter)="generateIdeas()"
+              [disabled]="loading()"
+            />
+          </div>
+        </div>
+
+        <div class="control-field count-field">
+          <label class="control-label">
+            <lucide-icon [img]="LayersIcon" size="14"></lucide-icon>
+            {{ i18n.t('ideasModal.countLabel') }}
+          </label>
+
+          <div class="count-pill-group">
+            @for (c of countOptions; track c) {
+              <button
+                type="button"
+                class="count-pill"
+                [class.active]="countInput === c"
+                (click)="countInput = c"
+                [disabled]="loading()"
+              >
+                {{ c }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="control-action">
+          <button
+            type="button"
+            class="btn btn-primary generate-ideas-btn"
+            (click)="generateIdeas()"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <lucide-icon [img]="LoaderIcon" size="16" class="spin"></lucide-icon>
+              <span>{{ i18n.t('ideasModal.generatingBtn') }}</span>
+            } @else {
+              <lucide-icon [img]="SparklesIcon" size="16"></lucide-icon>
+              <span>{{ i18n.t('ideasModal.generateBtn') }}</span>
+            }
+          </button>
+        </div>
+      </div>
+
+      @if (ideas.length > 0 && creationMode === 'batch') {
+        <div class="ideas-batch-actions-bar">
+          <button type="button" class="btn btn-secondary fill-batch-btn" (click)="onFillBatch()">
+            <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
+
+            {{ i18n.t('ideasModal.fillBatchBtn') }}
+          </button>
+        </div>
+      }
+
+      <!-- Ideas Results List -->
+      <div class="ideas-body-scroll">
+        @if (loading()) {
+          <div class="ideas-loading-container">
+            <div class="loading-pulse-ring">
+              <lucide-icon [img]="SparklesIcon" size="32" class="spin-slow"></lucide-icon>
+            </div>
+
+            <h4 class="loading-title">{{ i18n.t('ideasModal.generatingBtn') }}</h4>
+
+            <p class="loading-desc">
+              {{ i18n.t('ideasModal.generatingDesc') }}
+            </p>
+          </div>
+        } @else if (ideas.length > 0) {
+          <div class="ideas-grid">
+            @for (idea of ideas; track idea.id) {
+              <div class="idea-card">
+                <!-- Card Header -->
+                <div class="idea-header">
+                  <div class="idea-badges">
+                    <span class="idea-number">#{{ idea.id }}</span>
+
+                    <span class="idea-topic-badge" [title]="idea.tema_cientifico">
+                      {{ idea.tema_cientifico }}
+                    </span>
+                  </div>
+
+                  <div class="idea-quick-actions">
+                    <button
+                      type="button"
+                      (click)="onSelectIdea(idea)"
+                      [attr.data-tooltip]="
+                        creationMode === 'single'
+                          ? i18n.t('ideasModal.useIdeaBtn')
+                          : i18n.t('ideasModal.useInBatchBtn')
+                      "
+                      class="btn-quick-load tooltip-bottom-left"
+                    >
+                      <lucide-icon
+                        [img]="creationMode === 'single' ? SparklesIcon : PlusIcon"
+                        size="13"
+                      ></lucide-icon>
+
+                      <span>{{
+                        creationMode === 'single'
+                          ? i18n.t('ideasModal.quickLoadSingle')
+                          : i18n.t('ideasModal.quickLoadBatch')
+                      }}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-icon-action tooltip-bottom-left"
+                      (click)="copyIdea(idea, $event)"
+                      [attr.data-tooltip]="i18n.t('ideasModal.copyBtn')"
+                    >
+                      @if (copiedIdeaId() === idea.id) {
+                        <lucide-icon [img]="CheckIcon" size="14" class="text-success"></lucide-icon>
+                      } @else {
+                        <lucide-icon [img]="CopyIcon" size="14"></lucide-icon>
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Suggested Title (en una sola línea con ellipsis) -->
+                <h3 class="idea-title" [title]="idea.titulo_sugerido">
+                  {{ idea.titulo_sugerido }}
+                </h3>
+
+                <!-- Hook (0-3s) -->
+                <div class="idea-section hook-section">
+                  <div class="section-label">
+                    <lucide-icon [img]="MicIcon" size="13"></lucide-icon>
+                    {{ i18n.t('ideasModal.hookLabel') }}
+                  </div>
+                  <div class="hook-text">"{{ idea.gancho_0_3s }}"</div>
+                </div>
+
+                <!-- Explanation -->
+                <div class="idea-section explanation-section">
+                  <div class="section-label">
+                    <lucide-icon [img]="LightbulbIcon" size="13"></lucide-icon>
+                    {{ i18n.t('ideasModal.explanationLabel') }}
+                  </div>
+                  <p class="explanation-text">{{ idea.explicacion_narrada }}</p>
+                </div>
+
+                <!-- Visual Support -->
+                <div class="idea-section visual-section">
+                  <div class="section-label">
+                    <lucide-icon [img]="ClapperboardIcon" size="13"></lucide-icon>
+                    {{ i18n.t('ideasModal.visualLabel') }}
+                  </div>
+                  <p class="visual-text">{{ idea.apoyo_visual_sugerido }}</p>
+                </div>
+
+                <!-- CTA -->
+                @if (idea.cierre_o_cta) {
+                  <div class="idea-section cta-section">
+                    <div class="section-label">💬 {{ i18n.t('ideasModal.ctaLabel') }}</div>
+                    <p class="cta-text">{{ idea.cierre_o_cta }}</p>
+                  </div>
+                }
+
+                <!-- Card Footer / Action Button -->
+                <div class="idea-footer">
+                  <button type="button" class="btn btn-use-idea" (click)="onSelectIdea(idea)">
+                    @if (creationMode === 'single') {
+                      <lucide-icon [img]="SparklesIcon" size="15"></lucide-icon>
+                      {{ i18n.t('ideasModal.useIdeaBtn') }}
+                    } @else {
+                      <lucide-icon [img]="PlusIcon" size="15"></lucide-icon>
+                      {{ i18n.t('ideasModal.useInBatchBtn') }}
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- Empty State -->
+          <div class="ideas-empty-state">
+            <div class="empty-icon-wrap">
+              <lucide-icon [img]="LightbulbIcon" size="44"></lucide-icon>
+            </div>
+
+            <h3 class="empty-title">{{ i18n.t('ideasModal.emptyTitle') }}</h3>
+
+            <p class="empty-desc">
+              {{ i18n.t('ideasModal.emptyDesc', { btn: i18n.t('ideasModal.generateBtn') }) }}
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -40,6 +40,7 @@ import {
   Plus,
   Rocket,
   Settings,
+  Sparkles,
   Square,
   Trash2,
   Type,
@@ -81,6 +82,7 @@ import { ToastService } from '../../services/toast.service';
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
+import { IdeasModalComponent, VideoIdea } from '../ideas-modal/ideas-modal.component';
 import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
 
 @Component({
@@ -92,6 +94,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
     LucideAngularModule,
     ConfigHelpModalComponent,
     SubtitlePreviewComponent,
+    IdeasModalComponent,
   ],
   templateUrl: './create-job.component.html',
   styleUrl: './create-job.component.scss',
@@ -133,6 +136,9 @@ export class CreateJobComponent implements OnInit {
   MusicIcon = Music;
   ChevronDownIcon = ChevronDown;
   ChevronUpIcon = ChevronUp;
+  SparklesIcon = Sparkles;
+
+  showIdeasModal = signal(false);
 
   loadingBgmPreview = signal(false);
   isPlayingBgm = signal(false);
@@ -598,6 +604,103 @@ export class CreateJobComponent implements OnInit {
 
   getActiveBatchBlocksCount(): number {
     return this.batchTopicBlocks.filter((t) => t.trim() !== '').length;
+  }
+
+  get activeLlmModel(): string {
+    switch (this.llmProvider) {
+      case Provider.OPENAI:
+        return this.openaiModel;
+      case Provider.OPENROUTER:
+        return this.openrouterModel;
+      case Provider.GEMINI:
+      default:
+        return this.geminiModel;
+    }
+  }
+
+  openIdeasModal() {
+    this.showIdeasModal.set(true);
+  }
+
+  closeIdeasModal() {
+    this.showIdeasModal.set(false);
+  }
+
+  formatIdeaFullText(idea: VideoIdea): string {
+    const parts: string[] = [];
+
+    if (idea.tema_cientifico) {
+      parts.push(`${idea.tema_cientifico}`);
+    }
+
+    if (idea.titulo_sugerido) {
+      parts.push(`${idea.titulo_sugerido}`);
+    }
+
+    if (idea.gancho_0_3s) {
+      parts.push(`Gancho (0-3s):\n${idea.gancho_0_3s}`);
+    }
+
+    if (idea.explicacion_narrada) {
+      parts.push(`Explicación:\n${idea.explicacion_narrada}`);
+    }
+
+    if (idea.apoyo_visual_sugerido) {
+      parts.push(`B-Roll Sugerido:\n${idea.apoyo_visual_sugerido}`);
+    }
+
+    if (idea.cierre_o_cta) {
+      parts.push(`Cierre / CTA:\n${idea.cierre_o_cta}`);
+    }
+
+    return parts.join('\n\n');
+  }
+
+  onSelectIdea(idea: VideoIdea) {
+    const fullText = this.formatIdeaFullText(idea);
+
+    if (this.creationMode === 'single') {
+      this.topic = fullText;
+    } else {
+      const summaryText = idea.titulo_sugerido
+        ? `${idea.titulo_sugerido} — ${idea.tema_cientifico}`
+        : idea.tema_cientifico || idea.gancho_0_3s;
+
+      const firstEmptyIndex = this.batchTopicBlocks.findIndex((t) => !t.trim());
+
+      if (firstEmptyIndex !== -1) {
+        this.batchTopicBlocks[firstEmptyIndex] = summaryText;
+      } else if (this.batchTopicBlocks.length < 5) {
+        this.batchTopicBlocks.push(summaryText);
+      } else {
+        this.batchTopicBlocks[this.batchTopicBlocks.length - 1] = summaryText;
+      }
+    }
+
+    this.saveSettings();
+  }
+
+  onFillBatchIdeas(ideas: VideoIdea[]) {
+    if (!ideas || ideas.length === 0) return;
+
+    const newBlocks: string[] = [];
+
+    for (let i = 0; i < Math.min(ideas.length, 5); i++) {
+      const idea = ideas[i];
+
+      const formatted = idea.titulo_sugerido
+        ? `${idea.titulo_sugerido} — ${idea.tema_cientifico}`
+        : idea.tema_cientifico || idea.gancho_0_3s;
+
+      newBlocks.push(formatted);
+    }
+
+    while (newBlocks.length < 2) {
+      newBlocks.push('');
+    }
+
+    this.batchTopicBlocks = newBlocks;
+    this.saveSettings();
   }
 
   get canSubmit(): boolean {
