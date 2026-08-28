@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { AppLanguage } from '../shared/app-constants';
-import { resolveTranslation } from '../shared/helpers';
+import { resolveTranslation } from '../shared/helpers/i18n.helper';
 import { getUserCatalogsDir } from '../utils/paths';
 import { configService } from './config.service';
 
