@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('bootstrapAPI', {
   launchApp: () => ipcRenderer.invoke('bootstrap:launch-app'),
   startDownload: () => ipcRenderer.invoke('bootstrap:start-download'),
   openExternal: (url: string) => ipcRenderer.invoke('desktop:open-external', url),
+  copyToClipboard: (text: string) => ipcRenderer.invoke('desktop:copy-to-clipboard', text),
   onProgress: (callback: (data: any) => void) => {
     const subscription = (_event: any, value: any) => callback(value);
     ipcRenderer.on('bootstrap:progress', subscription);
@@ -39,4 +40,11 @@ contextBridge.exposeInMainWorld('bootstrapAPI', {
 
     return () => ipcRenderer.removeListener('bootstrap:log', subscription);
   },
+});
+
+contextBridge.exposeInMainWorld('env', {
+  NODE_ENV: process.env['NODE_ENV'] || 'production',
+  PORT: process.env['PORT'] || '3030',
+  UPDATE_SERVER_URL: process.env['UPDATE_SERVER_URL'] || '',
+  RESOURCES_DOWNLOAD_URL: process.env['RESOURCES_DOWNLOAD_URL'] || '',
 });

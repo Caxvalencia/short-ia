@@ -23,7 +23,14 @@
     "!logs/**/*",
     "!output/**/*",
     "package.json",
-    "src/electron/splash.html"
+    "src/electron/splash.html",
+    ".env"
+  ],
+  "extraResources": [
+    {
+      "from": ".env",
+      "to": ".env"
+    }
   ],
   "extraMetadata": {
     "main": "dist/electron/main.js"

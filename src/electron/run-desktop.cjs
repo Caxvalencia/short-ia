@@ -4,6 +4,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const projectRoot = path.resolve(__dirname, '../..');
+try {
+  require('dotenv').config({ path: path.join(projectRoot, '.env'), override: true });
+} catch {}
 
 // 1. Asegurar compilación de backend, electron main, preload y splash.html
 try {

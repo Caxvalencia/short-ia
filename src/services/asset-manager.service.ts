@@ -1,6 +1,9 @@
+import { ConfigKey } from '@short-ia/shared';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
+import { settingsRepository } from '../db/repository';
+import { decryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
 import {
   getTempDir,
@@ -12,7 +15,10 @@ import {
 import { DownloadProgress } from './binary-manager.service';
 
 export const DEFAULT_RESOURCES_VERSION = '1.0.0';
-export const DEFAULT_RESOURCES_DOWNLOAD_URL = process.env['RESOURCES_DOWNLOAD_URL'];
+
+export const getResourcesDownloadUrl = (): string =>
+  process.env['RESOURCES_DOWNLOAD_URL'] ||
+  'https://releases.experimentarium.dev/api/updates/short-ia/resources-pack.zip';
 
 export class AssetManagerService {
   /**
@@ -177,7 +183,7 @@ export class AssetManagerService {
   public static async downloadAndInstallAssets(
     onProgress?: (progress: DownloadProgress) => void,
   ): Promise<boolean> {
-    const downloadUrl = DEFAULT_RESOURCES_DOWNLOAD_URL;
+    const downloadUrl = getResourcesDownloadUrl();
     const tempZipPath = path.join(getTempDir(), `resources-pack-${Date.now()}.zip`);
     const targetDir = getUserResourcesDir();
 
@@ -193,12 +199,30 @@ export class AssetManagerService {
       });
     }
 
+    let licenseKey = '';
+    try {
+      const rawKey = settingsRepository.getSetting(ConfigKey.GUMROAD_LICENSE_KEY);
+
+      if (rawKey?.value) {
+        licenseKey = decryptText(rawKey.value);
+      }
+    } catch {
+      // Ignore
+    }
+
+    const headers: Record<string, string> = {};
+    if (licenseKey) {
+      headers['x-license-key'] = licenseKey;
+    }
+
     try {
       const response = await axios({
         method: 'GET',
         url: downloadUrl,
+        headers,
         responseType: 'stream',
         timeout: 30000,
+        validateStatus: (status) => status >= 200 && status < 300,
       });
 
       const totalBytes = parseInt(String(response.headers['content-length'] ?? '0'), 10);
@@ -293,26 +317,62 @@ export class AssetManagerService {
       const errMsg = error instanceof Error ? error.message : String(error);
       logger.error(`[AssetManager] Error downloading resources package: ${errMsg}`);
 
-      // Try fallback from local public/audio/voices
-      const publicVoicesDir = path.resolve(__dirname, '../../public/audio/voices');
-      if (fs.existsSync(publicVoicesDir)) {
-        logger.info('[AssetManager] Applying fallback from local bundled resources...');
-        this.copyBundledAssetsToUserData(publicVoicesDir);
+      // Try fallback from local dist/resources-pack.zip candidates
+      const localZipCandidates = [
+        path.resolve(process.cwd(), 'dist/resources-pack.zip'),
+        path.resolve(__dirname, '../../dist/resources-pack.zip'),
+        path.resolve(__dirname, '../../../dist/resources-pack.zip'),
+      ];
 
-        return true;
+      for (const localZip of localZipCandidates) {
+        if (fs.existsSync(localZip)) {
+          logger.info(`[AssetManager] Applying fallback from local archive: ${localZip}`);
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          const AdmZip = require('adm-zip');
+          const zip = new AdmZip(localZip);
+          zip.extractAllTo(targetDir, true);
+          fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
+
+          if (onProgress) {
+            onProgress({
+              percent: 100,
+              downloadedBytes: 0,
+              totalBytes: 0,
+              speed: '',
+              status: 'Local resources extracted successfully.',
+            });
+          }
+
+          return true;
+        }
       }
 
-      // Try fallback from dist/resources-pack.zip
-      const localZip = path.resolve(process.cwd(), 'dist/resources-pack.zip');
-      if (fs.existsSync(localZip)) {
-        logger.info('[AssetManager] Applying fallback from local dist/resources-pack.zip...');
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const AdmZip = require('adm-zip');
-        const zip = new AdmZip(localZip);
-        zip.extractAllTo(targetDir, true);
-        fs.writeFileSync(this.getAssetsVersionPath(), DEFAULT_RESOURCES_VERSION, 'utf-8');
+      // Try fallback from local bundled public/audio/voices
+      const publicVoicesCandidates = [
+        path.resolve(process.cwd(), 'public/audio/voices'),
+        path.resolve(__dirname, '../../public/audio/voices'),
+        path.resolve(__dirname, '../../../public/audio/voices'),
+      ];
 
-        return true;
+      for (const publicVoicesDir of publicVoicesCandidates) {
+        if (fs.existsSync(publicVoicesDir)) {
+          logger.info(
+            `[AssetManager] Applying fallback from local bundled resources: ${publicVoicesDir}`,
+          );
+          this.copyBundledAssetsToUserData(publicVoicesDir);
+
+          if (onProgress) {
+            onProgress({
+              percent: 100,
+              downloadedBytes: 0,
+              totalBytes: 0,
+              speed: '',
+              status: 'Local resources synchronized successfully.',
+            });
+          }
+
+          return true;
+        }
       }
 
       throw error;

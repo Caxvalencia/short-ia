@@ -1,3 +1,4 @@
+import dotenv from 'dotenv';
 import {
   app,
   BrowserWindow,
@@ -10,6 +11,7 @@ import {
   shell,
   systemPreferences,
 } from 'electron';
+import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
 import { AssetManagerService } from '../services/asset-manager.service';
@@ -17,6 +19,61 @@ import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
 import { UpdaterService } from './updater.service';
+
+// Cargar variables de entorno .env con soporte para app empaquetada y desarrollo
+function loadEnvironment(): void {
+  const candidates = [
+    // 1. Directorio de recursos de la app empaquetada (process.resourcesPath/.env)
+    process.resourcesPath ? path.join(process.resourcesPath, '.env') : null,
+    // 2. Directorio userData del usuario (~/Library/Application Support/.../.env o AppData)
+    (() => {
+      try {
+        return path.join(app.getPath('userData'), '.env');
+      } catch {
+        return null;
+      }
+    })(),
+    // 3. Raíz de la app empaquetada o compilada
+    (() => {
+      try {
+        return path.join(app.getAppPath(), '.env');
+      } catch {
+        return null;
+      }
+    })(),
+    // 4. Raíz del proyecto en desarrollo (process.cwd())
+    path.resolve(process.cwd(), '.env'),
+    // 5. Relativo al directorio actual (__dirname)
+    path.resolve(__dirname, '../../.env'),
+    path.resolve(__dirname, '../.env'),
+  ].filter((p): p is string => Boolean(p));
+
+  let loaded = false;
+
+  for (const envPath of candidates) {
+    try {
+      if (fs.existsSync(envPath)) {
+        const result = dotenv.config({ path: envPath, override: true });
+
+        if (!result.error) {
+          console.log(`[Electron] Variables de entorno cargadas con éxito desde: ${envPath}`);
+          loaded = true;
+          break;
+        }
+      }
+    } catch {
+      // Continuar al siguiente candidato
+    }
+  }
+
+  if (!loaded) {
+    console.log(
+      '[Electron] No se encontró archivo .env físico, usando variables del sistema y fallbacks por defecto.',
+    );
+  }
+}
+
+loadEnvironment();
 
 // ── IPC Handler para portapapeles nativo ──
 ipcMain.handle('desktop:copy-to-clipboard', (_event: unknown, text: string) => {
