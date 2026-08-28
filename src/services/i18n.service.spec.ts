@@ -32,12 +32,31 @@ describe('BackendI18nService', () => {
     expect(text).toContain('Neurociencia');
   });
 
-  it('resolves gemini generating script text', () => {
-    const text = i18nBackend.t('gemini.generatingScript', {
-      topic: 'Física',
-      model: 'gemini-2.5-flash',
-    });
-    expect(text).not.toBe('gemini.generatingScript');
-    expect(text).toContain('Física');
+  it('resolves pipeline step4Consolidating translation', () => {
+    configService.updateConfig({ APP_LANGUAGE: AppLanguage.ENGLISH });
+    i18nBackend.clearCache();
+    expect(i18nBackend.t('pipeline.step4Consolidating')).toContain(
+      'Consolidating global video subtitles',
+    );
+
+    configService.updateConfig({ APP_LANGUAGE: AppLanguage.SPANISH });
+    i18nBackend.clearCache();
+    expect(i18nBackend.t('pipeline.step4Consolidating')).toContain(
+      'Consolidando subtítulos globales del video',
+    );
+  });
+
+  it('resolves webSearch completed log translation in the active language', () => {
+    configService.updateConfig({ APP_LANGUAGE: AppLanguage.ENGLISH });
+    i18nBackend.clearCache();
+    expect(i18nBackend.t('webSearch.completed', { length: 3813 })).toContain(
+      'Google research completed (3813 characters gathered).',
+    );
+
+    configService.updateConfig({ APP_LANGUAGE: AppLanguage.SPANISH });
+    i18nBackend.clearCache();
+    expect(i18nBackend.t('webSearch.completed', { length: 3813 })).toContain(
+      'Investigación en Google completada (3813 caracteres recopilados).',
+    );
   });
 });

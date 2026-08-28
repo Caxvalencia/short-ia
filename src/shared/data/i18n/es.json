@@ -927,6 +927,7 @@
     "step4MissingAudio": "Faltan datos de audio para la escena {sceneId}. Por favor verifica el paso 2.",
     "step4SubtitlesExist": "[Escena {sceneId}] Subtítulos ya existen en {path}. Saltando transcripción.",
     "step4SubtitlesOutdated": "[Escena {sceneId}] Los subtítulos anteriores contenían etiquetas entre corchetes desactualizadas. Regenerando subtítulos limpios...",
+    "step4Consolidating": "Consolidando subtítulos globales del video (SRT y ASS)...",
     "step4ConsolidatedSrt": "Archivo SRT consolidado guardado en: {path}",
     "step4ConsolidatedAss": "Archivo ASS consolidado guardado en: {path}",
     "step5MissingBroll": "Falta el archivo de B-Roll en la escena {sceneId}. Por favor verifica el paso 3.",
@@ -941,7 +942,11 @@
     "skipCleanup": "Omitiendo la limpieza de archivos temporales (CLEANUP_ON_COMPLETE=false) para permitir edición futura."
   },
   "webSearch": {
+    "noApiKey": "[Búsqueda Web] ⚠️ GEMINI_API_KEY no configurada. Omitiendo investigación en Google.",
     "searching": "[Búsqueda Web] 🌐 Fase 1: Investigando en Google sobre el tema: \"{topic}\"...",
+    "completed": "[Búsqueda Web] ✅ Investigación en Google completada ({length} caracteres recopilados).",
+    "emptyResponse": "[Búsqueda Web] ⚠️ La búsqueda en Google no arrojó texto de respuesta.",
+    "error": "[Búsqueda Web] ❌ Error durante la investigación en Google: {error}",
     "resultsFound": "[Búsqueda Web] ✓ {count} fuentes encontradas. Contexto enriquecido para el guión.",
     "fallback": "[Búsqueda Web] Sin resultados suficientes en búsqueda web. Procediendo con conocimiento base del LLM."
   },

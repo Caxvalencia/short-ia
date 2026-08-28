@@ -11,9 +11,7 @@ export async function performWebResearch(topic: string, jobId?: string): Promise
   const apiKey = configService.getConfig().GEMINI_API_KEY;
 
   if (!apiKey) {
-    logger.warn(
-      '[Búsqueda Web] ⚠️ GEMINI_API_KEY no configurada. Omitiendo investigación en Google.',
-    );
+    logger.warn(i18nBackend.t('webSearch.noApiKey'));
 
     return '';
   }
@@ -40,16 +38,14 @@ export async function performWebResearch(topic: string, jobId?: string): Promise
     const factsContext = researchResult.response.text() || '';
 
     if (factsContext) {
-      log.info(
-        `[Búsqueda Web] ✅ Investigación en Google completada (${factsContext.length} caracteres recopilados).`,
-      );
+      log.info(i18nBackend.t('webSearch.completed', { length: factsContext.length }));
     } else {
-      log.warn(`[Búsqueda Web] ⚠️ La búsqueda en Google no arrojó texto de respuesta.`);
+      log.warn(i18nBackend.t('webSearch.emptyResponse'));
     }
 
     return factsContext;
-  } catch (error) {
-    log.error(`[Búsqueda Web] ❌ Error durante la investigación en Google: ${error}`);
+  } catch (error: any) {
+    log.error(i18nBackend.t('webSearch.error', { error: error?.message || error }));
 
     return '';
   }

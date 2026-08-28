@@ -927,6 +927,7 @@
     "step4MissingAudio": "Dados de áudio ausentes para a cena {sceneId}. Por favor, verifique a etapa 2.",
     "step4SubtitlesExist": "[Cena {sceneId}] Legendas já existem em {path}. Ignorando transcrição.",
     "step4SubtitlesOutdated": "[Cena {sceneId}] Legendas anteriores continham tags entre colchetes desatualizadas. Regenerando legendas limpas...",
+    "step4Consolidating": "Consolidando legendas globais do vídeo (SRT e ASS)...",
     "step4ConsolidatedSrt": "Arquivo SRT consolidado salvo em: {path}",
     "step4ConsolidatedAss": "Arquivo ASS consolidado salvo em: {path}",
     "step5MissingBroll": "Arquivo B-Roll ausente para a cena {sceneId}. Por favor, verifique a etapa 3.",
@@ -941,7 +942,11 @@
     "skipCleanup": "Ignorando a limpeza de arquivos temporários (CLEANUP_ON_COMPLETE=false) para permitir edição futura."
   },
   "webSearch": {
+    "noApiKey": "[Pesquisa Web] ⚠️ GEMINI_API_KEY não configurada. Ignorando pesquisa no Google.",
     "searching": "[Pesquisa Web] 🌐 Fase 1: Pesquisando no Google sobre o tema: \"{topic}\"...",
+    "completed": "[Pesquisa Web] ✅ Pesquisa no Google concluída ({length} caracteres coletados).",
+    "emptyResponse": "[Pesquisa Web] ⚠️ A pesquisa no Google não retornou texto de resposta.",
+    "error": "[Pesquisa Web] ❌ Erro durante a pesquisa no Google: {error}",
     "resultsFound": "[Pesquisa Web] ✓ {count} fontes encontradas. Contexto enriquecido para o roteiro.",
     "fallback": "[Pesquisa Web] Resultados insuficientes da pesquisa web. Prosseguindo com conhecimento base do LLM."
   },

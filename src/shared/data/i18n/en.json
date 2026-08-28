@@ -927,6 +927,7 @@
     "step4MissingAudio": "Audio data missing for scene {sceneId}. Please check step 2.",
     "step4SubtitlesExist": "[Scene {sceneId}] Subtitles already exist at {path}. Skipping transcription.",
     "step4SubtitlesOutdated": "[Scene {sceneId}] Previous subtitles contained outdated bracket tags. Regenerating clean subtitles...",
+    "step4Consolidating": "Consolidating global video subtitles (SRT and ASS)...",
     "step4ConsolidatedSrt": "Consolidated SRT file saved at: {path}",
     "step4ConsolidatedAss": "Consolidated ASS file saved at: {path}",
     "step5MissingBroll": "B-Roll file missing for scene {sceneId}. Please check step 3.",
@@ -941,7 +942,11 @@
     "skipCleanup": "Skipping temporary file cleanup (CLEANUP_ON_COMPLETE=false) to allow future editing."
   },
   "webSearch": {
+    "noApiKey": "[Web Search] ⚠️ GEMINI_API_KEY is not configured. Skipping Google research.",
     "searching": "[Web Search] 🌐 Phase 1: Researching on Google for topic: \"{topic}\"...",
+    "completed": "[Web Search] ✅ Google research completed ({length} characters gathered).",
+    "emptyResponse": "[Web Search] ⚠️ Google search did not return response text.",
+    "error": "[Web Search] ❌ Error during Google research: {error}",
     "resultsFound": "[Web Search] ✓ {count} sources found. Context enriched for script.",
     "fallback": "[Web Search] Insufficient results from web search. Proceeding with base LLM knowledge."
   },
