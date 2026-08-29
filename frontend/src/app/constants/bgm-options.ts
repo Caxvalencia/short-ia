@@ -3,6 +3,7 @@ import { I18nService } from '../services/i18n.service';
 import { SelectOption } from './common.options';
 
 export const BGM_MODE_OPTIONS: SelectOption[] = [
+  { key: 'jamendo', label: 'createJob.bgmJamendo' },
   { key: 'freesound', label: 'createJob.bgmFreesound' },
   { key: 'tone', label: 'createJob.bgmAutoTone' },
   { key: 'none', label: 'createJob.bgmNone' },

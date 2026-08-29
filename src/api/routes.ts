@@ -56,6 +56,8 @@ router.get('/output/:id/stream', MediaController.streamOutput);
 router.get('/output/:id/stream/clean', MediaController.streamCleanOutput);
 router.get('/providers', MediaController.getProviders);
 router.get('/bgm', MediaController.listBgm);
+router.get('/bgm/search', MediaController.searchBgm);
+router.get('/bgm/stream', MediaController.streamBgm);
 router.post('/bgm/preview', MediaController.previewBgm);
 router.post('/tts/preview', MediaController.previewTts);
 router.get('/broll/search', MediaController.searchBroll);

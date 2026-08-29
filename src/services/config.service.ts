@@ -35,6 +35,7 @@ export interface AppConfig {
   PIXABAY_API_KEY?: string;
   UNSPLASH_API_KEY?: string;
   FREESOUND_API_KEY?: string;
+  JAMENDO_CLIENT_ID?: string;
 
   // Proveedores Activos
   LLM_PROVIDER: string;
@@ -150,6 +151,7 @@ class ConfigService {
       PIXABAY_API_KEY: this.get(ConfigKey.PIXABAY_API_KEY),
       UNSPLASH_API_KEY: this.get(ConfigKey.UNSPLASH_API_KEY),
       FREESOUND_API_KEY: this.get(ConfigKey.FREESOUND_API_KEY),
+      JAMENDO_CLIENT_ID: this.get(ConfigKey.JAMENDO_CLIENT_ID),
 
       LLM_PROVIDER: this.get(ConfigKey.LLM_PROVIDER, DEFAULT_LLM_PROVIDER),
       TTS_PROVIDER: this.get(ConfigKey.TTS_PROVIDER, DEFAULT_TTS_PROVIDER),
@@ -243,6 +245,7 @@ class ConfigService {
       PIXABAY_API_KEY: maskedKey(config.PIXABAY_API_KEY),
       UNSPLASH_API_KEY: maskedKey(config.UNSPLASH_API_KEY),
       FREESOUND_API_KEY: maskedKey(config.FREESOUND_API_KEY),
+      JAMENDO_CLIENT_ID: maskedKey(config.JAMENDO_CLIENT_ID),
       YOUTUBE_CLIENT_SECRET: maskedKey(config.YOUTUBE_CLIENT_SECRET),
     };
   }

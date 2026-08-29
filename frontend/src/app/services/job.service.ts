@@ -174,6 +174,33 @@ export class JobService {
     return this.http.get<{ tracks: any[] }>(`${this.apiUrl}/bgm`);
   }
 
+  searchBgm(
+    query?: string,
+    provider?: string,
+    limit?: number,
+    page?: number,
+  ): Observable<{ total: number; results: any[]; providers: string[] }> {
+    const params: any = {};
+
+    if (query) params.query = query;
+    if (provider) params.provider = provider;
+    if (limit) params.limit = limit;
+    if (page) params.page = page;
+
+    return this.http.get<{ total: number; results: any[]; providers: string[] }>(
+      `${this.apiUrl}/bgm/search`,
+      { params },
+    );
+  }
+
+  getBgmStreamUrl(urlOrTrack: string): string {
+    if (urlOrTrack.startsWith('http://') || urlOrTrack.startsWith('https://')) {
+      return `${this.apiUrl}/bgm/stream?url=${encodeURIComponent(urlOrTrack)}`;
+    }
+
+    return `${this.apiUrl}/bgm/stream?track=${encodeURIComponent(urlOrTrack)}`;
+  }
+
   previewBgm(mode: string, track?: string, tone?: string): Observable<Blob> {
     return this.http.post(
       `${this.apiUrl}/bgm/preview`,

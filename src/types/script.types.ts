@@ -107,7 +107,7 @@ export interface VideoPresetOptions {
   clip_duration_seconds?: number;
 }
 
-export type BgmMode = 'none' | 'random' | 'tone' | 'specific' | 'freesound';
+export type BgmMode = 'none' | 'random' | 'tone' | 'specific' | 'freesound' | 'jamendo';
 
 export interface BgmOptions {
   mode?: BgmMode;

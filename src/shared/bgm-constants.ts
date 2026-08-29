@@ -4,6 +4,7 @@ export interface BgmModeOption {
 }
 
 export const BGM_MODES: BgmModeOption[] = [
+  { value: 'jamendo', label: 'Jamendo Music (Música libre de derechos)' },
   { value: 'freesound', label: 'Freesound (Descarga dinámica IA)' },
   { value: 'tone', label: 'Según tono automático' },
   { value: 'none', label: 'Sin música' },

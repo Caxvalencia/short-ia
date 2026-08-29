@@ -39,6 +39,7 @@ import {
   Play,
   Plus,
   Rocket,
+  Search,
   Settings,
   Sparkles,
   Square,
@@ -81,6 +82,7 @@ import { ToastService } from '../../services/toast.service';
 
 const STORAGE_KEY = 'short_ia_create_job_settings';
 
+import { BgmModalComponent, BgmModalResult } from '../bgm-modal/bgm-modal.component';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
 import { IdeasModalComponent, VideoIdea } from '../ideas-modal/ideas-modal.component';
 import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.component';
@@ -95,6 +97,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
     ConfigHelpModalComponent,
     SubtitlePreviewComponent,
     IdeasModalComponent,
+    BgmModalComponent,
   ],
   templateUrl: './create-job.component.html',
   styleUrl: './create-job.component.scss',
@@ -137,8 +140,11 @@ export class CreateJobComponent implements OnInit {
   ChevronDownIcon = ChevronDown;
   ChevronUpIcon = ChevronUp;
   SparklesIcon = Sparkles;
+  SearchIcon = Search;
 
   showIdeasModal = signal(false);
+  showBgmModal = signal(false);
+  selectedBgmName = signal('');
 
   loadingBgmPreview = signal(false);
   isPlayingBgm = signal(false);
@@ -624,6 +630,27 @@ export class CreateJobComponent implements OnInit {
 
   closeIdeasModal() {
     this.showIdeasModal.set(false);
+  }
+
+  openBgmModal() {
+    this.showBgmModal.set(true);
+  }
+
+  closeBgmModal() {
+    this.showBgmModal.set(false);
+  }
+
+  onBgmTrackSelected(result: BgmModalResult) {
+    this.bgmMode = result.mode;
+    this.bgmTrack = result.track;
+    this.selectedBgmName.set(result.name + (result.artist ? ` - ${result.artist}` : ''));
+    this.saveSettings();
+  }
+
+  clearSelectedBgm() {
+    this.bgmTrack = '';
+    this.selectedBgmName.set('');
+    this.saveSettings();
   }
 
   formatIdeaFullText(idea: VideoIdea): string {

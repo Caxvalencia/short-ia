@@ -660,6 +660,37 @@
             />
           </div>
         </div>
+
+        <!-- Buscador de BGM Avanzado y Pista Seleccionada -->
+        <div class="bgm-search-banner">
+          <button type="button" class="btn-secondary btn-open-bgm-search" (click)="openBgmModal()">
+            <lucide-icon [img]="SearchIcon" size="14"></lucide-icon>
+            <span>{{ i18n.t('createJob.bgmSearchBtn') }}</span>
+          </button>
+
+          @if (
+            selectedBgmName() ||
+            (bgmTrack && (bgmMode === 'jamendo' || bgmTrack.startsWith('http')))
+          ) {
+            <div class="selected-bgm-pill">
+              <lucide-icon [img]="MusicIcon" size="13"></lucide-icon>
+
+              <span class="bgm-pill-text" [title]="selectedBgmName() || bgmTrack">{{
+                selectedBgmName() || bgmTrack
+              }}</span>
+
+              <button
+                type="button"
+                class="btn-clear-bgm"
+                (click)="clearSelectedBgm()"
+                [attr.data-tooltip]="i18n.t('createJob.bgmClearSelection')"
+              >
+                <lucide-icon [img]="Trash2Icon" size="12"></lucide-icon>
+              </button>
+            </div>
+          }
+        </div>
+
         <audio #bgmAudioPlayer style="display: none"></audio>
       </div>
 
@@ -842,3 +873,11 @@
   (selectIdea)="onSelectIdea($event)"
   (fillBatch)="onFillBatchIdeas($event)"
 ></app-ideas-modal>
+
+<!-- Modal de Buscador de Música y Sonidos (BGM) -->
+<app-bgm-modal
+  [isOpen]="showBgmModal()"
+  [currentTrack]="bgmTrack"
+  (close)="closeBgmModal()"
+  (trackSelected)="onBgmTrackSelected($event)"
+></app-bgm-modal>

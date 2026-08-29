@@ -9,6 +9,7 @@ import {
 } from '../shared/bgm-constants';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
+import { BgmTrackResult } from './jamendo.service';
 
 export class FreesoundService {
   private apiKey?: string;
@@ -215,6 +216,62 @@ export class FreesoundService {
       return results[0]?.previews?.['preview-hq-mp3'] ?? null;
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Busca pistas y efectos de sonido en Freesound API para el buscador interactivo.
+   */
+  async searchTracks(
+    query: string,
+    limit: number = 20,
+    page: number = 1,
+  ): Promise<BgmTrackResult[]> {
+    if (!this.apiKey) {
+      return [];
+    }
+
+    try {
+      const searchTerm = query.trim() || 'ambient background music';
+
+      const response = await axios.get('https://freesound.org/apiv2/search/text/', {
+        params: {
+          query: searchTerm,
+          filter: 'license:"Creative Commons 0" OR license:"Attribution"',
+          fields: 'id,name,username,previews,duration,license,tags,images',
+          sort: 'downloads_desc',
+          page_size: limit,
+          page,
+          token: this.apiKey,
+        },
+        timeout: 15000,
+      });
+
+      const results = response.data?.results ?? [];
+
+      return results
+        .filter(
+          (s: any) => s.previews && (s.previews['preview-hq-mp3'] || s.previews['preview-lq-mp3']),
+        )
+        .map(
+          (s: any): BgmTrackResult => ({
+            id: String(s.id),
+            name: s.name || 'Freesound Track',
+            artist_name: s.username || 'Freesound Community',
+            duration: Math.round(s.duration || 0),
+            audio_preview_url: s.previews['preview-hq-mp3'] || s.previews['preview-lq-mp3'],
+            license_ccurl: s.license || 'https://creativecommons.org/licenses/by/3.0/',
+            image: s.images?.spectral_bw || s.images?.spectral_m || '',
+            tags: Array.isArray(s.tags) ? s.tags.slice(0, 5) : [],
+            provider: 'freesound',
+          }),
+        );
+    } catch (error: any) {
+      logger.warn(
+        `[FreesoundService] Error al buscar pistas en Freesound: ${error?.message || error}`,
+      );
+
+      return [];
     }
   }
 }

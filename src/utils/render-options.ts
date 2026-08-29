@@ -127,6 +127,8 @@ export function normalizeBgmOptions(input?: BgmOptions): Required<BgmOptions> {
   };
 }
 
+import { JamendoService } from '../services/jamendo.service';
+
 export async function resolveBgmPath(
   jobId: string,
   tone: string | undefined,
@@ -137,6 +139,36 @@ export async function resolveBgmPath(
 
   if (options.mode === 'none') return null;
 
+  // 1. Caso Jamendo o URL directa de audio (ej. seleccionada desde el buscador interactivo)
+  if (options.mode === 'jamendo' || (options.filename && options.filename.startsWith('http'))) {
+    const jamendoService = new JamendoService();
+    const outputPath = path.resolve(tempDir, jobId, 'bgm_jamendo.mp3');
+
+    if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+      return outputPath;
+    }
+
+    try {
+      if (options.filename && options.filename.startsWith('http')) {
+        return await jamendoService.downloadTrack(options.filename, outputPath, jobId);
+      }
+
+      // Si es término de búsqueda de Jamendo
+      const tracks = await jamendoService.searchTracks(
+        options.filename || tone || 'instrumental',
+        5,
+      );
+
+      if (tracks.length > 0 && tracks[0].audio_preview_url) {
+        return await jamendoService.downloadTrack(tracks[0].audio_preview_url, outputPath, jobId);
+      }
+    } catch {
+      // Fallback a tono local
+      return selectBgmPath(tone, { ...options, mode: 'tone' });
+    }
+  }
+
+  // 2. Caso Freesound
   if (options.mode === 'freesound') {
     const freesoundService = new FreesoundService();
     const outputPath = path.resolve(tempDir, jobId, 'bgm_freesound.mp3');

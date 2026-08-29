@@ -218,6 +218,78 @@ export class MediaController {
   }
 
   /**
+   * GET /api/bgm/search — Buscar pistas de música y sonidos en múltiples proveedores
+   */
+  static async searchBgm(req: Request, res: Response): Promise<void> {
+    try {
+      const { query, provider, limit, page } = req.query as {
+        query?: string;
+        provider?: 'all' | 'jamendo' | 'freesound' | 'local';
+        limit?: string;
+        page?: string;
+      };
+
+      const { BgmSearchService } = require('../../services/bgm-search.service');
+      const bgmSearchService = new BgmSearchService();
+      const result = await bgmSearchService.search({
+        query,
+        provider,
+        limit: limit ? parseInt(limit, 10) : 20,
+        page: page ? parseInt(page, 10) : 1,
+      });
+
+      res.json(result);
+    } catch (error: any) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error searching BGM: ${errMsg}` });
+    }
+  }
+
+  /**
+   * GET /api/bgm/stream — Streaming proxy de audio para reproductor en frontend
+   */
+  static async streamBgm(req: Request, res: Response): Promise<void> {
+    const { url, track } = req.query as { url?: string; track?: string };
+
+    try {
+      if (track) {
+        const safeFilename = path.basename(track);
+        const resourcesDir = path.join(getAppBaseDir(), 'resources', 'bgm');
+        const localFilePath = path.join(resourcesDir, safeFilename);
+
+        if (fs.existsSync(localFilePath)) {
+          res.setHeader('Content-Type', 'audio/mpeg');
+          res.setHeader('Content-Disposition', `inline; filename="${safeFilename}"`);
+          fs.createReadStream(localFilePath).pipe(res);
+
+          return;
+        }
+      }
+
+      if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+        const axios = require('axios');
+        const audioResp = await axios({
+          method: 'GET',
+          url,
+          responseType: 'stream',
+          timeout: 20000,
+        });
+
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Disposition', 'inline; filename="bgm-stream.mp3"');
+        audioResp.data.pipe(res);
+
+        return;
+      }
+
+      res.status(404).json({ error: 'Audio source not found' });
+    } catch (error: any) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error streaming audio: ${errMsg}` });
+    }
+  }
+
+  /**
    * POST /api/tts/preview — Generar preview corto de voz
    */
   static async previewTts(req: Request, res: Response): Promise<void> {

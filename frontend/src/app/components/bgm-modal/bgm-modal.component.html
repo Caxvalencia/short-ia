@@ -1,0 +1,251 @@
+@if (isOpen) {
+  <div class="modal-backdrop" (click)="onModalBackdropClick($event)">
+    <div class="modal-card">
+      <!-- HEADER -->
+      <div class="modal-header">
+        <div class="header-left">
+          <div class="header-icon-wrapper">
+            <lucide-icon [img]="MusicIcon" size="20"></lucide-icon>
+          </div>
+
+          <div>
+            <div class="title-row">
+              <h3 class="modal-title">{{ i18n.t('bgmModal.title') }}</h3>
+
+              <span class="badge-providers">
+                <lucide-icon [img]="GlobeIcon" size="12"></lucide-icon>
+                Jamendo • Freesound • Local
+              </span>
+            </div>
+
+            <p class="modal-subtitle">{{ i18n.t('bgmModal.subtitle') }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="close.emit()"
+          [attr.data-tooltip]="i18n.t('bgmModal.close')"
+        >
+          <lucide-icon [img]="XIcon" size="18"></lucide-icon>
+        </button>
+      </div>
+
+      <!-- BODY -->
+      <div class="modal-body">
+        <!-- BARRA DE BÚSQUEDA Y FILTRO DE PROVEEDOR -->
+        <div class="search-toolbar">
+          <div class="search-input-wrapper">
+            <lucide-icon [img]="SearchIcon" size="16" class="search-icon"></lucide-icon>
+
+            <input
+              type="text"
+              class="search-input"
+              [placeholder]="i18n.t('bgmModal.searchPlaceholder')"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="onSearchInput($event)"
+              autofocus
+            />
+
+            @if (searchQuery()) {
+              <button class="clear-search-btn" (click)="onSearchInput('')">
+                <lucide-icon [img]="XIcon" size="14"></lucide-icon>
+              </button>
+            }
+          </div>
+
+          <!-- Selector de Proveedor (Tabs) -->
+          <div class="provider-tabs">
+            <button
+              type="button"
+              class="provider-tab"
+              [class.active]="selectedProvider() === 'all'"
+              (click)="setProvider('all')"
+            >
+              <lucide-icon [img]="RadioIcon" size="13"></lucide-icon>
+              {{ i18n.t('bgmModal.providerAll') }}
+            </button>
+
+            <button
+              type="button"
+              class="provider-tab"
+              [class.active]="selectedProvider() === 'jamendo'"
+              (click)="setProvider('jamendo')"
+            >
+              <lucide-icon [img]="DiscIcon" size="13"></lucide-icon>
+              {{ i18n.t('bgmModal.providerJamendo') }}
+            </button>
+
+            <button
+              type="button"
+              class="provider-tab"
+              [class.active]="selectedProvider() === 'freesound'"
+              (click)="setProvider('freesound')"
+            >
+              <lucide-icon [img]="HeadphonesIcon" size="13"></lucide-icon>
+              {{ i18n.t('bgmModal.providerFreesound') }}
+            </button>
+
+            <button
+              type="button"
+              class="provider-tab"
+              [class.active]="selectedProvider() === 'local'"
+              (click)="setProvider('local')"
+            >
+              <lucide-icon [img]="HardDriveIcon" size="13"></lucide-icon>
+              {{ i18n.t('bgmModal.providerLocal') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- TAGS POPULARES / ESTILOS -->
+        <div class="popular-tags-row">
+          <span class="tags-label">
+            <lucide-icon [img]="FilterIcon" size="12"></lucide-icon>
+            {{ i18n.t('bgmModal.popularTags') }}
+          </span>
+
+          <div class="tags-scroll">
+            @for (tag of popularTags; track tag) {
+              <button
+                type="button"
+                class="tag-pill"
+                [class.active]="searchQuery().toLowerCase() === tag.toLowerCase()"
+                (click)="selectTag(tag)"
+              >
+                {{ tag }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- LISTA DE PISTAS -->
+        <div class="tracks-container">
+          @if (loading()) {
+            <div class="empty-state">
+              <lucide-icon [img]="LoaderIcon" size="32" class="spin"></lucide-icon>
+
+              <p>{{ i18n.t('bgmModal.searching') }}</p>
+            </div>
+          } @else if (tracks().length === 0) {
+            <div class="empty-state">
+              <lucide-icon [img]="MusicIcon" size="36" style="opacity: 0.4"></lucide-icon>
+
+              <p>{{ i18n.t('bgmModal.noResults') }}</p>
+            </div>
+          } @else {
+            <div class="tracks-grid">
+              @for (track of tracks(); track track.id) {
+                <div
+                  class="track-card"
+                  [class.playing]="currentPlayingId() === track.id && isPlaying()"
+                  [class.selected-track]="
+                    currentTrack === track.audio_preview_url || currentTrack === track.id
+                  "
+                >
+                  <!-- Portada / Play Button -->
+                  <div class="track-artwork">
+                    @if (track.image) {
+                      <img [src]="track.image" alt="Artwork" class="artwork-img" />
+                    } @else {
+                      <div class="artwork-placeholder">
+                        <lucide-icon [img]="MusicIcon" size="20"></lucide-icon>
+                      </div>
+                    }
+
+                    <button
+                      type="button"
+                      class="play-overlay-btn"
+                      (click)="togglePlay(track)"
+                      [attr.data-tooltip]="
+                        currentPlayingId() === track.id && isPlaying()
+                          ? 'Pausar'
+                          : 'Escuchar preview'
+                      "
+                    >
+                      @if (currentPlayingId() === track.id && isPlaying()) {
+                        <lucide-icon [img]="PauseIcon" size="18"></lucide-icon>
+                      } @else {
+                        <lucide-icon [img]="PlayIcon" size="18"></lucide-icon>
+                      }
+                    </button>
+                  </div>
+
+                  <!-- Información de la Pista -->
+                  <div class="track-info">
+                    <div class="track-title-row">
+                      <h4 class="track-title" [title]="track.name">{{ track.name }}</h4>
+
+                      <span class="badge-provider" [attr.data-provider]="track.provider">
+                        {{ getProviderBadge(track.provider) }}
+                      </span>
+                    </div>
+
+                    <p class="track-artist">{{ track.artist_name }}</p>
+
+                    <div class="track-meta">
+                      <span class="meta-duration">
+                        <lucide-icon [img]="Volume2Icon" size="11"></lucide-icon>
+                        {{ formatDuration(track.duration) }}
+                      </span>
+
+                      @if (track.tags && track.tags.length > 0) {
+                        <div class="meta-tags">
+                          @for (t of track.tags.slice(0, 3); track t) {
+                            <span class="mini-tag">{{ t }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Botón de Selección -->
+                  <div class="track-actions">
+                    <button
+                      type="button"
+                      class="btn-select-track"
+                      [class.btn-selected]="
+                        currentTrack === track.audio_preview_url || currentTrack === track.id
+                      "
+                      (click)="selectTrack(track)"
+                    >
+                      @if (currentTrack === track.audio_preview_url || currentTrack === track.id) {
+                        <lucide-icon [img]="CheckIcon" size="14"></lucide-icon>
+                        {{ i18n.t('bgmModal.selected') }}
+                      } @else {
+                        <lucide-icon [img]="CheckIcon" size="14"></lucide-icon>
+                        {{ i18n.t('bgmModal.selectTrack') }}
+                      }
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer">
+        <div class="footer-status">
+          @if (!loading() && tracks().length > 0) {
+            <span>{{ i18n.t('bgmModal.tracksFound', { count: tracks().length }) }}</span>
+          }
+        </div>
+
+        <button type="button" class="btn-secondary" (click)="close.emit()">
+          {{ i18n.t('bgmModal.close') }}
+        </button>
+      </div>
+
+      <!-- Elemento de Audio Oculto -->
+      <audio
+        #audioPlayer
+        style="display: none"
+        (ended)="onAudioEnded()"
+        (error)="onAudioError()"
+      ></audio>
+    </div>
+  </div>
+}
