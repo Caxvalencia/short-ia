@@ -1061,6 +1061,8 @@
     "royaltyFree": "Royalty Free (CC)",
     "duration": "{duration}s",
     "tracksFound": "{count} tracks found",
+    "playTooltip": "Listen to preview",
+    "pauseTooltip": "Pause",
     "close": "Close"
   }
 }

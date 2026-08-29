@@ -161,8 +161,8 @@
                       (click)="togglePlay(track)"
                       [attr.data-tooltip]="
                         currentPlayingId() === track.id && isPlaying()
-                          ? 'Pausar'
-                          : 'Escuchar preview'
+                          ? i18n.t('bgmModal.pauseTooltip')
+                          : i18n.t('bgmModal.playTooltip')
                       "
                     >
                       @if (currentPlayingId() === track.id && isPlaying()) {

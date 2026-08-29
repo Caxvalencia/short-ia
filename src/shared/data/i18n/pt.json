@@ -1061,6 +1061,8 @@
     "royaltyFree": "Livre de direitos (CC)",
     "duration": "{duration}s",
     "tracksFound": "{count} faixas encontradas",
+    "playTooltip": "Ouvir prévia",
+    "pauseTooltip": "Pausar",
     "close": "Fechar"
   }
 }
