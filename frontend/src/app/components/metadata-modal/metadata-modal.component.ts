@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { Copy, LucideAngularModule, RefreshCw, Share2, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 import { JobService } from '../../services/job.service';
@@ -168,7 +168,7 @@ import { JobService } from '../../services/job.service';
     }
   `,
 })
-export class MetadataModalComponent {
+export class MetadataModalComponent implements OnChanges, OnDestroy {
   XIcon = X;
   CopyIcon = Copy;
   RefreshCwIcon = RefreshCw;
@@ -188,6 +188,20 @@ export class MetadataModalComponent {
     private jobService: JobService,
     public i18n: I18nService,
   ) {}
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
 
   get currentDeliverable() {
     const raw = this.entregables?.[this.activeTab];
@@ -209,6 +223,7 @@ export class MetadataModalComponent {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Puzzle, Sparkles, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
@@ -172,7 +172,7 @@ import { ToastService } from '../../services/toast.service';
     }
   `,
 })
-export class IaBrollModalComponent implements OnChanges {
+export class IaBrollModalComponent implements OnChanges, OnDestroy {
   XIcon = X;
   SparklesIcon = Sparkles;
   PuzzleIcon = Puzzle;
@@ -197,7 +197,17 @@ export class IaBrollModalComponent implements OnChanges {
     public i18n: I18nService,
   ) {}
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    if (changes && changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    } else if (this.isOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+
     if (this.isOpen && this.defaultPrompt) {
       this.prompt = this.defaultPrompt;
     }
@@ -205,6 +215,10 @@ export class IaBrollModalComponent implements OnChanges {
     if (this.isOpen) {
       this.checkFlowBridge();
     }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
   }
 
   checkFlowBridge() {
@@ -219,6 +233,7 @@ export class IaBrollModalComponent implements OnChanges {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 

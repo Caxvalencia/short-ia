@@ -86,8 +86,8 @@
       "loadError": "Error loading settings"
     },
     "marketplace": {
-      "title": "AI Providers",
-      "subtitle": "Connect and manage your AI services for Scripts, Voices, and Video",
+      "title": "Providers",
+      "subtitle": "Connect and manage your AI, Media, and Music services",
       "filterAll": "All Providers",
       "filterLlm": "Script & LLM",
       "filterTts": "Voices & TTS",
@@ -109,7 +109,10 @@
       "openrouterDesc": "Unified access to DeepSeek-R1, Llama 3.3, Claude 3.5, and 100+ models.",
       "elevenlabsDesc": "Hyper-realistic voice synthesis with cloning and ultra-natural emotions.",
       "pexelsDesc": "Catalog of royalty-free vertical 4K stock videos and photos.",
-      "pixabayDesc": "HD video clips and illustrations for visual B-Roll support."
+      "pixabayDesc": "HD video clips and illustrations for visual B-Roll support.",
+      "unsplashDesc": "High-resolution royalty-free photos for backgrounds and B-Rolls.",
+      "freesoundDesc": "Massive library of open sound effects, ambient tracks, and audio clips.",
+      "jamendoDesc": "Royalty-free music and full soundtracks for independent creators."
     },
     "gumroad": {
       "title": "Commercial License & Activation",

@@ -5,6 +5,7 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   OnInit,
   Output,
   SimpleChanges,
@@ -539,7 +540,7 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
     }
   `,
 })
-export class RerenderModalComponent implements OnChanges, OnInit {
+export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
   FilmIcon = Film;
   XIcon = X;
   PlayIcon = Play;
@@ -643,6 +644,14 @@ export class RerenderModalComponent implements OnChanges, OnInit {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+
     const shouldReload =
       (changes['isOpen'] && this.isOpen) || (changes['jobId'] && this.jobId && this.isOpen);
 
@@ -796,7 +805,12 @@ export class RerenderModalComponent implements OnChanges, OnInit {
 
   onBgmModeChange() {}
 
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 

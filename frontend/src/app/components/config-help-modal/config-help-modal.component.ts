@@ -1,5 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import {
   ExternalLink,
   HelpCircle,
@@ -640,7 +649,7 @@ export type { HelpGuide, HelpStep };
     `,
   ],
 })
-export class ConfigHelpModalComponent {
+export class ConfigHelpModalComponent implements OnChanges, OnDestroy {
   i18n = inject(I18nService);
 
   HelpCircleIcon = HelpCircle;
@@ -657,6 +666,20 @@ export class ConfigHelpModalComponent {
   @Output() closeModal = new EventEmitter<void>();
   @Output() actionEvent = new EventEmitter<string>();
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen'] || changes['guideKey']) {
+      if (this.showModal) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   get guide(): HelpGuide | null {
     if (!this.guideKey) return null;
     const guides = getHelpGuides(this.i18n.currentLanguage());
@@ -668,6 +691,7 @@ export class ConfigHelpModalComponent {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
     this.closeModal.emit();
   }

@@ -1,5 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Check,
@@ -37,7 +47,7 @@ export interface VideoIdea {
   templateUrl: './ideas-modal.component.html',
   styleUrl: './ideas-modal.component.scss',
 })
-export class IdeasModalComponent {
+export class IdeasModalComponent implements OnChanges, OnDestroy {
   @Input() isOpen = false;
   @Input() creationMode: 'single' | 'batch' = 'single';
   @Input() llmProvider = 'gemini';
@@ -165,7 +175,22 @@ ${idea.cierre_o_cta}`;
     }, 2000);
   }
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   onClose() {
+    document.body.style.overflow = '';
     this.close.emit();
   }
 }

@@ -308,6 +308,40 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Al activar Freesound, Short-IA buscará automáticamente pistas de fondo instrumentales adecuadas al tono del video.',
   },
 
+  jamendo: {
+    key: 'jamendo',
+    title: 'Obtener Jamendo Client ID',
+    subtitle: 'Jamendo Developer Portal — Acceso a más de 500,000 canciones y pistas BGM completas',
+    colorGradient: 'linear-gradient(135deg, #ec4899, #f43f5e)',
+    accentColor: '#ec4899',
+    externalUrl: 'https://developer.jamendo.com/v3.0',
+    externalUrlLabel: 'Abrir Jamendo Developer Portal',
+    steps: [
+      {
+        number: 1,
+        title: 'Crea una cuenta en Jamendo',
+        desc: 'Accede a Jamendo y regístrate como usuario o desarrollador.',
+      },
+      {
+        number: 2,
+        title: 'Crea una aplicación de API',
+        desc: 'Ve a la sección "My Apps" en el portal de desarrolladores de Jamendo y crea una nueva aplicación.',
+        link: { url: 'https://developer.jamendo.com/v3.0', label: 'developer.jamendo.com' },
+      },
+      {
+        number: 3,
+        title: 'Copia el Client ID',
+        desc: 'Copia el identificador Client ID generado para tu aplicación.',
+      },
+      {
+        number: 4,
+        title: 'Pégalo en Short-IA',
+        desc: 'Pega tu Client ID en el campo correspondiente en Proveedores y guarda los cambios.',
+      },
+    ],
+    note: 'Jamendo incluye una clave pública por defecto en Short-IA, pero puedes configurar tu propio Client ID para mayores límites de consulta.',
+  },
+
   youtube: {
     key: 'youtube',
     title: 'Configurar YouTube OAuth 2.0',
@@ -790,6 +824,41 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'When Freesound is enabled, Short-IA automatically queries instrumental tracks that match your selected video tone.',
   },
 
+  jamendo: {
+    key: 'jamendo',
+    title: 'Get Jamendo Client ID',
+    subtitle:
+      'Jamendo Developer Portal — Access to 500,000+ royalty-free songs and BGM soundtracks',
+    colorGradient: 'linear-gradient(135deg, #ec4899, #f43f5e)',
+    accentColor: '#ec4899',
+    externalUrl: 'https://developer.jamendo.com/v3.0',
+    externalUrlLabel: 'Open Jamendo Developer Portal',
+    steps: [
+      {
+        number: 1,
+        title: 'Create a Jamendo account',
+        desc: 'Visit Jamendo and sign up for a free user or developer account.',
+      },
+      {
+        number: 2,
+        title: 'Create an API application',
+        desc: 'Go to the "My Apps" section in the Jamendo Developer portal and create a new application.',
+        link: { url: 'https://developer.jamendo.com/v3.0', label: 'developer.jamendo.com' },
+      },
+      {
+        number: 3,
+        title: 'Copy the Client ID',
+        desc: 'Copy the generated Client ID identifier for your application.',
+      },
+      {
+        number: 4,
+        title: 'Paste it in Short-IA',
+        desc: 'Paste your Client ID in the Providers screen and save your changes.',
+      },
+    ],
+    note: 'Short-IA includes a default public key for Jamendo, but you can configure your own Client ID for higher query limits.',
+  },
+
   youtube: {
     key: 'youtube',
     title: 'Configure YouTube OAuth 2.0',
@@ -1270,6 +1339,40 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
       },
     ],
     note: 'Com o Freesound ativo, o Short-IA buscará automaticamente faixas instrumentais ideais para o tom do seu vídeo.',
+  },
+
+  jamendo: {
+    key: 'jamendo',
+    title: 'Obter Jamendo Client ID',
+    subtitle: 'Jamendo Developer Portal — Acesso a mais de 500.000 músicas e faixas BGM completas',
+    colorGradient: 'linear-gradient(135deg, #ec4899, #f43f5e)',
+    accentColor: '#ec4899',
+    externalUrl: 'https://developer.jamendo.com/v3.0',
+    externalUrlLabel: 'Abrir Jamendo Developer Portal',
+    steps: [
+      {
+        number: 1,
+        title: 'Crie uma conta no Jamendo',
+        desc: 'Acesse o Jamendo e registre-se como usuário ou desenvolvedor.',
+      },
+      {
+        number: 2,
+        title: 'Crie uma aplicação de API',
+        desc: 'Vá até a seção "My Apps" no portal de desenvolvedores do Jamendo e crie uma nova aplicação.',
+        link: { url: 'https://developer.jamendo.com/v3.0', label: 'developer.jamendo.com' },
+      },
+      {
+        number: 3,
+        title: 'Copie o Client ID',
+        desc: 'Copie o identificador Client ID gerado para sua aplicação.',
+      },
+      {
+        number: 4,
+        title: 'Cole no Short-IA',
+        desc: 'Cole seu Client ID no campo correspondente em Provedores e salve as alterações.',
+      },
+    ],
+    note: 'O Short-IA inclui uma chave pública padrão para o Jamendo, mas você pode configurar seu próprio Client ID para maiores limites de consulta.',
   },
 
   youtube: {

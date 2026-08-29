@@ -1,5 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExternalLink, LucideAngularModule, RotateCw, Search, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
@@ -248,7 +257,7 @@ import { ToastService } from '../../services/toast.service';
     }
   `,
 })
-export class BrollSearchModalComponent {
+export class BrollSearchModalComponent implements OnChanges, OnDestroy {
   XIcon = X;
   SearchIcon = Search;
   ExternalLinkIcon = ExternalLink;
@@ -276,7 +285,17 @@ export class BrollSearchModalComponent {
     private toast: ToastService,
   ) {}
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    if (changes && changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    } else if (this.isOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+
     if (this.isOpen && this.defaultQuery) {
       this.query = this.defaultQuery;
       this.results = [];
@@ -284,7 +303,12 @@ export class BrollSearchModalComponent {
     }
   }
 
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 

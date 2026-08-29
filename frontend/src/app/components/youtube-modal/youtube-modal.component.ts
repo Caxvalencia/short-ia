@@ -139,6 +139,14 @@ export class YoutubeModalComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: any) {
+    if (changes.isOpen) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+
     if (changes.isOpen && this.isOpen && this.jobId) {
       // Reiniciar estado antes de iniciar una nueva subida
       this.status = 'idle';
@@ -151,6 +159,7 @@ export class YoutubeModalComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    document.body.style.overflow = '';
     this.stopPolling();
   }
 
@@ -211,6 +220,7 @@ export class YoutubeModalComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.stopPolling();
     this.closeEvent.emit();
   }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { AlertTriangle, Info, LucideAngularModule, Trash2, X } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 
@@ -92,7 +92,7 @@ import { I18nService } from '../../services/i18n.service';
     }
   `,
 })
-export class ConfirmModalComponent {
+export class ConfirmModalComponent implements OnChanges, OnDestroy {
   XIcon = X;
 
   @Input() isOpen = false;
@@ -108,6 +108,20 @@ export class ConfirmModalComponent {
 
   constructor(public i18n: I18nService) {}
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   get activeIcon(): any {
     if (this.icon) return this.icon;
 
@@ -118,10 +132,12 @@ export class ConfirmModalComponent {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.cancel.emit();
   }
 
   onConfirm() {
+    document.body.style.overflow = '';
     this.confirm.emit();
   }
 }

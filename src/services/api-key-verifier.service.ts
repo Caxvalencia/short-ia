@@ -171,6 +171,28 @@ export class ApiKeyVerifierService {
     }
   }
 
+  private static async testFreesoundKey(key: string): Promise<void> {
+    const res = await axios.get(
+      `https://freesound.org/apiv2/search/text/?query=music&token=${encodeURIComponent(key)}&page_size=1`,
+      { timeout: 6000 },
+    );
+
+    if (res.status !== 200 || !res.data) {
+      throw new Error('Respuesta o formato de API no válido');
+    }
+  }
+
+  private static async testJamendoKey(key: string): Promise<void> {
+    const res = await axios.get(
+      `https://api.jamendo.com/v3.0/tracks/?client_id=${encodeURIComponent(key)}&limit=1`,
+      { timeout: 6000 },
+    );
+
+    if (res.status !== 200 || !res.data?.results) {
+      throw new Error('Respuesta o formato de API no válido');
+    }
+  }
+
   /**
    * Probar validez de una API key para un proveedor específico.
    */
@@ -191,6 +213,8 @@ export class ApiKeyVerifierService {
         pexels: fullConfig.PEXELS_API_KEY,
         pixabay: fullConfig.PIXABAY_API_KEY,
         unsplash: fullConfig.UNSPLASH_API_KEY,
+        freesound: fullConfig.FREESOUND_API_KEY,
+        jamendo: fullConfig.JAMENDO_CLIENT_ID,
       };
 
       key = keyFieldMap[provider.toLowerCase()]?.trim();
@@ -221,6 +245,10 @@ export class ApiKeyVerifierService {
         await this.testOpenRouterKey(key);
       } else if (normalized === Provider.UNSPLASH) {
         await this.testUnsplashKey(key);
+      } else if (normalized === Provider.FREESOUND) {
+        await this.testFreesoundKey(key);
+      } else if (normalized === Provider.JAMENDO) {
+        await this.testJamendoKey(key);
       } else {
         return {
           success: false,

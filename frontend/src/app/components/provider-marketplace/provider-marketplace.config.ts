@@ -1,5 +1,5 @@
 import { ConfigKey, Provider } from '@short-ia/shared';
-import { Camera, Cpu, Image, Layers, Mic, Sparkles } from 'lucide-angular';
+import { Camera, Cpu, Image, Layers, Mic, Music, Sparkles, Waves } from 'lucide-angular';
 import { I18nService } from '../../services/i18n.service';
 
 export enum ProviderCategory {
@@ -112,6 +112,33 @@ export function getProvidersList(i18n: I18nService): ProviderItemConfig[] {
       description: i18n.t('settings.marketplace.pixabayDesc'),
       apiKeyField: ConfigKey.PIXABAY_API_KEY,
     },
+    {
+      id: Provider.UNSPLASH,
+      name: 'Unsplash Photos',
+      category: ProviderCategory.VISUALS,
+      badgeIcon: Image,
+      color: '#6366f1',
+      description: i18n.t('settings.marketplace.unsplashDesc'),
+      apiKeyField: ConfigKey.UNSPLASH_API_KEY,
+    },
+    {
+      id: Provider.FREESOUND,
+      name: 'Freesound SFX & Audio',
+      category: ProviderCategory.AUDIO,
+      badgeIcon: Waves,
+      color: '#f97316',
+      description: i18n.t('settings.marketplace.freesoundDesc'),
+      apiKeyField: ConfigKey.FREESOUND_API_KEY,
+    },
+    {
+      id: Provider.JAMENDO,
+      name: 'Jamendo Music',
+      category: ProviderCategory.AUDIO,
+      badgeIcon: Music,
+      color: '#ec4899',
+      description: i18n.t('settings.marketplace.jamendoDesc'),
+      apiKeyField: ConfigKey.JAMENDO_CLIENT_ID,
+    },
   ];
 }
 
@@ -122,4 +149,7 @@ export const PROVIDER_TEST_FIELD_MAP: Record<string, ConfigKey> = {
   elevenlabs: ConfigKey.ELEVENLABS_API_KEY,
   pexels: ConfigKey.PEXELS_API_KEY,
   pixabay: ConfigKey.PIXABAY_API_KEY,
+  unsplash: ConfigKey.UNSPLASH_API_KEY,
+  freesound: ConfigKey.FREESOUND_API_KEY,
+  jamendo: ConfigKey.JAMENDO_CLIENT_ID,
 };

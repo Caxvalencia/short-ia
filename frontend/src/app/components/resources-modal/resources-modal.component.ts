@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import {
   Clapperboard,
   FileText,
@@ -394,7 +402,7 @@ import { ToastService } from '../../services/toast.service';
     }
   `,
 })
-export class ResourcesModalComponent {
+export class ResourcesModalComponent implements OnChanges, OnDestroy {
   FolderIcon = Folder;
   XIcon = X;
   ImageOffIcon = ImageOff;
@@ -427,10 +435,24 @@ export class ResourcesModalComponent {
     return this.job.script?.escenas || this.job.script_json?.escenas || [];
   }
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    if (changes && changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    } else if (this.isOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+
     if (this.isOpen && this.jobId) {
       this.loadJobDetails();
     }
+  }
+
+  ngOnDestroy() {
+    document.body.style.overflow = '';
   }
 
   loadJobDetails() {
@@ -449,6 +471,7 @@ export class ResourcesModalComponent {
   }
 
   close() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 

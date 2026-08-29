@@ -19,6 +19,8 @@ export enum Provider {
   PEXELS = 'pexels',
   PIXABAY = 'pixabay',
   UNSPLASH = 'unsplash',
+  FREESOUND = 'freesound',
+  JAMENDO = 'jamendo',
   GOOGLE_FLOW = 'googleflow',
   GOOGLE_FLOW_ALT = 'google-flow',
   HYBRID = 'hybrid',

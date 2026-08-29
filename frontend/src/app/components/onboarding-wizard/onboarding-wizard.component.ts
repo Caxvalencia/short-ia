@@ -6,6 +6,7 @@ import {
   inject,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   signal,
   SimpleChanges,
@@ -880,7 +881,7 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
     `,
   ],
 })
-export class OnboardingWizardComponent implements OnChanges {
+export class OnboardingWizardComponent implements OnChanges, OnDestroy {
   @Input() isOpen = false;
   @Input() config: AppConfig = {} as AppConfig;
   @Output() closeEvent = new EventEmitter<void>();
@@ -927,6 +928,14 @@ export class OnboardingWizardComponent implements OnChanges {
   activeHelpKey: string | null = null;
 
   ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+
     if (changes['config'] || changes['isOpen']) {
       if (this.config) {
         const config = this.config as any;
@@ -1080,7 +1089,12 @@ export class OnboardingWizardComponent implements OnChanges {
     }
   }
 
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   skipAndClose() {
+    document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 
@@ -1099,6 +1113,7 @@ export class OnboardingWizardComponent implements OnChanges {
 
     this.http.post<any>('/api/settings', payload).subscribe({
       next: () => {
+        document.body.style.overflow = '';
         this.saving.set(false);
         this.toast.success(this.i18n.t('onboarding.onboardingCompletedSuccess'));
         this.completed.emit();

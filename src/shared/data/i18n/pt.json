@@ -86,8 +86,8 @@
       "loadError": "Erro ao carregar as configurações"
     },
     "marketplace": {
-      "title": "Provedores de IA",
-      "subtitle": "Conecte e gerencie seus serviços de Inteligência Artificial para Roteiros, Vozes e Vídeo",
+      "title": "Provedores",
+      "subtitle": "Conecte e gerencie seus serviços de Inteligência Artificial, Mídia e Música",
       "filterAll": "Todos os Provedores",
       "filterLlm": "Roteiro & LLM",
       "filterTts": "Vozes & TTS",
@@ -109,7 +109,10 @@
       "openrouterDesc": "Acesso unificado a DeepSeek-R1, Llama 3.3, Claude 3.5 e +100 modelos.",
       "elevenlabsDesc": "Síntese de voz hiper-realista com clonagem e emoções ultra-naturais.",
       "pexelsDesc": "Catálogo de vídeos e fotos stock 4K verticais livres de direitos.",
-      "pixabayDesc": "Clipes de vídeo e ilustrações HD para apoio visual B-Roll."
+      "pixabayDesc": "Clipes de vídeo e ilustrações HD para apoio visual B-Roll.",
+      "unsplashDesc": "Fotos de alta resolução livres de direitos para fundos e B-Rolls.",
+      "freesoundDesc": "Biblioteca massiva de efeitos sonoros, ambientes e faixas de áudio abertas.",
+      "jamendoDesc": "Música e trilhas sonoras completas livres de direitos para criadores independentes."
     },
     "gumroad": {
       "title": "Licença Comercial e Ativação",

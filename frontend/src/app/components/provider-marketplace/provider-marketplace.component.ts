@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KeyConnectionStatus, KeyStatus, Provider } from '@short-ia/shared';
 import {
@@ -69,7 +69,7 @@ export interface ProviderItem {
   templateUrl: './provider-marketplace.component.html',
   styleUrl: './provider-marketplace.component.scss',
 })
-export class ProviderMarketplaceComponent {
+export class ProviderMarketplaceComponent implements OnDestroy {
   Provider = Provider;
   Category = ProviderCategory;
 
@@ -240,6 +240,9 @@ export class ProviderMarketplaceComponent {
       elevenlabs: 'ELEVENLABS_API_KEY',
       pexels: 'PEXELS_API_KEY',
       pixabay: 'PIXABAY_API_KEY',
+      unsplash: 'UNSPLASH_API_KEY',
+      freesound: 'FREESOUND_API_KEY',
+      jamendo: 'JAMENDO_CLIENT_ID',
     };
 
     const keyField = fieldMap[providerId];
@@ -253,11 +256,17 @@ export class ProviderMarketplaceComponent {
     }, 4000);
   }
 
+  ngOnDestroy() {
+    document.body.style.overflow = '';
+  }
+
   openConfigModal(item: ProviderItem | ProviderItemConfig) {
+    document.body.style.overflow = 'hidden';
     this.selectedModalProvider.set(item);
   }
 
   closeModal() {
+    document.body.style.overflow = '';
     this.selectedModalProvider.set(null);
   }
 
