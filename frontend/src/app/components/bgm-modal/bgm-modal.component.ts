@@ -4,9 +4,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
   ViewChild,
   inject,
   signal,
@@ -48,7 +50,7 @@ export interface BgmModalResult {
   templateUrl: './bgm-modal.component.html',
   styleUrl: './bgm-modal.component.scss',
 })
-export class BgmModalComponent implements OnInit, OnDestroy {
+export class BgmModalComponent implements OnInit, OnChanges, OnDestroy {
   @Input() isOpen = false;
   @Input() currentTrack = '';
   @Output() close = new EventEmitter<void>();
@@ -105,7 +107,18 @@ export class BgmModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['isOpen']) {
+      if (this.isOpen) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
   ngOnDestroy() {
+    document.body.style.overflow = '';
     this.stopAudio();
 
     if (this.searchTimeout) {
