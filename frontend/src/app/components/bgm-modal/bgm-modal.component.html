@@ -24,9 +24,10 @@
 
         <button
           type="button"
-          class="btn-close"
+          class="btn-close tooltip-bottom-left"
           (click)="close.emit()"
           [attr.data-tooltip]="i18n.t('bgmModal.close')"
+          aria-label="Cerrar modal"
         >
           <lucide-icon [img]="XIcon" size="18"></lucide-icon>
         </button>
