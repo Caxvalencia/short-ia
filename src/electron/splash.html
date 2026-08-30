@@ -608,8 +608,10 @@
           } else if (navigator.clipboard) {
             await navigator.clipboard.writeText(fullLogsText);
           }
+
           copyBtnText.textContent = '✓ Copied!';
           btnCopyLogs.classList.add('copied');
+
           setTimeout(() => {
             copyBtnText.textContent = 'Copy Logs';
             btnCopyLogs.classList.remove('copied');
@@ -639,6 +641,7 @@
           if (progressFill) progressFill.style.width = `${data.percent}%`;
           if (statusText) statusText.textContent = data.status || 'Downloading...';
           if (speedText) speedText.textContent = data.speed || '';
+
           logToConsole(`[Download] ${data.status} (${data.percent}%) ${data.speed || ''}`);
         });
 
@@ -671,31 +674,36 @@
 
           if (bootstrap.checkForUpdates) {
             logToConsole('[Setup] Checking for application updates...');
-            const updateResult = await bootstrap.checkForUpdates();
 
-            if (updateResult && updateResult.hasUpdate) {
-              downloadTitle.textContent = 'Updating Short-IA Studio...';
-              downloadSubtitle.textContent = `Downloading version v${updateResult.latestVersion}. Do not close the app.`;
-              logToConsole(`[Setup] Downloading update v${updateResult.latestVersion}...`);
+            try {
+              const updateResult = await bootstrap.checkForUpdates();
 
-              const dlResult = await bootstrap.downloadUpdate();
+              if (updateResult && updateResult.hasUpdate) {
+                downloadTitle.textContent = 'Updating Short-IA Studio...';
+                downloadSubtitle.textContent = `Downloading version v${updateResult.latestVersion}. Do not close the app.`;
+                logToConsole(`[Setup] Downloading update v${updateResult.latestVersion}...`);
 
-              if (dlResult && dlResult.success) {
-                downloadTitle.textContent = 'Update Ready';
-                downloadSubtitle.textContent = 'Restarting application to apply update...';
+                const dlResult = await bootstrap.downloadUpdate();
 
-                logToConsole('[Setup] Restarting app to apply new update...');
+                if (dlResult && dlResult.success) {
+                  downloadTitle.textContent = 'Update Ready';
+                  downloadSubtitle.textContent = 'Restarting application to apply update...';
 
-                setTimeout(() => {
-                  bootstrap.installUpdate();
-                }, 1200);
+                  logToConsole('[Setup] Restarting app to apply new update...');
 
-                return;
-              } else {
-                logToConsole(
-                  `[Setup] Update download could not complete: ${dlResult?.error || 'Unknown error'}. Continuing...`,
-                );
+                  setTimeout(() => {
+                    bootstrap.installUpdate();
+                  }, 1200);
+
+                  return;
+                } else {
+                  logToConsole(
+                    `[Setup] Update download could not complete: ${dlResult?.error || 'Server error'}. Continuing to app...`,
+                  );
+                }
               }
+            } catch (updErr) {
+              logToConsole(`[Setup] Updates check skipped: ${updErr}. Continuing...`);
             }
           }
 
@@ -705,23 +713,38 @@
 
           if (needsFfmpeg || needsAssets) {
             if (needsFfmpeg && needsAssets) {
-              downloadTitle.textContent = 'Downloading Engine & Resources...';
+              downloadTitle.textContent = 'Preparing Engine & Resources...';
               downloadSubtitle.textContent =
-                'Preparing video engine, audio catalogs and web extension.';
+                'Setting up video engine, audio catalogs and web extension.';
             } else if (needsFfmpeg) {
-              downloadTitle.textContent = 'Downloading Video Engine...';
+              downloadTitle.textContent = 'Preparing Video Engine...';
               downloadSubtitle.textContent =
-                'Preparing rendering engine and video processing tools.';
+                'Setting up rendering engine and video processing tools.';
             } else {
-              downloadTitle.textContent = 'Downloading App Resources...';
+              downloadTitle.textContent = 'Preparing App Resources...';
               downloadSubtitle.textContent =
-                'Downloading voice previews, catalogs and web extension.';
+                'Setting up voice previews, catalogs and web extension.';
             }
 
             logToConsole(
-              `[Setup] Downloading required resources (ffmpeg=${needsFfmpeg}, assets=${needsAssets})...`,
+              `[Setup] Preparing resources (ffmpeg=${needsFfmpeg}, assets=${needsAssets})...`,
             );
-            await bootstrap.startDownload();
+
+            try {
+              const res = await bootstrap.startDownload();
+
+              if (res && res.warnings) {
+                logToConsole(`[Setup] Notice: ${res.warnings}`);
+              }
+            } catch (dlErr) {
+              logToConsole(
+                `[Setup] Resource setup notice: ${dlErr}. Launching app with available components...`,
+              );
+
+              if (bootstrap.launchApp) {
+                await bootstrap.launchApp();
+              }
+            }
           } else {
             downloadTitle.textContent = 'Starting Short-IA Studio...';
             downloadSubtitle.textContent = 'Launching application...';
@@ -735,7 +758,7 @@
             }, 800);
           }
         } catch (err) {
-          logToConsole(`[Setup] Flow error: ${err}`);
+          logToConsole(`[Setup] Notice: ${err}. Launching application...`);
 
           if (bootstrap.launchApp) {
             await bootstrap.launchApp();

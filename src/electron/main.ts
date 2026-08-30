@@ -18,6 +18,7 @@ import { AssetManagerService } from '../services/asset-manager.service';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
 import { LicenseService } from '../services/license.service';
+import { logger } from '../utils/logger';
 import { UpdaterService } from './updater.service';
 
 // Cargar variables de entorno .env con soporte para app empaquetada y desarrollo
@@ -615,42 +616,53 @@ ipcMain.handle('bootstrap:download-assets', async () => {
 });
 
 ipcMain.handle('bootstrap:start-download', async () => {
-  try {
-    // 1. Descargar FFmpeg si es necesario
-    if (!BinaryManagerService.isFfmpegInstalled()) {
+  const warnings: string[] = [];
+
+  // 1. Descargar FFmpeg si es necesario (con captura tolerante a fallos)
+  if (!BinaryManagerService.isFfmpegInstalled()) {
+    try {
       await BinaryManagerService.downloadAndInstallFfmpeg((progress) => {
         if (splashWindow && !splashWindow.isDestroyed()) {
           splashWindow.webContents.send('bootstrap:progress', progress);
         }
       });
+    } catch (ffmpegErr: unknown) {
+      const msg = ffmpegErr instanceof Error ? ffmpegErr.message : String(ffmpegErr);
+      warnings.push(`FFmpeg download notice: ${msg}`);
+      logger.warn(`[Bootstrap] Non-fatal FFmpeg download issue: ${msg}`);
     }
+  }
 
-    // 2. Descargar Assets de audio y catálogos si es necesario
-    if (!AssetManagerService.areAssetsInstalled()) {
+  // 2. Descargar Assets de audio y catálogos si es necesario (con captura tolerante a fallos)
+  if (!AssetManagerService.areAssetsInstalled()) {
+    try {
       await AssetManagerService.downloadAndInstallAssets((progress) => {
         if (splashWindow && !splashWindow.isDestroyed()) {
           splashWindow.webContents.send('bootstrap:progress', progress);
         }
       });
+    } catch (assetErr: unknown) {
+      const msg = assetErr instanceof Error ? assetErr.message : String(assetErr);
+      warnings.push(`Assets download notice: ${msg}`);
+      logger.warn(`[Bootstrap] Non-fatal Assets download issue: ${msg}`);
     }
-
-    // Iniciar backend y abrir ventana principal
-    startBackend();
-
-    setTimeout(() => {
-      createWindow();
-      if (splashWindow && !splashWindow.isDestroyed()) {
-        splashWindow.close();
-        splashWindow = null;
-      }
-    }, 1200);
-
-    return { success: true };
-  } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
-
-    return { success: false, error: errMsg };
   }
+
+  // Iniciar siempre backend y abrir ventana principal
+  startBackend();
+
+  setTimeout(() => {
+    createWindow();
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.close();
+      splashWindow = null;
+    }
+  }, 1000);
+
+  return {
+    success: true,
+    warnings: warnings.length > 0 ? warnings.join(' | ') : undefined,
+  };
 });
 
 ipcMain.handle('bootstrap:launch-app', () => {
