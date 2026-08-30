@@ -555,22 +555,24 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     return !!(window as any).electronAPI?.isDesktop;
   }
 
-  async downloadOrOpenExtension() {
-    if (this.isDesktop() && (window as any).electronAPI?.extractExtension) {
-      try {
-        const res = await (window as any).electronAPI.extractExtension();
+  downloadExtension() {
+    this.http.get('/api/extension/download', { responseType: 'blob' }).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
 
-        if (res && res.ok) {
-          this.toast.success(this.i18n.t('settings.flowBridge.extractedSuccess'));
-        } else {
-          this.toast.error(res?.error || 'Error al extraer la extensión');
-        }
-      } catch (err: any) {
-        this.toast.error(err.message || 'Error al extraer la extensión');
-      }
-    } else {
-      window.location.href = '/api/extension/download';
-    }
+        a.href = url;
+        a.download = 'short-ia-extension.zip';
+        document.body.appendChild(a);
+        a.click();
+
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.message || err?.message || 'Error al descargar la extensión');
+      },
+    });
   }
 
   // ── Seguridad & Copias de Seguridad ─────────────────────────────────

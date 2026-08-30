@@ -380,15 +380,35 @@
       align-items: center;
       gap: 8px;
       margin: 0;
-      color: #ef4444;
+      color: var(--text-primary);
+
+      .youtube-icon {
+        color: #ef4444;
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+      .youtube-title-text {
+        color: var(--text-primary);
+      }
 
       .youtube-help-btn {
-        background: rgba(239, 68, 68, 0.12);
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        color: #f87171;
+        background: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        color: #ffffff;
         width: 22px;
         height: 22px;
         font-size: 0.75rem;
+        font-weight: 700;
+        box-shadow: 0 2px 4px rgba(239, 68, 68, 0.25);
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: #dc2626;
+          transform: scale(1.1);
+          box-shadow: 0 3px 8px rgba(239, 68, 68, 0.4);
+        }
       }
     }
 

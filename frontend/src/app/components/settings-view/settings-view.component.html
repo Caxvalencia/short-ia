@@ -215,8 +215,8 @@
   <div class="card youtube-card">
     <div class="youtube-header">
       <h3 class="youtube-title">
-        <lucide-icon [img]="YoutubeIcon" size="20"></lucide-icon>
-        {{ i18n.t('settings.youtube.title') }}
+        <lucide-icon [img]="YoutubeIcon" size="20" class="youtube-icon"></lucide-icon>
+        <span class="youtube-title-text">{{ i18n.t('settings.youtube.title') }}</span>
 
         <button
           type="button"
@@ -350,19 +350,11 @@
       <div class="flow-action-buttons">
         <button
           type="button"
-          (click)="downloadOrOpenExtension()"
+          (click)="downloadExtension()"
           class="btn-flow-action btn-flow-primary"
         >
-          <lucide-icon
-            [img]="isDesktop() ? FolderOpenIcon : DownloadIcon"
-            size="14"
-            class="icon-inline"
-          ></lucide-icon>
-          <span>{{
-            isDesktop()
-              ? i18n.t('settings.flowBridge.openFolderBtn')
-              : i18n.t('settings.flowBridge.downloadZipBtn')
-          }}</span>
+          <lucide-icon [img]="DownloadIcon" size="14" class="icon-inline"></lucide-icon>
+          <span>{{ i18n.t('settings.flowBridge.downloadZipBtn') }}</span>
         </button>
 
         <a
