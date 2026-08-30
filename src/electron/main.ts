@@ -358,6 +358,7 @@ function createSplashWindow() {
     resizable: false,
     maximizable: false,
     minimizable: true,
+    autoHideMenuBar: true,
     title: `${appName} - Setup`,
     icon: iconPath,
     show: true,
@@ -370,6 +371,7 @@ function createSplashWindow() {
     },
   });
 
+  splashWindow.setMenu(null);
   splashWindow.loadFile(splashPath);
 
   splashWindow.on('closed', () => {
