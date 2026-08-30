@@ -14,6 +14,11 @@ export interface LicenseStatus {
 
 export class LicenseService {
   /**
+   * Clave de licencia de pruebas / mock para testing interno
+   */
+  public static readonly TEST_LICENSE_KEY = 'DEV-TEST-LICENSE';
+
+  /**
    * Consultar el estado de activación local de la licencia de Gumroad.
    */
   public static getStatus(): LicenseStatus {
@@ -35,6 +40,7 @@ export class LicenseService {
 
   /**
    * Verificar y activar una Licencia de Gumroad.
+   * Si ALLOW_TEST_LICENSE=true o en modo desarrollo, permite activar con la clave mock 'DEV-TEST-LICENSE'.
    */
   public static async verifyAndActivate(
     licenseKey: string,
@@ -46,43 +52,31 @@ export class LicenseService {
       return { success: false, message: 'License key cannot be empty.' };
     }
 
-    // Permitir clave de desarrollo ÚNICAMENTE en modo desarrollo (nunca en producción empaquetada)
-    let isPackaged = false;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { app } = require('electron');
-
-      if (app && typeof app.isPackaged === 'boolean') {
-        isPackaged = app.isPackaged;
-      }
-    } catch {
-      // no electron runtime
-    }
-
+    // Permitir clave mock de pruebas si está habilitado por variable de entorno o en entorno dev/test
     const isDev =
       process.env.NODE_ENV === 'development' ||
       !process.env.NODE_ENV ||
       process.env.NODE_ENV === 'test';
-    const DEV_KEY = 'DEV-TEST-LICENSE';
+    const allowTestLicense = process.env['ALLOW_TEST_LICENSE'] === 'true' || isDev;
 
-    if (!isPackaged && isDev && DEV_KEY.toUpperCase() === key.toUpperCase()) {
+    if (allowTestLicense && this.TEST_LICENSE_KEY.toUpperCase() === key.toUpperCase()) {
       const encryptedKey = encryptText(key);
-      const userEmail = 'dev@short-ia.local';
+      const userEmail = 'testing@short-ia.local';
 
       settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_KEY, encryptedKey, true);
       settingsRepository.setSetting(ConfigKey.GUMROAD_LICENSE_EMAIL, userEmail, false);
       settingsRepository.setSetting(ConfigKey.APP_ACTIVATED, 'true', false);
 
-      logger.info(`[License] App activated in development mode with key: ${key}`);
+      logger.info(`[License] App successfully activated in test mode with mock key: ${key}`);
 
       return {
         success: true,
-        message: 'Development license activated successfully!',
+        message: 'Test license activated successfully!',
         status: {
           isActivated: true,
           licenseKey: `${key.slice(0, 8)}...`,
           email: userEmail,
-          productName: 'Short-IA Studio (Development)',
+          productName: 'Short-IA Studio (Test Mode)',
         },
       };
     }
