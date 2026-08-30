@@ -44,9 +44,14 @@
     "artifactName": "Short-IA-mac.${ext}"
   },
   "win": {
-    "target": ["nsis"],
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA.Setup.exe"
+    "artifactName": "Short-IA.Setup.${ext}"
   },
   "linux": {
     "target": ["AppImage", "deb"],
@@ -56,6 +61,12 @@
   },
   "nsis": {
     "oneClick": false,
-    "allowToChangeInstallationDirectory": true
+    "allowToChangeInstallationDirectory": true,
+    "allowElevation": true,
+    "createDesktopShortcut": "always",
+    "createStartMenuShortcut": true,
+    "shortcutName": "Short-IA Studio",
+    "runAfterFinish": true,
+    "differentialPackage": false
   }
 }
