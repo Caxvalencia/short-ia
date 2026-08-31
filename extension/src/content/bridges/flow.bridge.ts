@@ -2,6 +2,7 @@
  * Google Labs Flow Bridge Implementation
  */
 
+import { bridgeFetch } from '../../shared/bridge-fetch';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgeTask } from '../../types/bridge.types';
@@ -44,7 +45,7 @@ export class FlowBridge extends BaseBridge {
 
     try {
       const port = await PortDiscovery.discoverActivePort();
-      const resp = await fetch(`http://localhost:${port}/api/flow-bridge/pending`);
+      const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
 
       if (!resp.ok) {
         updateBridgeOverlay(`Reconectando... (puerto ${port})`, '#f59e0b');
@@ -59,6 +60,8 @@ export class FlowBridge extends BaseBridge {
 
         await this.acknowledgeTask(data.task.id);
         await this.processTask(data.task);
+      } else {
+        updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
       }
     } catch {
       updateBridgeOverlay(`Buscando servidor... (puerto ${PortDiscovery.currentPort})`, '#ef4444');
@@ -69,7 +72,7 @@ export class FlowBridge extends BaseBridge {
     try {
       const port = PortDiscovery.currentPort;
 
-      const resp = await fetch(`http://localhost:${port}/api/flow-bridge/ack`, {
+      const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/ack`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId }),
@@ -464,7 +467,7 @@ export class FlowBridge extends BaseBridge {
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const resp = await fetch(`http://localhost:${port}/api/flow-bridge/complete`, {
+        const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/complete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

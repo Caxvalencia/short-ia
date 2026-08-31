@@ -1,7 +1,4 @@
-/**
- * Cliente de comunicación con el backend de Short-IA
- */
-
+import { bridgeFetch } from '../../shared/bridge-fetch';
 import { PortDiscovery } from '../../shared/port-discovery';
 import {
   BridgeCompletePayload,
@@ -12,7 +9,7 @@ import {
 export class BridgeClient {
   public static async getPendingTask(): Promise<BridgePendingResponse | null> {
     const port = await PortDiscovery.discoverActivePort();
-    const resp = await fetch(`http://localhost:${port}/api/flow-bridge/pending`);
+    const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
 
     if (!resp.ok) {
       return null;
@@ -24,7 +21,7 @@ export class BridgeClient {
   public static async completeTask(payload: BridgeCompletePayload): Promise<boolean> {
     const port = await PortDiscovery.discoverActivePort();
 
-    const resp = await fetch(`http://localhost:${port}/api/flow-bridge/complete`, {
+    const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/complete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -36,7 +33,7 @@ export class BridgeClient {
   public static async reportError(payload: BridgeErrorPayload): Promise<boolean> {
     const port = await PortDiscovery.discoverActivePort();
 
-    const resp = await fetch(`http://localhost:${port}/api/flow-bridge/error`, {
+    const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/error`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

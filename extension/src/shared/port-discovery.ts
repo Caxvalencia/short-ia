@@ -1,6 +1,4 @@
-/**
- * Descubrimiento dinámico de puertos locales para el backend de Short-IA
- */
+import { bridgeFetch } from './bridge-fetch';
 
 export class PortDiscovery {
   private static activePort = 3030;
@@ -17,13 +15,30 @@ export class PortDiscovery {
   }
 
   public static async discoverActivePort(): Promise<number> {
-    for (const port of this.candidatePorts) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 800);
-        const resp = await fetch(`http://localhost:${port}/health`, { signal: controller.signal });
+    // Primero probar el puerto activo actual para respuesta instantánea
+    try {
+      const currentResp = await bridgeFetch(
+        `http://localhost:${this.activePort}/health`,
+        undefined,
+        1000,
+      );
 
-        clearTimeout(timeoutId);
+      if (currentResp.ok) {
+        const data = await currentResp.json();
+
+        if (data && data.status === 'ok') {
+          return this.activePort;
+        }
+      }
+    } catch {
+      // Intentar otros candidatos
+    }
+
+    for (const port of this.candidatePorts) {
+      if (port === this.activePort) continue;
+
+      try {
+        const resp = await bridgeFetch(`http://localhost:${port}/health`, undefined, 800);
 
         if (resp.ok) {
           const data = await resp.json();

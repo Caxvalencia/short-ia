@@ -27,6 +27,18 @@
         "https://chat.openai.com/*"
       ],
       "js": [
+        "isolated.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://labs.google/fx/*",
+        "https://gemini.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
         "content.js"
       ],
       "run_at": "document_idle",

@@ -31,6 +31,7 @@ async function main() {
   await esbuild.build({
     entryPoints: {
       background: path.join(extensionDir, 'src', 'background', 'index.ts'),
+      isolated: path.join(extensionDir, 'src', 'isolated', 'index.ts'),
       content: path.join(extensionDir, 'src', 'content', 'index.ts'),
     },
     outdir: distExtDir,

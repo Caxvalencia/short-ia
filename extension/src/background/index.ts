@@ -60,6 +60,44 @@ async function checkPendingTasks(): Promise<void> {
   }
 }
 
+// Handler para peticiones proxied desde Content Scripts (bypasea CORS y Loopback restrictions)
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message && message.type === 'SHORTIA_FETCH') {
+    const { url, options } = message;
+
+    fetch(url, options)
+      .then(async (res) => {
+        const text = await res.text();
+        let data: any;
+
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+
+        sendResponse({
+          success: true,
+          status: res.status,
+          ok: res.ok,
+          data,
+        });
+      })
+      .catch((err) => {
+        sendResponse({
+          success: false,
+          status: 0,
+          ok: false,
+          error: err?.message || 'Fetch failed in background worker',
+        });
+      });
+
+    return true; // Retener canal para respuesta asíncrona
+  }
+
+  return false;
+});
+
 // Iniciar polling en background
 setInterval(checkPendingTasks, POLL_INTERVAL_MS);
 checkPendingTasks();
