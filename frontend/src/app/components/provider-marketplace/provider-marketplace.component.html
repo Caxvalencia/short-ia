@@ -180,17 +180,27 @@
 
         <!-- Cuerpo Con Scroll Interno -->
         <div class="modal-body">
-          <!-- Input para API Key -->
+          <!-- Input para API Key / Client ID -->
           @if (item.apiKeyField) {
             <div class="form-group">
               <label class="form-label">
                 <lucide-icon [img]="KeyIcon" size="14"></lucide-icon>
-                API Key de {{ item.name }}
+                {{
+                  item.id === Provider.JAMENDO
+                    ? i18n.t('settings.marketplace.clientIdLabel', { name: item.name })
+                    : i18n.t('settings.marketplace.apiKeyLabel', { name: item.name })
+                }}
 
                 <button
                   type="button"
                   (click)="onOpenHelp.emit(item.id === Provider.GOOGLE_FLOW ? 'flow' : item.id)"
-                  [attr.data-tooltip]="'Paso a paso para obtener ' + item.name + ' API Key'"
+                  [attr.data-tooltip]="
+                    item.id === Provider.JAMENDO
+                      ? i18n.t('settings.marketplace.stepByStepClientIdTooltip', {
+                          name: item.name,
+                        })
+                      : i18n.t('settings.marketplace.stepByStepTooltip', { name: item.name })
+                  "
                   class="help-circle-btn modal-help-btn"
                 >
                   ?
@@ -204,11 +214,22 @@
                 data-1p-ignore="true"
                 [value]="getApiKeyValue(item.apiKeyField)"
                 (input)="setApiKeyValue(item.apiKeyField, $any($event.target).value)"
-                placeholder="sk-..."
+                [placeholder]="
+                  item.id === Provider.JAMENDO
+                    ? 'ej: ddbdf9ca'
+                    : item.id === Provider.GEMINI
+                      ? 'AIzaSy...'
+                      : 'sk-...'
+                "
                 class="form-input api-key-input"
               />
+
               <p class="field-hint">
-                La clave se almacena de forma segura encriptada localmente en SQLite.
+                {{
+                  item.id === Provider.JAMENDO
+                    ? i18n.t('settings.marketplace.secureStorageClientIdHint')
+                    : i18n.t('settings.marketplace.secureStorageHint')
+                }}
               </p>
             </div>
           }

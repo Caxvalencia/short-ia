@@ -110,9 +110,14 @@
       "elevenlabsDesc": "Síntese de voz hiper-realista com clonagem e emoções ultra-naturais.",
       "pexelsDesc": "Catálogo de vídeos e fotos stock 4K verticais livres de direitos.",
       "pixabayDesc": "Clipes de vídeo e ilustrações HD para apoio visual B-Roll.",
-      "unsplashDesc": "Fotos de alta resolução livres de direitos para fundos e B-Rolls.",
       "freesoundDesc": "Biblioteca massiva de efeitos sonoros, ambientes e faixas de áudio abertas.",
-      "jamendoDesc": "Música e trilhas sonoras completas livres de direitos para criadores independentes."
+      "jamendoDesc": "Música e trilhas sonoras completas livres de direitos para criadores independentes.",
+      "apiKeyLabel": "API Key de {name}",
+      "clientIdLabel": "Client ID de {name}",
+      "stepByStepTooltip": "Passo a passo para obter API Key de {name}",
+      "stepByStepClientIdTooltip": "Passo a passo para obter Client ID de {name}",
+      "secureStorageHint": "A chave é armazenada com segurança criptografada localmente no SQLite.",
+      "secureStorageClientIdHint": "O Client ID é armazenado com segurança criptografado localmente no SQLite."
     },
     "gumroad": {
       "title": "Licença Comercial e Ativação",
