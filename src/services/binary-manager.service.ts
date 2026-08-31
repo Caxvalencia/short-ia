@@ -41,11 +41,46 @@ export class BinaryManagerService {
   }
 
   /**
+   * Obtiene la ruta esperada del binario de ffprobe local (~/.short-ia/bin/ffprobe)
+   */
+  public static getFfprobePath(): string {
+    const exeName = process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe';
+
+    return path.join(this.getBinDir(), exeName);
+  }
+
+  /**
+   * Normaliza la ruta del binario estático en caso de ejecutarse empaquetado en Electron (asarUnpack)
+   */
+  private static resolveUnpackedPath(rawPath?: string): string | null {
+    if (!rawPath) return null;
+
+    let target = rawPath;
+    if (target.includes('app.asar')) {
+      const unpacked = target.replace('app.asar', 'app.asar.unpacked');
+
+      if (fs.existsSync(unpacked)) {
+        target = unpacked;
+      }
+    }
+
+    if (fs.existsSync(target)) {
+      try {
+        fs.chmodSync(target, 0o755);
+      } catch {}
+      return target;
+    }
+
+    return null;
+  }
+
+  /**
    * Verifica si FFmpeg ya está disponible en el sistema o en el directorio local de la app
    */
   public static isFfmpegInstalled(): boolean {
     // 1. Verificar si ya se configuró FFMPEG_PATH en el entorno
     const envPath = process.env['FFMPEG_PATH'];
+
     if (envPath && fs.existsSync(envPath)) {
       return true;
     }
@@ -70,14 +105,15 @@ export class BinaryManagerService {
       return true;
     }
 
-    // 3. Verificar si existe en node_modules (modo desarrollo)
+    // 3. Verificar si existe en node_modules (vía ffmpeg-static)
     try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const ffmpegStatic = require('ffmpeg-static');
+      const resolved = this.resolveUnpackedPath(ffmpegStatic);
 
-      if (ffmpegStatic && fs.existsSync(ffmpegStatic)) {
-        process.env['FFMPEG_PATH'] = ffmpegStatic;
-        logger.info(`[BinaryManager] FFmpeg detectado vía ffmpeg-static: ${ffmpegStatic}`);
+      if (resolved) {
+        process.env['FFMPEG_PATH'] = resolved;
+        logger.info(`[BinaryManager] FFmpeg detectado vía ffmpeg-static: ${resolved}`);
 
         return true;
       }
@@ -96,6 +132,73 @@ export class BinaryManagerService {
       if (systemPath && fs.existsSync(systemPath)) {
         process.env['FFMPEG_PATH'] = systemPath;
         logger.info(`[BinaryManager] FFmpeg detectado en el PATH del sistema: ${systemPath}`);
+
+        return true;
+      }
+    } catch {
+      // No está en el PATH del sistema
+    }
+
+    return false;
+  }
+
+  /**
+   * Verifica si ffprobe ya está disponible en el sistema o en el directorio local de la app
+   */
+  public static isFfprobeInstalled(): boolean {
+    // 1. Verificar si ya se configuró FFPROBE_PATH en el entorno
+    const envPath = process.env['FFPROBE_PATH'];
+    if (envPath && fs.existsSync(envPath)) {
+      return true;
+    }
+
+    // 2. Verificar en el directorio de binarios de la aplicación (~/.short-ia/bin/ffprobe)
+    const localFfprobe = this.getFfprobePath();
+
+    if (fs.existsSync(localFfprobe)) {
+      try {
+        fs.accessSync(localFfprobe, fs.constants.X_OK);
+      } catch {
+        try {
+          fs.chmodSync(localFfprobe, 0o755);
+        } catch {
+          // Ignorar error de chmod en Windows
+        }
+      }
+
+      process.env['FFPROBE_PATH'] = localFfprobe;
+      logger.info(`[BinaryManager] ffprobe encontrado en directorio local: ${localFfprobe}`);
+
+      return true;
+    }
+
+    // 3. Verificar si existe en node_modules (vía ffprobe-static)
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const ffprobeStatic = require('ffprobe-static');
+      const resolved = this.resolveUnpackedPath(ffprobeStatic?.path);
+
+      if (resolved) {
+        process.env['FFPROBE_PATH'] = resolved;
+        logger.info(`[BinaryManager] ffprobe detectado vía ffprobe-static: ${resolved}`);
+
+        return true;
+      }
+    } catch {
+      // ffprobe-static no disponible
+    }
+
+    // 4. Verificar si está disponible en el PATH global del sistema operativo
+    try {
+      const checkCmd = process.platform === 'win32' ? 'where ffprobe' : 'which ffprobe';
+      const systemPath = execSync(checkCmd, { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim()
+        .split('\n')[0];
+
+      if (systemPath && fs.existsSync(systemPath)) {
+        process.env['FFPROBE_PATH'] = systemPath;
+        logger.info(`[BinaryManager] ffprobe detectado en el PATH del sistema: ${systemPath}`);
 
         return true;
       }

@@ -17,6 +17,16 @@ if (process.env['FFMPEG_PATH']) {
   logger.debug(i18nBackend.t('ffmpeg.usingPath', { path: process.env['FFMPEG_PATH'] }));
 }
 
+// Configurar ruta de ffprobe automáticamente o mediante FFPROBE_PATH
+if (!process.env['FFPROBE_PATH']) {
+  BinaryManagerService.isFfprobeInstalled();
+}
+
+if (process.env['FFPROBE_PATH']) {
+  ffmpeg.setFfprobePath(process.env['FFPROBE_PATH']);
+  logger.debug(`[FFMpegService] Usando ffprobe en: ${process.env['FFPROBE_PATH']}`);
+}
+
 export class FFMpegService {
   private width: number;
   private height: number;

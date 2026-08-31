@@ -119,8 +119,9 @@ const projectRequire = createRequire(__filename);
 const appName = 'Short-IA Studio';
 app.setName(appName);
 
-// Configurar FFMPEG_PATH automáticamente si ya existe localmente
+// Configurar FFMPEG_PATH y FFPROBE_PATH automáticamente si ya existen localmente
 BinaryManagerService.isFfmpegInstalled();
+BinaryManagerService.isFfprobeInstalled();
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -559,11 +560,12 @@ ipcMain.handle('secure-store-get', (_event: unknown, _key: string, encryptedBase
 ipcMain.handle('bootstrap:check-status', async () => {
   const licenseStatus = LicenseService.getStatus();
   const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
+  const isFfprobeInstalled = BinaryManagerService.isFfprobeInstalled();
   const isAssetsInstalled = AssetManagerService.areAssetsInstalled();
 
   return {
     isActivated: licenseStatus.isActivated,
-    isFfmpegInstalled,
+    isFfmpegInstalled: isFfmpegInstalled && isFfprobeInstalled,
     isAssetsInstalled,
   };
 });
