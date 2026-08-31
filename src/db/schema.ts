@@ -27,7 +27,14 @@ let _db: DatabaseSync | null = null;
 export function getDb(): DatabaseSync {
   if (!_db) {
     _db = new DatabaseSync(DB_PATH);
+
     logger.debug(`Base de datos SQLite abierta en: ${DB_PATH}`);
+
+    try {
+      _db.exec('PRAGMA journal_mode = WAL;');
+      _db.exec('PRAGMA synchronous = NORMAL;');
+    } catch {}
+
     initSchema(_db);
   }
   return _db;

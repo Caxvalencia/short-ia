@@ -37,12 +37,12 @@ export interface AppConfig {
   FREESOUND_API_KEY?: string;
   JAMENDO_CLIENT_ID?: string;
 
-  // Proveedores Activos
+  // Proveedores
   LLM_PROVIDER: string;
   TTS_PROVIDER: string;
   IMAGE_PROVIDER: string;
 
-  // Modelos
+  // Modelos y opciones de proveedores
   OPENAI_MODEL?: string;
   OPENAI_TTS_MODEL?: string;
   OPENAI_TTS_VOICE?: string;
@@ -58,40 +58,41 @@ export interface AppConfig {
 
   OPEN_ROUTER_MODEL?: string;
 
-  // Configuración Servidor & Video
+  // Ajustes de video
+  PORT: number;
+  VIDEO_WIDTH: number;
+  VIDEO_HEIGHT: number;
+  VIDEO_FPS: number;
+  DEFAULT_ASPECT_RATIO: string;
+  DEFAULT_TARGET_DURATION_SECONDS: number;
+  DEFAULT_NUM_SCENES: number;
+  DEFAULT_CLIP_DURATION_SECONDS: number;
+  BACKGROUND_MUSIC_VOLUME: number;
+  DEFAULT_BGM_MODE: string;
 
-  PORT?: number;
-  VIDEO_WIDTH?: number;
-  VIDEO_HEIGHT?: number;
-  VIDEO_FPS?: number;
-  DEFAULT_ASPECT_RATIO?: string;
-  DEFAULT_TARGET_DURATION_SECONDS?: number;
-  DEFAULT_NUM_SCENES?: number;
-  DEFAULT_CLIP_DURATION_SECONDS?: number;
-  BACKGROUND_MUSIC_VOLUME?: number;
-  DEFAULT_BGM_MODE?: string;
-
-  // YouTube OAuth
+  // YouTube
   YOUTUBE_CLIENT_ID?: string;
   YOUTUBE_CLIENT_SECRET?: string;
   YOUTUBE_REDIRECT_URI?: string;
 
-  // Estilo de Subtítulos y Voz por Defecto
-  DEFAULT_SUBTITLE_FONT?: string;
-  DEFAULT_SUBTITLE_SIZE?: number;
-  DEFAULT_SUBTITLE_POSITION?: string;
-  DEFAULT_SUBTITLE_PRIMARY_COLOR?: string;
-  DEFAULT_SUBTITLE_ACTIVE_COLOR?: string;
-  DEFAULT_SUBTITLE_WORDS_PER_BLOCK?: number;
-  DEFAULT_SUBTITLE_UPPERCASE?: boolean;
-  DEFAULT_VOICE_INSTRUCTIONS?: string;
+  // Subtítulos
+  DEFAULT_SUBTITLE_FONT: string;
+  DEFAULT_SUBTITLE_SIZE: number;
+  DEFAULT_SUBTITLE_POSITION: string;
+  DEFAULT_SUBTITLE_PRIMARY_COLOR: string;
+  DEFAULT_SUBTITLE_ACTIVE_COLOR: string;
+  DEFAULT_SUBTITLE_WORDS_PER_BLOCK: number;
+  DEFAULT_SUBTITLE_UPPERCASE: boolean;
+  DEFAULT_VOICE_INSTRUCTIONS: string;
 
-  CLEANUP_ON_COMPLETE?: boolean;
-  ONBOARDING_COMPLETED?: boolean;
+  // Limpieza y onboarding
+  CLEANUP_ON_COMPLETE: boolean;
+  ONBOARDING_COMPLETED: boolean;
 
-  // Preferencias de Usuario & Sistema
-  APP_LANGUAGE?: AppLanguage;
-  APP_THEME?: AppTheme;
+  // Idioma y tema
+  APP_LANGUAGE: AppLanguage;
+  APP_THEME: AppTheme;
+
   OUTPUT_DIR?: string;
   PROVIDER_STATUSES?: Record<string, string>;
 }
@@ -108,10 +109,12 @@ class ConfigService {
    */
   public initDatabaseConfig(): void {
     try {
+      this.inMemoryConfig = {};
+
       const dbSettings = settingsRepository.getAllSettings();
 
       for (const [key, item] of Object.entries(dbSettings)) {
-        if (!item.value) continue;
+        if (!item?.value) continue;
 
         let plainValue = item.value;
 
@@ -273,25 +276,29 @@ class ConfigService {
    */
   public updateConfig(newConfig: Partial<AppConfig>): AppConfig {
     for (const [key, val] of Object.entries(newConfig)) {
-      if (val === undefined || val === null) continue;
-
-      const strVal = String(val).trim();
-
-      // Si es un secreto y viene enmascarado (... / ***) o vacío cuando ya existe una clave guardada,
-      // omitir la actualización para no sobrescribir ni destruir el secreto existente
-      if (
-        SECRET_CONFIG_KEYS.has(key) &&
-        (strVal.includes('...') ||
-          strVal.includes('***') ||
-          (strVal === '' && Boolean(this.inMemoryConfig[key])))
-      ) {
+      if (val === undefined || val === null) {
         continue;
       }
 
+      const strVal = String(val).trim();
       const isSecret = SECRET_CONFIG_KEYS.has(key);
+
+      // Si es un secreto y viene enmascarado (... / ***) o vacío cuando ya existe una clave guardada,
+      // omitir la actualización para no sobrescribir ni destruir el secreto existente
+      if (isSecret) {
+        const isMasked = strVal.includes('...') || strVal.includes('***') || strVal.includes('*');
+
+        const hasExisting =
+          Boolean(this.inMemoryConfig[key]) || Boolean(settingsRepository.getSetting(key)?.value);
+
+        if (isMasked || (strVal === '' && hasExisting)) {
+          continue;
+        }
+      }
+
       const dbValue = isSecret ? encryptText(strVal) : strVal;
 
-      // Guardar en la base de datos SQLite
+      // Guardar en la base de datos SQLite a través del repositorio
       settingsRepository.setSetting(key, dbValue, isSecret);
 
       // Actualizar en el objeto de memoria privado de la clase

@@ -1,5 +1,4 @@
 import { Guion, Job, JobCreateInput, JobRuntimeOptions, JobStatus } from '../types/script.types';
-import { normalizeRuntimeOptions } from '../utils/render-options';
 import { getDb } from './schema';
 
 // DTO interno (tal como se almacena en SQLite)
@@ -36,21 +35,23 @@ function rowToJob(row: JobRow): Job {
 }
 
 export const jobRepository = {
-  create(id: string, input: JobCreateInput): Job {
+  create(id: string, input: JobCreateInput, options?: JobRuntimeOptions | null): Job {
     const db = getDb();
-    const options = normalizeRuntimeOptions(input);
+
     const stmt = db.prepare(`
       INSERT INTO jobs (id, topic, status, llm_provider, tts_provider, image_provider, options_json)
       VALUES (?, ?, 'pending', ?, ?, ?, ?)
     `);
+
     stmt.run(
       id,
       input.topic,
       input.llm_provider ?? null,
       input.tts_provider ?? null,
       input.image_provider ?? null,
-      JSON.stringify(options),
+      options ? JSON.stringify(options) : null,
     );
+
     return this.findById(id)!;
   },
 

@@ -1,12 +1,15 @@
-import { ConfigKey } from '@short-ia/shared';
+import { BACKUP_EXCLUDED_KEYS, ConfigKey, SECRET_CONFIG_KEYS } from '@short-ia/shared';
 import { Request, Response } from 'express';
+import { settingsRepository } from '../../db/repository';
+import { ApiKeyVerifierService } from '../../services/api-key-verifier.service';
+import { configService } from '../../services/config.service';
+import { decryptText, encryptText, getMasterSecret } from '../../utils/encryption';
 
 export class SettingsController {
   /**
    * GET /api/settings — Consultar configuración global
    */
   static getSettings(_req: Request, res: Response): void {
-    const { configService } = require('../../services/config.service');
     res.json(configService.getPublicConfig());
   }
 
@@ -14,8 +17,6 @@ export class SettingsController {
    * POST /api/settings — Actualizar configuración global
    */
   static updateSettings(req: Request, res: Response): void {
-    const { configService } = require('../../services/config.service');
-
     try {
       const updated = configService.updateConfig(req.body ?? {});
       res.json({ message: 'Settings saved successfully', settings: updated });
@@ -37,11 +38,6 @@ export class SettingsController {
       return;
     }
 
-    try {
-      delete require.cache[require.resolve('../../services/api-key-verifier.service')];
-    } catch {}
-
-    const { ApiKeyVerifierService } = require('../../services/api-key-verifier.service');
     const result = await ApiKeyVerifierService.testKey(
       String(provider),
       key ? String(key) : undefined,
@@ -49,7 +45,6 @@ export class SettingsController {
 
     if (result) {
       try {
-        const { settingsRepository } = require('../../db/repository');
         const statusVal = result.success ? 'connected' : 'error';
 
         settingsRepository.setSetting(`STATUS_${String(provider).toUpperCase()}`, statusVal);
@@ -63,7 +58,6 @@ export class SettingsController {
    * GET /api/settings/master-key — Consultar Clave Maestra activa
    */
   static getMasterKey(_req: Request, res: Response): void {
-    const { getMasterSecret } = require('../../utils/encryption');
     res.json({ masterKey: getMasterSecret() });
   }
 
@@ -73,16 +67,11 @@ export class SettingsController {
   static exportBackup(req: Request, res: Response): void {
     try {
       const { password } = req.body ?? {};
-      const { settingsRepository } = require('../../db/repository');
-      const { configService } = require('../../services/config.service');
-      const { encryptText, decryptText, getMasterSecret } = require('../../utils/encryption');
-      const { BACKUP_EXCLUDED_KEYS } = require('@short-ia/shared');
-
       const allSettings: Record<string, { value: string; is_secret: boolean }> =
         settingsRepository.getAllSettings();
       const cleanSettings: Record<string, string> = {};
 
-      // 1. Obtener de la base de datos SQLite
+      // 1. Obtener de la base de datos SQLite descifrando secretos
       for (const [key, item] of Object.entries(allSettings)) {
         if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
 
@@ -96,14 +85,14 @@ export class SettingsController {
               val = '';
             }
           }
-          if (val) {
+          if (val && !val.includes('...') && !val.includes('***')) {
             cleanSettings[key] = val;
           }
         }
       }
 
       // 2. Complementar con las configuraciones activas en memoria de ConfigService
-      // (por ejemplo si fueron provistas por variables de entorno o memoria)
+      // (por ejemplo si fueron provistas por variables de entorno, memoria o sesión)
       const fullConfig = configService.getConfig() as unknown as Record<string, unknown>;
       for (const [key, val] of Object.entries(fullConfig)) {
         if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
@@ -116,7 +105,7 @@ export class SettingsController {
           typeof val === 'string' &&
           !cleanSettings[key]
         ) {
-          if (val.split(':').length !== 3) {
+          if (val.split(':').length !== 3 && !val.includes('...') && !val.includes('***')) {
             cleanSettings[key] = val;
           }
         }
@@ -158,18 +147,15 @@ export class SettingsController {
         return;
       }
 
-      const { settingsRepository } = require('../../db/repository');
-      const { decryptText, encryptText, getMasterSecret } = require('../../utils/encryption');
-      const { configService } = require('../../services/config.service');
-      const { BACKUP_EXCLUDED_KEYS, SECRET_CONFIG_KEYS } = require('@short-ia/shared');
-
       const decryptionSecret =
         password && String(password).trim() ? String(password).trim() : getMasterSecret();
       const decryptedJson = decryptText(backup.data, decryptionSecret);
+      console.log('restoreBackup decryptedJson:', decryptedJson);
 
       let parsedSettings: Record<string, string>;
       try {
         parsedSettings = JSON.parse(decryptedJson);
+        console.log('restoreBackup parsedSettings:', parsedSettings);
 
         if (typeof parsedSettings !== 'object' || parsedSettings === null) {
           throw new Error('Invalid structure');
@@ -184,32 +170,41 @@ export class SettingsController {
         return;
       }
 
+      const restoredSettings: Record<string, string> = {};
       let restoredCount = 0;
 
-      for (const [key, val] of Object.entries(parsedSettings)) {
-        if (val === undefined || val === null) continue;
-        if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
+      for (const [rawKey, val] of Object.entries(parsedSettings)) {
+        if (val === undefined || val === null) {
+          continue;
+        }
+
+        const key = rawKey.trim().toUpperCase();
+
+        if (BACKUP_EXCLUDED_KEYS.has(key)) {
+          continue;
+        }
 
         const strVal = String(val).trim();
-        if (!strVal) continue;
+        const isSecret = SECRET_CONFIG_KEYS.has(key);
+
+        if (!strVal) {
+          continue;
+        }
 
         // Si es un secreto y viene enmascarado (... / ***) o corrupto (formato iv:tag:data), ignorar
         if (
-          SECRET_CONFIG_KEYS.has(key) &&
+          isSecret &&
           (strVal.includes('...') || strVal.includes('***') || strVal.split(':').length === 3)
         ) {
           continue;
         }
 
-        const isSecret = SECRET_CONFIG_KEYS.has(key);
-        const dbVal = isSecret ? encryptText(strVal) : strVal;
-
-        settingsRepository.setSetting(key, dbVal, isSecret);
+        restoredSettings[key] = strVal;
         restoredCount++;
       }
 
-      // Recargar la base de datos SQLite en el almacén en memoria privada de ConfigService
-      configService.initDatabaseConfig();
+      // Guardar y sincronizar todas las configuraciones restauradas
+      configService.updateConfig(restoredSettings);
 
       res.json({
         success: true,

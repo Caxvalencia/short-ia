@@ -29,8 +29,9 @@ export class PipelineOrchestrator {
    */
   createJob(input: JobCreateInput): Job {
     const id = uuidv4();
+    const options = normalizeRuntimeOptions(input);
 
-    return jobRepository.create(id, input);
+    return jobRepository.create(id, input, options);
   }
 
   /**
