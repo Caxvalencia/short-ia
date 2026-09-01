@@ -4,6 +4,7 @@
  */
 
 import { bridgeFetch } from '../../shared/bridge-fetch';
+import { setExtensionLanguage, tExt } from '../../shared/i18n';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
@@ -42,12 +43,16 @@ export class GeminiBridge extends BaseBridge {
       const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
 
       if (!resp.ok) {
-        updateBridgeOverlay(`Reconectando... (puerto ${port})`, '#f59e0b');
+        updateBridgeOverlay(tExt('overlay.reconnecting', { port }), '#f59e0b');
 
         return;
       }
 
       const data = await resp.json();
+
+      if (data?.language) {
+        setExtensionLanguage(data.language);
+      }
 
       if (data && data.task) {
         const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
@@ -62,10 +67,13 @@ export class GeminiBridge extends BaseBridge {
           await this.processTask(data.task);
         }
       } else {
-        updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+        updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
       }
     } catch {
-      updateBridgeOverlay(`Buscando servidor... (puerto ${PortDiscovery.currentPort})`, '#ef4444');
+      updateBridgeOverlay(
+        tExt('overlay.searchingServer', { port: PortDiscovery.currentPort }),
+        '#ef4444',
+      );
     }
   }
 
@@ -87,7 +95,7 @@ export class GeminiBridge extends BaseBridge {
 
   async processTask(task: BridgeTask): Promise<void> {
     this.isProcessing = true;
-    updateBridgeOverlay('⚙️ Preparando prompt en Gemini...', '#f59e0b');
+    updateBridgeOverlay(tExt('gemini.generating'), '#f59e0b');
     logger.log('Iniciando tarea en Gemini Chat:', task.id);
 
     try {
@@ -104,12 +112,11 @@ export class GeminiBridge extends BaseBridge {
       const initialResponsesCount = this.getAssistantResponses().length;
 
       // 3. Escribir el prompt en el editor
-      updateBridgeOverlay('Escribiendo prompt en Gemini...', '#3b82f6');
+      updateBridgeOverlay(tExt('gemini.generating'), '#3b82f6');
       await this.writeToEditor(editor, task.prompt);
       await sleep(300);
 
       // 4. Disparar el botón de envío
-      updateBridgeOverlay('Enviando a Gemini...', '#f59e0b');
       const sent = await this.clickSendButton(editor);
 
       if (!sent) {
@@ -117,23 +124,24 @@ export class GeminiBridge extends BaseBridge {
       }
 
       // 5. Esperar a que la generación termine
-      updateBridgeOverlay('Generando respuesta...', '#3b82f6');
+      updateBridgeOverlay(tExt('gemini.generating'), '#3b82f6');
       const responseText = await this.waitForGenerationComplete(initialResponsesCount);
 
       if (!responseText) {
         throw new Error('No se pudo extraer la respuesta generada de Gemini.');
       }
 
-      updateBridgeOverlay('Enviando guión a Short-IA...', '#10b981');
+      updateBridgeOverlay(tExt('gemini.extracting'), '#10b981');
       await this.sendResult(task.id, responseText, true);
 
-      updateBridgeOverlay('¡Guión completado con éxito! ✓', '#22c55e');
+      updateBridgeOverlay(tExt('gemini.completed'), '#22c55e');
       await sleep(2500);
-      updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+      updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
     } catch (err: any) {
       const errorMsg = err?.message || String(err);
       logger.error('Error en GeminiBridge:', errorMsg);
-      updateBridgeOverlay(`Error: ${errorMsg.substring(0, 30)}...`, '#ef4444');
+      updateBridgeOverlay(tExt('gemini.error', { error: errorMsg.substring(0, 30) }), '#ef4444');
+
       await this.sendResult(task.id, '', false, errorMsg);
     } finally {
       this.isProcessing = false;

@@ -1,6 +1,4 @@
-/**
- * UI Overlay flotante para la extensión Short-IA Web Bridge
- */
+import { tExt } from '../../shared/i18n';
 
 let overlayEl: HTMLDivElement | null = null;
 let isMinimized = false;
@@ -59,7 +57,7 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
       </div>
 
       <div style="display:flex; align-items:center; gap:4px;">
-        <button id="shortia-min-btn" title="${isMinimized ? 'Expandir' : 'Minimizar'}" style="
+        <button id="shortia-min-btn" title="${isMinimized ? tExt('overlay.expand') : tExt('overlay.minimize')}" style="
           background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.8);
           width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
@@ -73,7 +71,7 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
       display: ${isMinimized ? 'none' : 'block'};
     ">
       <div id="shortia-txt" style="color:rgba(255,255,255,.7);font-size:12px;line-height:1.4;">
-        Conectado — Esperando tareas...
+        ${tExt('overlay.connectedWaiting')}
       </div>
     </div>`;
 
@@ -106,7 +104,7 @@ function toggleMinimize(): void {
 
     if (minBtn) {
       minBtn.textContent = '+';
-      minBtn.title = 'Expandir';
+      minBtn.title = tExt('overlay.expand');
     }
   } else {
     if (body) {
@@ -120,7 +118,7 @@ function toggleMinimize(): void {
 
     if (minBtn) {
       minBtn.textContent = '-';
-      minBtn.title = 'Minimizar';
+      minBtn.title = tExt('overlay.minimize');
     }
   }
 

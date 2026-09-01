@@ -132,10 +132,9 @@ Usa exactamente el siguiente esquema JSON (un arreglo de ${count} objetos):
 
       rawContent = response.choices[0]?.message?.content || '';
     } else if (provider === Provider.GEMINI_WEB || provider === Provider.CHATGPT_WEB) {
-      const platform = provider === Provider.CHATGPT_WEB ? 'chatgpt' : 'gemini';
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ExtensionLLMService } = require('./extension-llm.service');
-      const extService = new ExtensionLLMService(platform);
+      const extService = new ExtensionLLMService(provider);
 
       rawContent = await extService.generateRawText(prompt, { topic: options.topic });
     } else {

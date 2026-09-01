@@ -1,7 +1,8 @@
 import { i18nBackend } from '@i18n';
+import { Provider } from '@short-ia/shared';
 import { logger } from '../utils/logger';
 
-export type FlowTaskPlatform = 'flow' | 'gemini' | 'chatgpt' | 'generic';
+export type FlowTaskPlatform = Provider.GOOGLE_FLOW | Provider.GEMINI_WEB | Provider.CHATGPT_WEB;
 export type FlowTaskType = 'image' | 'video' | 'text';
 
 /**
@@ -84,7 +85,7 @@ class FlowBridgeService {
    */
   async enqueueText(
     prompt: string,
-    platform: FlowTaskPlatform = 'gemini',
+    platform: FlowTaskPlatform = Provider.GEMINI_WEB,
     options: Record<string, any> = {},
   ): Promise<string> {
     const result = await this.enqueue({

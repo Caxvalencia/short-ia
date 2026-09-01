@@ -1572,11 +1572,11 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
 };
 
 export function getHelpGuides(lang: AppLanguage | string): Record<string, HelpGuide> {
-  if (lang === AppLanguage.ENGLISH || lang === 'en') {
+  if (lang === AppLanguage.ENGLISH) {
     return HELP_GUIDES_EN;
   }
 
-  if (lang === AppLanguage.PORTUGUESE || lang === 'pt') {
+  if (lang === AppLanguage.PORTUGUESE) {
     return HELP_GUIDES_PT;
   }
 

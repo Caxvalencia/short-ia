@@ -5,6 +5,7 @@
  * (Google Labs Flow, Gemini Chat, ChatGPT) cuando detecta tareas en la cola.
  */
 
+import { setExtensionLanguage, tExt } from '../shared/i18n';
 import { logger } from '../shared/logger';
 import { PortDiscovery } from '../shared/port-discovery';
 import { BridgePendingResponse, BridgePlatform } from '../types/bridge.types';
@@ -22,8 +23,17 @@ async function checkPendingTasks(): Promise<void> {
 
     const data: BridgePendingResponse = await resp.json();
 
+    if (data?.language) {
+      setExtensionLanguage(data.language);
+    }
+
     if (data && data.task) {
-      logger.log(`Tarea detectada en cola: ${data.task.id} (Escena ${data.task.sceneId || 'N/A'})`);
+      logger.log(
+        tExt('background.taskDetected', {
+          taskId: data.task.id,
+          sceneId: data.task.sceneId || 'N/A',
+        }),
+      );
 
       // Determinar la URL destino según la plataforma de la tarea
       const platform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
@@ -46,7 +56,7 @@ async function checkPendingTasks(): Promise<void> {
 
         if (now - lastTabOpeningTime > TAB_OPEN_COOLDOWN_MS) {
           lastTabOpeningTime = now;
-          logger.log(`Abriendo pestaña automáticamente para ${platform}: ${targetUrl}`);
+          logger.log(tExt('background.openingTab', { platform, url: targetUrl }));
 
           await chrome.tabs.create({
             url: targetUrl,

@@ -4,6 +4,7 @@
  */
 
 import { bridgeFetch } from '../../shared/bridge-fetch';
+import { setExtensionLanguage, tExt } from '../../shared/i18n';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
@@ -42,12 +43,16 @@ export class ChatGPTBridge extends BaseBridge {
       const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
 
       if (!resp.ok) {
-        updateBridgeOverlay(`Reconectando... (puerto ${port})`, '#f59e0b');
+        updateBridgeOverlay(tExt('overlay.reconnecting', { port }), '#f59e0b');
 
         return;
       }
 
       const data = await resp.json();
+
+      if (data?.language) {
+        setExtensionLanguage(data.language);
+      }
 
       if (data && data.task) {
         const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
@@ -63,10 +68,13 @@ export class ChatGPTBridge extends BaseBridge {
           await this.processTask(data.task);
         }
       } else {
-        updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+        updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
       }
     } catch {
-      updateBridgeOverlay(`Buscando servidor... (puerto ${PortDiscovery.currentPort})`, '#ef4444');
+      updateBridgeOverlay(
+        tExt('overlay.searchingServer', { port: PortDiscovery.currentPort }),
+        '#ef4444',
+      );
     }
   }
 
@@ -88,7 +96,7 @@ export class ChatGPTBridge extends BaseBridge {
 
   async processTask(task: BridgeTask): Promise<void> {
     this.isProcessing = true;
-    updateBridgeOverlay('⚙️ Preparando prompt en ChatGPT...', '#f59e0b');
+    updateBridgeOverlay(tExt('chatgpt.generating'), '#f59e0b');
     logger.log('Iniciando tarea en ChatGPT:', task.id);
 
     try {
@@ -105,12 +113,11 @@ export class ChatGPTBridge extends BaseBridge {
       const initialResponsesCount = this.getAssistantResponses().length;
 
       // 3. Escribir el prompt en el editor
-      updateBridgeOverlay('Escribiendo prompt en ChatGPT...', '#3b82f6');
+      updateBridgeOverlay(tExt('chatgpt.generating'), '#3b82f6');
       await this.writeToEditor(editor, task.prompt);
       await sleep(300);
 
       // 4. Disparar el botón de envío
-      updateBridgeOverlay('Enviando a ChatGPT...', '#f59e0b');
       const sent = await this.clickSendButton(editor);
 
       if (!sent) {
@@ -118,23 +125,24 @@ export class ChatGPTBridge extends BaseBridge {
       }
 
       // 5. Esperar a que la generación termine
-      updateBridgeOverlay('Generando respuesta...', '#3b82f6');
+      updateBridgeOverlay(tExt('chatgpt.generating'), '#3b82f6');
       const responseText = await this.waitForGenerationComplete(initialResponsesCount);
 
       if (!responseText) {
         throw new Error('No se pudo extraer la respuesta generada de ChatGPT.');
       }
 
-      updateBridgeOverlay('Enviando guión a Short-IA...', '#10b981');
+      updateBridgeOverlay(tExt('chatgpt.extracting'), '#10b981');
       await this.sendResult(task.id, responseText, true);
 
-      updateBridgeOverlay('¡Guión completado con éxito! ✓', '#22c55e');
+      updateBridgeOverlay(tExt('chatgpt.completed'), '#22c55e');
       await sleep(2500);
-      updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+      updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
     } catch (err: any) {
       const errorMsg = err?.message || String(err);
       logger.error('Error en ChatGPTBridge:', errorMsg);
-      updateBridgeOverlay(`Error: ${errorMsg.substring(0, 30)}...`, '#ef4444');
+      updateBridgeOverlay(tExt('chatgpt.error', { error: errorMsg.substring(0, 30) }), '#ef4444');
+
       await this.sendResult(task.id, '', false, errorMsg);
     } finally {
       this.isProcessing = false;

@@ -21,6 +21,7 @@ export interface BridgeTask {
 export interface BridgePendingResponse {
   task?: BridgeTask;
   status?: string;
+  language?: string;
 }
 
 export interface BridgeCompletePayload {

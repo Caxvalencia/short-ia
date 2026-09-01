@@ -3,6 +3,7 @@
  */
 
 import { bridgeFetch } from '../../shared/bridge-fetch';
+import { setExtensionLanguage, tExt } from '../../shared/i18n';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
@@ -48,12 +49,16 @@ export class FlowBridge extends BaseBridge {
       const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
 
       if (!resp.ok) {
-        updateBridgeOverlay(`Reconectando... (puerto ${port})`, '#f59e0b');
+        updateBridgeOverlay(tExt('overlay.reconnecting', { port }), '#f59e0b');
 
         return;
       }
 
       const data = await resp.json();
+
+      if (data?.language) {
+        setExtensionLanguage(data.language);
+      }
 
       if (data && data.task) {
         const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
@@ -71,10 +76,13 @@ export class FlowBridge extends BaseBridge {
           await this.processTask(data.task);
         }
       } else {
-        updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+        updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
       }
     } catch {
-      updateBridgeOverlay(`Buscando servidor... (puerto ${PortDiscovery.currentPort})`, '#ef4444');
+      updateBridgeOverlay(
+        tExt('overlay.searchingServer', { port: PortDiscovery.currentPort }),
+        '#ef4444',
+      );
     }
   }
 
@@ -96,12 +104,12 @@ export class FlowBridge extends BaseBridge {
 
   async processTask(task: BridgeTask): Promise<void> {
     this.isProcessing = true;
-    updateBridgeOverlay(`⚙️ Procesando escena ${task.sceneId || '1'}...`, '#f59e0b');
+    updateBridgeOverlay(tExt('flow.generating'), '#f59e0b');
     logger.log('Iniciando tarea:', task.id, '— Escena:', task.sceneId);
 
     try {
       // 0. Asegurarse de estar en modo Image con el aspect ratio correcto
-      updateBridgeOverlay('Configurando modo imagen...', '#3b82f6');
+      updateBridgeOverlay(tExt('flow.generating'), '#3b82f6');
 
       await this.ensureImageMode((task.options?.aspectRatio as string) || '9:16');
 
@@ -121,14 +129,14 @@ export class FlowBridge extends BaseBridge {
       ]);
 
       // 3. Escribir el prompt
-      updateBridgeOverlay('Escribiendo prompt...', '#3b82f6');
+      updateBridgeOverlay(tExt('flow.insertingPrompt'), '#3b82f6');
       await writeToSlateEditor(editor, task.prompt);
       await sleep(400);
 
       // 4. Buscar botón de envío y accionar
       const submitBtn =
         this.findSubmitButton() || document.querySelector<HTMLElement>('button.sc-26b30722-5');
-      updateBridgeOverlay('Enviando a Google Flow...', '#f59e0b');
+      updateBridgeOverlay(tExt('flow.generating'), '#f59e0b');
 
       if (submitBtn) {
         submitBtn.focus();
@@ -146,27 +154,15 @@ export class FlowBridge extends BaseBridge {
           let curr = (submitBtn as any)[fk];
           let invoked = false;
 
-          while (curr) {
-            const props = curr.memoizedProps || {};
+          while (curr && !invoked) {
+            const props = curr.memoizedProps;
 
-            if (typeof props.onClick === 'function') {
+            if (props && typeof props.onClick === 'function') {
               try {
                 props.onClick({
                   nativeEvent: nativeClickEvt,
                   currentTarget: submitBtn,
                   target: submitBtn,
-                  preventDefault: () => {},
-                  stopPropagation: () => {},
-                  type: 'click',
-                });
-                invoked = true;
-              } catch {}
-            }
-
-            if (typeof props.onSubmit === 'function') {
-              try {
-                props.onSubmit({
-                  nativeEvent: new Event('submit', { bubbles: true }),
                   preventDefault: () => {},
                   stopPropagation: () => {},
                 });
@@ -185,12 +181,12 @@ export class FlowBridge extends BaseBridge {
       }
 
       // 5. Esperar nuevo medio generado
-      updateBridgeOverlay('⏳ Esperando respuesta de Google Flow...', '#f59e0b');
+      updateBridgeOverlay(tExt('flow.waitingMedia'), '#f59e0b');
       const newMedia = await this.waitForNewMedia(mediaBefore);
       await sleep(1500);
 
       // 6. Descargar y convertir a base64
-      updateBridgeOverlay(`📦 Descargando ${newMedia.type}...`, '#3b82f6');
+      updateBridgeOverlay(tExt('flow.downloading'), '#3b82f6');
       const { base64, mimeType, mediaType } = await this.mediaToBase64(newMedia);
 
       if (!base64 || base64.length < 500) {
@@ -198,21 +194,21 @@ export class FlowBridge extends BaseBridge {
       }
 
       // 7. Enviar al backend
-      updateBridgeOverlay(`📤 Enviando ${mediaType} al backend...`, '#3b82f6');
+      updateBridgeOverlay(tExt('flow.downloading'), '#3b82f6');
       await this.sendResult(task.id, base64, mimeType, mediaType, true);
 
-      updateBridgeOverlay(`✅ Escena ${task.sceneId} completada (${mediaType})`, '#22c55e');
+      updateBridgeOverlay(tExt('flow.completed'), '#22c55e');
       logger.log('Tarea completada con éxito:', task.id);
     } catch (error: any) {
       logger.error('Error en tarea:', task.id, error.message);
-      updateBridgeOverlay(`❌ Error: ${error.message.substring(0, 50)}`, '#ef4444');
+      updateBridgeOverlay(tExt('flow.error', { error: error.message.substring(0, 40) }), '#ef4444');
 
       await this.sendResult(task.id, '', 'image/png', 'image', false, error.message);
     } finally {
       this.isProcessing = false;
 
       setTimeout(() => {
-        if (!this.isProcessing) updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
+        if (!this.isProcessing) updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
       }, 4000);
     }
   }

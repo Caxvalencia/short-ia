@@ -8,10 +8,13 @@ export class FlowBridgeController {
    */
   static getPendingTask(req: Request, res: Response): void {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
+    const { configService } = require('../../services/config.service');
+
     const isPeek = req.query['peek'] === 'true' || req.query['peek'] === '1';
     const task = flowBridgeService.getNextTask(isPeek);
+    const language = configService.getConfig().APP_LANGUAGE || 'en';
 
-    res.json({ task });
+    res.json({ task, language });
   }
 
   /**
@@ -21,10 +24,13 @@ export class FlowBridgeController {
    */
   static acknowledgeTask(req: Request, res: Response): void {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
+    const { configService } = require('../../services/config.service');
+
     const { taskId } = req.body ?? {};
+    const language = configService.getConfig().APP_LANGUAGE || 'en';
 
     if (!taskId) {
-      res.status(400).json({ error: 'taskId is required', acknowledged: false });
+      res.status(400).json({ error: 'taskId is required', acknowledged: false, language });
 
       return;
     }
@@ -32,9 +38,11 @@ export class FlowBridgeController {
     const confirmed = flowBridgeService.acknowledgeTask(taskId);
 
     if (confirmed) {
-      res.json({ message: 'Task reception acknowledged', taskId, acknowledged: true });
+      res.json({ message: 'Task reception acknowledged', taskId, acknowledged: true, language });
     } else {
-      res.status(404).json({ error: 'Task not found or expired', taskId, acknowledged: false });
+      res
+        .status(404)
+        .json({ error: 'Task not found or expired', taskId, acknowledged: false, language });
     }
   }
 
@@ -44,11 +52,13 @@ export class FlowBridgeController {
    */
   static completeTask(req: Request, res: Response): void {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
+    const { configService } = require('../../services/config.service');
     const { taskId, imageBase64, mediaBase64, textResponse, mimeType, mediaType, success, error } =
       req.body ?? {};
+    const language = configService.getConfig().APP_LANGUAGE || 'en';
 
     if (!taskId) {
-      res.status(400).json({ error: 'taskId is required', acknowledged: false });
+      res.status(400).json({ error: 'taskId is required', acknowledged: false, language });
 
       return;
     }
@@ -65,9 +75,11 @@ export class FlowBridgeController {
     });
 
     if (accepted) {
-      res.json({ message: 'Result accepted', taskId, acknowledged: true });
+      res.json({ message: 'Result accepted', taskId, acknowledged: true, language });
     } else {
-      res.status(404).json({ error: 'Task not found or expired', taskId, acknowledged: false });
+      res
+        .status(404)
+        .json({ error: 'Task not found or expired', taskId, acknowledged: false, language });
     }
   }
 
@@ -77,6 +89,10 @@ export class FlowBridgeController {
    */
   static getStatus(_req: Request, res: Response): void {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
-    res.json(flowBridgeService.getStatus());
+    const { configService } = require('../../services/config.service');
+
+    const status = flowBridgeService.getStatus();
+    const language = configService.getConfig().APP_LANGUAGE || 'en';
+    res.json({ ...status, language });
   }
 }
