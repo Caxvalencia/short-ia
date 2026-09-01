@@ -150,9 +150,12 @@ export class GeminiBridge extends BaseBridge {
 
   private findEditor(): HTMLElement | null {
     return (
-      document.querySelector<HTMLElement>('div[role="textbox"]') ||
+      document.querySelector<HTMLElement>('div.ql-editor[contenteditable="true"]') ||
       document.querySelector<HTMLElement>('rich-textarea div[contenteditable="true"]') ||
-      document.querySelector<HTMLElement>('div.ql-editor') ||
+      document.querySelector<HTMLElement>('div[role="textbox"][contenteditable="true"]') ||
+      document.querySelector<HTMLElement>(
+        '.text-input-field_textarea div[contenteditable="true"]',
+      ) ||
       document.querySelector<HTMLElement>('textarea')
     );
   }
@@ -186,13 +189,19 @@ export class GeminiBridge extends BaseBridge {
   private async clickSendButton(editor: HTMLElement): Promise<boolean> {
     // Intentar buscar el botón de envío
     const sendButton =
-      document.querySelector<HTMLElement>('button[aria-label*="Enviar"]') ||
-      document.querySelector<HTMLElement>('button[aria-label*="Send"]') ||
+      document.querySelector<HTMLElement>('div[data-test-id="send-button-container"] button') ||
+      document.querySelector<HTMLElement>('gem-icon-button.send-button button') ||
       document.querySelector<HTMLElement>('button.send-button') ||
-      document.querySelector<HTMLElement>('.send-button-container button') ||
-      document.querySelector<HTMLElement>('button[mat-icon-button]');
+      document.querySelector<HTMLElement>('button[aria-label*="Send message"]') ||
+      document.querySelector<HTMLElement>('button[aria-label*="Enviar mensaje"]') ||
+      document.querySelector<HTMLElement>('button[aria-label*="Send"]') ||
+      document.querySelector<HTMLElement>('button[aria-label*="Enviar"]');
 
-    if (sendButton && !sendButton.hasAttribute('disabled')) {
+    if (
+      sendButton &&
+      !sendButton.hasAttribute('disabled') &&
+      sendButton.getAttribute('aria-disabled') !== 'true'
+    ) {
       sendButton.click();
 
       return true;
@@ -213,61 +222,209 @@ export class GeminiBridge extends BaseBridge {
     return true;
   }
 
-  private getAssistantResponses(): Element[] {
+  private getAssistantResponses(): HTMLElement[] {
     const responses = Array.from(
-      document.querySelectorAll(
-        'message-content, .model-response-text, model-response, .response-container-content',
+      document.querySelectorAll<HTMLElement>(
+        'model-response, message-content, .model-response-text, .response-container-content, response-container, [data-test-id="model-response"]',
       ),
     );
 
     return responses;
   }
 
-  private async waitForGenerationComplete(initialCount: number): Promise<string | null> {
-    const startTime = Date.now();
-    let lastContent = '';
-    let stableIterations = 0;
+  private extractContentFromElement(el: HTMLElement): string {
+    if (!el) {
+      return '';
+    }
 
-    while (Date.now() - startTime < MAX_GENERATION_WAIT_MS) {
-      await sleep(1000);
+    // 1. Si contiene bloque de código <pre><code> o <code-block>
+    const codeBlock = el.querySelector('code-block pre code, pre code, code-block code, code');
 
-      const responses = this.getAssistantResponses();
+    if (codeBlock) {
+      const clone = codeBlock.cloneNode(true) as HTMLElement;
+      clone
+        .querySelectorAll('button, svg, .copy-button, [aria-label*="Copy"], [aria-label*="Copiar"]')
+        .forEach((b) => b.remove());
 
-      // Verificar si hay una nueva respuesta o si la última creció
-      if (responses.length > 0) {
-        const lastResponseEl = responses[responses.length - 1] as HTMLElement;
-        const currentContent = (
-          lastResponseEl.innerText ||
-          lastResponseEl.textContent ||
-          ''
-        ).trim();
+      const codeText = (clone.textContent || '').trim();
 
-        // Detectar si el botón de "Detener respuesta" sigue presente
-        const stopBtn =
-          document.querySelector('button[aria-label*="Detener"]') ||
-          document.querySelector('button[aria-label*="Stop"]') ||
-          document.querySelector('mat-progress-spinner');
-
-        if (currentContent.length > 50) {
-          if (!stopBtn) {
-            // Si no hay botón de stop y el contenido no cambia por 2 segundos, se completó
-            if (currentContent === lastContent) {
-              stableIterations++;
-
-              if (stableIterations >= 2) {
-                return currentContent;
-              }
-            } else {
-              stableIterations = 0;
-            }
-          }
-        }
-
-        lastContent = currentContent;
+      if (codeText.length > 10) {
+        return codeText;
       }
     }
 
-    return lastContent || null;
+    // 2. Si contiene contenedor de contenido de mensaje
+    const messageContent = el.querySelector<HTMLElement>(
+      'message-content, .model-response-text, .markdown',
+    );
+
+    if (messageContent) {
+      const clone = messageContent.cloneNode(true) as HTMLElement;
+      clone
+        .querySelectorAll('button, svg, .copy-button, [aria-label*="Copy"], [aria-label*="Copiar"]')
+        .forEach((b) => b.remove());
+
+      const text = (clone.textContent || '').trim();
+
+      if (text.length > 0) {
+        return text;
+      }
+    }
+
+    // 3. Fallback en el contenedor
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('button, svg, .response-action-buttons').forEach((b) => b.remove());
+
+    return (clone.textContent || '').trim();
+  }
+
+  private isStreamingActive(): boolean {
+    // 1. Botón de detener generación en el área de input
+    const stopButton =
+      document.querySelector<HTMLElement>(
+        'div[data-test-id="send-button-container"] button[aria-label*="Stop"]',
+      ) ||
+      document.querySelector<HTMLElement>(
+        'div[data-test-id="send-button-container"] button[aria-label*="Detener"]',
+      ) ||
+      document.querySelector<HTMLElement>('button[aria-label*="Stop response"]') ||
+      document.querySelector<HTMLElement>('button[aria-label*="Detener respuesta"]') ||
+      document.querySelector<HTMLElement>('mat-icon[data-mat-icon-name="stop"]') ||
+      document.querySelector<HTMLElement>('mat-icon[fonticon="stop"]');
+
+    if (stopButton) {
+      return true;
+    }
+
+    // 2. Indicadores de progreso/animación de Gemini
+    const loadingEl = document.querySelector(
+      'mat-progress-spinner, .sparkle-loading, .gds-loading-bar, .loading-indicator, [data-test-id="loading-indicator"]',
+    );
+
+    if (loadingEl) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private hasTurnActionButtons(turnEl: HTMLElement): boolean {
+    if (!turnEl) {
+      return false;
+    }
+
+    return !!turnEl.querySelector(
+      '.response-action-buttons, [data-test-id="response-action-buttons"], [aria-label*="Copy"], [aria-label*="Copiar"], [aria-label*="Share"], [aria-label*="Compartir"]',
+    );
+  }
+
+  private async waitForGenerationComplete(initialCount: number): Promise<string | null> {
+    const startTime = Date.now();
+    logger.log('[GeminiBridge] Iniciando espera de respuesta. Conteo previo:', initialCount);
+
+    return new Promise((resolve) => {
+      let lastContent = '';
+      let stableCount = 0;
+      let isResolved = false;
+
+      const finish = (content: string, reason: string) => {
+        if (isResolved) return;
+
+        isResolved = true;
+        clearInterval(intervalId);
+        logger.log(
+          `[GeminiBridge] ✅ Finalizado con éxito (${reason}):`,
+          content.substring(0, 100),
+        );
+        resolve(content || null);
+      };
+
+      const checkState = () => {
+        if (isResolved) return;
+
+        if (Date.now() - startTime > MAX_GENERATION_WAIT_MS) {
+          finish(lastContent, 'Timeout máximo alcanzado');
+
+          return;
+        }
+
+        const responses = this.getAssistantResponses();
+
+        if (responses.length === 0) {
+          return;
+        }
+
+        // Tomar el turno más reciente
+        const lastResponseEl = responses[responses.length - 1];
+        const currentContent = this.extractContentFromElement(lastResponseEl);
+
+        if (!currentContent || currentContent.length < 10) {
+          return;
+        }
+
+        const streaming = this.isStreamingActive();
+
+        // Feedback en tiempo real en el overlay
+        updateBridgeOverlay(
+          `${tExt('gemini.generating')} (${currentContent.length} chars)`,
+          streaming ? '#3b82f6' : '#10b981',
+        );
+
+        // 1. Detección por JSON válido y completo
+        const trimmed = currentContent.trim();
+        const isClosedJson =
+          (trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+          (trimmed.startsWith('{') && trimmed.endsWith('}'));
+
+        if (isClosedJson && trimmed.length > 30 && !streaming) {
+          try {
+            const parsed = JSON.parse(trimmed);
+
+            if (parsed && (Array.isArray(parsed) || typeof parsed === 'object')) {
+              finish(trimmed, 'JSON completo y parseable');
+
+              return;
+            }
+          } catch {
+            // Sigue esperando mientras se completa la estructura
+          }
+        }
+
+        // 2. Detección por presencia de botones de acción en el turno y streaming inactivo
+        const hasActionButtons = this.hasTurnActionButtons(lastResponseEl);
+
+        if (hasActionButtons && !streaming && currentContent.length > 30) {
+          finish(currentContent, 'Botones de acción montados y streaming inactivo');
+
+          return;
+        }
+
+        // 3. Detección por estabilidad del contenido cuando el streaming cesa
+        if (currentContent === lastContent) {
+          stableCount++;
+
+          if (!streaming && stableCount >= 3 && currentContent.length > 30) {
+            finish(currentContent, 'Contenido estabilizado sin streaming activo');
+
+            return;
+          }
+
+          if (stableCount >= 6 && currentContent.length > 30) {
+            finish(currentContent, 'Contenido estabilizado por timeout');
+
+            return;
+          }
+        } else {
+          stableCount = 0;
+        }
+
+        lastContent = currentContent;
+      };
+
+      // Polling ligero y no bloqueante cada 600ms
+      const intervalId = setInterval(checkState, 600);
+      setTimeout(checkState, 400);
+    });
   }
 
   private async sendResult(

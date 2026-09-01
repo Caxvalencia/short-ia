@@ -166,6 +166,7 @@ Usa exactamente el siguiente esquema JSON (un arreglo de ${count} objetos):
             try {
               const result = await model.generateContent(prompt);
               rawContent = result.response.text();
+
               if (rawContent) break;
             } catch (err: any) {
               lastError = err;

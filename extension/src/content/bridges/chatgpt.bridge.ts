@@ -184,6 +184,8 @@ export class ChatGPTBridge extends BaseBridge {
 
   private async clickSendButton(editor: HTMLElement): Promise<boolean> {
     const sendButton =
+      document.querySelector<HTMLElement>('button[data-composer-submit]') ||
+      document.querySelector<HTMLElement>('button.wm-composer-submitButton') ||
       document.querySelector<HTMLElement>('button[data-testid="send-button"]') ||
       document.querySelector<HTMLElement>('button[aria-label*="Enviar"]') ||
       document.querySelector<HTMLElement>('button[aria-label*="Send"]');
@@ -209,56 +211,248 @@ export class ChatGPTBridge extends BaseBridge {
     return true;
   }
 
-  private getAssistantResponses(): Element[] {
-    return Array.from(
-      document.querySelectorAll(
-        'div[data-message-author-role="assistant"], article[data-testid^="conversation-turn-"], .markdown',
+  private getAssistantResponses(): HTMLElement[] {
+    // 1. Turnos explícitos del asistente dentro de la lista de conversación
+    const transcriptTurns = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-conversation-transcript] li[data-message-role="assistant"], [data-conversation-transcript] [data-message-role="assistant"], ol[class*="messageList"] li[data-message-role="assistant"]',
       ),
+    );
+
+    if (transcriptTurns.length > 0) {
+      return transcriptTurns;
+    }
+
+    // 2. Elementos con rol de asistente
+    const roleTurns = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-message-role="assistant"], [data-message-author-role="assistant"]',
+      ),
+    );
+
+    if (roleTurns.length > 0) {
+      return roleTurns;
+    }
+
+    // 3. Artículos de conversación
+    const articles = Array.from(
+      document.querySelectorAll<HTMLElement>('article[data-testid^="conversation-turn-"]'),
+    ).filter((art) => !art.getAttribute('data-testid')?.includes('user'));
+
+    if (articles.length > 0) {
+      return articles;
+    }
+
+    // 4. Bloques de código pre code
+    return Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-conversation-transcript] pre code, main pre code, [data-assistant-markdown]',
+      ),
+    );
+  }
+
+  private extractContentFromElement(el: HTMLElement): string {
+    if (!el) {
+      return '';
+    }
+
+    // 1. Bloque de código <pre><code> (JSON estructurado)
+    const codeBlock = el.querySelector('pre code, code.language-json, code, pre');
+
+    if (codeBlock) {
+      const clone = codeBlock.cloneNode(true) as HTMLElement;
+      clone
+        .querySelectorAll(
+          'button, svg, [data-code-copy-state], [aria-label*="Copiar"], [aria-label*="Copy"]',
+        )
+        .forEach((b) => b.remove());
+
+      const codeText = (clone.textContent || '').trim();
+
+      if (codeText.length > 10) {
+        return codeText;
+      }
+    }
+
+    // 2. Contenedor de markdown del asistente
+    const markdownEl = el.querySelector<HTMLElement>(
+      '[data-assistant-markdown], [class*="messageCopy"], .markdown',
+    );
+
+    if (markdownEl) {
+      const clone = markdownEl.cloneNode(true) as HTMLElement;
+      clone
+        .querySelectorAll(
+          'button, svg, [data-code-copy-state], [aria-label*="Copiar"], [aria-label*="Copy"]',
+        )
+        .forEach((b) => b.remove());
+
+      const mdText = (clone.textContent || '').trim();
+
+      if (mdText.length > 0) {
+        return mdText;
+      }
+    }
+
+    // 3. Fallback en el elemento raíz
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone
+      .querySelectorAll(
+        'button, svg, [data-assistant-message-actions], [data-message-actions], [class*="srOnly"], [aria-hidden="true"]',
+      )
+      .forEach((b) => b.remove());
+
+    return (clone.textContent || '').trim();
+  }
+
+  private isStreamingActive(): boolean {
+    // 1. Botón submit/stop del compositor
+    const composerBtn = document.querySelector<HTMLElement>(
+      'button[data-composer-submit], button.wm-composer-submitButton, button[data-testid="stop-button"]',
+    );
+
+    if (composerBtn) {
+      const ariaLabel = (composerBtn.getAttribute('aria-label') || '').toLowerCase();
+      const stopLabel = (composerBtn.getAttribute('data-stop-label') || '').toLowerCase();
+
+      if (
+        ariaLabel.includes('detener') ||
+        ariaLabel.includes('stop') ||
+        (stopLabel && ariaLabel === stopLabel)
+      ) {
+        return true;
+      }
+    }
+
+    // 2. Elementos con clase o atributo activo de streaming
+    const streamingEl = document.querySelector(
+      '.result-streaming, [data-is-streaming="true"], .streaming-animation',
+    );
+
+    if (streamingEl) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private hasTurnActionButtons(turnEl: HTMLElement): boolean {
+    if (!turnEl) {
+      return false;
+    }
+
+    return !!turnEl.querySelector(
+      '[data-assistant-message-actions], [data-message-actions], [data-copy-message], [data-share-message], button[aria-label*="Copiar respuesta"], button[aria-label*="Copy"]',
     );
   }
 
   private async waitForGenerationComplete(initialCount: number): Promise<string | null> {
     const startTime = Date.now();
-    let lastContent = '';
-    let stableIterations = 0;
+    logger.log('[ChatGPTBridge] Iniciando espera de respuesta. Conteo previo:', initialCount);
 
-    while (Date.now() - startTime < MAX_GENERATION_WAIT_MS) {
-      await sleep(1000);
+    return new Promise((resolve) => {
+      let lastContent = '';
+      let stableCount = 0;
+      let isResolved = false;
 
-      const responses = this.getAssistantResponses();
+      const finish = (content: string, reason: string) => {
+        if (isResolved) return;
 
-      if (responses.length > 0) {
-        const lastResponseEl = responses[responses.length - 1] as HTMLElement;
-        const currentContent = (
-          lastResponseEl.innerText ||
-          lastResponseEl.textContent ||
-          ''
-        ).trim();
+        isResolved = true;
+        clearInterval(intervalId);
+        logger.log(
+          `[ChatGPTBridge] ✅ Finalizado con éxito (${reason}):`,
+          content.substring(0, 100),
+        );
+        resolve(content || null);
+      };
 
-        // En ChatGPT, el botón de detener generación tiene data-testid="stop-button"
-        const stopBtn =
-          document.querySelector('button[data-testid="stop-button"]') ||
-          document.querySelector('button[aria-label*="Stop"]');
+      const checkState = () => {
+        if (isResolved) return;
 
-        if (currentContent.length > 50) {
-          if (!stopBtn) {
-            if (currentContent === lastContent) {
-              stableIterations++;
+        if (Date.now() - startTime > MAX_GENERATION_WAIT_MS) {
+          finish(lastContent, 'Timeout máximo alcanzado');
 
-              if (stableIterations >= 2) {
-                return currentContent;
-              }
-            } else {
-              stableIterations = 0;
+          return;
+        }
+
+        const responses = this.getAssistantResponses();
+
+        if (responses.length === 0) {
+          return;
+        }
+
+        // Tomar el turno más reciente (el que se está generando)
+        const lastResponseEl = responses[responses.length - 1];
+        const currentContent = this.extractContentFromElement(lastResponseEl);
+
+        if (!currentContent || currentContent.length < 10) {
+          return;
+        }
+
+        const streaming = this.isStreamingActive();
+
+        // Feedback en tiempo real en el overlay
+        updateBridgeOverlay(
+          `${tExt('chatgpt.generating')} (${currentContent.length} chars)`,
+          streaming ? '#3b82f6' : '#10b981',
+        );
+
+        // 1. Detección por JSON válido y completo
+        const trimmed = currentContent.trim();
+        const isClosedJson =
+          (trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+          (trimmed.startsWith('{') && trimmed.endsWith('}'));
+
+        if (isClosedJson && trimmed.length > 30 && !streaming) {
+          try {
+            const parsed = JSON.parse(trimmed);
+
+            if (parsed && (Array.isArray(parsed) || typeof parsed === 'object')) {
+              finish(trimmed, 'JSON completo y parseable');
+
+              return;
             }
+          } catch {
+            // Sigue esperando mientras se completa la estructura
           }
         }
 
-        lastContent = currentContent;
-      }
-    }
+        // 2. Detección por presencia de barra de acciones en ESTE turno específico y streaming inactivo
+        const hasActionButtons = this.hasTurnActionButtons(lastResponseEl);
 
-    return lastContent || null;
+        if (hasActionButtons && !streaming && currentContent.length > 30) {
+          finish(currentContent, 'Botones de acción montados y streaming inactivo');
+
+          return;
+        }
+
+        // 3. Detección por estabilidad del contenido cuando streaming no está activo
+        if (currentContent === lastContent) {
+          stableCount++;
+
+          if (!streaming && stableCount >= 3 && currentContent.length > 30) {
+            finish(currentContent, 'Contenido estabilizado sin streaming activo');
+
+            return;
+          }
+
+          if (stableCount >= 6 && currentContent.length > 30) {
+            finish(currentContent, 'Contenido estabilizado por timeout');
+
+            return;
+          }
+        } else {
+          stableCount = 0;
+        }
+
+        lastContent = currentContent;
+      };
+
+      // Polling ligero y no bloqueante cada 600ms
+      const intervalId = setInterval(checkState, 600);
+      setTimeout(checkState, 400);
+    });
   }
 
   private async sendResult(
