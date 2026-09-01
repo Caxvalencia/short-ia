@@ -44,7 +44,7 @@ export class FlowBridgeController {
    */
   static completeTask(req: Request, res: Response): void {
     const { flowBridgeService } = require('../../services/flow-bridge.service');
-    const { taskId, imageBase64, mediaBase64, mimeType, mediaType, success, error } =
+    const { taskId, imageBase64, mediaBase64, textResponse, mimeType, mediaType, success, error } =
       req.body ?? {};
 
     if (!taskId) {
@@ -56,8 +56,10 @@ export class FlowBridgeController {
     const accepted = flowBridgeService.completeTask({
       taskId,
       imageBase64: mediaBase64 ?? imageBase64 ?? '',
-      mimeType: mimeType ?? 'image/png',
-      mediaType: mediaType ?? (mimeType?.includes('video') ? 'video' : 'image'),
+      textResponse: textResponse ?? undefined,
+      mimeType: mimeType ?? (textResponse ? 'text/plain' : 'image/png'),
+      mediaType:
+        mediaType ?? (textResponse ? 'text' : mimeType?.includes('video') ? 'video' : 'image'),
       success: success ?? false,
       error: error ?? undefined,
     });

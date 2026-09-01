@@ -185,6 +185,8 @@
       "imgModelGenai": "Generative Image Model (AI)",
       "geminiTtsAutoInfo": "Natural voice and inflection assigned dynamically based on script tone.",
       "flowBridgeInfo": "Generate and download cinematic video using Flow Bridge.",
+      "geminiWebBridgeInfo": "Generate scripts and ideas for free via Google Gemini Web using the Chrome extension.",
+      "chatgptWebBridgeInfo": "Generate scripts and ideas for free via ChatGPT Web using the Chrome extension.",
       "stockMediaInfo": "Direct search and download of royalty-free HD clips and photos.",
       "llmHelpTooltip": "LLM provider selection guide",
       "ttsHelpTooltip": "TTS (Voice) provider selection guide",
@@ -826,6 +828,10 @@
     "generatingScript": "[Gemini] Starting script generation for topic: \"{topic}\" using model {model}",
     "scriptGenerated": "[Gemini] Script successfully generated with {count} scenes",
     "invalidJson": "[Gemini] Invalid JSON structure received from model",
+    "invalidScript": "[Gemini] Invalid script: {errors}",
+    "highDemandRetry": "[Gemini] Model {model} is experiencing high demand (503/429). Retrying in {seconds}s (attempt {attempt}/{maxAttempts})...",
+    "fallbackSuccess": "[Gemini] Script successfully generated using fallback model: {model} ✓",
+    "modelUnavailable": "[Gemini] Model {model} unavailable due to saturation. Trying next fallback model...",
     "noApiKey": "GEMINI_API_KEY is not configured"
   },
   "llmFactory": {
@@ -1038,6 +1044,9 @@
   },
   "ideas": {
     "generating": "[IdeasService] Generating scientific content ideas using provider: {provider}",
+    "highDemandRetry": "[IdeasService] Model {model} is experiencing high demand (503/429). Retrying in {seconds}s (attempt {attempt}/{maxAttempts})...",
+    "fallbackSuccess": "[IdeasService] Generation successfully completed using fallback model: {model} ✓",
+    "modelUnavailable": "[IdeasService] Model {model} unavailable due to saturation. Trying next fallback model...",
     "emptyResponse": "Empty response from model when generating ideas",
     "invalidFormat": "The model did not return a valid JSON format of ideas"
   },

@@ -27,12 +27,16 @@ export enum Provider {
   NASA = 'nasa',
   COVERR = 'coverr',
   LOCAL = 'local',
+  GEMINI_WEB = 'gemini-web',
+  CHATGPT_WEB = 'chatgpt-web',
 }
 
 export enum LLMProviderOption {
   OPENAI = 'openai',
   GEMINI = 'gemini',
   OPENROUTER = 'openrouter',
+  GEMINI_WEB = 'gemini-web',
+  CHATGPT_WEB = 'chatgpt-web',
 }
 
 export enum TTSProviderOption {

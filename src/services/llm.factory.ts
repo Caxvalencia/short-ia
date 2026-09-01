@@ -41,6 +41,24 @@ export function createLLMService(provider?: LLMProvider, model?: string): ILLMSe
       return new OpenRouterService(model);
     }
 
+    case LLMProviderOption.GEMINI_WEB: {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { ExtensionLLMService } = require('./extension-llm.service') as {
+        ExtensionLLMService: new (platform?: 'gemini' | 'chatgpt') => ILLMService;
+      };
+
+      return new ExtensionLLMService('gemini');
+    }
+
+    case LLMProviderOption.CHATGPT_WEB: {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { ExtensionLLMService } = require('./extension-llm.service') as {
+        ExtensionLLMService: new (platform?: 'gemini' | 'chatgpt') => ILLMService;
+      };
+
+      return new ExtensionLLMService('chatgpt');
+    }
+
     case LLMProviderOption.GEMINI:
     default: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports

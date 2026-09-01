@@ -502,6 +502,22 @@
               }
             </div>
           }
+
+          @if (
+            config.LLM_PROVIDER === Provider.GEMINI_WEB ||
+            config.LLM_PROVIDER === Provider.CHATGPT_WEB
+          ) {
+            <div class="dynamic-info-badge">
+              <lucide-icon [img]="Plug2Icon" size="16" class="flow-bridge-plug-icon"></lucide-icon>
+              <span>
+                {{
+                  config.LLM_PROVIDER === Provider.GEMINI_WEB
+                    ? i18n.t('settings.providers.geminiWebBridgeInfo')
+                    : i18n.t('settings.providers.chatgptWebBridgeInfo')
+                }}
+              </span>
+            </div>
+          }
         </div>
       </div>
 

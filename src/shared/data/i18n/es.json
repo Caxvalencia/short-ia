@@ -185,6 +185,8 @@
       "imgModelGenai": "Modelo de Imagen Generativa (IA)",
       "geminiTtsAutoInfo": "Voz natural y entonación asignadas dinámicamente según el tono del guion.",
       "flowBridgeInfo": "Genera y descarga videos cinematográficos usando Flow Bridge.",
+      "geminiWebBridgeInfo": "Genera guiones e ideas gratis a través de Google Gemini Web usando la extensión Chrome.",
+      "chatgptWebBridgeInfo": "Genera guiones e ideas gratis a través de ChatGPT Web usando la extensión Chrome.",
       "stockMediaInfo": "Búsqueda y descarga directa de clips y fotos HD libres de derechos.",
       "llmHelpTooltip": "Guía de selección de proveedor LLM",
       "ttsHelpTooltip": "Guía de selección de proveedor TTS (Voz)",
@@ -826,6 +828,10 @@
     "generatingScript": "[Gemini] Iniciando generación de guión para el tema: \"{topic}\" usando modelo {model}",
     "scriptGenerated": "[Gemini] Guión generado exitosamente con {count} escenas",
     "invalidJson": "[Gemini] Estructura JSON inválida recibida del modelo",
+    "invalidScript": "[Gemini] Guión inválido: {errors}",
+    "highDemandRetry": "[Gemini] Modelo {model} con alta demanda (503/429). Reintentando en {seconds}s (intento {attempt}/{maxAttempts})...",
+    "fallbackSuccess": "[Gemini] Guión generado con éxito usando modelo de respaldo: {model} ✓",
+    "modelUnavailable": "[Gemini] Modelo {model} no disponible por saturación. Probando siguiente modelo de respaldo...",
     "noApiKey": "GEMINI_API_KEY no está configurada"
   },
   "llmFactory": {
@@ -1038,6 +1044,9 @@
   },
   "ideas": {
     "generating": "[IdeasService] Generando ideas de contenido científico usando proveedor: {provider}",
+    "highDemandRetry": "[IdeasService] Modelo {model} con alta demanda (503/429). Reintentando en {seconds}s (intento {attempt}/{maxAttempts})...",
+    "fallbackSuccess": "[IdeasService] Generación completada con éxito usando modelo de respaldo: {model} ✓",
+    "modelUnavailable": "[IdeasService] Modelo {model} no disponible por saturación. Probando siguiente modelo de respaldo...",
     "emptyResponse": "Respuesta vacía del modelo al generar ideas",
     "invalidFormat": "El modelo no devolvió un formato JSON válido de ideas"
   },

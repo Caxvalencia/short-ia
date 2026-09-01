@@ -1,23 +1,32 @@
 import { i18nBackend } from '@i18n';
 import { logger } from '../utils/logger';
 
+export type FlowTaskPlatform = 'flow' | 'gemini' | 'chatgpt' | 'generic';
+export type FlowTaskType = 'image' | 'video' | 'text';
+
 /**
- * Tarea de generación de imagen/video que se encola para ser procesada
- * por la extensión de Chrome conectada a Google Labs Flow.
+ * Tarea de generación (imagen, video o texto) que se encola para ser procesada
+ * por la extensión de Chrome conectada a Google Labs Flow, Gemini Chat o ChatGPT.
  */
 export interface FlowTask {
   /** ID único de la tarea */
   id: string;
-  /** Prompt para generar la imagen */
+  /** Tipo de tarea */
+  type?: FlowTaskType;
+  /** Plataforma destino */
+  platform?: FlowTaskPlatform;
+  /** Prompt para generar */
   prompt: string;
   /** Aspect ratio deseado (9:16, 16:9, 1:1) */
-  aspectRatio: string;
+  aspectRatio?: string;
   /** Timestamp de creación */
   createdAt: number;
-  /** ID del job que solicitó la imagen */
-  jobId: string;
+  /** ID del job que solicitó la imagen o texto */
+  jobId?: string;
   /** ID de la escena dentro del job */
-  sceneId: number;
+  sceneId?: number | string;
+  /** Opciones adicionales */
+  options?: Record<string, any>;
   /** Indica si la extensión ya confirmó la recepción */
   acknowledged?: boolean;
   /** Número de intento (1 a 3) */
@@ -28,11 +37,13 @@ export interface FlowTaskResult {
   /** ID de la tarea completada */
   taskId: string;
   /** Imagen o video en base64 (PNG, JPEG, MP4) */
-  imageBase64: string;
-  /** MIME type (image/png, video/mp4, etc.) */
-  mimeType: string;
-  /** Tipo de contenido detectado ('image' | 'video') */
-  mediaType?: 'image' | 'video';
+  imageBase64?: string;
+  /** Respuesta de texto (si es tarea de LLM/guión) */
+  textResponse?: string;
+  /** MIME type (image/png, video/mp4, text/plain, etc.) */
+  mimeType?: string;
+  /** Tipo de contenido detectado ('image' | 'video' | 'text') */
+  mediaType?: 'image' | 'video' | 'text';
   /** Indica si fue exitoso */
   success: boolean;
   /** Mensaje de error si falló */
@@ -68,6 +79,32 @@ class FlowBridgeService {
   private readonly TASK_TIMEOUT_MS = 6 * 60 * 1000;
 
   /**
+   * Encola una tarea de generación de texto (guión, ideas, prompts)
+   * dirigida a la extensión (Gemini Chat o ChatGPT Web).
+   */
+  async enqueueText(
+    prompt: string,
+    platform: FlowTaskPlatform = 'gemini',
+    options: Record<string, any> = {},
+  ): Promise<string> {
+    const result = await this.enqueue({
+      prompt,
+      type: 'text',
+      platform,
+      options,
+    });
+
+    if (!result.success || !result.textResponse) {
+      throw new Error(
+        result.error ||
+          `[FlowBridge] La extensión no retornó una respuesta de texto válida desde ${platform}.`,
+      );
+    }
+
+    return result.textResponse;
+  }
+
+  /**
    * Encola una nueva tarea de generación con sistema de envío-confirmación (handshake).
    * Si la extensión no confirma recepción tras 3 intentos (con 8s de timeout c/u),
    * la promesa se rechaza para permitir que el cliente use un proveedor de respaldo (fallback).
@@ -86,7 +123,7 @@ class FlowBridgeService {
       };
 
       logger.info(
-        `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}: Encolando tarea ${taskId} (Job: ${taskData.jobId}, Escena: ${taskData.sceneId})...`,
+        `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}: Encolando tarea ${taskId} (Tipo: ${taskData.type || 'media'}, Plataforma: ${taskData.platform || 'flow'})...`,
       );
 
       try {
@@ -114,7 +151,7 @@ class FlowBridgeService {
     }
 
     throw new Error(
-      `[FlowBridge] La extensión de Chrome no confirmó la recepción de la tarea tras ${this.MAX_ACK_ATTEMPTS} intentos. Sin conexión con Google Flow.`,
+      `[FlowBridge] La extensión de Chrome no confirmó la recepción de la tarea tras ${this.MAX_ACK_ATTEMPTS} intentos. Sin conexión con el navegador.`,
     );
   }
 

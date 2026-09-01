@@ -1,4 +1,4 @@
-import { MODELS_CATALOG, OpenRouterTextModel, Provider } from '@short-ia/shared';
+import { LLMProviderOption, MODELS_CATALOG, OpenRouterTextModel } from '@short-ia/shared';
 import { I18nService } from '../services/i18n.service';
 import { SelectOption } from './common.options';
 
@@ -15,9 +15,11 @@ export const TONE_OPTIONS: SelectOption[] = [
 ];
 
 export const LLM_PROVIDER_OPTIONS: SelectOption[] = [
-  { key: Provider.GEMINI, label: 'Google Gemini' },
-  { key: Provider.OPENAI, label: 'OpenAI (ChatGPT)' },
-  { key: Provider.OPENROUTER, label: 'OpenRouter' },
+  { key: LLMProviderOption.GEMINI, label: 'Google Gemini (API)' },
+  { key: LLMProviderOption.OPENAI, label: 'OpenAI (API)' },
+  { key: LLMProviderOption.OPENROUTER, label: 'OpenRouter (API)' },
+  { key: LLMProviderOption.GEMINI_WEB, label: 'Google Gemini (Chrome Ext)' },
+  { key: LLMProviderOption.CHATGPT_WEB, label: 'ChatGPT (Chrome Ext)' },
 ];
 
 export function getToneOptions(i18n: I18nService): SelectOption[] {

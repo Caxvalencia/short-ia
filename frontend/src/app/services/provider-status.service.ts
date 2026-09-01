@@ -25,10 +25,14 @@ export class ProviderStatusService {
         const status = isOnline ? KeyStatus.CONNECTED : KeyStatus.NONE;
         this.setStatus(Provider.GOOGLE_FLOW, status);
         this.setStatus(Provider.GOOGLE_FLOW_ALT, status);
+        this.setStatus(Provider.GEMINI_WEB, status);
+        this.setStatus(Provider.CHATGPT_WEB, status);
       },
       error: () => {
         this.setStatus(Provider.GOOGLE_FLOW, KeyStatus.NONE);
         this.setStatus(Provider.GOOGLE_FLOW_ALT, KeyStatus.NONE);
+        this.setStatus(Provider.GEMINI_WEB, KeyStatus.NONE);
+        this.setStatus(Provider.CHATGPT_WEB, KeyStatus.NONE);
       },
     });
   }
