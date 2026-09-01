@@ -9,6 +9,7 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
+import { Provider } from '@short-ia/shared';
 import {
   ExternalLink,
   HelpCircle,
@@ -660,7 +661,7 @@ export class ConfigHelpModalComponent implements OnChanges, OnDestroy {
   KeyIcon = Key;
   SparklesIcon = Sparkles;
 
-  @Input() guideKey: string | null = null;
+  @Input() guideKey: Provider | string | null = null;
   @Input() isOpen = false;
   @Output() closeEvent = new EventEmitter<void>();
   @Output() closeModal = new EventEmitter<void>();

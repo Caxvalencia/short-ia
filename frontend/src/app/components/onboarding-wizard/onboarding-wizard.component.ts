@@ -1007,17 +1007,7 @@ export class OnboardingWizardComponent implements OnChanges, OnDestroy {
   }
 
   openHelpGuide(providerId: string) {
-    const keyMap: Record<string, string> = {
-      [Provider.GEMINI]: 'gemini',
-      [Provider.OPENAI]: 'openai',
-      [Provider.OPENROUTER]: 'openrouter',
-      [Provider.ELEVENLABS]: 'elevenlabs',
-      [Provider.PEXELS]: 'pexels',
-      [Provider.PIXABAY]: 'pixabay',
-      [Provider.GOOGLE_FLOW]: 'flow',
-    };
-
-    this.activeHelpKey = keyMap[providerId] || providerId;
+    this.activeHelpKey = providerId;
     this.isHelpOpen = true;
   }
 
@@ -1051,6 +1041,7 @@ export class OnboardingWizardComponent implements OnChanges, OnDestroy {
 
   hasKey(providerId: string): boolean {
     const field = this.getApiKeyField(providerId);
+
     return !!this.tempKeys[field]?.trim();
   }
 

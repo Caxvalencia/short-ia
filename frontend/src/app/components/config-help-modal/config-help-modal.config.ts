@@ -1,4 +1,4 @@
-import { AppLanguage } from '@short-ia/shared';
+import { AppLanguage, Provider } from '@short-ia/shared';
 
 export interface HelpStep {
   number: number;
@@ -23,7 +23,7 @@ export interface HelpGuide {
 }
 
 export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
-  gemini: {
+  [Provider.GEMINI]: {
     key: 'gemini',
     title: 'Obtener Gemini API Key',
     subtitle: 'Google AI Studio — Acceso gratuito a modelos Gemini 2.5 Flash, Imagen 3 y TTS',
@@ -66,7 +66,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Gemini ofrece una capa gratuita (Free Tier) extremadamente generosa sin costo alguno para redactar guiones, generar audio TTS y procesar imágenes.',
   },
 
-  openai: {
+  [Provider.OPENAI]: {
     key: 'openai',
     title: 'Obtener OpenAI API Key',
     subtitle: 'OpenAI Platform — Para modelos GPT-4o y subtítulos con Whisper',
@@ -109,7 +109,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Si dejas la clave de OpenAI vacía, Short-IA activará automáticamente el algoritmo local de subtítulos 100% gratuito.',
   },
 
-  openrouter: {
+  [Provider.OPENROUTER]: {
     key: 'openrouter',
     title: 'Obtener OpenRouter API Key',
     subtitle: 'OpenRouter — Acceso unificado a múltiples modelos de IA (DeepSeek, Claude, Llama 3)',
@@ -144,7 +144,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'OpenRouter permite utilizar modelos ultrarrápidos y económicos como Gemini 2.5 Flash Lite para la generación de metadatos y copys de redes sociales.',
   },
 
-  elevenlabs: {
+  [Provider.ELEVENLABS]: {
     key: 'elevenlabs',
     title: 'Obtener ElevenLabs API Key',
     subtitle: 'ElevenLabs — Voces sintéticas hiperrealistas y clonación de voz',
@@ -176,7 +176,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Recuerda que ElevenLabs cuenta con una cuota gratuita mensual de 10,000 caracteres para locuciones.',
   },
 
-  pexels: {
+  [Provider.PEXELS]: {
     key: 'pexels',
     title: 'Obtener Pexels API Key',
     subtitle: 'Pexels — Videos y fotos de stock en vertical HD de alta calidad gratis',
@@ -210,7 +210,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Pexels ofrece 20,000 solicitudes por mes de forma gratuita, suficiente para crear cientos de videos.',
   },
 
-  pixabay: {
+  [Provider.PIXABAY]: {
     key: 'pixabay',
     title: 'Obtener Pixabay API Key',
     subtitle: 'Pixabay — Stock multimedia libre de derechos (Videos e Imágenes HD)',
@@ -240,7 +240,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: '💡 Nota: Pixabay no requiere crear una app ni aprobar un proyecto. Tu clave API personal siempre estará visible en el recuadro verde de la documentación mientras mantengas la sesión abierta.',
   },
 
-  unsplash: {
+  [Provider.UNSPLASH]: {
     key: 'unsplash',
     title: 'Obtener Unsplash API Key',
     subtitle: 'Unsplash Developers — Fotografías de estudio verticales en ultra-HD',
@@ -274,8 +274,8 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Unsplash ofrece 50 solicitudes por hora en modo Demo y hasta 5,000 por hora al solicitar pase a producción sin costo.',
   },
 
-  freesound: {
-    key: 'freesound',
+  [Provider.FREESOUND]: {
+    key: Provider.FREESOUND,
     title: 'Obtener Freesound API Key',
     subtitle: 'Freesound.org — Descarga dinámica de música de fondo (BGM) según el tono',
     colorGradient: 'linear-gradient(135deg, #d97706, #f59e0b)',
@@ -308,8 +308,8 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Al activar Freesound, Short-IA buscará automáticamente pistas de fondo instrumentales adecuadas al tono del video.',
   },
 
-  jamendo: {
-    key: 'jamendo',
+  [Provider.JAMENDO]: {
+    key: Provider.JAMENDO,
     title: 'Obtener Jamendo Client ID',
     subtitle: 'Jamendo Developer Portal — Acceso a más de 500,000 canciones y pistas BGM completas',
     colorGradient: 'linear-gradient(135deg, #ec4899, #f43f5e)',
@@ -390,8 +390,8 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'El callback de OAuth requiere que el backend de Short-IA esté corriendo en localhost:3030.',
   },
 
-  flow: {
-    key: 'flow',
+  [Provider.GOOGLE_FLOW]: {
+    key: Provider.GOOGLE_FLOW,
     title: 'Instalar Google Flow Bridge',
     subtitle: 'Extensión Manifest V3 — Generación gratuita de imágenes con Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
@@ -510,7 +510,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     note: 'Si un proveedor de stock falla, el pipeline conmuta automáticamente al siguiente proveedor de la cadena de resiliencia.',
   },
 
-  hybrid: {
+  [Provider.HYBRID]: {
     key: 'hybrid',
     title: 'Modo Híbrido Inteligente (IA + Stock Multimodal)',
     subtitle:
@@ -539,8 +539,8 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
 };
 
 export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
-  gemini: {
-    key: 'gemini',
+  [Provider.GEMINI]: {
+    key: Provider.GEMINI,
     title: 'Get Gemini API Key',
     subtitle: 'Google AI Studio — Free access to Gemini 2.5 Flash, Imagen 3, and Live TTS models',
     colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
@@ -582,8 +582,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'Gemini offers a very generous Free Tier with zero cost for writing scripts, synthesizing audio, and generating images.',
   },
 
-  openai: {
-    key: 'openai',
+  [Provider.OPENAI]: {
+    key: Provider.OPENAI,
     title: 'Get OpenAI API Key',
     subtitle: 'OpenAI Platform — For GPT-4o models and Whisper subtitle generation',
     colorGradient: 'linear-gradient(135deg, #10a37f, #06b6d4)',
@@ -625,8 +625,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'If you leave the OpenAI key blank, Short-IA automatically activates the 100% free local subtitle algorithm.',
   },
 
-  openrouter: {
-    key: 'openrouter',
+  [Provider.OPENROUTER]: {
+    key: Provider.OPENROUTER,
     title: 'Get OpenRouter API Key',
     subtitle: 'OpenRouter — Unified access to DeepSeek, Claude 3.5, Llama 3, and more',
     colorGradient: 'linear-gradient(135deg, #6366f1, #a855f7)',
@@ -660,8 +660,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'OpenRouter lets you leverage cost-effective models like Gemini 2.5 Flash Lite and DeepSeek for social media metadata and scripts.',
   },
 
-  elevenlabs: {
-    key: 'elevenlabs',
+  [Provider.ELEVENLABS]: {
+    key: Provider.ELEVENLABS,
     title: 'Get ElevenLabs API Key',
     subtitle: 'ElevenLabs — Hyperrealistic synthetic voiceovers and voice cloning',
     colorGradient: 'linear-gradient(135deg, #f59e0b, #ec4899)',
@@ -692,8 +692,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'ElevenLabs provides a free monthly tier of 10,000 characters for voice generation.',
   },
 
-  pexels: {
-    key: 'pexels',
+  [Provider.PEXELS]: {
+    key: Provider.PEXELS,
     title: 'Get Pexels API Key',
     subtitle: 'Pexels — High-quality free vertical HD stock videos and photos',
     colorGradient: 'linear-gradient(135deg, #059669, #10b981)',
@@ -726,8 +726,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'Pexels offers 20,000 free requests per month, plenty to produce hundreds of video shorts.',
   },
 
-  pixabay: {
-    key: 'pixabay',
+  [Provider.PIXABAY]: {
+    key: Provider.PIXABAY,
     title: 'Get Pixabay API Key',
     subtitle: 'Pixabay — Royalty-free stock multimedia (HD videos and photos)',
     colorGradient: 'linear-gradient(135deg, #0284c7, #38bdf8)',
@@ -756,8 +756,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: '💡 Note: Pixabay does not require project review or app creation. Your personal API key is always visible in the green box as long as your session is open.',
   },
 
-  unsplash: {
-    key: 'unsplash',
+  [Provider.UNSPLASH]: {
+    key: Provider.UNSPLASH,
     title: 'Get Unsplash Access Key',
     subtitle: 'Unsplash Developers — Ultra-HD vertical studio photography',
     colorGradient: 'linear-gradient(135deg, #000000, #4b5563)',
@@ -790,8 +790,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'Unsplash provides 50 requests/hour in Demo mode and up to 5,000/hour when requesting production approval for free.',
   },
 
-  freesound: {
-    key: 'freesound',
+  [Provider.FREESOUND]: {
+    key: Provider.FREESOUND,
     title: 'Get Freesound API Key',
     subtitle: 'Freesound.org — Dynamic background music (BGM) matching video tone',
     colorGradient: 'linear-gradient(135deg, #d97706, #f59e0b)',
@@ -824,8 +824,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'When Freesound is enabled, Short-IA automatically queries instrumental tracks that match your selected video tone.',
   },
 
-  jamendo: {
-    key: 'jamendo',
+  [Provider.JAMENDO]: {
+    key: Provider.JAMENDO,
     title: 'Get Jamendo Client ID',
     subtitle:
       'Jamendo Developer Portal — Access to 500,000+ royalty-free songs and BGM soundtracks',
@@ -907,8 +907,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'The OAuth callback requires the Short-IA backend to be running on localhost:3030.',
   },
 
-  flow: {
-    key: 'flow',
+  [Provider.GOOGLE_FLOW]: {
+    key: Provider.GOOGLE_FLOW,
     title: 'Install Google Flow Bridge',
     subtitle: 'Manifest V3 Extension — Free image generation via Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
@@ -1027,8 +1027,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     note: 'If a stock provider fails, the pipeline automatically falls back to the next provider in the resilience chain.',
   },
 
-  hybrid: {
-    key: 'hybrid',
+  [Provider.HYBRID]: {
+    key: Provider.HYBRID,
     title: 'Smart Hybrid Mode (AI + Multimodal Stock)',
     subtitle:
       'Automated scene classification and intelligent routing across 7 video and image providers',
@@ -1056,8 +1056,8 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
 };
 
 export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
-  gemini: {
-    key: 'gemini',
+  [Provider.GEMINI]: {
+    key: Provider.GEMINI,
     title: 'Obter Chave da API Gemini',
     subtitle: 'Google AI Studio — Acesso gratuito aos modelos Gemini 2.5 Flash, Imagen 3 e TTS',
     colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
@@ -1099,8 +1099,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O Gemini oferece uma camada gratuita (Free Tier) muito generosa para roteiros, áudio TTS e geração de imagens.',
   },
 
-  openai: {
-    key: 'openai',
+  [Provider.OPENAI]: {
+    key: Provider.OPENAI,
     title: 'Obter Chave da API OpenAI',
     subtitle: 'OpenAI Platform — Para modelos GPT-4o e legendas com Whisper',
     colorGradient: 'linear-gradient(135deg, #10a37f, #06b6d4)',
@@ -1142,8 +1142,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'Se deixar a chave da OpenAI em branco, o Short-IA ativa automaticamente o algoritmo local de legendas 100% gratuito.',
   },
 
-  openrouter: {
-    key: 'openrouter',
+  [Provider.OPENROUTER]: {
+    key: Provider.OPENROUTER,
     title: 'Obter Chave da API OpenRouter',
     subtitle: 'OpenRouter — Acesso unificado a múltiplos modelos de IA (DeepSeek, Claude, Llama 3)',
     colorGradient: 'linear-gradient(135deg, #6366f1, #a855f7)',
@@ -1177,8 +1177,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O OpenRouter permite usar modelos rápidos e econômicos como Gemini 2.5 Flash Lite para metadados e posts sociais.',
   },
 
-  elevenlabs: {
-    key: 'elevenlabs',
+  [Provider.ELEVENLABS]: {
+    key: Provider.ELEVENLABS,
     title: 'Obter Chave da API ElevenLabs',
     subtitle: 'ElevenLabs — Vozes sintéticas hiper-realistas e clonagem de voz',
     colorGradient: 'linear-gradient(135deg, #f59e0b, #ec4899)',
@@ -1209,8 +1209,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O ElevenLabs oferece uma cota gratuita mensal de 10.000 caracteres para locuções.',
   },
 
-  pexels: {
-    key: 'pexels',
+  [Provider.PEXELS]: {
+    key: Provider.PEXELS,
     title: 'Obter Chave da API Pexels',
     subtitle: 'Pexels — Vídeos e fotos de stock em vertical HD de alta qualidade grátis',
     colorGradient: 'linear-gradient(135deg, #059669, #10b981)',
@@ -1243,8 +1243,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O Pexels oferece 20.000 solicitações por mês gratuitamente para seus vídeos.',
   },
 
-  pixabay: {
-    key: 'pixabay',
+  [Provider.PIXABAY]: {
+    key: Provider.PIXABAY,
     title: 'Obter Chave da API Pixabay',
     subtitle: 'Pixabay — Multimídia de stock livre de direitos (Vídeos e Fotos HD)',
     colorGradient: 'linear-gradient(135deg, #0284c7, #38bdf8)',
@@ -1273,8 +1273,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: '💡 Nota: O Pixabay não exige criar app ou aprovação de projeto. Sua chave pessoal fica visível enquanto a sessão estiver aberta.',
   },
 
-  unsplash: {
-    key: 'unsplash',
+  [Provider.UNSPLASH]: {
+    key: Provider.UNSPLASH,
     title: 'Obter Chave da API Unsplash',
     subtitle: 'Unsplash Developers — Fotografias verticais profissionais em ultra-HD',
     colorGradient: 'linear-gradient(135deg, #000000, #4b5563)',
@@ -1307,8 +1307,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O Unsplash oferece 50 requisições/hora em modo Demo e até 5.000/hora em produção sem custo.',
   },
 
-  freesound: {
-    key: 'freesound',
+  [Provider.FREESOUND]: {
+    key: Provider.FREESOUND,
     title: 'Obter Chave da API Freesound',
     subtitle: 'Freesound.org — Download dinâmico de música de fundo (BGM) conforme o tom',
     colorGradient: 'linear-gradient(135deg, #d97706, #f59e0b)',
@@ -1341,8 +1341,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'Com o Freesound ativo, o Short-IA buscará automaticamente faixas instrumentais ideais para o tom do seu vídeo.',
   },
 
-  jamendo: {
-    key: 'jamendo',
+  [Provider.JAMENDO]: {
+    key: Provider.JAMENDO,
     title: 'Obter Jamendo Client ID',
     subtitle: 'Jamendo Developer Portal — Acesso a mais de 500.000 músicas e faixas BGM completas',
     colorGradient: 'linear-gradient(135deg, #ec4899, #f43f5e)',
@@ -1423,8 +1423,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'O callback do OAuth requer que o backend do Short-IA esteja rodando em localhost:3030.',
   },
 
-  flow: {
-    key: 'flow',
+  [Provider.GOOGLE_FLOW]: {
+    key: Provider.GOOGLE_FLOW,
     title: 'Instalar Google Flow Bridge',
     subtitle: 'Extensão Manifest V3 — Geração gratuita de imagens com Google Labs Flow',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
@@ -1543,8 +1543,8 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     note: 'Se um provedor falhar, o pipeline avança automaticamente para o próximo provedor da cadeia.',
   },
 
-  hybrid: {
-    key: 'hybrid',
+  [Provider.HYBRID]: {
+    key: Provider.HYBRID,
     title: 'Modo Híbrido Inteligente (IA + Stock Multimodal)',
     subtitle:
       'Classificação automática por cena e roteamento inteligente de 7 provedores de vídeo e imagens',

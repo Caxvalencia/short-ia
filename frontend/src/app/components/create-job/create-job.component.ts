@@ -329,16 +329,10 @@ export class CreateJobComponent implements OnInit {
 
   showAdvanced = signal(false);
   loading = signal(false);
-  activeHelpKey = signal<string | null>(null);
+  activeHelpKey = signal<Provider | string | null>(null);
 
-  openConfigHelp(key: string) {
-    let guideKey = key;
-
-    if (key === Provider.GOOGLE_FLOW) {
-      guideKey = 'flow';
-    }
-
-    this.activeHelpKey.set(guideKey);
+  openConfigHelp(key: Provider | string) {
+    this.activeHelpKey.set(key);
   }
 
   closeConfigHelp() {
