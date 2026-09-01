@@ -1,19 +1,19 @@
-import { MODELS_CATALOG, Provider, VideoAspectRatio } from '@short-ia/shared';
+import { ImageProviderOption, MODELS_CATALOG, VideoAspectRatio } from '@short-ia/shared';
 import { I18nService } from '../services/i18n.service';
 import { SelectOption } from './common.options';
 
 export { VideoAspectRatio };
 
 const IMAGE_PROVIDER_OPTIONS: SelectOption[] = [
-  { key: Provider.HYBRID, label: 'createJob.brollHybridOption' },
-  { key: Provider.GOOGLE_FLOW_ALT, label: 'Google Flow Bridge (Chrome Ext)' },
-  { key: Provider.GEMINI, label: 'createJob.brollGeminiOption' },
-  { key: Provider.PEXELS, label: 'Pexels Stock' },
-  { key: Provider.PIXABAY, label: 'Pixabay Stock' },
-  { key: Provider.UNSPLASH, label: 'createJob.brollUnsplashOption' },
-  { key: Provider.NASA, label: 'createJob.brollNasaOption' },
-  { key: Provider.COVERR, label: 'createJob.brollCoverrOption' },
-  { key: Provider.LOCAL, label: 'createJob.brollLocalOption' },
+  { key: ImageProviderOption.HYBRID, label: 'createJob.brollHybridOption' },
+  { key: ImageProviderOption.GOOGLE_FLOW, label: 'Google Flow Bridge (Chrome Ext)' },
+  { key: ImageProviderOption.GEMINI, label: 'createJob.brollGeminiOption' },
+  { key: ImageProviderOption.PEXELS, label: 'Pexels Stock' },
+  { key: ImageProviderOption.PIXABAY, label: 'Pixabay Stock' },
+  { key: ImageProviderOption.UNSPLASH, label: 'createJob.brollUnsplashOption' },
+  { key: ImageProviderOption.NASA, label: 'createJob.brollNasaOption' },
+  { key: ImageProviderOption.COVERR, label: 'createJob.brollCoverrOption' },
+  { key: ImageProviderOption.LOCAL, label: 'createJob.brollLocalOption' },
 ];
 
 const ASPECT_RATIO_OPTIONS: SelectOption<VideoAspectRatio>[] = [

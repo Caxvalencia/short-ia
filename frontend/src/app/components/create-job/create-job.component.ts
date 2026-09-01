@@ -334,7 +334,7 @@ export class CreateJobComponent implements OnInit {
   openConfigHelp(key: string) {
     let guideKey = key;
 
-    if (key === Provider.GOOGLE_FLOW_ALT || key === Provider.GOOGLE_FLOW) {
+    if (key === Provider.GOOGLE_FLOW) {
       guideKey = 'flow';
     }
 
