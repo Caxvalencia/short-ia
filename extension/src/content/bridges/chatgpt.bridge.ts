@@ -6,7 +6,7 @@
 import { bridgeFetch } from '../../shared/bridge-fetch';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
-import { BridgeTask } from '../../types/bridge.types';
+import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
 import { sleep } from '../dom/dom-utils';
 import { createBridgeOverlay, updateBridgeOverlay } from '../dom/overlay';
 import { BaseBridge } from './base.bridge';
@@ -50,10 +50,13 @@ export class ChatGPTBridge extends BaseBridge {
       const data = await resp.json();
 
       if (data && data.task) {
-        const taskPlatform = data.task.platform || 'flow';
+        const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
         const taskType = data.task.type || 'media';
 
-        if (taskPlatform === 'chatgpt' || (taskType === 'text' && taskPlatform !== 'gemini')) {
+        const isChatGptPlatform = taskPlatform === BridgePlatform.CHATGPT_WEB;
+        const isGeminiPlatform = taskPlatform === BridgePlatform.GEMINI_WEB;
+
+        if (isChatGptPlatform || (taskType === 'text' && !isGeminiPlatform)) {
           logger.log('Tarea asignada a ChatGPT Web:', data.task.id);
 
           await this.acknowledgeTask(data.task.id);

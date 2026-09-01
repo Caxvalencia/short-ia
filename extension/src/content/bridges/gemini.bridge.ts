@@ -6,7 +6,7 @@
 import { bridgeFetch } from '../../shared/bridge-fetch';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
-import { BridgeTask } from '../../types/bridge.types';
+import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
 import { sleep } from '../dom/dom-utils';
 import { createBridgeOverlay, updateBridgeOverlay } from '../dom/overlay';
 import { BaseBridge } from './base.bridge';
@@ -50,11 +50,12 @@ export class GeminiBridge extends BaseBridge {
       const data = await resp.json();
 
       if (data && data.task) {
-        // Aceptar tareas dirigidas a Gemini o tareas genéricas de texto
-        const taskPlatform = data.task.platform || 'flow';
+        const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
         const taskType = data.task.type || 'media';
+        const isGeminiPlatform = taskPlatform === BridgePlatform.GEMINI_WEB;
+        const isExcludedPlatform = taskPlatform === BridgePlatform.CHATGPT_WEB;
 
-        if (taskPlatform === 'gemini' || (taskType === 'text' && taskPlatform !== 'chatgpt')) {
+        if (isGeminiPlatform || (taskType === 'text' && !isExcludedPlatform)) {
           logger.log('Tarea asignada a Gemini Web:', data.task.id);
 
           await this.acknowledgeTask(data.task.id);

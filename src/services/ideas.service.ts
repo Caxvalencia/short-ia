@@ -131,9 +131,17 @@ Usa exactamente el siguiente esquema JSON (un arreglo de ${count} objetos):
       });
 
       rawContent = response.choices[0]?.message?.content || '';
+    } else if (provider === Provider.GEMINI_WEB || provider === Provider.CHATGPT_WEB) {
+      const platform = provider === Provider.CHATGPT_WEB ? 'chatgpt' : 'gemini';
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { ExtensionLLMService } = require('./extension-llm.service');
+      const extService = new ExtensionLLMService(platform);
+
+      rawContent = await extService.generateRawText(prompt, { topic: options.topic });
     } else {
-      // Por defecto: Gemini
+      // Por defecto: Gemini (API)
       const apiKey = config.GEMINI_API_KEY;
+
       if (!apiKey) {
         throw new Error(i18nBackend.t('metadata.noGeminiKey'));
       }
@@ -141,13 +149,69 @@ Usa exactamente el siguiente esquema JSON (un arreglo de ${count} objetos):
       const modelName = options.llm_model || config.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_TEXT_MODEL;
       const genAI = new GoogleGenerativeAI(apiKey);
 
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
-      });
+      const candidateModels = [modelName];
+      if (modelName.includes('3.7') && !candidateModels.includes('gemini-2.5-flash')) {
+        candidateModels.push('gemini-2.5-flash');
+      }
 
-      const result = await model.generateContent(prompt);
-      rawContent = result.response.text();
+      let lastError: any = null;
+
+      for (const mName of candidateModels) {
+        try {
+          const model = genAI.getGenerativeModel({
+            model: mName,
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+          });
+
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              const result = await model.generateContent(prompt);
+              rawContent = result.response.text();
+              if (rawContent) break;
+            } catch (err: any) {
+              lastError = err;
+              const errMsg = err?.message || String(err);
+              const isCapacityError =
+                errMsg.includes('503') ||
+                errMsg.includes('high demand') ||
+                errMsg.includes('429') ||
+                errMsg.includes('ResourceExhausted');
+
+              if (isCapacityError && attempt < 2) {
+                logger.warn(
+                  i18nBackend.t('ideas.highDemandRetry', {
+                    model: mName,
+                    seconds: '1.5',
+                    attempt: String(attempt + 1),
+                    maxAttempts: '2',
+                  }),
+                );
+
+                await new Promise((r) => setTimeout(r, 1500));
+
+                continue;
+              }
+
+              throw err;
+            }
+          }
+
+          if (rawContent) {
+            if (mName !== modelName) {
+              logger.info(i18nBackend.t('ideas.fallbackSuccess', { model: mName }));
+            }
+
+            break;
+          }
+        } catch (err: any) {
+          lastError = err;
+          logger.warn(i18nBackend.t('ideas.modelUnavailable', { model: mName }));
+        }
+      }
+
+      if (!rawContent && lastError) {
+        throw lastError;
+      }
     }
 
     if (!rawContent) {

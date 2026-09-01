@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Provider } from '@short-ia/shared';
 import {
   Check,
   Clapperboard,
@@ -88,10 +89,28 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
   }
   copiedIdeaId = signal<number | null>(null);
 
-  get activeModelLabel(): string {
-    const provider = (this.llmProvider || 'gemini').toUpperCase();
-    const model = this.llmModel || this.openrouterModel || 'Default';
-    return `${provider} (${model})`;
+  get activeProviderLabel(): string {
+    switch (this.llmProvider) {
+      case Provider.GEMINI_WEB:
+        return 'Google Gemini Web';
+      case Provider.CHATGPT_WEB:
+        return 'ChatGPT Web';
+      case Provider.OPENAI:
+        return 'OpenAI';
+      case Provider.OPENROUTER:
+        return 'OpenRouter';
+      case Provider.GEMINI:
+      default:
+        return 'Google Gemini';
+    }
+  }
+
+  get activeModelName(): string {
+    if (this.llmProvider === Provider.GEMINI_WEB || this.llmProvider === Provider.CHATGPT_WEB) {
+      return 'Chrome Ext';
+    }
+
+    return this.llmModel || this.openrouterModel || 'Default';
   }
 
   generateIdeas() {

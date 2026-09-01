@@ -1575,8 +1575,10 @@ export function getHelpGuides(lang: AppLanguage | string): Record<string, HelpGu
   if (lang === AppLanguage.ENGLISH || lang === 'en') {
     return HELP_GUIDES_EN;
   }
+
   if (lang === AppLanguage.PORTUGUESE || lang === 'pt') {
     return HELP_GUIDES_PT;
   }
+
   return HELP_GUIDES_ES;
 }

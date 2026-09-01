@@ -31,11 +31,11 @@ export enum Provider {
 }
 
 export enum LLMProviderOption {
-  OPENAI = 'openai',
-  GEMINI = 'gemini',
-  OPENROUTER = 'openrouter',
-  GEMINI_WEB = 'gemini-web',
-  CHATGPT_WEB = 'chatgpt-web',
+  OPENAI = Provider.OPENAI,
+  GEMINI = Provider.GEMINI,
+  OPENROUTER = Provider.OPENROUTER,
+  GEMINI_WEB = Provider.GEMINI_WEB,
+  CHATGPT_WEB = Provider.CHATGPT_WEB,
 }
 
 export enum TTSProviderOption {

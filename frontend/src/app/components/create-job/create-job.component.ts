@@ -618,6 +618,9 @@ export class CreateJobComponent implements OnInit {
         return this.openaiModel;
       case Provider.OPENROUTER:
         return this.openrouterModel;
+      case Provider.GEMINI_WEB:
+      case Provider.CHATGPT_WEB:
+        return 'Chrome Ext';
       case Provider.GEMINI:
       default:
         return this.geminiModel;

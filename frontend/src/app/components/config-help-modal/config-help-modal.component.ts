@@ -681,8 +681,12 @@ export class ConfigHelpModalComponent implements OnChanges, OnDestroy {
   }
 
   get guide(): HelpGuide | null {
-    if (!this.guideKey) return null;
+    if (!this.guideKey) {
+      return null;
+    }
+
     const guides = getHelpGuides(this.i18n.currentLanguage());
+
     return guides[this.guideKey] || null;
   }
 

@@ -1,4 +1,5 @@
 import { i18nBackend } from '@i18n';
+import { Provider } from '@short-ia/shared';
 import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
@@ -14,7 +15,7 @@ import { performWebResearch } from './web-search.service';
 export class ExtensionLLMService implements ILLMService {
   private platform: FlowTaskPlatform;
 
-  constructor(platform: FlowTaskPlatform = 'gemini') {
+  constructor(platform: FlowTaskPlatform = Provider.GEMINI_WEB) {
     this.platform = platform;
   }
 
@@ -57,5 +58,15 @@ export class ExtensionLLMService implements ILLMService {
     );
 
     return validation.data;
+  }
+
+  async generateRawText(prompt: string, context?: any): Promise<string> {
+    logger.info(
+      `[ExtensionLLM] Solicitando generación de texto libre vía extensión (${this.platform})...`,
+    );
+
+    const fullPrompt = `INSTRUCCIÓN CRÍTICA DE FORMATO:\nDevuelve EXCLUSIVAMENTE el JSON o texto solicitado sin saludos, introducciones ni explicaciones antes o después.\n\n${prompt}`;
+
+    return await flowBridgeService.enqueueText(fullPrompt, this.platform, context);
   }
 }

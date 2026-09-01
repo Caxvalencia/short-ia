@@ -274,8 +274,15 @@
                   [placeholder]="i18n.t('createJob.openrouterCustomPlaceholder')"
                 />
               }
+            } @else if (
+              llmProvider === Provider.GEMINI_WEB || llmProvider === Provider.CHATGPT_WEB
+            ) {
+              <label class="form-label">{{ i18n.t('createJob.extensionModelLabel') }}</label>
+
+              <div class="auto-config-box">Chrome Ext</div>
             } @else {
               <label class="form-label">{{ i18n.t('createJob.geminiModelLabel') }}</label>
+
               <div class="auto-config-box">
                 {{ i18n.t('createJob.autoConfig') }}
               </div>

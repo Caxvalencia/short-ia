@@ -2,7 +2,11 @@
  * Tipos e interfaces del puente de automatización web de Short-IA
  */
 
-export type BridgePlatform = 'flow' | 'gemini' | 'chatgpt' | 'generic';
+export enum BridgePlatform {
+  GOOGLE_FLOW = 'google-flow',
+  GEMINI_WEB = 'gemini-web',
+  CHATGPT_WEB = 'chatgpt-web',
+}
 
 export interface BridgeTask {
   id: string;

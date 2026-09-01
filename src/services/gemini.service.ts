@@ -186,28 +186,92 @@ export class GeminiService implements ILLMService {
     const systemPrompt = buildSystemPrompt(options);
     const userPrompt = buildUserPrompt(topic, options, factsContext);
 
-    const model = this.genAI.getGenerativeModel({
-      model: activeModel,
-      systemInstruction: systemPrompt,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: GUION_RESPONSE_SCHEMA,
-        temperature: 0.3,
-        maxOutputTokens: 8192,
-      },
-    });
+    const candidateModels = [activeModel];
+    if (activeModel.includes('3.7') && !candidateModels.includes('gemini-2.5-flash')) {
+      candidateModels.push('gemini-2.5-flash');
+    }
 
-    const result = await model.generateContent(userPrompt);
-    const content = result.response.text();
+    let content = '';
+    let lastError: any = null;
 
-    if (!content) throw new Error(i18nBackend.t('gemini.invalidJson'));
+    for (const mName of candidateModels) {
+      try {
+        const model = this.genAI.getGenerativeModel({
+          model: mName,
+          systemInstruction: systemPrompt,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: GUION_RESPONSE_SCHEMA,
+            temperature: 0.3,
+            maxOutputTokens: 8192,
+          },
+        });
+
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            const result = await model.generateContent(userPrompt);
+            content = result.response.text();
+            if (content) break;
+          } catch (err: any) {
+            lastError = err;
+            const errMsg = err?.message || String(err);
+            const isCapacityError =
+              errMsg.includes('503') ||
+              errMsg.includes('high demand') ||
+              errMsg.includes('429') ||
+              errMsg.includes('ResourceExhausted');
+
+            if (isCapacityError && attempt < 2) {
+              log.warn(
+                i18nBackend.t('gemini.highDemandRetry', {
+                  model: mName,
+                  seconds: '1.5',
+                  attempt: String(attempt + 1),
+                  maxAttempts: '2',
+                }),
+              );
+
+              await new Promise((r) => setTimeout(r, 1500));
+
+              continue;
+            }
+
+            throw err;
+          }
+        }
+
+        if (content) {
+          if (mName !== activeModel) {
+            log.info(i18nBackend.t('gemini.fallbackSuccess', { model: mName }));
+          }
+
+          break;
+        }
+      } catch (err: any) {
+        lastError = err;
+
+        log.warn(i18nBackend.t('gemini.modelUnavailable', { model: mName }));
+      }
+    }
+
+    if (!content) {
+      if (lastError) throw lastError;
+
+      throw new Error(i18nBackend.t('gemini.invalidJson'));
+    }
 
     const raw = safeParseJSON(content);
     const validation = validateGuion(raw);
     if (!validation.success || !validation.data) {
-      log.error(`[Gemini] Guión inválido. Estructura parseada:\n${JSON.stringify(raw, null, 2)}`);
+      log.error(
+        i18nBackend.t('gemini.invalidParsedStructure', {
+          structure: JSON.stringify(raw, null, 2),
+        }),
+      );
 
-      throw new Error(`[Gemini] Guión inválido: ${validation.errors?.join(', ')}`);
+      throw new Error(
+        i18nBackend.t('gemini.invalidScript', { errors: validation.errors?.join(', ') || '' }),
+      );
     }
 
     log.info(i18nBackend.t('gemini.scriptGenerated', { count: validation.data.escenas.length }));

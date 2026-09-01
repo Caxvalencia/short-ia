@@ -5,7 +5,7 @@
 import { bridgeFetch } from '../../shared/bridge-fetch';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
-import { BridgeTask } from '../../types/bridge.types';
+import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
 import { sleep } from '../dom/dom-utils';
 import { createBridgeOverlay, updateBridgeOverlay } from '../dom/overlay';
 import { findSlateEditor, writeToSlateEditor } from '../dom/slate-helper';
@@ -56,10 +56,20 @@ export class FlowBridge extends BaseBridge {
       const data = await resp.json();
 
       if (data && data.task) {
-        logger.log('Tarea asignada a Flow:', data.task.id);
+        const taskPlatform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
+        const taskType = data.task.type || 'media';
 
-        await this.acknowledgeTask(data.task.id);
-        await this.processTask(data.task);
+        if (
+          taskPlatform === BridgePlatform.GOOGLE_FLOW ||
+          (taskType !== 'text' &&
+            taskPlatform !== BridgePlatform.GEMINI_WEB &&
+            taskPlatform !== BridgePlatform.CHATGPT_WEB)
+        ) {
+          logger.log('Tarea asignada a Flow:', data.task.id);
+
+          await this.acknowledgeTask(data.task.id);
+          await this.processTask(data.task);
+        }
       } else {
         updateBridgeOverlay('Conectado — Esperando tareas...', '#22c55e');
       }

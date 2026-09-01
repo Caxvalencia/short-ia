@@ -15,8 +15,8 @@
 
               {{
                 i18n.t('ideasModal.usingModel', {
-                  provider: (llmProvider || 'gemini').toUpperCase(),
-                  model: llmModel || openrouterModel || 'Default',
+                  provider: activeProviderLabel,
+                  model: activeModelName,
                 })
               }}
             </div>

@@ -1,8 +1,9 @@
 import { i18nBackend } from '@i18n';
-import { LLMProviderOption } from '@short-ia/shared';
+import { LLMProviderOption, Provider } from '@short-ia/shared';
 import { ILLMService, LLMProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { configService } from './config.service';
+import { FlowTaskPlatform } from './flow-bridge.service';
 
 /**
  * Factory que instancia el servicio LLM correcto
@@ -44,19 +45,19 @@ export function createLLMService(provider?: LLMProvider, model?: string): ILLMSe
     case LLMProviderOption.GEMINI_WEB: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ExtensionLLMService } = require('./extension-llm.service') as {
-        ExtensionLLMService: new (platform?: 'gemini' | 'chatgpt') => ILLMService;
+        ExtensionLLMService: new (platform: FlowTaskPlatform) => ILLMService;
       };
 
-      return new ExtensionLLMService('gemini');
+      return new ExtensionLLMService(Provider.GEMINI_WEB);
     }
 
     case LLMProviderOption.CHATGPT_WEB: {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ExtensionLLMService } = require('./extension-llm.service') as {
-        ExtensionLLMService: new (platform?: 'gemini' | 'chatgpt') => ILLMService;
+        ExtensionLLMService: new (platform: FlowTaskPlatform) => ILLMService;
       };
 
-      return new ExtensionLLMService('chatgpt');
+      return new ExtensionLLMService(Provider.CHATGPT_WEB);
     }
 
     case LLMProviderOption.GEMINI:

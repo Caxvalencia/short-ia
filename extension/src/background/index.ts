@@ -7,7 +7,7 @@
 
 import { logger } from '../shared/logger';
 import { PortDiscovery } from '../shared/port-discovery';
-import { BridgePendingResponse } from '../types/bridge.types';
+import { BridgePendingResponse, BridgePlatform } from '../types/bridge.types';
 
 const POLL_INTERVAL_MS = 3000;
 const TAB_OPEN_COOLDOWN_MS = 15000;
@@ -26,14 +26,14 @@ async function checkPendingTasks(): Promise<void> {
       logger.log(`Tarea detectada en cola: ${data.task.id} (Escena ${data.task.sceneId || 'N/A'})`);
 
       // Determinar la URL destino según la plataforma de la tarea
-      const platform = data.task.platform || 'flow';
+      const platform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
       let targetUrl = 'https://labs.google/fx/tools/flow';
       let queryPattern = ['https://labs.google/fx/*', 'https://labs.google/fx/tools/flow*'];
 
-      if (platform === 'gemini') {
+      if (platform === BridgePlatform.GEMINI_WEB) {
         targetUrl = 'https://gemini.google.com/app';
         queryPattern = ['https://gemini.google.com/*'];
-      } else if (platform === 'chatgpt') {
+      } else if (platform === BridgePlatform.CHATGPT_WEB) {
         targetUrl = 'https://chatgpt.com';
         queryPattern = ['https://chatgpt.com/*', 'https://chat.openai.com/*'];
       }

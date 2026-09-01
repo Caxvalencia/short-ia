@@ -165,6 +165,17 @@ IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markd
       }
 
       rawDeliverables = safeParseJSON(content) as EntregablesRedes;
+    } else if (provider === Provider.GEMINI_WEB || provider === Provider.CHATGPT_WEB) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { ExtensionLLMService } = require('./extension-llm.service');
+      const extService = new ExtensionLLMService(provider);
+      const content = await extService.generateRawText(prompt, { guion });
+
+      if (!content) {
+        throw new Error(i18nBackend.t('metadata.emptyGeminiResponse'));
+      }
+
+      rawDeliverables = safeParseJSON(content) as EntregablesRedes;
     } else {
       // Default: openrouter
       const apiKey = config.OPEN_ROUTER_API_KEY;
