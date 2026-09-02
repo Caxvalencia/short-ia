@@ -96,6 +96,44 @@ export class JobService {
     return this.http.get(`${this.apiUrl}/broll/search`, { params });
   }
 
+  getMediaLibrary(query?: string, type?: string): Observable<{ items: any[]; total: number }> {
+    const params: any = {};
+
+    if (query) {
+      params.query = query;
+    }
+
+    if (type && type !== 'all') {
+      params.type = type;
+    }
+
+    return this.http.get<{ items: any[]; total: number }>(`${this.apiUrl}/media/library`, {
+      params,
+    });
+  }
+
+  assignLibraryMedia(
+    jobId: string,
+    sceneId: number,
+    item: {
+      filePath?: string;
+      sourceJobId?: string;
+      sourceSceneId?: number;
+      sourceBrollIndex?: number;
+      source?: string;
+    },
+    brollIndex?: number,
+  ): Observable<any> {
+    return this.http.post(`${this.apiUrl}/jobs/${jobId}/scenes/${sceneId}/broll/assign-library`, {
+      filePath: item.filePath,
+      sourceJobId: item.sourceJobId,
+      sourceSceneId: item.sourceSceneId,
+      sourceBrollIndex: item.sourceBrollIndex,
+      source: item.source || 'library',
+      targetBrollIndex: brollIndex,
+    });
+  }
+
   selectBrollVideo(
     jobId: string,
     sceneId: number,

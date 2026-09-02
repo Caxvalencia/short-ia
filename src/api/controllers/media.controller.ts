@@ -455,4 +455,129 @@ export class MediaController {
       res.status(500).json({ error: `Error searching videos: ${errMsg}` });
     }
   }
+
+  /**
+   * GET /api/media/library — Listar tomas/escenas previas disponibles en disco para reutilización
+   */
+  static listMediaLibrary(req: Request, res: Response): void {
+    try {
+      const query = ((req.query['query'] as string) || '').toLowerCase().trim();
+      const filterType = ((req.query['type'] as string) || 'all').toLowerCase(); // 'all' | 'video' | 'image'
+
+      const jobs = jobRepository.findAll();
+      const items: Array<{
+        id: string;
+        jobId: string;
+        jobTopic: string;
+        sceneId: number;
+        takeIndex: number;
+        description: string;
+        keywords: string;
+        type: 'video' | 'image';
+        source: string;
+        mediaUrl: string;
+        filePath: string;
+        createdAt: string;
+      }> = [];
+
+      const seenPaths = new Set<string>();
+
+      for (const job of jobs) {
+        if (!job.script_json || !job.script_json.escenas) {
+          continue;
+        }
+
+        for (const escena of job.script_json.escenas) {
+          const brolls =
+            escena.brolls && escena.brolls.length > 0
+              ? escena.brolls
+              : [
+                  {
+                    id: 'broll_0',
+                    descripcion_visual_broll: escena.descripcion_visual_broll || '',
+                    broll_keywords: escena.broll_keywords || '',
+                    broll_path: escena.broll_path,
+                    broll_type: escena.broll_type,
+                    broll_source: escena.broll_source,
+                    broll_preprocessed_path: escena.broll_preprocessed_path,
+                  },
+                ];
+
+          brolls.forEach((bItem, takeIdx) => {
+            const rawPath = bItem.broll_path || bItem.broll_preprocessed_path;
+
+            if (!rawPath) {
+              return;
+            }
+
+            // Resolve file path on disk
+            let resolvedPath = path.resolve(rawPath);
+
+            if (!fs.existsSync(resolvedPath)) {
+              const baseDir = getAppBaseDir();
+              const altPath = path.resolve(baseDir, rawPath);
+
+              if (fs.existsSync(altPath)) {
+                resolvedPath = altPath;
+              } else {
+                return; // File doesn't exist on disk, skip
+              }
+            }
+
+            if (seenPaths.has(resolvedPath)) return;
+            seenPaths.add(resolvedPath);
+
+            const ext = path.extname(resolvedPath).toLowerCase();
+            const isImage =
+              ['.jpg', '.jpeg', '.png', '.webp'].includes(ext) || bItem.broll_type === 'image';
+            const mediaType: 'video' | 'image' = isImage ? 'image' : 'video';
+
+            if (filterType === 'video' && mediaType !== 'video') return;
+            if (filterType === 'image' && mediaType !== 'image') return;
+
+            const desc = bItem.descripcion_visual_broll || escena.descripcion_visual_broll || '';
+            const keywords = bItem.broll_keywords || escena.broll_keywords || '';
+            const topic = job.topic || '';
+
+            if (query) {
+              const match =
+                topic.toLowerCase().includes(query) ||
+                desc.toLowerCase().includes(query) ||
+                keywords.toLowerCase().includes(query) ||
+                (bItem.broll_source || '').toLowerCase().includes(query) ||
+                path.basename(resolvedPath).toLowerCase().includes(query);
+
+              if (!match) return;
+            }
+
+            items.push({
+              id: `${job.id}_scene_${escena.id}_take_${takeIdx}`,
+              jobId: job.id,
+              jobTopic: topic,
+              sceneId: escena.id,
+              takeIndex: takeIdx,
+              description: desc,
+              keywords: keywords,
+              type: mediaType,
+              source: bItem.broll_source || 'local',
+              mediaUrl: `/api/jobs/${job.id}/scenes/${escena.id}/media?broll_index=${takeIdx}`,
+              filePath: resolvedPath,
+              createdAt: job.created_at,
+            });
+          });
+        }
+      }
+
+      // Sort newest first
+      items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      res.json({
+        items,
+        total: items.length,
+      });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error listing media library: ${errMsg}` });
+    }
+  }
 }

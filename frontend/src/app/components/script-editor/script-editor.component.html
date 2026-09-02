@@ -349,6 +349,11 @@
                   {{ i18n.t('scriptEditor.stockBtn') }}
                 </button>
 
+                <button class="btn-copy btn-library" (click)="onLibrarySearch(escena)">
+                  <lucide-icon [img]="FolderIcon" size="12"></lucide-icon>
+                  {{ i18n.t('scriptEditor.libraryBtn') }}
+                </button>
+
                 <button class="btn-copy btn-local" (click)="fileInput.click()">
                   <lucide-icon [img]="UploadIcon" size="12"></lucide-icon>
                   {{ i18n.t('scriptEditor.localBtn') }}

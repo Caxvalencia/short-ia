@@ -231,13 +231,14 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       (closeEvent)="isYoutubeOpen = false"
     ></app-youtube-modal>
 
-    <!-- Modal Global de Búsqueda de Stock -->
+    <!-- Modal Global de Búsqueda de Stock y Biblioteca -->
     <app-broll-search-modal
       [isOpen]="isBrollSearchOpen"
       [jobId]="currentJobId()"
       [sceneId]="selectedSceneId"
       [defaultQuery]="selectedQuery"
       [brollIndex]="selectedBrollIndex"
+      [defaultTab]="selectedBrollTab"
       (closeEvent)="isBrollSearchOpen = false"
       (selected)="onBrollSelected()"
     ></app-broll-search-modal>
@@ -373,11 +374,18 @@ export class AppComponent {
   selectedQuery = '';
   selectedPrompt = '';
   selectedBrollIndex: number | null = null;
+  selectedBrollTab: 'stock' | 'library' = 'stock';
 
-  handleOpenBrollSearch(evt: { sceneId: number; query: string; brollIndex?: number }) {
+  handleOpenBrollSearch(evt: {
+    sceneId: number;
+    query: string;
+    brollIndex?: number;
+    defaultTab?: 'stock' | 'library';
+  }) {
     this.selectedSceneId = evt.sceneId;
     this.selectedQuery = evt.query;
     this.selectedBrollIndex = evt.brollIndex ?? null;
+    this.selectedBrollTab = evt.defaultTab || 'stock';
     this.isBrollSearchOpen = true;
   }
 
@@ -594,6 +602,11 @@ export class AppComponent {
       next: () => {
         this.toastService.success(this.i18n.t('jobs.regenerateScript'));
         this.currentJobId.set(job.id);
+        this.currentJobStatus.set('step1_script');
+
+        if (this.progressPanel) {
+          this.progressPanel.startPolling();
+        }
       },
       error: (err) =>
         this.toastService.error(err.error?.error || this.i18n.t('jobs.regenerateError')),

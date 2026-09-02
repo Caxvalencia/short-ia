@@ -46,26 +46,41 @@ export class PipelineOrchestrator {
     log.info(i18nBackend.t('pipeline.pipelineTopic', { topic }));
 
     try {
-      const runtimeOptions = normalizeRuntimeOptions({
+      const job = jobRepository.findById(jobId);
+      const runtimeOptions = this.mergeRuntimeOptions(
+        job?.options_json,
+        undefined,
+        options,
         topic,
-        ...options,
-      });
+      );
+
+      const resolvedLanguage =
+        options?.language ||
+        runtimeOptions.language ||
+        job?.options_json?.language;
+
+      const resolvedTone =
+        options?.tone ||
+        runtimeOptions.tone ||
+        job?.options_json?.tone;
 
       const { guion: script } = await runStep1Script(
         jobId,
         topic,
         {
-          tone: options?.tone,
-          language: options?.language,
+          tone: resolvedTone,
+          language: resolvedLanguage,
           platform:
             runtimeOptions.video?.aspect_ratio === VideoAspectRatio.LANDSCAPE
               ? 'YouTube horizontal'
               : 'YouTube Shorts / TikTok',
           target_duration_seconds: runtimeOptions.video?.target_duration_seconds,
           num_scenes: runtimeOptions.video?.num_scenes,
-          web_search: options?.web_search,
+          web_search: options?.web_search ?? (job?.options_json as any)?.web_search,
           llm_model: runtimeOptions.llm_model,
-          openrouter_model: options?.openrouter_model,
+          openrouter_model:
+            options?.openrouter_model ?? (job?.options_json as any)?.openrouter_model,
+          feedback: options?.feedback,
         },
         runtimeOptions,
       );

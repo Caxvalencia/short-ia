@@ -15,6 +15,7 @@ import {
   Clapperboard,
   FileText,
   Film,
+  Folder,
   GripVertical,
   LucideAngularModule,
   Mic,
@@ -53,6 +54,7 @@ export class ScriptEditorComponent implements OnChanges {
   RotateCwIcon = RotateCw;
   BotIcon = Bot;
   VideoIcon = Video;
+  FolderIcon = Folder;
   UploadIcon = Upload;
   SearchIcon = Search;
   PlusIcon = Plus;
@@ -72,6 +74,7 @@ export class ScriptEditorComponent implements OnChanges {
     sceneId: number;
     query: string;
     brollIndex?: number;
+    defaultTab?: 'stock' | 'library';
   }>();
 
   get script(): Script | null {
@@ -481,9 +484,7 @@ export class ScriptEditorComponent implements OnChanges {
   }
 
   onRegenerateScript() {
-    if (this.feedback.trim()) {
-      this.regenerateScript.emit(this.feedback.trim());
-    }
+    this.regenerateScript.emit(this.feedback.trim());
   }
 
   onIaGenerate(scene: Scene) {
@@ -512,6 +513,25 @@ export class ScriptEditorComponent implements OnChanges {
         scene.descripcion_visual_broll ||
         '',
       brollIndex: idx,
+      defaultTab: 'stock',
+    });
+  }
+
+  onLibrarySearch(scene: Scene) {
+    const brolls = this.ensureBrolls(scene);
+    const idx = this.getActiveTakeIndex(scene.id, brolls.length);
+    const active = brolls[idx]!;
+
+    this.openBrollSearch.emit({
+      sceneId: scene.id,
+      query:
+        active.broll_keywords ||
+        active.descripcion_visual_broll ||
+        scene.broll_keywords ||
+        scene.descripcion_visual_broll ||
+        '',
+      brollIndex: idx,
+      defaultTab: 'library',
     });
   }
 

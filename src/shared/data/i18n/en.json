@@ -595,6 +595,7 @@
     "noPreview": "No preview",
     "generateIaBtn": "Generate AI",
     "stockBtn": "Stock",
+    "libraryBtn": "Library",
     "localBtn": "Local",
     "feedbackLabel": "Indicate error or adjustment for AI to fix script:",
     "feedbackPlaceholder": "Ex: \"Change past tense verb...\"",
@@ -627,7 +628,9 @@
     "promptGeneratedError": "Error generating visual prompt"
   },
   "brollSearch": {
-    "title": "Search Stock Video",
+    "title": "Search & Takes Library",
+    "tabStock": "Online Stock",
+    "tabLibrary": "Takes Library",
     "allProviders": "All Providers",
     "searching": "Searching...",
     "searchBtn": "Search",
@@ -639,7 +642,17 @@
     "assignedError": "Error assigning B-Roll",
     "searchError": "Error searching stock videos",
     "viewOnWeb": "View on provider website",
-    "openInProvider": "Open in provider"
+    "openInProvider": "Open in provider",
+    "libraryOption": "Local Library (Previous Takes)",
+    "libraryPlaceholder": "Search by topic, description or keywords...",
+    "libraryEmpty": "No previously saved takes found in your projects.",
+    "libraryEmptyHint": "Video takes and images you generate or upload in your scenes will automatically appear here for reuse.",
+    "loadingLibrary": "Loading takes from local library...",
+    "fromJob": "Project: {topic}",
+    "sceneTakeBadge": "Scene {scene} · Take {take}",
+    "filterAll": "All Media Types",
+    "filterVideo": "Videos Only",
+    "filterImage": "Images Only"
   },
   "iaBroll": {
     "title": "Generate Background Image with AI",

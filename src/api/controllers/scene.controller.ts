@@ -923,4 +923,179 @@ export class SceneController {
       res.status(500).json({ error: `Error assigning local media: ${errMsg}` });
     }
   }
+
+  /**
+   * POST /api/jobs/:id/scenes/:sceneId/broll/assign-library — Asignar material desde la biblioteca local
+   */
+  static async assignLibraryMedia(req: Request, res: Response): Promise<void> {
+    const { id, sceneId } = req.params;
+    const { filePath, sourceJobId, sourceSceneId, sourceBrollIndex, targetBrollIndex } = req.body;
+
+    const job = jobRepository.findById(id!);
+
+    if (!job) {
+      res.status(404).json({ error: 'Job not found' });
+
+      return;
+    }
+
+    if (!job.script_json) {
+      res.status(400).json({ error: 'Job does not have a generated script' });
+
+      return;
+    }
+
+    const targetSceneId = parseInt(sceneId!, 10);
+    const escenaIndex = job.script_json.escenas.findIndex((e) => e.id === targetSceneId);
+
+    if (escenaIndex === -1) {
+      res.status(404).json({ error: 'Scene not found' });
+
+      return;
+    }
+
+    // Determine the source file
+    let sourcePath = filePath;
+    if (!sourcePath && sourceJobId && sourceSceneId !== undefined) {
+      const sourceJob = jobRepository.findById(sourceJobId);
+
+      if (sourceJob && sourceJob.script_json) {
+        const sourceEscena = sourceJob.script_json.escenas.find(
+          (e) => e.id === parseInt(sourceSceneId, 10),
+        );
+
+        if (sourceEscena) {
+          const bIdx = sourceBrollIndex !== undefined ? parseInt(sourceBrollIndex, 10) : 0;
+
+          if (sourceEscena.brolls && sourceEscena.brolls[bIdx]) {
+            sourcePath =
+              sourceEscena.brolls[bIdx]?.broll_path ||
+              sourceEscena.brolls[bIdx]?.broll_preprocessed_path;
+          } else {
+            sourcePath = sourceEscena.broll_path || sourceEscena.broll_preprocessed_path;
+          }
+        }
+      }
+    }
+
+    if (!sourcePath) {
+      res.status(400).json({ error: 'Source media path is required' });
+
+      return;
+    }
+
+    let resolvedSourcePath = path.resolve(sourcePath);
+
+    if (!fs.existsSync(resolvedSourcePath)) {
+      const baseDir = getAppBaseDir();
+      const altPath = path.resolve(baseDir, sourcePath);
+
+      if (fs.existsSync(altPath)) {
+        resolvedSourcePath = altPath;
+      } else {
+        res.status(404).json({ error: 'Source media file not found on disk' });
+
+        return;
+      }
+    }
+
+    try {
+      const tempDir = getTempDir();
+      const brollDir = path.resolve(tempDir, job.id, 'broll');
+      await fs.promises.mkdir(brollDir, { recursive: true });
+
+      const ext = path.extname(resolvedSourcePath).toLowerCase() || '.mp4';
+      const isImage = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext);
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+      const targetBrollIdx =
+        targetBrollIndex !== undefined && targetBrollIndex !== null
+          ? parseInt(String(targetBrollIndex), 10)
+          : undefined;
+
+      const localBrollPath =
+        targetBrollIdx !== undefined && !isNaN(targetBrollIdx)
+          ? path.join(
+              brollDir,
+              `scene_${targetSceneId}_take_${targetBrollIdx + 1}_lib_${uniqueSuffix}${ext}`,
+            )
+          : path.join(brollDir, `scene_${targetSceneId}_lib_${uniqueSuffix}${ext}`);
+
+      // Copy source media into current job's broll directory
+      await fs.promises.copyFile(resolvedSourcePath, localBrollPath);
+
+      const updatedEscenas = [...job.script_json.escenas];
+      const currentEscena = updatedEscenas[escenaIndex]!;
+
+      let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
+
+      if (targetBrollIdx !== undefined && !isNaN(targetBrollIdx)) {
+        if (!updatedBrolls) {
+          updatedBrolls = [
+            {
+              id: 'broll_0',
+              descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+              broll_keywords: currentEscena.broll_keywords || '',
+              duracion_segundos: currentEscena.duracion_escena_segundos,
+              broll_path: currentEscena.broll_path,
+              broll_type: currentEscena.broll_type,
+              broll_source: currentEscena.broll_source,
+              broll_preprocessed_path: currentEscena.broll_preprocessed_path,
+            },
+          ];
+        }
+
+        while (updatedBrolls.length <= targetBrollIdx) {
+          const newIdx = updatedBrolls.length;
+          updatedBrolls.push({
+            id: `broll_${newIdx}`,
+            descripcion_visual_broll: currentEscena.descripcion_visual_broll || '',
+            broll_keywords: currentEscena.broll_keywords || '',
+            duracion_segundos: currentEscena.duracion_escena_segundos / (targetBrollIdx + 1),
+          });
+        }
+
+        updatedBrolls[targetBrollIdx] = {
+          ...updatedBrolls[targetBrollIdx]!,
+          broll_path: localBrollPath,
+          broll_type: isImage ? 'image' : 'video',
+          broll_source: req.body.source || 'library',
+          broll_preprocessed_path: undefined,
+        };
+      }
+
+      updatedEscenas[escenaIndex] = {
+        ...currentEscena,
+        broll_path:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? localBrollPath
+            : currentEscena.broll_path,
+        broll_type: isImage ? 'image' : 'video',
+        broll_source:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? req.body.source || 'library'
+            : currentEscena.broll_source,
+        broll_preprocessed_path:
+          targetBrollIdx === undefined || targetBrollIdx === 0
+            ? undefined
+            : currentEscena.broll_preprocessed_path,
+        brolls: updatedBrolls,
+      };
+
+      const updatedScript = {
+        ...job.script_json,
+        escenas: updatedEscenas,
+      };
+
+      jobRepository.updateScript(job.id, updatedScript);
+
+      res.json({
+        message: 'Library media assigned successfully',
+        broll_path: localBrollPath,
+      });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Error assigning library media: ${errMsg}` });
+    }
+  }
 }

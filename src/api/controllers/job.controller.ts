@@ -610,22 +610,21 @@ export class JobController {
     const { id } = req.params;
     const { feedback } = req.body as { feedback?: string };
 
-    if (!feedback || feedback.trim().length < 3) {
-      res
-        .status(400)
-        .json({ error: 'Feedback is required and must be at least 3 characters long' });
-      return;
-    }
-
     const job = jobRepository.findById(id!);
+
     if (!job) {
       res.status(404).json({ error: 'Job not found' });
+
       return;
     }
 
     try {
       const continueOptions = parseJobCreateInput(req.body ?? {}, job.topic);
-      continueOptions.feedback = feedback;
+      const trimmedFeedback = feedback?.trim();
+
+      if (trimmedFeedback && trimmedFeedback.length > 0) {
+        continueOptions.feedback = trimmedFeedback;
+      }
 
       // Actualizar estado para reflejar la regeneración
       jobRepository.updateStatus(job.id, 'pending');

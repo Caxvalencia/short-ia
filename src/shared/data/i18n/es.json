@@ -594,6 +594,7 @@
     "noPreview": "Sin preview",
     "generateIaBtn": "Generar IA",
     "stockBtn": "Stock",
+    "libraryBtn": "Biblioteca",
     "localBtn": "Local",
     "feedbackLabel": "Indicar error o ajuste a la IA para corregir el guión:",
     "feedbackPlaceholder": "Ej. \"se ha equivocado y puso harán para un evento pasado, cámbialo por hicieron\"",
@@ -626,7 +627,9 @@
     "promptGeneratedError": "Error al generar prompt visual"
   },
   "brollSearch": {
-    "title": "Buscar Video de Stock",
+    "title": "Búsqueda y Biblioteca de Tomas",
+    "tabStock": "Stock Online",
+    "tabLibrary": "Biblioteca de Tomas",
     "allProviders": "Todos los Proveedores",
     "searching": "Buscando...",
     "searchBtn": "Buscar",
@@ -638,7 +641,17 @@
     "assignedError": "Error al asignar B-Roll",
     "searchError": "Error al buscar videos de stock",
     "viewOnWeb": "Ver en la web del proveedor",
-    "openInProvider": "Abrir en proveedor"
+    "openInProvider": "Abrir en proveedor",
+    "libraryOption": "Biblioteca Local (Tomas Previas)",
+    "libraryPlaceholder": "Buscar por tema, descripción o palabras clave...",
+    "libraryEmpty": "No se encontraron tomas previas guardadas en tus proyectos.",
+    "libraryEmptyHint": "Las tomas de video o imágenes que generes o subas en tus escenas aparecerán automáticamente aquí para reutilizarlas.",
+    "loadingLibrary": "Cargando tomas de la biblioteca local...",
+    "fromJob": "Proyecto: {topic}",
+    "sceneTakeBadge": "Escena {scene} · Toma {take}",
+    "filterAll": "Todos los tipos",
+    "filterVideo": "Solo Videos",
+    "filterImage": "Solo Imágenes"
   },
   "iaBroll": {
     "title": "Generar Imagen de Fondo con IA",

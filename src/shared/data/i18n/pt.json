@@ -595,6 +595,7 @@
     "noPreview": "Sem pré-visualização",
     "generateIaBtn": "Gerar IA",
     "stockBtn": "Stock",
+    "libraryBtn": "Biblioteca",
     "localBtn": "Local",
     "feedbackLabel": "Indicar erro ou ajuste para a IA corrigir o roteiro:",
     "feedbackPlaceholder": "Ex: \"Altere o verbo no passado...\"",
@@ -627,7 +628,9 @@
     "promptGeneratedError": "Erro ao gerar prompt visual"
   },
   "brollSearch": {
-    "title": "Buscar Vídeo de Banco",
+    "title": "Busca & Biblioteca de Tomadas",
+    "tabStock": "Stock Online",
+    "tabLibrary": "Biblioteca de Tomadas",
     "allProviders": "Todos os Provedores",
     "searching": "Buscando...",
     "searchBtn": "Buscar",
@@ -639,7 +642,17 @@
     "assignedError": "Erro ao atribuir B-Roll",
     "searchError": "Erro ao buscar vídeos de estoque",
     "viewOnWeb": "Ver no site do provedor",
-    "openInProvider": "Abrir no provedor"
+    "openInProvider": "Abrir no provedor",
+    "libraryOption": "Biblioteca Local (Tomadas Anteriores)",
+    "libraryPlaceholder": "Buscar por tema, descrição ou palavras-chave...",
+    "libraryEmpty": "Nenhuma tomada salva anteriormente foi encontrada nos seus projetos.",
+    "libraryEmptyHint": "As tomadas de vídeo e imagens geradas ou enviadas em suas cenas aparecerão automaticamente aqui para reutilização.",
+    "loadingLibrary": "Carregando tomadas da biblioteca local...",
+    "fromJob": "Projeto: {topic}",
+    "sceneTakeBadge": "Cena {scene} · Tomada {take}",
+    "filterAll": "Todos os Tipos",
+    "filterVideo": "Apenas Vídeos",
+    "filterImage": "Apenas Imagens"
   },
   "iaBroll": {
     "title": "Gerar Imagem de Fundo com IA",

@@ -41,6 +41,7 @@ router.put('/jobs/:id/scenes/:sceneId', SceneController.updateScene);
 router.post('/jobs/:id/scenes/:sceneId/generate-broll-prompt', SceneController.generateBrollPrompt);
 router.post('/jobs/:id/scenes/:sceneId/broll/generate-ia', SceneController.generateIaBroll);
 router.post('/jobs/:id/scenes/:sceneId/broll', SceneController.assignSceneBroll);
+router.post('/jobs/:id/scenes/:sceneId/broll/assign-library', SceneController.assignLibraryMedia);
 router.post(
   '/jobs/:id/scenes/:sceneId/broll/upload',
   upload.single('file'),
@@ -54,6 +55,7 @@ router.get('/output/:id', MediaController.downloadOutput);
 router.get('/output', MediaController.listOutputs);
 router.get('/output/:id/stream', MediaController.streamOutput);
 router.get('/output/:id/stream/clean', MediaController.streamCleanOutput);
+router.get('/media/library', MediaController.listMediaLibrary);
 router.get('/providers', MediaController.getProviders);
 router.get('/bgm', MediaController.listBgm);
 router.get('/bgm/search', MediaController.searchBgm);
