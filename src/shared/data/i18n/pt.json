@@ -148,23 +148,25 @@
       "checking": "Verificando...",
       "connectedStatus": "Conectado ({channel})",
       "disconnectedStatus": "Desconectado",
-      "defaultChannel": "Canal OK"
+      "defaultChannel": "Canal OK",
+      "helpTooltip": "Guia de configuração do YouTube OAuth"
     },
     "flowBridge": {
-      "title": "Google Flow Bridge",
-      "desc": "Geração de imagens com IA via extensão do Chrome",
+      "title": "Short-IA Web Bridge (Extensão Chrome)",
+      "desc": "Geração gratuita de imagens (Google Flow) e roteiros/ideias (ChatGPT Web, Gemini Web) via extensão",
       "connected": "Extensão conectada e ativa",
       "notDetected": "Extensão não detectada",
       "tasksQueue": "tarefa(s) na fila",
-      "selectProviderHint": "Selecione <strong>Google Flow Bridge</strong> como provedor de imagens para usá-lo",
-      "installHint": "Instale a extensão e abra",
+      "selectProviderHint": "Compatível com <strong>Google Flow</strong> (Imagens), <strong>ChatGPT Web</strong> e <strong>Gemini Web</strong> (Roteiros & Ideias)",
+      "installHint": "Instale a extensão no Chrome e abra a aba do serviço web que deseja usar (Google Flow, ChatGPT ou Gemini).",
       "inTabHint": "em uma aba do Chrome",
       "verifyBtn": "Verificar",
       "downloadZipBtn": "Baixar Extensão (.zip)",
       "quickGuideTitle": "Instalação em 3 Passos",
-      "step1Desc": "Baixe a extensão e extraia o arquivo .zip.",
-      "step2Desc": "No Chrome, vá para chrome://extensions e ative o <strong>Modo de desenvolvedor</strong>.",
-      "step3Desc": "Clique em <strong>Carregar sem compactação</strong> e selecione a pasta."
+      "step1Desc": "Baixe o arquivo .zip da extensão no botão acima e descompacte-o em uma pasta no seu computador.",
+      "step2Desc": "No Chrome, vá para <code>chrome://extensions</code> e ative o <strong>Modo de desenvolvedor</strong> no canto superior direito.",
+      "step3Desc": "Clique em <strong>Carregar sem compactação</strong> e selecione a pasta da extensão descompactada.",
+      "helpTooltip": "Guia de instalação da extensão Short-IA Web Bridge"
     },
     "providers": {
       "sectionTitle": "Seleção de provedores padrão",
@@ -284,6 +286,12 @@
     "hybridOption": "Híbrido IA/Stock",
     "stockHd": "Stock HD",
     "chromeExtension": "Extensão Chrome",
+    "extensionFree": "100% Grátis",
+    "noApiKeyRequired": "Não requer chave de API",
+    "chatgptWebDesc": "Geração ilimitada usando sua conta do ChatGPT Web no navegador.",
+    "geminiWebDesc": "Geração ilimitada usando sua conta do Gemini Web no navegador.",
+    "extensionBridgeInfo": "Este provedor usa a extensão do Chrome para interagir com a web sem gastar créditos de API. Basta manter a aba aberta no seu navegador.",
+    "installExtensionBtn": "Ver Guia de Instalação da Extensão",
     "ttsGeminiDesc": "Síntese de voz natural tom múltiplo sem custo de cota.",
     "ttsElevenlabsDesc": "Vozes hiper-realistas, clonagem de voz e qualidade estúdio.",
     "ttsOpenaiDesc": "Vozes claras e expressivas (Alloy, Echo, Onyx).",
@@ -629,7 +637,9 @@
     "loadingMsg": "Buscando recursos multimídia de estoque...",
     "assignedSuccess": "B-Roll atribuído à cena!",
     "assignedError": "Erro ao atribuir B-Roll",
-    "searchError": "Erro ao buscar vídeos de estoque"
+    "searchError": "Erro ao buscar vídeos de estoque",
+    "viewOnWeb": "Ver no site do provedor",
+    "openInProvider": "Abrir no provedor"
   },
   "iaBroll": {
     "title": "Gerar Imagem de Fundo com IA",

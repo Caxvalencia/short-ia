@@ -209,7 +209,8 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                   <button
                     type="button"
                     (click)="openHelpGuide(selectedLlmProvider)"
-                    style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #4285f4; border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px;"
+                    class="onboarding-guide-badge"
+                    style="font-size: 0.78rem; padding: 4px 12px;"
                   >
                     <lucide-icon [img]="HelpCircleIcon" size="14"></lucide-icon>
                     {{ i18n.t('onboarding.howToGetKey') }}
@@ -222,7 +223,7 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
 
                 <!-- Tarjetas de Selección LLM -->
                 <div
-                  style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;"
+                  style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;"
                 >
                   <div
                     (click)="selectedLlmProvider = Provider.GEMINI"
@@ -234,17 +235,49 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                         ? 'rgba(6, 182, 212, 0.1)'
                         : 'var(--bg-hover)'
                     "
-                    style="border: 2px solid; border-radius: 12px; padding: 14px; cursor: pointer; text-align: center; transition: all 0.2s;"
+                    style="border: 2px solid; border-radius: 12px; padding: 12px; cursor: pointer; text-align: center; transition: all 0.2s;"
                   >
                     <div
-                      style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem; margin-bottom: 4px;"
+                      style="font-weight: 700; color: var(--text-primary); font-size: 0.92rem; margin-bottom: 4px;"
                     >
-                      Gemini AI
+                      Gemini API
                     </div>
 
                     <span style="font-size: 0.72rem; color: #06b6d4; font-weight: 600;">{{
                       i18n.t('onboarding.recommended')
                     }}</span>
+                  </div>
+
+                  <div
+                    (click)="
+                      selectedLlmProvider =
+                        selectedLlmProvider === Provider.GEMINI_WEB
+                          ? Provider.GEMINI_WEB
+                          : Provider.CHATGPT_WEB
+                    "
+                    [style.border-color]="
+                      selectedLlmProvider === Provider.CHATGPT_WEB ||
+                      selectedLlmProvider === Provider.GEMINI_WEB
+                        ? 'var(--accent-1)'
+                        : 'var(--border)'
+                    "
+                    [style.background]="
+                      selectedLlmProvider === Provider.CHATGPT_WEB ||
+                      selectedLlmProvider === Provider.GEMINI_WEB
+                        ? 'rgba(168, 85, 247, 0.15)'
+                        : 'var(--bg-hover)'
+                    "
+                    style="border: 2px solid; border-radius: 12px; padding: 12px; cursor: pointer; text-align: center; transition: all 0.2s;"
+                  >
+                    <div
+                      style="font-weight: 700; color: var(--text-primary); font-size: 0.86rem; margin-bottom: 4px;"
+                    >
+                      {{ i18n.t('onboarding.chromeExtension') }}
+                    </div>
+
+                    <span style="font-size: 0.72rem; color: #a855f7; font-weight: 600;">
+                      {{ i18n.t('onboarding.extensionFree') }}
+                    </span>
                   </div>
 
                   <div
@@ -257,12 +290,12 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                         ? 'rgba(16, 185, 129, 0.1)'
                         : 'var(--bg-hover)'
                     "
-                    style="border: 2px solid; border-radius: 12px; padding: 14px; cursor: pointer; text-align: center; transition: all 0.2s;"
+                    style="border: 2px solid; border-radius: 12px; padding: 12px; cursor: pointer; text-align: center; transition: all 0.2s;"
                   >
                     <div
-                      style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem; margin-bottom: 4px;"
+                      style="font-weight: 700; color: var(--text-primary); font-size: 0.92rem; margin-bottom: 4px;"
                     >
-                      OpenAI
+                      OpenAI API
                     </div>
 
                     <span style="font-size: 0.72rem; color: #10b981; font-weight: 600;"
@@ -282,10 +315,10 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                         ? 'rgba(168, 85, 247, 0.1)'
                         : 'var(--bg-hover)'
                     "
-                    style="border: 2px solid; border-radius: 12px; padding: 14px; cursor: pointer; text-align: center; transition: all 0.2s;"
+                    style="border: 2px solid; border-radius: 12px; padding: 12px; cursor: pointer; text-align: center; transition: all 0.2s;"
                   >
                     <div
-                      style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem; margin-bottom: 4px;"
+                      style="font-weight: 700; color: var(--text-primary); font-size: 0.92rem; margin-bottom: 4px;"
                     >
                       OpenRouter
                     </div>
@@ -296,66 +329,175 @@ import { ONBOARDING_STEPS, OnboardingStep } from './onboarding-wizard.config';
                   </div>
                 </div>
 
-                <!-- Input de API Key según selección -->
-                <div
-                  style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border);"
-                >
+                <!-- Si es proveedor Web Extension -->
+                @if (
+                  selectedLlmProvider === Provider.CHATGPT_WEB ||
+                  selectedLlmProvider === Provider.GEMINI_WEB
+                ) {
                   <div
-                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;"
+                    style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border); text-align: left;"
                   >
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                      <label
-                        style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                    <div
+                      style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;"
+                    >
+                      <div style="display: flex; align-items: center; gap: 8px;">
+                        <span
+                          style="background: rgba(34, 197, 94, 0.15); color: #22c55e; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;"
+                        >
+                          {{ i18n.t('onboarding.noApiKeyRequired') }}
+                        </span>
+
+                        <span
+                          style="font-size: 0.88rem; font-weight: 700; color: var(--text-primary);"
+                        >
+                          {{ i18n.t('onboarding.chromeExtension') }} (Web Bridge)
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- Selector de servicio web (ChatGPT Web vs Gemini Web) -->
+                    <div
+                      style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;"
+                    >
+                      <button
+                        type="button"
+                        (click)="selectedLlmProvider = Provider.CHATGPT_WEB"
+                        [style.border-color]="
+                          selectedLlmProvider === Provider.CHATGPT_WEB ? '#10a37f' : 'var(--border)'
+                        "
+                        [style.background]="
+                          selectedLlmProvider === Provider.CHATGPT_WEB
+                            ? 'rgba(16, 163, 127, 0.15)'
+                            : 'transparent'
+                        "
+                        style="padding: 10px 14px; border: 2px solid; border-radius: 10px; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s;"
                       >
-                        {{
-                          i18n.t('onboarding.apiKeyFor', {
-                            provider: getProviderName(selectedLlmProvider),
-                          })
-                        }}
-                      </label>
+                        <div>
+                          <div
+                            style="font-weight: 700; color: var(--text-primary); font-size: 0.88rem;"
+                          >
+                            ChatGPT Web
+                          </div>
+
+                          <div style="font-size: 0.74rem; color: var(--text-secondary);">
+                            chatgpt.com
+                          </div>
+                        </div>
+
+                        @if (selectedLlmProvider === Provider.CHATGPT_WEB) {
+                          <span style="color: #10a37f; font-weight: 700; font-size: 1rem;">✓</span>
+                        }
+                      </button>
 
                       <button
                         type="button"
-                        (click)="openHelpGuide(selectedLlmProvider)"
-                        class="onboarding-guide-badge"
-                        title="Ver guía paso a paso"
+                        (click)="selectedLlmProvider = Provider.GEMINI_WEB"
+                        [style.border-color]="
+                          selectedLlmProvider === Provider.GEMINI_WEB ? '#3b82f6' : 'var(--border)'
+                        "
+                        [style.background]="
+                          selectedLlmProvider === Provider.GEMINI_WEB
+                            ? 'rgba(59, 130, 246, 0.15)'
+                            : 'transparent'
+                        "
+                        style="padding: 10px 14px; border: 2px solid; border-radius: 10px; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s;"
                       >
-                        <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
-                        {{ i18n.t('onboarding.obtainingGuide') }}
+                        <div>
+                          <div
+                            style="font-weight: 700; color: var(--text-primary); font-size: 0.88rem;"
+                          >
+                            Gemini Web
+                          </div>
+
+                          <div style="font-size: 0.74rem; color: var(--text-secondary);">
+                            gemini.google.com
+                          </div>
+                        </div>
+
+                        @if (selectedLlmProvider === Provider.GEMINI_WEB) {
+                          <span style="color: #3b82f6; font-weight: 700; font-size: 1rem;">✓</span>
+                        }
+                      </button>
+                    </div>
+
+                    <p
+                      style="font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.4;"
+                    >
+                      {{ i18n.t('onboarding.extensionBridgeInfo') }}
+                    </p>
+
+                    <button
+                      type="button"
+                      (click)="openHelpGuide(selectedLlmProvider)"
+                      class="onboarding-guide-badge"
+                      style="font-size: 0.82rem; padding: 6px 14px; gap: 6px;"
+                    >
+                      <lucide-icon [img]="HelpCircleIcon" size="14"></lucide-icon>
+                      {{ i18n.t('onboarding.installExtensionBtn') }}
+                    </button>
+                  </div>
+                } @else {
+                  <!-- Input de API Key según selección -->
+                  <div
+                    style="background: var(--bg-hover); padding: 18px; border-radius: 14px; border: 1px solid var(--border);"
+                  >
+                    <div
+                      style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;"
+                    >
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <label
+                          style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;"
+                        >
+                          {{
+                            i18n.t('onboarding.apiKeyFor', {
+                              provider: getProviderName(selectedLlmProvider),
+                            })
+                          }}
+                        </label>
+
+                        <button
+                          type="button"
+                          (click)="openHelpGuide(selectedLlmProvider)"
+                          class="onboarding-guide-badge"
+                          title="Ver guía paso a paso"
+                        >
+                          <lucide-icon [img]="HelpCircleIcon" size="13"></lucide-icon>
+                          {{ i18n.t('onboarding.obtainingGuide') }}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                      <input
+                        type="password"
+                        autocomplete="new-password"
+                        name="api_key_llm_input"
+                        data-lpignore="true"
+                        data-1p-ignore="true"
+                        [(ngModel)]="tempKeys[getApiKeyField(selectedLlmProvider)]"
+                        [placeholder]="i18n.t('onboarding.apiKeyPlaceholder')"
+                        class="form-input"
+                        style="flex: 1;"
+                      />
+                      <button
+                        type="button"
+                        (click)="testKey(selectedLlmProvider)"
+                        [disabled]="testingKey() || !hasKey(selectedLlmProvider)"
+                        class="btn-test-key"
+                        style="white-space: nowrap;"
+                      >
+                        <lucide-icon
+                          [img]="ZapIcon"
+                          size="15"
+                          [style.color]="'#facc15'"
+                        ></lucide-icon>
+                        {{
+                          testingKey() ? i18n.t('onboarding.testing') : i18n.t('onboarding.testBtn')
+                        }}
                       </button>
                     </div>
                   </div>
-
-                  <div style="display: flex; gap: 8px;">
-                    <input
-                      type="password"
-                      autocomplete="new-password"
-                      name="api_key_llm_input"
-                      data-lpignore="true"
-                      data-1p-ignore="true"
-                      [(ngModel)]="tempKeys[getApiKeyField(selectedLlmProvider)]"
-                      [placeholder]="i18n.t('onboarding.apiKeyPlaceholder')"
-                      class="form-input"
-                      style="flex: 1;"
-                    />
-                    <button
-                      type="button"
-                      (click)="testKey(selectedLlmProvider)"
-                      [disabled]="testingKey() || !hasKey(selectedLlmProvider)"
-                      class="btn-test-key"
-                      style="white-space: nowrap;"
-                    >
-                      <lucide-icon
-                        [img]="ZapIcon"
-                        size="15"
-                        [style.color]="'#facc15'"
-                      ></lucide-icon>
-                      {{
-                        testingKey() ? i18n.t('onboarding.testing') : i18n.t('onboarding.testBtn')
-                      }}
-                    </button>
-                  </div>
-                </div>
+                }
               </div>
             }
 
@@ -1014,6 +1156,8 @@ export class OnboardingWizardComponent implements OnChanges, OnDestroy {
   getProviderName(providerId: string): string {
     const names: Record<string, string> = {
       [Provider.GEMINI]: 'Google Gemini AI',
+      [Provider.CHATGPT_WEB]: 'ChatGPT Web (Extensión)',
+      [Provider.GEMINI_WEB]: 'Gemini Web (Extensión)',
       [Provider.OPENAI]: 'OpenAI (GPT-4o)',
       [Provider.OPENROUTER]: 'OpenRouter.ai',
       [Provider.ELEVENLABS]: 'ElevenLabs Voices',

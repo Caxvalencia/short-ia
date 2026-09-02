@@ -148,23 +148,25 @@
       "checking": "Checking...",
       "connectedStatus": "Connected ({channel})",
       "disconnectedStatus": "Disconnected",
-      "defaultChannel": "Channel OK"
+      "defaultChannel": "Channel OK",
+      "helpTooltip": "YouTube OAuth configuration guide"
     },
     "flowBridge": {
-      "title": "Google Flow Bridge",
-      "desc": "AI image generation via Chrome extension",
+      "title": "Short-IA Web Bridge (Chrome Extension)",
+      "desc": "Free image generation (Google Flow) and scripts/ideas (ChatGPT Web, Gemini Web) via extension",
       "connected": "Extension connected and active",
       "notDetected": "Extension not detected",
       "tasksQueue": "task(s) in queue",
-      "selectProviderHint": "Select <strong>Google Flow Bridge</strong> as image provider to use it",
-      "installHint": "Install the extension and open",
+      "selectProviderHint": "Compatible with <strong>Google Flow</strong> (Images), <strong>ChatGPT Web</strong> and <strong>Gemini Web</strong> (Scripts & Ideas)",
+      "installHint": "Install the extension in Chrome and open the web service tab you wish to use (Google Flow, ChatGPT, or Gemini).",
       "inTabHint": "in a Chrome tab",
       "verifyBtn": "Verify",
       "downloadZipBtn": "Download Extension (.zip)",
       "quickGuideTitle": "Quick 3-Step Setup",
-      "step1Desc": "Download the extension and extract the .zip file.",
-      "step2Desc": "In Chrome, go to chrome://extensions and enable <strong>Developer mode</strong>.",
-      "step3Desc": "Click <strong>Load unpacked</strong> and select the folder."
+      "step1Desc": "Download the extension .zip file with the button above and extract it into a folder on your computer.",
+      "step2Desc": "In Chrome, go to <code>chrome://extensions</code> and enable <strong>Developer mode</strong> in the top right corner.",
+      "step3Desc": "Click <strong>Load unpacked</strong> and select the extracted extension folder.",
+      "helpTooltip": "Short-IA Web Bridge extension installation guide"
     },
     "providers": {
       "sectionTitle": "Default Provider Selection",
@@ -284,6 +286,12 @@
     "hybridOption": "Hybrid AI/Stock",
     "stockHd": "Stock HD",
     "chromeExtension": "Chrome Extension",
+    "extensionFree": "100% Free",
+    "noApiKeyRequired": "No API Key required",
+    "chatgptWebDesc": "Unlimited generation using your ChatGPT Web browser account.",
+    "geminiWebDesc": "Unlimited generation using your Gemini Web browser account.",
+    "extensionBridgeInfo": "This provider uses the Chrome extension to interact with the web without consuming API credits. Just keep the browser tab open.",
+    "installExtensionBtn": "View Extension Installation Guide",
     "ttsGeminiDesc": "Natural multi-tone voice synthesis with free tier quota.",
     "ttsElevenlabsDesc": "Hyper-realistic voices, voice cloning & studio quality.",
     "ttsOpenaiDesc": "Clear and expressive voices (Alloy, Echo, Onyx).",
@@ -629,7 +637,9 @@
     "loadingMsg": "Searching stock multimedia resources...",
     "assignedSuccess": "B-Roll assigned to scene!",
     "assignedError": "Error assigning B-Roll",
-    "searchError": "Error searching stock videos"
+    "searchError": "Error searching stock videos",
+    "viewOnWeb": "View on provider website",
+    "openInProvider": "Open in provider"
   },
   "iaBroll": {
     "title": "Generate Background Image with AI",

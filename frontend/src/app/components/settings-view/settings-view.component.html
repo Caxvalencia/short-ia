@@ -221,7 +221,7 @@
         <button
           type="button"
           (click)="openHelp('youtube')"
-          data-tooltip="Guía de configuración de YouTube OAuth"
+          [attr.data-tooltip]="i18n.t('settings.youtube.helpTooltip')"
           class="help-circle-btn youtube-help-btn"
         >
           ?
@@ -265,7 +265,7 @@
 
     <div class="redirect-uri-row">
       <span class="redirect-uri-text">
-        Redirect URI:
+        {{ i18n.t('settings.youtube.redirectLabel') }}
         {{ config.YOUTUBE_REDIRECT_URI || 'http://localhost:3030/api/publish/youtube/callback' }}
       </span>
 
@@ -280,7 +280,7 @@
     </div>
   </div>
 
-  <!-- Flow Bridge — Google Flow Chrome Extension (siempre visible) -->
+  <!-- Short-IA Web Bridge — Chrome Extension (Google Flow + ChatGPT + Gemini) -->
   <div class="card flow-card">
     <!-- Header de la card -->
     <div class="flow-header">
@@ -288,7 +288,7 @@
         <lucide-icon [img]="Plug2Icon" size="20" class="flow-icon"></lucide-icon>
 
         <div>
-          <div class="flow-title">Google Flow Bridge</div>
+          <div class="flow-title">{{ i18n.t('settings.flowBridge.title') }}</div>
 
           <div class="flow-desc">
             {{ i18n.t('settings.flowBridge.desc') }}
@@ -300,7 +300,7 @@
       <button
         type="button"
         (click)="openHelp(Provider.GOOGLE_FLOW)"
-        data-tooltip="Guía de instalación de la extensión Google Flow Bridge"
+        [attr.data-tooltip]="i18n.t('settings.flowBridge.helpTooltip')"
         class="help-circle-btn flow-help-btn"
       >
         ?
@@ -330,10 +330,6 @@
 
           <div class="flow-status-info">
             {{ i18n.t('settings.flowBridge.installHint') }}
-            <a href="https://labs.google/fx/tools/flow" target="_blank" class="flow-link"
-              >Google Flow</a
-            >
-            {{ i18n.t('settings.flowBridge.inTabHint') }}
           </div>
         }
       </div>
@@ -364,6 +360,20 @@
         >
           <lucide-icon [img]="ExternalLinkIcon" size="14" class="icon-inline"></lucide-icon>
           <span>Google Flow</span>
+        </a>
+
+        <a href="https://chatgpt.com" target="_blank" class="btn-flow-action btn-flow-secondary">
+          <lucide-icon [img]="ExternalLinkIcon" size="14" class="icon-inline"></lucide-icon>
+          <span>ChatGPT Web</span>
+        </a>
+
+        <a
+          href="https://gemini.google.com/app"
+          target="_blank"
+          class="btn-flow-action btn-flow-secondary"
+        >
+          <lucide-icon [img]="ExternalLinkIcon" size="14" class="icon-inline"></lucide-icon>
+          <span>Gemini Web</span>
         </a>
       </div>
 

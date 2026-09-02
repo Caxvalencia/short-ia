@@ -61,7 +61,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       style="position: relative; margin: 0 auto; padding: 48px 24px 80px; transition: max-width 0.3s ease;"
     >
       @if (activeTab() === 'create') {
-        <app-create-job (generate)="handleCreateJob($event)"></app-create-job>
+        <app-create-job #createJobComp (generate)="handleCreateJob($event)"></app-create-job>
 
         <!-- Cola de Generación en Lote (Batch Queue en tiempo real) -->
         @if (batchQueueJobs().length > 0) {
@@ -337,8 +337,12 @@ export class AppComponent {
     });
   }
 
+  @ViewChild('createJobComp') createJobComp?: CreateJobComponent;
+  @ViewChild('progressPanel') progressPanel?: ProgressPanelComponent;
+
   onOnboardingCompleted() {
     this.checkOnboardingStatus();
+    this.createJobComp?.loadSettings();
     this.navigateToTab('create');
   }
 
@@ -354,8 +358,6 @@ export class AppComponent {
   currentJobId = signal<string | null>(null);
   currentJobStatus = signal<string>('');
   batchQueueJobs = signal<Job[]>([]);
-
-  @ViewChild('progressPanel') progressPanel?: ProgressPanelComponent;
 
   currentJob = this.jobService.currentJob;
   jobsList = this.jobService.jobsList;

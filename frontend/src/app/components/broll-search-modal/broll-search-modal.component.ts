@@ -210,7 +210,7 @@ import { ToastService } from '../../services/toast.service';
                       target="_blank"
                       rel="noopener noreferrer"
                       (click)="$event.stopPropagation()"
-                      data-tooltip="Ver en la web del proveedor"
+                      [attr.data-tooltip]="i18n.t('brollSearch.viewOnWeb')"
                       class="tooltip-bottom"
                       style="position: absolute; top: 6px; right: 6px; z-index: 50; background: rgba(0,0,0,0.85); color: #38bdf8; border: 1px solid rgba(56,189,248,0.5); padding: 4px 6px; border-radius: 6px; display: flex; align-items: center; justify-content: center; text-decoration: none; backdrop-filter: blur(4px);"
                     >
@@ -236,7 +236,7 @@ import { ToastService } from '../../services/toast.service';
                         (click)="$event.stopPropagation()"
                         class="tooltip-left"
                         style="color: var(--accent-1); text-decoration: none; display: flex; align-items: center;"
-                        data-tooltip="Abrir en proveedor"
+                        [attr.data-tooltip]="i18n.t('brollSearch.openInProvider')"
                       >
                         <lucide-icon [img]="ExternalLinkIcon" size="12"></lucide-icon>
                       </a>

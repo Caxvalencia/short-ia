@@ -551,39 +551,47 @@ export class CreateJobComponent implements OnInit {
           this.providerStatus.loadStatuses(config.PROVIDER_STATUSES as any);
         }
 
-        if (!localStorage.getItem(STORAGE_KEY)) {
-          if (config.DEFAULT_VOICE_INSTRUCTIONS) {
-            this.voiceInstructions = config.DEFAULT_VOICE_INSTRUCTIONS;
-          }
+        if (config.LLM_PROVIDER) {
+          this.llmProvider = config.LLM_PROVIDER;
+        }
 
-          if (config.DEFAULT_SUBTITLE_FONT) {
-            this.subFont = config.DEFAULT_SUBTITLE_FONT;
-          }
+        if (config.TTS_PROVIDER) {
+          this.ttsProvider = config.TTS_PROVIDER;
+        }
 
-          if (config.DEFAULT_SUBTITLE_SIZE) {
-            this.subSize = String(config.DEFAULT_SUBTITLE_SIZE);
-          }
+        if (config.IMAGE_PROVIDER) {
+          this.imageProvider = config.IMAGE_PROVIDER;
+        }
 
-          if (config.DEFAULT_SUBTITLE_POSITION) {
-            this.subPosition = config.DEFAULT_SUBTITLE_POSITION;
-          }
+        if (config.DEFAULT_VOICE_INSTRUCTIONS) {
+          this.voiceInstructions = config.DEFAULT_VOICE_INSTRUCTIONS;
+        }
 
-          if (config.DEFAULT_SUBTITLE_PRIMARY_COLOR) {
-            this.subPrimaryColor = config.DEFAULT_SUBTITLE_PRIMARY_COLOR;
-          }
+        if (config.DEFAULT_SUBTITLE_FONT) {
+          this.subFont = config.DEFAULT_SUBTITLE_FONT;
+        }
 
-          if (config.DEFAULT_SUBTITLE_ACTIVE_COLOR) {
-            this.subActiveColor = config.DEFAULT_SUBTITLE_ACTIVE_COLOR;
-          }
+        if (config.DEFAULT_SUBTITLE_SIZE) {
+          this.subSize = String(config.DEFAULT_SUBTITLE_SIZE);
+        }
 
-          if (config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK) {
-            this.subWords = Number(config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK);
-          }
+        if (config.DEFAULT_SUBTITLE_POSITION) {
+          this.subPosition = config.DEFAULT_SUBTITLE_POSITION;
+        }
 
-          if (config.DEFAULT_SUBTITLE_UPPERCASE !== undefined) {
-            this.subUppercase = config.DEFAULT_SUBTITLE_UPPERCASE;
-          }
+        if (config.DEFAULT_SUBTITLE_PRIMARY_COLOR) {
+          this.subPrimaryColor = config.DEFAULT_SUBTITLE_PRIMARY_COLOR;
+        }
 
+        if (config.DEFAULT_SUBTITLE_ACTIVE_COLOR) {
+          this.subActiveColor = config.DEFAULT_SUBTITLE_ACTIVE_COLOR;
+        }
+
+        if (config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK) {
+          this.subWords = Number(config.DEFAULT_SUBTITLE_WORDS_PER_BLOCK);
+        }
+
+        if (config.DEFAULT_SUBTITLE_UPPERCASE !== undefined) {
           this.subUppercase = config.DEFAULT_SUBTITLE_UPPERCASE;
         }
       },

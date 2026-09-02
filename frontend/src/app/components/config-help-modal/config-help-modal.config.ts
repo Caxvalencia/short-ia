@@ -392,8 +392,9 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
 
   [Provider.GOOGLE_FLOW]: {
     key: Provider.GOOGLE_FLOW,
-    title: 'Instalar Google Flow Bridge',
-    subtitle: 'Extensión Manifest V3 — Generación gratuita de imágenes con Google Labs Flow',
+    title: 'Instalar Short-IA Web Bridge (Extensión)',
+    subtitle:
+      'Extensión Manifest V3 — Generación gratuita de imágenes (Google Flow) y textos (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
     externalUrl: 'https://labs.google/fx/tools/flow',
@@ -401,35 +402,116 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
     steps: [
       {
         number: 1,
+        title: 'Descarga y descomprime la extensión',
+        desc: 'Descarga el archivo ZIP de la extensión desde Configuración y descomprímelo en una carpeta de tu equipo.',
+      },
+      {
+        number: 2,
         title: 'Abre la página de extensiones de Chrome',
         desc: 'En la barra de direcciones de Chrome escribe y presiona Enter:',
         code: 'chrome://extensions',
       },
       {
-        number: 2,
+        number: 3,
         title: 'Activa el Modo Desarrollador',
         desc: 'En la esquina superior derecha de la página de extensiones, activa el conmutador "Modo de desarrollador".',
       },
       {
-        number: 3,
-        title: 'Haz clic en "Cargar extensión sin empaquetar"',
-        desc: 'Selecciona la carpeta local del proyecto:',
-        code: 'short-ia/dist/extension/',
-      },
-      {
         number: 4,
-        title: 'Verifica la instalación',
-        desc: 'Comprueba que aparezca "Short-IA Flow Bridge" en tu lista de extensiones de Chrome.',
+        title: 'Carga la carpeta de la extensión',
+        desc: 'Haz clic en "Cargar extensión sin empaquetar" (o "Cargar descomprimida") y selecciona la carpeta descomprimida.',
       },
       {
         number: 5,
-        title: 'Navega a Google Labs Flow',
+        title: 'Abre Google Labs Flow',
         desc: 'Abre Google Flow en una pestaña. Verás el widget flotante morado "Short-IA Bridge" en la esquina inferior derecha.',
         link: { url: 'https://labs.google/fx/tools/flow', label: 'labs.google/fx/tools/flow' },
       },
     ],
     note: 'Mantén abierta la pestaña de Google Flow mientras ejecutes pipelines en modo Híbrido o Google Flow Bridge.',
     actionText: 'Verificar conexión',
+  },
+
+  [Provider.CHATGPT_WEB]: {
+    key: Provider.CHATGPT_WEB,
+    title: 'Usar ChatGPT Web Gratis (Extensión)',
+    subtitle:
+      'Extensión Manifest V3 — Generación ilimitada de guiones e ideas en chatgpt.com sin API Key',
+    colorGradient: 'linear-gradient(135deg, #10a37f, #06b6d4)',
+    accentColor: '#10a37f',
+    externalUrl: 'https://chatgpt.com',
+    externalUrlLabel: 'Abrir ChatGPT Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Descarga y descomprime la extensión',
+        desc: 'Descarga el archivo ZIP de la extensión desde Configuración y descomprímelo en una carpeta de tu equipo.',
+      },
+      {
+        number: 2,
+        title: 'Abre la página de extensiones de Chrome',
+        desc: 'En la barra de direcciones de Chrome escribe y presiona Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Activa el Modo Desarrollador',
+        desc: 'En la esquina superior derecha de la página de extensiones, activa el conmutador "Modo de desarrollador".',
+      },
+      {
+        number: 4,
+        title: 'Carga la carpeta de la extensión',
+        desc: 'Haz clic en "Cargar extensión sin empaquetar" y selecciona la carpeta descomprimida.',
+      },
+      {
+        number: 5,
+        title: 'Abre ChatGPT Web en tu navegador',
+        desc: 'Entra en chatgpt.com e inicia sesión. Verás el widget flotante "Short-IA ChatGPT Bridge" con un indicador verde.',
+        link: { url: 'https://chatgpt.com', label: 'chatgpt.com' },
+      },
+    ],
+    note: 'Mantén la pestaña de chatgpt.com abierta en segundo plano mientras se generan tus contenidos.',
+  },
+
+  [Provider.GEMINI_WEB]: {
+    key: Provider.GEMINI_WEB,
+    title: 'Usar Gemini Web Gratis (Extensión)',
+    subtitle:
+      'Extensión Manifest V3 — Generación ilimitada de guiones e ideas en gemini.google.com sin API Key',
+    colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+    accentColor: '#3b82f6',
+    externalUrl: 'https://gemini.google.com/app',
+    externalUrlLabel: 'Abrir Gemini Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Descarga y descomprime la extensión',
+        desc: 'Descarga el archivo ZIP de la extensión desde Configuración y descomprímelo en una carpeta de tu equipo.',
+      },
+      {
+        number: 2,
+        title: 'Abre la página de extensiones de Chrome',
+        desc: 'En la barra de direcciones de Chrome escribe y presiona Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Activa el Modo Desarrollador',
+        desc: 'En la esquina superior derecha de la página de extensiones, activa el conmutador "Modo de desarrollador".',
+      },
+      {
+        number: 4,
+        title: 'Carga la carpeta de la extensión',
+        desc: 'Haz clic en "Cargar extensión sin empaquetar" y selecciona la carpeta descomprimida.',
+      },
+      {
+        number: 5,
+        title: 'Abre Gemini Web en tu navegador',
+        desc: 'Entra en gemini.google.com/app e inicia sesión con tu cuenta de Google. Verás el widget flotante "Short-IA Gemini Bridge".',
+        link: { url: 'https://gemini.google.com/app', label: 'gemini.google.com/app' },
+      },
+    ],
+    note: 'Mantén la pestaña de gemini.google.com/app abierta en tu navegador mientras generas videos.',
   },
 
   llm: {
@@ -909,8 +991,9 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
 
   [Provider.GOOGLE_FLOW]: {
     key: Provider.GOOGLE_FLOW,
-    title: 'Install Google Flow Bridge',
-    subtitle: 'Manifest V3 Extension — Free image generation via Google Labs Flow',
+    title: 'Install Short-IA Web Bridge (Extension)',
+    subtitle:
+      'Manifest V3 Extension — Free image generation (Google Flow) and text generation (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
     externalUrl: 'https://labs.google/fx/tools/flow',
@@ -918,25 +1001,24 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     steps: [
       {
         number: 1,
+        title: 'Download and extract extension',
+        desc: 'Download the extension ZIP file from Settings and extract it into a folder on your computer.',
+      },
+      {
+        number: 2,
         title: 'Open Chrome extensions page',
         desc: 'In your Chrome address bar, type and press Enter:',
         code: 'chrome://extensions',
       },
       {
-        number: 2,
+        number: 3,
         title: 'Enable Developer Mode',
         desc: 'In the top right corner of the extensions page, toggle on "Developer mode".',
       },
       {
-        number: 3,
-        title: 'Click "Load unpacked"',
-        desc: 'Select the local project folder:',
-        code: 'short-ia/dist/extension/',
-      },
-      {
         number: 4,
-        title: 'Verify installation',
-        desc: 'Confirm that "Short-IA Flow Bridge" appears in your Chrome extensions list.',
+        title: 'Load unpacked extension folder',
+        desc: 'Click "Load unpacked" and select the extracted extension directory.',
       },
       {
         number: 5,
@@ -947,6 +1029,88 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
     ],
     note: 'Keep the Google Flow browser tab open while running pipelines in Hybrid or Flow Bridge mode.',
     actionText: 'Check connection',
+  },
+
+  [Provider.CHATGPT_WEB]: {
+    key: Provider.CHATGPT_WEB,
+    title: 'Use Free ChatGPT Web (Extension)',
+    subtitle:
+      'Manifest V3 Extension — Unlimited script & idea generation on chatgpt.com without API Key',
+    colorGradient: 'linear-gradient(135deg, #10a37f, #06b6d4)',
+    accentColor: '#10a37f',
+    externalUrl: 'https://chatgpt.com',
+    externalUrlLabel: 'Open ChatGPT Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Download and extract extension',
+        desc: 'Download the extension ZIP file from Settings and extract it into a folder on your computer.',
+      },
+      {
+        number: 2,
+        title: 'Open Chrome extensions page',
+        desc: 'In your Chrome address bar, type and press Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Enable Developer Mode',
+        desc: 'In the top right corner of the extensions page, toggle on "Developer mode".',
+      },
+      {
+        number: 4,
+        title: 'Load unpacked extension folder',
+        desc: 'Click "Load unpacked" and select the extracted extension directory.',
+      },
+      {
+        number: 5,
+        title: 'Open ChatGPT Web in your browser',
+        desc: 'Go to chatgpt.com and log in. You will see the floating "Short-IA ChatGPT Bridge" widget with a green dot.',
+        link: { url: 'https://chatgpt.com', label: 'chatgpt.com' },
+      },
+    ],
+    note: 'Keep the chatgpt.com tab open in your browser while generating content.',
+  },
+
+  [Provider.GEMINI_WEB]: {
+    key: Provider.GEMINI_WEB,
+    title: 'Use Free Gemini Web (Extension)',
+    subtitle:
+      'Manifest V3 Extension — Unlimited script & idea generation on gemini.google.com without API Key',
+    colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+    accentColor: '#3b82f6',
+    externalUrl: 'https://gemini.google.com/app',
+    externalUrlLabel: 'Open Gemini Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Download and extract extension',
+        desc: 'Download the extension ZIP file from Settings and extract it into a folder on your computer.',
+      },
+      {
+        number: 2,
+        title: 'Open Chrome extensions page',
+        desc: 'In your Chrome address bar, type and press Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Enable Developer Mode',
+        desc: 'In the top right corner of the extensions page, toggle on "Developer mode".',
+      },
+      {
+        number: 4,
+        title: 'Load unpacked extension folder',
+        desc: 'Click "Load unpacked" and select the extracted extension directory.',
+      },
+      {
+        number: 5,
+        title: 'Open Gemini Web in your browser',
+        desc: 'Go to gemini.google.com/app and log in. You will see the floating "Short-IA Gemini Bridge" widget.',
+        link: { url: 'https://gemini.google.com/app', label: 'gemini.google.com/app' },
+      },
+    ],
+    note: 'Keep the gemini.google.com/app tab open in your browser while generating videos.',
   },
 
   llm: {
@@ -1425,8 +1589,9 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
 
   [Provider.GOOGLE_FLOW]: {
     key: Provider.GOOGLE_FLOW,
-    title: 'Instalar Google Flow Bridge',
-    subtitle: 'Extensão Manifest V3 — Geração gratuita de imagens com Google Labs Flow',
+    title: 'Instalar Short-IA Web Bridge (Extensão)',
+    subtitle:
+      'Extensão Manifest V3 — Geração gratuita de imagens (Google Flow) e textos (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
     externalUrl: 'https://labs.google/fx/tools/flow',
@@ -1434,25 +1599,24 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     steps: [
       {
         number: 1,
+        title: 'Baixe e extraia a extensão',
+        desc: 'Baixe o arquivo ZIP da extensão nas Configurações e descompacte-o em uma pasta no seu computador.',
+      },
+      {
+        number: 2,
         title: 'Abra a página de extensões do Chrome',
         desc: 'Na barra de endereços do Chrome digite e pressione Enter:',
         code: 'chrome://extensions',
       },
       {
-        number: 2,
+        number: 3,
         title: 'Ative o Modo de Desenvolvedor',
         desc: 'No canto superior direito da página de extensões, ative a chave "Modo de desenvolvedor".',
       },
       {
-        number: 3,
-        title: 'Clique em "Carregar sem compactação"',
-        desc: 'Selecione a pasta local do projeto:',
-        code: 'short-ia/dist/extension/',
-      },
-      {
         number: 4,
-        title: 'Verifique a instalação',
-        desc: 'Confirme que a extensão "Short-IA Flow Bridge" aparece na sua lista do Chrome.',
+        title: 'Carregue a pasta da extensão',
+        desc: 'Clique em "Carregar sem compactação" e selecione a pasta da extensão descompactada.',
       },
       {
         number: 5,
@@ -1463,6 +1627,88 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
     ],
     note: 'Mantenha a aba do Google Flow aberta enquanto executa pipelines no modo Híbrido ou Flow Bridge.',
     actionText: 'Verificar conexão',
+  },
+
+  [Provider.CHATGPT_WEB]: {
+    key: Provider.CHATGPT_WEB,
+    title: 'Usar ChatGPT Web Grátis (Extensão)',
+    subtitle:
+      'Extensão Manifest V3 — Geração ilimitada de roteiros e ideias no chatgpt.com sem chave de API',
+    colorGradient: 'linear-gradient(135deg, #10a37f, #06b6d4)',
+    accentColor: '#10a37f',
+    externalUrl: 'https://chatgpt.com',
+    externalUrlLabel: 'Abrir ChatGPT Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Baixe e extraia a extensão',
+        desc: 'Baixe o arquivo ZIP da extensão nas Configurações e descompacte-o em uma pasta no seu computador.',
+      },
+      {
+        number: 2,
+        title: 'Abra a página de extensões do Chrome',
+        desc: 'Na barra de endereços do Chrome digite e pressione Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Ative o Modo de Desenvolvedor',
+        desc: 'No canto superior direito da página de extensões, ative a chave "Modo de desenvolvedor".',
+      },
+      {
+        number: 4,
+        title: 'Carregue a pasta da extensão',
+        desc: 'Clique em "Carregar sem compactação" e selecione a pasta da extensão descompactada.',
+      },
+      {
+        number: 5,
+        title: 'Abra o ChatGPT Web no seu navegador',
+        desc: 'Acesse chatgpt.com e faça login. O widget flutuante "Short-IA ChatGPT Bridge" aparecerá com ponto verde.',
+        link: { url: 'https://chatgpt.com', label: 'chatgpt.com' },
+      },
+    ],
+    note: 'Mantenha a aba do chatgpt.com aberta enquanto seus roteiros e ideias são gerados.',
+  },
+
+  [Provider.GEMINI_WEB]: {
+    key: Provider.GEMINI_WEB,
+    title: 'Usar Gemini Web Grátis (Extensão)',
+    subtitle:
+      'Extensão Manifest V3 — Geração ilimitada de roteiros e ideias no gemini.google.com sem chave de API',
+    colorGradient: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+    accentColor: '#3b82f6',
+    externalUrl: 'https://gemini.google.com/app',
+    externalUrlLabel: 'Abrir Gemini Web',
+    steps: [
+      {
+        number: 1,
+        title: 'Baixe e extraia a extensão',
+        desc: 'Baixe o arquivo ZIP da extensão nas Configurações e descompacte-o em uma pasta no seu computador.',
+      },
+      {
+        number: 2,
+        title: 'Abra a página de extensões do Chrome',
+        desc: 'Na barra de endereços do Chrome digite e pressione Enter:',
+        code: 'chrome://extensions',
+      },
+      {
+        number: 3,
+        title: 'Ative o Modo de Desenvolvedor',
+        desc: 'No canto superior direito da página de extensões, ative a chave "Modo de desenvolvedor".',
+      },
+      {
+        number: 4,
+        title: 'Carregue a pasta da extensão',
+        desc: 'Clique em "Carregar sem compactação" e selecione a pasta da extensão descompactada.',
+      },
+      {
+        number: 5,
+        title: 'Abra o Gemini Web no seu navegador',
+        desc: 'Acesse gemini.google.com/app e faça login com sua conta Google. O widget flutuante "Short-IA Gemini Bridge" aparecerá.',
+        link: { url: 'https://gemini.google.com/app', label: 'gemini.google.com/app' },
+      },
+    ],
+    note: 'Mantenha a aba do gemini.google.com/app aberta no seu navegador durante a geração.',
   },
 
   llm: {
