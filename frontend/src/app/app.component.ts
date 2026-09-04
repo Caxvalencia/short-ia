@@ -18,11 +18,13 @@ import { HttpClient } from '@angular/common/http';
 import { Download, Inbox, LucideAngularModule, RefreshCw, Trash2 } from 'lucide-angular';
 import { BatchQueueComponent } from './components/batch-queue/batch-queue.component';
 import { BrollSearchModalComponent } from './components/broll-search-modal/broll-search-modal.component';
+import { ChangelogModalComponent } from './components/changelog-modal/changelog-modal.component';
 import { ConfirmModalComponent } from './components/confirm-modal/confirm-modal.component';
 import { IaBrollModalComponent } from './components/ia-broll-modal/ia-broll-modal.component';
 import { OnboardingWizardComponent } from './components/onboarding-wizard/onboarding-wizard.component';
 import { SettingsViewComponent } from './components/settings-view/settings-view.component';
 import { ToastContainerComponent } from './components/toast-container/toast-container.component';
+import { VersionChangelogService } from './services/version-changelog.service';
 
 @Component({
   selector: 'app-root',
@@ -43,6 +45,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
     ToastContainerComponent,
     OnboardingWizardComponent,
     ConfirmModalComponent,
+    ChangelogModalComponent,
   ],
   template: `
     <div class="bg-grid"></div>
@@ -220,7 +223,10 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       }
 
       @if (activeTab() === 'settings') {
-        <app-settings-view (openOnboarding)="openOnboardingWizard()"></app-settings-view>
+        <app-settings-view
+          (openOnboarding)="openOnboardingWizard()"
+          (openChangelog)="isChangelogOpen = true"
+        ></app-settings-view>
       }
     </main>
 
@@ -273,6 +279,12 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
       (confirm)="confirmDeleteJob()"
       (cancel)="isDeleteJobConfirmOpen = false"
     ></app-confirm-modal>
+
+    <!-- Modal de Novedades y Changelog de Versión -->
+    <app-changelog-modal
+      [isOpen]="isChangelogOpen"
+      (closeEvent)="isChangelogOpen = false"
+    ></app-changelog-modal>
   `,
 })
 export class AppComponent {
@@ -281,10 +293,12 @@ export class AppComponent {
   toastService = inject(ToastService);
   i18n = inject(I18nService);
   themeService = inject(ThemeService);
+  versionService = inject(VersionChangelogService);
   router = inject(Router);
   http = inject(HttpClient);
 
   isOnboardingOpen = false;
+  isChangelogOpen = false;
   appConfig: any = {};
 
   constructor() {
@@ -320,6 +334,11 @@ export class AppComponent {
 
         if (!config?.ONBOARDING_COMPLETED) {
           this.isOnboardingOpen = true;
+        } else {
+          // Si el onboarding ya fue completado, verificar si hay novedades de versión tras una actualización
+          if (this.versionService.shouldShowOnStartup(true)) {
+            this.isChangelogOpen = true;
+          }
         }
       },
       error: () => {},
@@ -342,6 +361,7 @@ export class AppComponent {
   @ViewChild('progressPanel') progressPanel?: ProgressPanelComponent;
 
   onOnboardingCompleted() {
+    this.versionService.markVersionAsSeen();
     this.checkOnboardingStatus();
     this.createJobComp?.loadSettings();
     this.navigateToTab('create');

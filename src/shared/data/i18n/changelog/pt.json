@@ -1,0 +1,48 @@
+{
+  "title": "Novidades e Atualizações",
+  "subtitle": "Descubra os recursos mais recentes, melhorias e correções incorporadas ao Short-IA.",
+  "version": "Versão",
+  "latestBadge": "Última versão",
+  "releasedOn": "Lançamento:",
+  "allReleases": "Histórico de versões",
+  "feature": "Novo",
+  "improvement": "Melhoria",
+  "fix": "Correção",
+  "gotIt": "Entendi, vamos criar vídeos!",
+  "headerTooltip": "Ver novidades da versão (What's New)",
+  "viewChanges": "Ver detalhes da versão",
+  "selectVersion": "Selecionar versão",
+  "releases": {
+    "v0_1_8": {
+      "highlightTitle": "Biblioteca de Mídia Local, Buscador BGM/SFX e Suporte Web LLM",
+      "highlightSubtitle": "Novas ferramentas de áudio, reutilização de mídia e conexão gratuita ao ChatGPT e Gemini via extensão de navegador.",
+      "items": [
+        {
+          "type": "feature",
+          "title": "Biblioteca de mídia local na busca de B-Roll",
+          "description": "Reutilize instantaneamente imagens, vídeos e clipes gerados ou carregados anteriormente direto na busca de B-Roll."
+        },
+        {
+          "type": "feature",
+          "title": "Buscador multi-provedor de música e sons (BGM & SFX)",
+          "description": "Explore e pré-visualize faixas do Jamendo Music, efeitos sonoros do Freesound ou suas próprias músicas locais."
+        },
+        {
+          "type": "feature",
+          "title": "Conexão com ChatGPT e Gemini Web",
+          "description": "Conecte suas contas web do ChatGPT e Gemini via extensão Short-IA Bridge para gerar roteiros sem custo de API."
+        },
+        {
+          "type": "improvement",
+          "title": "Backup e restauração criptografada de configurações",
+          "description": "Exporte e importe suas preferências, provedores e credenciais com segurança e proteção por senha (AES-GCM)."
+        },
+        {
+          "type": "feature",
+          "title": "Janela de Novidades (What's New)",
+          "description": "Descubra automaticamente os destaques e melhorias introduzidas a cada atualização do aplicativo."
+        }
+      ]
+    }
+  }
+}

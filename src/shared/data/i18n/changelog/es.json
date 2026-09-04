@@ -1,0 +1,48 @@
+{
+  "title": "Novedades y Actualizaciones",
+  "subtitle": "Descubre las últimas mejoras y funciones incorporadas a Short-IA.",
+  "version": "Versión",
+  "latestBadge": "Última versión",
+  "releasedOn": "Lanzamiento:",
+  "allReleases": "Historial de versiones",
+  "feature": "Nuevo",
+  "improvement": "Mejora",
+  "fix": "Corrección",
+  "gotIt": "¡Entendido, a crear videos!",
+  "headerTooltip": "Ver novedades de la versión (What's New)",
+  "viewChanges": "Ver detalles de la versión",
+  "selectVersion": "Seleccionar versión",
+  "releases": {
+    "v0_1_8": {
+      "highlightTitle": "Mediateca Local, Buscador BGM/SFX y Soporte Web LLM",
+      "highlightSubtitle": "Nuevas herramientas de audio, reutilización de medios y conexión gratuita a ChatGPT y Gemini vía extensión de navegador.",
+      "items": [
+        {
+          "type": "feature",
+          "title": "Mediateca local en buscador B-Roll",
+          "description": "Reutiliza al instante imágenes, videos y clips generados o subidos previamente directamente desde la búsqueda de B-Roll."
+        },
+        {
+          "type": "feature",
+          "title": "Buscador multi-proveedor de música y sonidos (BGM & SFX)",
+          "description": "Explora y previsualiza pistas de Jamendo Music, efectos de Freesound o tu propia música local con control de volumen y filtros."
+        },
+        {
+          "type": "feature",
+          "title": "Conexión a ChatGPT y Gemini Web",
+          "description": "Conecta tus cuentas web de ChatGPT y Gemini mediante la extensión Short-IA Bridge para generar guiones sin costo de API."
+        },
+        {
+          "type": "improvement",
+          "title": "Copia de seguridad y restauración cifrada",
+          "description": "Exporta e importa tus configuraciones, proveedores y credenciales de forma segura con protección por contraseña (AES-GCM)."
+        },
+        {
+          "type": "feature",
+          "title": "Ventana de Novedades (What's New)",
+          "description": "Visualiza de forma automática las novedades destacadas de cada actualización para no perderte ninguna mejora."
+        }
+      ]
+    }
+  }
+}

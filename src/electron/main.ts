@@ -411,6 +411,10 @@ app.on('window-all-closed', () => {
 
 // ── IPC Handlers Nativo ──
 
+ipcMain.handle('desktop:get-version', () => {
+  return app.getVersion();
+});
+
 ipcMain.handle('desktop:select-output-folder', async () => {
   if (!mainWindow) {
     return null;

@@ -105,10 +105,26 @@ if (fs.existsSync(angularDistDir)) {
 app.use('/api', apiRouter);
 
 // ── Health check ─────────────────────────────────────────────
+let appVersion = '0.0.0';
+
+try {
+  const pkgPath = path.resolve(__dirname, '../package.json');
+
+  if (fs.existsSync(pkgPath)) {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+
+    if (pkg.version) {
+      appVersion = pkg.version;
+    }
+  }
+} catch {
+  // fallback a versión por defecto
+}
+
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    version: '0.1.0',
+    version: appVersion,
     timestamp: new Date().toISOString(),
     providers: {
       llm: process.env['LLM_PROVIDER'] ?? 'gemini',

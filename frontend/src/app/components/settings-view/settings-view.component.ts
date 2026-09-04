@@ -72,6 +72,7 @@ import {
 import { I18nService } from '../../services/i18n.service';
 import { ProviderStatusService } from '../../services/provider-status.service';
 import { ThemeService } from '../../services/theme.service';
+import { VersionChangelogService } from '../../services/version-changelog.service';
 import { ConfigHelpModalComponent } from '../config-help-modal/config-help-modal.component';
 import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-marketplace.component';
 
@@ -90,6 +91,7 @@ import { ProviderMarketplaceComponent } from '../provider-marketplace/provider-m
 })
 export class SettingsViewComponent implements OnInit, OnDestroy {
   @Output() openOnboarding = new EventEmitter<void>();
+  @Output() openChangelog = new EventEmitter<void>();
 
   SettingsIcon = Settings;
   SaveIcon = Save;
@@ -242,6 +244,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     public i18n: I18nService,
     public theme: ThemeService,
     public providerStatus: ProviderStatusService,
+    public versionService: VersionChangelogService,
   ) {}
 
   AppTheme = AppTheme;

@@ -12,6 +12,16 @@
     </div>
 
     <div class="header-actions">
+      <!-- Botón de Versión y Changelog -->
+      <button
+        type="button"
+        (click)="openChangelog.emit()"
+        class="btn-secondary version-btn"
+        [attr.data-tooltip]="i18n.t('changelog.headerTooltip')"
+      >
+        <span class="version-tag">v{{ versionService.currentVersion() }}</span>
+      </button>
+
       <button type="button" (click)="openOnboarding.emit()" class="btn-secondary guide-btn">
         <lucide-icon [img]="SparklesIcon" size="18"></lucide-icon>
         {{ i18n.t('header.initialGuide') }}

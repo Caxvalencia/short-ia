@@ -1,0 +1,48 @@
+{
+  "title": "What's New & Updates",
+  "subtitle": "Discover the latest features, enhancements and fixes added to Short-IA.",
+  "version": "Version",
+  "latestBadge": "Latest Release",
+  "releasedOn": "Released on:",
+  "allReleases": "Release History",
+  "feature": "New",
+  "improvement": "Improvement",
+  "fix": "Fix",
+  "gotIt": "Got it, let's create videos!",
+  "headerTooltip": "View release updates (What's New)",
+  "viewChanges": "View release details",
+  "selectVersion": "Select version",
+  "releases": {
+    "v0_1_8": {
+      "highlightTitle": "Local Media Library, BGM/SFX Search & Web LLM Support",
+      "highlightSubtitle": "New audio workflow, media reusability, and free ChatGPT & Gemini connectivity via browser extension.",
+      "items": [
+        {
+          "type": "feature",
+          "title": "Local Media Library in B-Roll search",
+          "description": "Quickly reuse previously generated or uploaded images, videos, and clips directly within B-Roll search."
+        },
+        {
+          "type": "feature",
+          "title": "Multi-provider BGM & SFX sound search",
+          "description": "Explore and preview tracks from Jamendo Music, Freesound sound effects, or your own local music."
+        },
+        {
+          "type": "feature",
+          "title": "ChatGPT & Gemini Web connection",
+          "description": "Connect your web ChatGPT and Gemini accounts via the Short-IA Bridge browser extension at no API cost."
+        },
+        {
+          "type": "improvement",
+          "title": "Encrypted configuration backup & restore",
+          "description": "Securely export and import your settings, providers, and credentials with password protection (AES-GCM)."
+        },
+        {
+          "type": "feature",
+          "title": "What's New Window",
+          "description": "Automatically discover key highlights and improvements introduced with every app release."
+        }
+      ]
+    }
+  }
+}
