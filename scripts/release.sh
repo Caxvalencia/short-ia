@@ -72,14 +72,23 @@ TAG_NAME="v${CLEAN_VERSION}"
 
 echo "🚀 Generando nuevo release: $TAG_NAME"
 
-# 5. Commit y Tag en Git
-git add package.json frontend/package.json extension/manifest.json 2>/dev/null || git add package.json frontend/package.json
+# 5. Generar changelog automático para la nueva versión
+echo "📝 Compilando changelog para $TAG_NAME..."
+node scripts/generate-changelog.js "$CLEAN_VERSION"
+
+# 6. Commit y Tag en Git
+git add package.json frontend/package.json extension/manifest.json CHANGELOG.md 2>/dev/null || \
+git add package.json frontend/package.json CHANGELOG.md
+
+# Incluir también los JSON si el desarrollador los preparó para este release
+git add src/shared/data/changelog.json src/shared/data/i18n/changelog/*.json 2>/dev/null || true
+
 git commit -m "chore(release): $TAG_NAME"
 git tag -a "$TAG_NAME" -m "Release $TAG_NAME"
 
 echo "✅ Versión $TAG_NAME sincronizada y etiquetada en Git local."
 
-# 6. Subir cambios y tags a GitHub para activar el pipeline
+# 7. Subir cambios y tags a GitHub para activar el pipeline
 echo "📤 Subiendo tag $TAG_NAME a GitHub para iniciar el build de binarios..."
 git push origin main
 git push origin "$TAG_NAME"

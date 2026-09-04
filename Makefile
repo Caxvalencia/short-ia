@@ -2,7 +2,7 @@
 # Makefile — Short-IA Desktop Multiplatform Builder
 # ==============================================================================
 
-.PHONY: help build build-mac build-win build-desktop dist-linux dist-all clean release release-minor release-major version
+.PHONY: help build build-mac build-win build-desktop dist-linux dist-all clean release release-minor release-major version changelog
 
 # Imagen de Docker para Linux packaging
 IMAGE_NAME = short-ia-builder
@@ -10,9 +10,10 @@ IMAGE_NAME = short-ia-builder
 help:
 	@echo "🛠️ Short-IA Desktop Build Commands:"
 	@echo "  make version       - Muestra la versión actual de package.json"
-	@echo "  make release       - Incrementa versión patch (v0.1.7 -> v0.1.8), commitea y sube tag"
-	@echo "  make release-minor - Incrementa versión minor (v0.1.7 -> v0.2.0), commitea y sube tag"
-	@echo "  make release-major - Incrementa versión major (v0.1.7 -> v1.0.0), commitea y sube tag"
+	@echo "  make changelog     - Genera y sincroniza el changelog e i18n para la versión actual"
+	@echo "  make release       - Incrementa versión patch (v0.1.7 -> v0.1.8), compila changelog y sube tag"
+	@echo "  make release-minor - Incrementa versión minor (v0.1.7 -> v0.2.0), compila changelog y sube tag"
+	@echo "  make release-major - Incrementa versión major (v0.1.7 -> v1.0.0), compila changelog y sube tag"
 	@echo "  make build         - Compila la app web/backend (TypeScript + Angular)"
 	@echo "  make build-mac     - Compila el instalador nativo para macOS (.dmg y .zip)"
 	@echo "  make build-win     - Compila el instalador para Windows (.exe)"
@@ -24,6 +25,10 @@ help:
 # 🏷️ Consultar versión actual
 version:
 	@node -e "console.log('📌 Versión actual: v' + require('./package.json').version)"
+
+# 📝 Generar changelog para la versión actual
+changelog:
+	@node scripts/generate-changelog.js
 
 # 🚀 Publicar nuevo release (patch por defecto)
 release:
