@@ -164,9 +164,9 @@ export class GeminiBridge extends BaseBridge {
     editor.focus();
     await sleep(100);
 
-    // Limpiar contenido previo si existe
+    // Limpiar contenido previo si existe (evitando innerHTML por Trusted Types)
     if (editor.isContentEditable) {
-      editor.innerHTML = '';
+      editor.replaceChildren();
       document.execCommand('selectAll', false, undefined);
       document.execCommand('delete', false, undefined);
 

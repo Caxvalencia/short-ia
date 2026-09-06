@@ -45,45 +45,71 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
     transition: width 0.2s ease, min-width 0.2s ease, opacity 0.2s ease;
   `;
 
-  overlayEl.innerHTML = `
-    <div id="shortia-header" style="
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 14px; cursor: grab; gap: 10px;
-      border-bottom: ${isMinimized ? 'none' : '1px solid rgba(255,255,255,0.08)'};
-    ">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span id="shortia-dot" style="width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.5);flex-shrink:0;"></span>
-        <strong style="color:#a855f7;font-size:13px;white-space:nowrap;">${bridgeName}</strong>
-      </div>
+  // Construcción segura del DOM compatible con CSP Trusted Types (evita innerHTML)
+  const header = document.createElement('div');
+  header.id = 'shortia-header';
+  header.style.cssText = `
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; cursor: grab; gap: 10px;
+    border-bottom: ${isMinimized ? 'none' : '1px solid rgba(255,255,255,0.08)'};
+  `;
 
-      <div style="display:flex; align-items:center; gap:4px;">
-        <button id="shortia-min-btn" title="${isMinimized ? tExt('overlay.expand') : tExt('overlay.minimize')}" style="
-          background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.8);
-          width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 14px; font-weight: bold; line-height: 1; transition: background 0.2s ease;
-        ">${isMinimized ? '+' : '-'}</button>
-      </div>
-    </div>
+  const leftContainer = document.createElement('div');
+  leftContainer.style.cssText = 'display:flex; align-items:center; gap:8px;';
 
-    <div id="shortia-body" style="
-      padding: ${isMinimized ? '0px' : '10px 14px 12px 14px'};
-      display: ${isMinimized ? 'none' : 'block'};
-    ">
-      <div id="shortia-txt" style="color:rgba(255,255,255,.7);font-size:12px;line-height:1.4;">
-        ${tExt('overlay.connectedWaiting')}
-      </div>
-    </div>`;
+  const dot = document.createElement('span');
+  dot.id = 'shortia-dot';
+  dot.style.cssText =
+    'width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.5);flex-shrink:0;';
+
+  const title = document.createElement('strong');
+  title.style.cssText = 'color:#a855f7;font-size:13px;white-space:nowrap;';
+  title.textContent = bridgeName;
+
+  leftContainer.appendChild(dot);
+  leftContainer.appendChild(title);
+
+  const rightContainer = document.createElement('div');
+  rightContainer.style.cssText = 'display:flex; align-items:center; gap:4px;';
+
+  const minBtn = document.createElement('button');
+  minBtn.id = 'shortia-min-btn';
+  minBtn.title = isMinimized ? tExt('overlay.expand') : tExt('overlay.minimize');
+  minBtn.textContent = isMinimized ? '+' : '-';
+  minBtn.style.cssText = `
+    background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.8);
+    width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: bold; line-height: 1; transition: background 0.2s ease;
+  `;
+
+  rightContainer.appendChild(minBtn);
+  header.appendChild(leftContainer);
+  header.appendChild(rightContainer);
+
+  const body = document.createElement('div');
+  body.id = 'shortia-body';
+  body.style.cssText = `
+    padding: ${isMinimized ? '0px' : '10px 14px 12px 14px'};
+    display: ${isMinimized ? 'none' : 'block'};
+  `;
+
+  const txt = document.createElement('div');
+  txt.id = 'shortia-txt';
+  txt.style.cssText = 'color:rgba(255,255,255,.7);font-size:12px;line-height:1.4;';
+  txt.textContent = tExt('overlay.connectedWaiting');
+
+  body.appendChild(txt);
+
+  overlayEl.appendChild(header);
+  overlayEl.appendChild(body);
 
   document.body.appendChild(overlayEl);
 
-  const minBtn = document.getElementById('shortia-min-btn');
-  if (minBtn) {
-    minBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleMinimize();
-    });
-  }
+  minBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMinimize();
+  });
 
   setupDrag(overlayEl);
 }

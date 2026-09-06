@@ -163,7 +163,7 @@ export class ChatGPTBridge extends BaseBridge {
     await sleep(100);
 
     if (editor.isContentEditable) {
-      editor.innerHTML = '';
+      editor.replaceChildren();
       document.execCommand('selectAll', false, undefined);
       document.execCommand('delete', false, undefined);
 
