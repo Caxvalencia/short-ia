@@ -38,8 +38,8 @@ Backend Short-IA          Chrome Extension          Google Labs Flow
 
 | Archivo | Descripción |
 |---|---|
-| `content.js` | Script principal inyectado en `labs.google/fx/tools/flow` |
-| `manifest.json` | Permisos de la extensión (host: `labs.google`) |
+| `content.js` | Script principal inyectado en `flow.google.com` (o `labs.google/fx/tools/flow`) |
+| `manifest.json` | Permisos de la extensión (host: `flow.google.com`, `labs.google`) |
 | `icon48.png` / `icon128.png` | Íconos de la extensión |
 
 **Flujo interno del `content.js`:**

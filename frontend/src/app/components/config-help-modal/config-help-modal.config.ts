@@ -397,7 +397,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
       'Extensión Manifest V3 — Generación gratuita de imágenes (Google Flow) y textos (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
-    externalUrl: 'https://labs.google/fx/tools/flow',
+    externalUrl: 'https://flow.google.com',
     externalUrlLabel: 'Abrir Google Flow',
     steps: [
       {
@@ -425,7 +425,7 @@ export const HELP_GUIDES_ES: Record<string, HelpGuide> = {
         number: 5,
         title: 'Abre Google Labs Flow',
         desc: 'Abre Google Flow en una pestaña. Verás el widget flotante morado "Short-IA Bridge" en la esquina inferior derecha.',
-        link: { url: 'https://labs.google/fx/tools/flow', label: 'labs.google/fx/tools/flow' },
+        link: { url: 'https://flow.google.com', label: 'flow.google.com' },
       },
     ],
     note: 'Mantén abierta la pestaña de Google Flow mientras ejecutes pipelines en modo Híbrido o Google Flow Bridge.',
@@ -996,7 +996,7 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
       'Manifest V3 Extension — Free image generation (Google Flow) and text generation (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
-    externalUrl: 'https://labs.google/fx/tools/flow',
+    externalUrl: 'https://flow.google.com',
     externalUrlLabel: 'Open Google Flow',
     steps: [
       {
@@ -1024,7 +1024,7 @@ export const HELP_GUIDES_EN: Record<string, HelpGuide> = {
         number: 5,
         title: 'Navigate to Google Labs Flow',
         desc: 'Open Google Flow in a tab. You will see the purple floating "Short-IA Bridge" widget in the bottom right corner.',
-        link: { url: 'https://labs.google/fx/tools/flow', label: 'labs.google/fx/tools/flow' },
+        link: { url: 'https://flow.google.com', label: 'flow.google.com' },
       },
     ],
     note: 'Keep the Google Flow browser tab open while running pipelines in Hybrid or Flow Bridge mode.',
@@ -1594,7 +1594,7 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
       'Extensão Manifest V3 — Geração gratuita de imagens (Google Flow) e textos (ChatGPT / Gemini)',
     colorGradient: 'linear-gradient(135deg, #06b6d4, #a855f7)',
     accentColor: '#06b6d4',
-    externalUrl: 'https://labs.google/fx/tools/flow',
+    externalUrl: 'https://flow.google.com',
     externalUrlLabel: 'Abrir Google Flow',
     steps: [
       {
@@ -1622,7 +1622,7 @@ export const HELP_GUIDES_PT: Record<string, HelpGuide> = {
         number: 5,
         title: 'Acesse o Google Labs Flow',
         desc: 'Abra o Google Flow em uma aba. O widget roxo "Short-IA Bridge" aparecerá no canto inferior direito.',
-        link: { url: 'https://labs.google/fx/tools/flow', label: 'labs.google/fx/tools/flow' },
+        link: { url: 'https://flow.google.com', label: 'flow.google.com' },
       },
     ],
     note: 'Mantenha a aba do Google Flow aberta enquanto executa pipelines no modo Híbrido ou Flow Bridge.',

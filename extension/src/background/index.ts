@@ -37,8 +37,12 @@ async function checkPendingTasks(): Promise<void> {
 
       // Determinar la URL destino según la plataforma de la tarea
       const platform = data.task.platform || BridgePlatform.GOOGLE_FLOW;
-      let targetUrl = 'https://labs.google/fx/tools/flow';
-      let queryPattern = ['https://labs.google/fx/*', 'https://labs.google/fx/tools/flow*'];
+      let targetUrl = 'https://flow.google.com';
+      let queryPattern = [
+        'https://flow.google.com/*',
+        'https://labs.google/fx/*',
+        'https://labs.google/fx/tools/flow*',
+      ];
 
       if (platform === BridgePlatform.GEMINI_WEB) {
         targetUrl = 'https://gemini.google.com/app';

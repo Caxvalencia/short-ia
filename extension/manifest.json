@@ -11,6 +11,7 @@
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://labs.google/*",
+    "https://flow.google.com/*",
     "https://gemini.google.com/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*"
@@ -22,6 +23,7 @@
     {
       "matches": [
         "https://labs.google/fx/*",
+        "https://flow.google.com/*",
         "https://gemini.google.com/*",
         "https://chatgpt.com/*",
         "https://chat.openai.com/*"
@@ -34,6 +36,7 @@
     {
       "matches": [
         "https://labs.google/fx/*",
+        "https://flow.google.com/*",
         "https://gemini.google.com/*",
         "https://chatgpt.com/*",
         "https://chat.openai.com/*"

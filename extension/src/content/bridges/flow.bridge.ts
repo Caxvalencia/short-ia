@@ -25,7 +25,7 @@ export class FlowBridge extends BaseBridge {
   private isProcessing = false;
 
   matches(url: string): boolean {
-    return url.includes('labs.google/fx');
+    return url.includes('flow.google.com') || url.includes('labs.google/fx');
   }
 
   async init(): Promise<void> {
@@ -118,7 +118,7 @@ export class FlowBridge extends BaseBridge {
 
       if (!editor) {
         throw new Error(
-          'No se encontró el editor de Google Flow. Asegúrate de estar en labs.google/fx/tools/flow',
+          'No se encontró el editor de Google Flow. Asegúrate de estar en flow.google.com',
         );
       }
 
