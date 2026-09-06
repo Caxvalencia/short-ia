@@ -49,9 +49,11 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
             </div>
 
             <button
-              class="btn-close"
+              type="button"
+              class="btn-close tooltip-bottom-left"
               (click)="close()"
-              [attr.aria-label]="i18n.t('bgmModal.close')"
+              [attr.data-tooltip]="i18n.t('common.close')"
+              aria-label="Cerrar modal"
             >
               <lucide-icon [img]="XIcon" size="18"></lucide-icon>
             </button>
@@ -189,7 +191,7 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         align-items: flex-start;
         justify-content: space-between;
         padding: 24px 28px 18px;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid rgba(168, 85, 247, 0.15);
       }
 
       .header-left {
@@ -253,11 +255,11 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       }
 
       .btn-close {
-        background: transparent;
-        border: 1px solid var(--border);
-        color: var(--text-secondary);
-        width: 32px;
-        height: 32px;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #ef4444;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -268,10 +270,10 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       }
 
       .btn-close:hover {
-        background: var(--bg-card-hover);
-        color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.2);
-        transform: rotate(90deg);
+        background: rgba(239, 68, 68, 0.2);
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #dc2626;
+        transform: scale(1.06);
       }
 
       /* Selector de Versiones */
@@ -280,8 +282,8 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         align-items: center;
         gap: 10px;
         padding: 10px 28px;
-        background: rgba(0, 0, 0, 0.15);
-        border-bottom: 1px solid var(--border);
+        background: rgba(168, 85, 247, 0.04);
+        border-bottom: 1px solid rgba(168, 85, 247, 0.12);
         overflow-x: auto;
       }
 
@@ -306,8 +308,8 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         border-radius: 999px;
         font-size: 0.76rem;
         font-weight: 600;
-        background: var(--bg-btn-secondary);
-        border: 1px solid var(--border);
+        background: var(--bg-card);
+        border: 1px solid rgba(168, 85, 247, 0.2);
         color: var(--text-secondary);
         cursor: pointer;
         transition: all 0.2s ease;
@@ -317,15 +319,16 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       }
 
       .ver-tab:hover {
-        background: var(--bg-btn-secondary-hover);
+        background: rgba(168, 85, 247, 0.1);
         color: var(--text-primary);
-        border-color: rgba(168, 85, 247, 0.3);
+        border-color: rgba(168, 85, 247, 0.4);
       }
 
       .ver-tab.active {
-        background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(6, 182, 212, 0.2));
+        background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(6, 182, 212, 0.18));
         border-color: var(--accent-1);
         color: var(--text-primary);
+        font-weight: 700;
       }
 
       .dot-latest {
@@ -340,9 +343,10 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       .release-banner {
         margin: 18px 28px 12px;
         padding: 16px 20px;
-        border-radius: var(--radius-sm);
-        background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(6, 182, 212, 0.08));
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(168, 85, 247, 0.08), rgba(6, 182, 212, 0.06));
         border: 1px solid rgba(168, 85, 247, 0.2);
+        box-shadow: 0 2px 10px rgba(168, 85, 247, 0.04);
       }
 
       .banner-top {
@@ -389,20 +393,23 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       .changelog-item {
         display: flex;
         gap: 14px;
-        padding: 14px 16px;
-        border-radius: var(--radius-sm);
+        padding: 14px 18px;
+        border-radius: 12px;
         background: var(--bg-card);
-        border: 1px solid var(--border);
+        border: 1px solid rgba(168, 85, 247, 0.14);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
         transition:
           transform 0.15s ease,
           border-color 0.15s ease,
-          background 0.15s ease;
+          background 0.15s ease,
+          box-shadow 0.15s ease;
       }
 
       .changelog-item:hover {
-        border-color: rgba(255, 255, 255, 0.15);
+        border-color: rgba(168, 85, 247, 0.4);
         background: var(--bg-card-hover);
-        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(168, 85, 247, 0.09);
+        transform: translateY(-2px);
       }
 
       .item-badge-wrap {
@@ -461,8 +468,8 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
       /* Modal Footer */
       .modal-footer {
         padding: 16px 28px;
-        background: rgba(0, 0, 0, 0.2);
-        border-top: 1px solid var(--border);
+        background: linear-gradient(to right, rgba(168, 85, 247, 0.04), rgba(6, 182, 212, 0.04));
+        border-top: 1px solid rgba(168, 85, 247, 0.12);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -473,8 +480,12 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(34, 197, 94, 0.08);
+        border: 1px solid rgba(34, 197, 94, 0.25);
         font-size: 0.76rem;
-        color: #22c55e;
+        color: #16a34a;
         font-weight: 600;
       }
 
