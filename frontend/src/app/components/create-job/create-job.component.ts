@@ -371,9 +371,25 @@ export class CreateJobComponent implements OnInit {
         }
       };
 
-      audio.onerror = () => showErrorToast();
+      audio.onerror = () => {
+        if (audio.src && !audio.src.includes('/voices/es/')) {
+          audio.src = `/audio/voices/en/${voice}.mp3`;
+          audio.play().catch((err) => showErrorToast(err));
+        } else {
+          showErrorToast();
+        }
+      };
+
       audio.src = `/audio/voices/${langCode}/${voice}.mp3`;
-      audio.play().catch((err) => showErrorToast(err));
+
+      audio.play().catch(() => {
+        if (langCode !== 'en') {
+          audio.src = `/audio/voices/en/${voice}.mp3`;
+          audio.play().catch((err) => showErrorToast(err));
+        } else {
+          showErrorToast();
+        }
+      });
     }
   }
 

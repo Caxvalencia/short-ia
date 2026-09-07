@@ -78,6 +78,28 @@ const sharedDataDir = path.join(__dirname, 'shared', 'data');
 const fallbackSharedDataDir = path.join(__dirname, '..', 'src', 'shared', 'data');
 
 // Servir la carpeta de audios (primero desde datos del usuario, luego fallback público)
+app.get('/audio/voices/:lang/:voice', (req, res, next) => {
+  const { lang, voice } = req.params;
+  const safeVoice = path.basename(voice);
+  const candidates = [
+    path.join(userAudioDir, 'voices', lang, safeVoice),
+    path.join(publicDir, 'audio', 'voices', lang, safeVoice),
+    path.join(userAudioDir, 'voices', 'es', safeVoice),
+    path.join(publicDir, 'audio', 'voices', 'es', safeVoice),
+  ];
+
+  for (const filePath of candidates) {
+    if (fs.existsSync(filePath)) {
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.sendFile(filePath);
+
+      return;
+    }
+  }
+
+  next();
+});
+
 if (fs.existsSync(userAudioDir)) {
   app.use('/audio', express.static(userAudioDir));
 }

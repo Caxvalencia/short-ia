@@ -172,8 +172,11 @@ import { SubtitlePreviewComponent } from '../subtitle-preview/subtitle-preview.c
                       }
                     </button>
                   </div>
+
+                  <audio #bgmAudioPlayer style="display: none;"></audio>
                 </div>
               </div>
+
               <div style="margin-top: 10px;">
                 <label class="form-label" style="font-size: 0.78rem;"
                   >{{ i18n.t('rerenderModal.bgmVolume') }}: {{ bgmVolume.toFixed(2) }}</label
@@ -552,10 +555,15 @@ export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
   SquareIcon = Square;
 
   @ViewChild('bgmAudioPlayer') bgmAudioPlayer!: ElementRef<HTMLAudioElement>;
+  @ViewChild('rrVoicePlayer') rrVoicePlayer!: ElementRef<HTMLAudioElement>;
 
   loadingBgmPreview = signal(false);
   isPlayingBgm = signal(false);
   private currentBgmObjectURL: string | null = null;
+  private bgmAudioFallback?: HTMLAudioElement;
+  private voiceAudioFallback?: HTMLAudioElement;
+  currentJobTone?: string;
+  currentJobLanguage?: string;
 
   @Input() isOpen = false;
   @Input() jobId: string | null = null;
@@ -683,6 +691,9 @@ export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
             }
             const bgm = job.options?.bgm || job.options_json?.bgm;
             const tone = job.script_json?.meta?.tono || job.options?.tone || job.options_json?.tone;
+            this.currentJobTone = tone;
+            this.currentJobLanguage =
+              (job as any).language || job.options?.language || job.options_json?.language;
 
             if (bgm) {
               this.bgmMode = bgm.mode || this.bgmMode;
@@ -805,36 +816,93 @@ export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
 
   onBgmModeChange() {}
 
+  private stopAllAudioPreviews(): void {
+    if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
+      this.bgmAudioPlayer.nativeElement.pause();
+      this.bgmAudioPlayer.nativeElement.currentTime = 0;
+    }
+
+    if (this.bgmAudioFallback) {
+      this.bgmAudioFallback.pause();
+      this.bgmAudioFallback.currentTime = 0;
+    }
+
+    if (this.voiceAudioFallback) {
+      this.voiceAudioFallback.pause();
+      this.voiceAudioFallback.currentTime = 0;
+    }
+
+    if (this.rrVoicePlayer && this.rrVoicePlayer.nativeElement) {
+      this.rrVoicePlayer.nativeElement.pause();
+      this.rrVoicePlayer.nativeElement.currentTime = 0;
+    }
+
+    this.isPlayingBgm.set(false);
+  }
+
   ngOnDestroy() {
+    this.stopAllAudioPreviews();
     document.body.style.overflow = '';
   }
 
   close() {
+    this.stopAllAudioPreviews();
     document.body.style.overflow = '';
     this.closeEvent.emit();
   }
 
   previewRerenderVoice() {
     const voice = (this.rrVoice || DEFAULT_GEMINI_TTS_VOICE).toLowerCase();
-    const langCode = this.i18n.currentLanguage() || AppLanguage.ENGLISH;
+    const preferredLang =
+      this.currentJobLanguage || this.i18n.currentLanguage() || AppLanguage.ENGLISH;
 
-    const audio = document.createElement('audio');
-    audio.src = `/audio/voices/${langCode}/${voice}.mp3`;
+    let audio: HTMLAudioElement;
 
-    audio.play().catch((err) => {
-      console.warn('Error al reproducir preview de voz en re-render:', err);
-      this.toast.error(this.i18n.t('createJob.voicePreviewError'));
+    if (this.rrVoicePlayer && this.rrVoicePlayer.nativeElement) {
+      audio = this.rrVoicePlayer.nativeElement;
+    } else {
+      if (!this.voiceAudioFallback) {
+        this.voiceAudioFallback = new Audio();
+      }
+
+      audio = this.voiceAudioFallback;
+    }
+
+    let toastShown = false;
+    const showErrorToast = (err?: any) => {
+      if (err) {
+        console.warn('Error al reproducir preview de voz en re-render:', err);
+      }
+
+      if (!toastShown) {
+        toastShown = true;
+        this.toast.error(this.i18n.t('createJob.voicePreviewError'));
+      }
+    };
+
+    audio.onerror = () => {
+      if (audio.src && !audio.src.includes('/voices/en/')) {
+        audio.src = `/audio/voices/en/${voice}.mp3`;
+        audio.play().catch((err) => showErrorToast(err));
+      } else {
+        showErrorToast();
+      }
+    };
+
+    audio.src = `/audio/voices/${preferredLang}/${voice}.mp3`;
+    audio.play().catch(() => {
+      if (preferredLang !== 'en') {
+        audio.src = `/audio/voices/en/${voice}.mp3`;
+        audio.play().catch((err) => showErrorToast(err));
+      } else {
+        showErrorToast();
+      }
     });
   }
 
   playBgmPreview() {
     if (this.isPlayingBgm()) {
-      if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
-        this.bgmAudioPlayer.nativeElement.pause();
-        this.bgmAudioPlayer.nativeElement.currentTime = 0;
-      }
-
-      this.isPlayingBgm.set(false);
+      this.stopAllAudioPreviews();
 
       return;
     }
@@ -843,7 +911,7 @@ export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
 
     this.loadingBgmPreview.set(true);
 
-    this.jobService.previewBgm(this.bgmMode, this.bgmTrack).subscribe({
+    this.jobService.previewBgm(this.bgmMode, this.bgmTrack, this.currentJobTone).subscribe({
       next: (blob) => {
         this.loadingBgmPreview.set(false);
 
@@ -854,29 +922,36 @@ export class RerenderModalComponent implements OnInit, OnChanges, OnDestroy {
         const objectUrl = URL.createObjectURL(blob);
         this.currentBgmObjectURL = objectUrl;
 
+        let audio: HTMLAudioElement;
         if (this.bgmAudioPlayer && this.bgmAudioPlayer.nativeElement) {
-          const audio = this.bgmAudioPlayer.nativeElement;
-          audio.src = objectUrl;
-          audio.volume = Math.max(0.15, Math.min(1, this.bgmVolume));
-
-          audio.onended = () => {
-            this.isPlayingBgm.set(false);
-          };
-
-          audio.onerror = () => {
-            this.isPlayingBgm.set(false);
-          };
-
-          audio
-            .play()
-            .then(() => {
-              this.isPlayingBgm.set(true);
-            })
-            .catch((err) => {
-              console.warn('Error al reproducir preview de BGM:', err);
-              this.isPlayingBgm.set(false);
-            });
+          audio = this.bgmAudioPlayer.nativeElement;
+        } else {
+          if (!this.bgmAudioFallback) {
+            this.bgmAudioFallback = new Audio();
+          }
+          audio = this.bgmAudioFallback;
         }
+
+        audio.src = objectUrl;
+        audio.volume = Math.max(0.15, Math.min(1, this.bgmVolume));
+
+        audio.onended = () => {
+          this.isPlayingBgm.set(false);
+        };
+
+        audio.onerror = () => {
+          this.isPlayingBgm.set(false);
+        };
+
+        audio
+          .play()
+          .then(() => {
+            this.isPlayingBgm.set(true);
+          })
+          .catch((err) => {
+            console.warn('Error al reproducir preview de BGM:', err);
+            this.isPlayingBgm.set(false);
+          });
       },
       error: (err) => {
         console.error('Error cargando preview de BGM:', err);
