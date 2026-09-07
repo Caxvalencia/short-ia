@@ -148,6 +148,14 @@ export class FlowBridge extends BaseBridge {
         }
       }
 
+      if (typeof window !== 'undefined' && window.performance) {
+        const perfEntries = window.performance.getEntriesByType('resource');
+
+        for (const entry of perfEntries) {
+          urlsBefore.add(entry.name);
+        }
+      }
+
       // 3. Escribir el prompt
       updateBridgeOverlay(tExt('flow.insertingPrompt'), '#3b82f6');
       await writeToSlateEditor(editor, task.prompt);
@@ -385,6 +393,135 @@ export class FlowBridge extends BaseBridge {
     return { isGenerating: false };
   }
 
+  private isThumbnailUrl(url: string): boolean {
+    if (!url) return false;
+
+    return (
+      url.includes('/asb/') ||
+      url.includes('=mm,') ||
+      url.includes('googleusercontent.com') ||
+      url.startsWith('data:image/') ||
+      url.endsWith('.jpg') ||
+      url.endsWith('.jpeg') ||
+      url.endsWith('.png') ||
+      url.endsWith('.webp')
+    );
+  }
+
+  private isRealVideoUrl(url: string): boolean {
+    if (!url) return false;
+    if (this.isThumbnailUrl(url)) return false;
+
+    return (
+      url.includes('flow-content.google/video') ||
+      url.includes('/video/') ||
+      url.includes('.mp4') ||
+      url.includes('.webm') ||
+      url.includes('googlevideo.com') ||
+      url.includes('media.getMediaUrlRedirect')
+    );
+  }
+
+  private triggerTileActivation(tile: HTMLElement): void {
+    const targets = [
+      tile,
+      tile.querySelector('flow-video-tile'),
+      tile.querySelector('.container'),
+      tile.querySelector('video'),
+      tile.querySelector('.pre-hover-overlay'),
+      tile.querySelector('.footer-left'),
+      tile.querySelector('.type-icon-container'),
+    ].filter(Boolean) as HTMLElement[];
+
+    const v = tile.querySelector<HTMLVideoElement>('video');
+    const rect = (v || tile).getBoundingClientRect();
+    const eventInit: MouseEventInit = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    };
+
+    for (const target of targets) {
+      target.dispatchEvent(new PointerEvent('pointerover', eventInit));
+      target.dispatchEvent(new PointerEvent('pointerenter', eventInit));
+      target.dispatchEvent(new MouseEvent('mouseover', eventInit));
+      target.dispatchEvent(new MouseEvent('mouseenter', eventInit));
+      target.dispatchEvent(new MouseEvent('mousemove', eventInit));
+    }
+
+    if (v) {
+      try {
+        v.focus();
+        v.play().catch(() => {});
+      } catch {}
+    }
+  }
+
+  private async resolveRealVideoUrl(
+    tile: HTMLElement,
+    urlsBefore: Set<string>,
+  ): Promise<string | null> {
+    const video = tile.querySelector<HTMLVideoElement>('video');
+
+    // 1. Revisar si el elemento video ya tiene la URL real directamente
+    if (video) {
+      const currentSrc = this.extractMediaSrc(video);
+      if (this.isRealVideoUrl(currentSrc) && !urlsBefore.has(currentSrc)) {
+        return currentSrc;
+      }
+    }
+
+    // 2. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      this.triggerTileActivation(tile);
+
+      await sleep(350);
+
+      // A. Verificar si video.src o currentSrc se actualizó con la URL real de video
+      if (video) {
+        const candidateSrc = this.extractMediaSrc(video);
+        if (this.isRealVideoUrl(candidateSrc) && !urlsBefore.has(candidateSrc)) {
+          logger.log(
+            '[FlowBridge] URL real de video obtenida tras activar tile:',
+            candidateSrc.substring(0, 80),
+          );
+
+          return candidateSrc;
+        }
+      }
+
+      // B. Verificar en Performance Timing (recursos cargados por la pestaña recientemente)
+      if (typeof window !== 'undefined' && window.performance) {
+        const entries = window.performance.getEntriesByType('resource');
+        for (let i = entries.length - 1; i >= 0 && i >= entries.length - 35; i--) {
+          const resName = entries[i].name;
+          if (this.isRealVideoUrl(resName) && !urlsBefore.has(resName)) {
+            logger.log(
+              '[FlowBridge] URL real de video detectada en Resource Timing:',
+              resName.substring(0, 80),
+            );
+
+            return resName;
+          }
+        }
+      }
+
+      // C. Si en el intento 3 aún no cambia, intentar click suave en el área interactiva
+      if (attempt === 3) {
+        const interactiveEl = tile.querySelector<HTMLElement>(
+          '.footer-left, .type-icon-container, flow-video-tile .container',
+        );
+        if (interactiveEl) {
+          interactiveEl.click();
+        }
+      }
+    }
+
+    return null;
+  }
+
   private async waitForNewMedia(
     urlsBefore: Set<string>,
     firstTileSrcBefore: string,
@@ -392,6 +529,7 @@ export class FlowBridge extends BaseBridge {
   ): Promise<MediaResult> {
     const startTime = Date.now();
     let lastReportedStatus = '';
+    let isChecking = false;
 
     logger.log(
       '[FlowBridge] Esperando generación de medio en grid de Flow. URLs previas:',
@@ -400,10 +538,10 @@ export class FlowBridge extends BaseBridge {
     );
 
     return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
+      const timeoutId = setTimeout(async () => {
         clearInterval(interval);
 
-        const candidate = this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
+        const candidate = await this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
 
         if (candidate) {
           resolve(candidate);
@@ -416,35 +554,47 @@ export class FlowBridge extends BaseBridge {
         }
       }, MAX_GENERATION_WAIT_MS);
 
-      const checkCompletion = () => {
-        // 1. Revisar si hay alguna tarjeta nueva generándose
-        const activeStatus = this.isAnyTileGenerating();
+      const checkCompletion = async () => {
+        if (isChecking) return;
+        isChecking = true;
 
-        if (activeStatus.isGenerating) {
-          const progressMsg = activeStatus.percent
-            ? `${tExt('flow.generating')} (${activeStatus.percent})`
-            : tExt('flow.generating');
+        try {
+          // 1. Revisar si alguna tarjeta sigue en progreso
+          const activeStatus = this.isAnyTileGenerating();
 
-          if (progressMsg !== lastReportedStatus) {
-            lastReportedStatus = progressMsg;
-            updateBridgeOverlay(progressMsg, '#f59e0b');
+          if (activeStatus.isGenerating) {
+            const progressMsg = activeStatus.percent
+              ? `${tExt('flow.generating')} (${activeStatus.percent})`
+              : tExt('flow.generating');
+
+            if (progressMsg !== lastReportedStatus) {
+              lastReportedStatus = progressMsg;
+              updateBridgeOverlay(progressMsg, '#f59e0b');
+            }
+
+            return; // Aún está generando, continuar escuchando
           }
 
-          return; // Aún está generando, continuar escuchando
-        }
+          // 2. Buscar el medio nuevo completado
+          const candidate = await this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
 
-        // 2. Buscar el medio nuevo cuya URL no haya existido antes
-        const candidate = this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
-
-        if (candidate) {
-          const elapsed = Date.now() - startTime;
-          // Esperar al menos 3s desde el envío para estabilidad
-          if (elapsed > 3000) {
-            clearInterval(interval);
-            clearTimeout(timeoutId);
-            logger.log('[FlowBridge] Medio detectado y generación completada con éxito.');
-            resolve(candidate);
+          if (candidate) {
+            const elapsed = Date.now() - startTime;
+            // Esperar al menos 2.5s desde el inicio para estabilidad
+            if (elapsed > 2500) {
+              clearInterval(interval);
+              clearTimeout(timeoutId);
+              logger.log(
+                `[FlowBridge] Medio (${candidate.type}) detectado y completado con éxito:`,
+                candidate.src.substring(0, 80),
+              );
+              resolve(candidate);
+            }
           }
+        } catch (err: any) {
+          logger.warn('[FlowBridge] Error comprobando nuevo medio:', err.message);
+        } finally {
+          isChecking = false;
         }
       };
 
@@ -453,10 +603,10 @@ export class FlowBridge extends BaseBridge {
     });
   }
 
-  private findNewGeneratedMedia(
+  private async findNewGeneratedMedia(
     urlsBefore: Set<string>,
     firstTileSrcBefore: string,
-  ): MediaResult | null {
+  ): Promise<MediaResult | null> {
     // 1. Examinar los primeros flow-grid-tile-container del grid
     const gridTiles = Array.from(
       document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
@@ -487,31 +637,32 @@ export class FlowBridge extends BaseBridge {
         }
       }
 
-      // A. Buscar video en el tile
-      const video = tile.querySelector<HTMLVideoElement>('video');
-      if (video) {
-        const src = this.extractMediaSrc(video);
-        const isNewUrl = Boolean(
-          src &&
-          !urlsBefore.has(src) &&
-          src !== firstTileSrcBefore &&
-          !src.startsWith('data:image/svg'),
-        );
+      const videoEl = tile.querySelector<HTMLVideoElement>('video');
+      const isVideoTile = Boolean(
+        videoEl ||
+        tile.querySelector('flow-video-tile') ||
+        tile.querySelector('mat-icon.fill')?.textContent?.includes('play_circle') ||
+        tile.querySelector('[data-mat-icon-type]')?.textContent?.includes('play_circle') ||
+        tile.getAttribute('aria-label')?.toLowerCase().includes('video'),
+      );
 
-        if (isNewUrl) {
-          // El video debe tener hotbar montado (Reuse prompt o Favorite) o duration disponible
-          const hasHotbar = tile.querySelector(
-            'flow-video-hotbar, button[aria-label="Reuse prompt"], button[aria-label="Favorite"], flow-tile-hover-footer',
-          );
-          const hasDuration = video.duration > 0 && !isNaN(video.duration);
+      // A. Si el tile es de video, resolver su URL de video real MP4
+      if (isVideoTile) {
+        const realVideoUrl = await this.resolveRealVideoUrl(tile, urlsBefore);
 
-          if (hasHotbar || hasDuration) {
-            return { el: video, type: 'video', src };
-          }
+        if (realVideoUrl) {
+          return {
+            el: videoEl || tile,
+            type: 'video',
+            src: realVideoUrl,
+          };
         }
+
+        // Si todavía no se resuelve la URL del stream de video real, no retornar miniatura estática
+        continue;
       }
 
-      // B. Buscar imagen en el tile si no es video
+      // B. Si el tile es exclusivamente de imagen
       const img = tile.querySelector<HTMLImageElement>('img');
       if (img) {
         const src = this.extractMediaSrc(img);
@@ -536,16 +687,16 @@ export class FlowBridge extends BaseBridge {
   ): Promise<{ base64: string; mimeType: string; mediaType: string }> {
     const { el, type } = mediaResult;
 
-    let src = el ? this.extractMediaSrc(el) || mediaResult.src : mediaResult.src;
+    let src = mediaResult.src || (el ? this.extractMediaSrc(el) : '');
 
     if (src.startsWith('/')) {
       src = `${window.location.origin}${src}`;
     }
 
     const isVideoTag = el && el.tagName.toLowerCase() === 'video';
-    const isImageTag = el && el.tagName.toLowerCase() === 'img';
+    const isVideo = type === 'video' || isVideoTag || this.isRealVideoUrl(src);
 
-    if ((type === 'video' || isVideoTag) && !isImageTag) {
+    if (isVideo) {
       logger.log('[FlowBridge] Descargando video generado desde:', src.substring(0, 80));
 
       // 1. Intentar descarga vía Bridge Service Worker (sin CORS, sigue redirects 302 a googlevideo)

@@ -137,7 +137,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({
           success: true,
           base64,
-          mimeType: blob.type || 'video/mp4',
+          mimeType: blob.type || (url.includes('/video') || url.includes('.mp4') ? 'video/mp4' : 'image/png'),
         });
       })
       .catch((err) => {
