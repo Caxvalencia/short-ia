@@ -1,16 +1,10 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import {
-  DEFAULT_GEMINI_TEXT_MODEL,
-  DEFAULT_OPENAI_MODEL,
-  DEFAULT_OPEN_ROUTER_MODEL,
-  Provider,
-  resolveLanguageName,
-} from '@short-ia/shared';
-import OpenAI from 'openai';
+import { DEFAULT_LLM_PROVIDER, Provider, resolveLanguageName } from '@short-ia/shared';
+import { LLMProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON } from '../utils/validator';
 import { configService } from './config.service';
+import { createLLMService } from './llm.factory';
 
 export interface VideoIdea {
   id: number;
@@ -80,139 +74,24 @@ Usa exactamente el siguiente esquema JSON (un arreglo de ${count} objetos):
 
   async generateIdeas(options: GenerateIdeasOptions = {}): Promise<VideoIdea[]> {
     const config = configService.getConfig();
-    const provider = options.llm_provider || config.LLM_PROVIDER;
+    const provider = (options.llm_provider ||
+      config.LLM_PROVIDER ||
+      DEFAULT_LLM_PROVIDER) as LLMProvider;
+    const model =
+      provider === Provider.OPENROUTER
+        ? options.openrouter_model || options.llm_model
+        : options.llm_model;
 
     logger.info(i18nBackend.t('ideas.generating', { provider: provider || 'gemini' }));
 
     const prompt = this.buildPrompt(options);
-    let rawContent = '';
+    const llmService = createLLMService(provider, model);
 
-    if (provider === Provider.OPENAI) {
-      const apiKey = config.OPENAI_API_KEY;
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noOpenAiKey'));
-      }
-
-      const modelName = options.llm_model || config.OPENAI_MODEL || DEFAULT_OPENAI_MODEL;
-      const client = new OpenAI({ apiKey });
-
-      const response = await client.chat.completions.create({
-        model: modelName,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-      });
-
-      rawContent = response.choices[0]?.message?.content || '';
-    } else if (provider === Provider.OPENROUTER) {
-      const apiKey = config.OPEN_ROUTER_API_KEY;
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noOpenRouterKey'));
-      }
-
-      const modelName =
-        options.openrouter_model ||
-        options.llm_model ||
-        config.OPEN_ROUTER_MODEL ||
-        DEFAULT_OPEN_ROUTER_MODEL;
-
-      const client = new OpenAI({
-        apiKey,
-        baseURL: 'https://openrouter.ai/api/v1',
-        defaultHeaders: {
-          'HTTP-Referer': 'https://short-ia.app',
-          'X-Title': 'Short-IA',
-        },
-      });
-
-      const response = await client.chat.completions.create({
-        model: modelName,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-      });
-
-      rawContent = response.choices[0]?.message?.content || '';
-    } else if (provider === Provider.GEMINI_WEB || provider === Provider.CHATGPT_WEB) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { ExtensionLLMService } = require('./extension-llm.service');
-      const extService = new ExtensionLLMService(provider);
-
-      rawContent = await extService.generateRawText(prompt, { topic: options.topic });
-    } else {
-      // Por defecto: Gemini (API)
-      const apiKey = config.GEMINI_API_KEY;
-
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noGeminiKey'));
-      }
-
-      const modelName = options.llm_model || config.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_TEXT_MODEL;
-      const genAI = new GoogleGenerativeAI(apiKey);
-
-      const candidateModels = [modelName];
-      if (modelName.includes('3.7') && !candidateModels.includes('gemini-2.5-flash')) {
-        candidateModels.push('gemini-2.5-flash');
-      }
-
-      let lastError: any = null;
-
-      for (const mName of candidateModels) {
-        try {
-          const model = genAI.getGenerativeModel({
-            model: mName,
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
-          });
-
-          for (let attempt = 1; attempt <= 2; attempt++) {
-            try {
-              const result = await model.generateContent(prompt);
-              rawContent = result.response.text();
-
-              if (rawContent) break;
-            } catch (err: any) {
-              lastError = err;
-              const errMsg = err?.message || String(err);
-              const isCapacityError =
-                errMsg.includes('503') ||
-                errMsg.includes('high demand') ||
-                errMsg.includes('429') ||
-                errMsg.includes('ResourceExhausted');
-
-              if (isCapacityError && attempt < 2) {
-                logger.warn(
-                  i18nBackend.t('ideas.highDemandRetry', {
-                    model: mName,
-                    seconds: '1.5',
-                    attempt: String(attempt + 1),
-                    maxAttempts: '2',
-                  }),
-                );
-
-                await new Promise((r) => setTimeout(r, 1500));
-
-                continue;
-              }
-
-              throw err;
-            }
-          }
-
-          if (rawContent) {
-            if (mName !== modelName) {
-              logger.info(i18nBackend.t('ideas.fallbackSuccess', { model: mName }));
-            }
-
-            break;
-          }
-        } catch (err: any) {
-          lastError = err;
-          logger.warn(i18nBackend.t('ideas.modelUnavailable', { model: mName }));
-        }
-      }
-
-      if (!rawContent && lastError) {
-        throw lastError;
-      }
-    }
+    const rawContent = await llmService.generateText(prompt, {
+      responseJson: true,
+      temperature: 0.7,
+      context: { topic: options.topic },
+    });
 
     if (!rawContent) {
       throw new Error(i18nBackend.t('ideas.emptyResponse'));

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { jobRepository } from '../../db/repository';
+import { configService } from '../../services/config.service';
 import { createTTSService } from '../../services/tts.factory';
 import { TTSProvider, VideoAspectRatio } from '../../types/script.types';
 import { logger } from '../../utils/logger';
@@ -466,6 +467,14 @@ export class SceneController {
         otherTakesInScene,
         previousScene,
         nextScene,
+        llm_provider:
+          (req.body as any).llm_provider ||
+          configService.getConfig().LLM_PROVIDER ||
+          job.options_json?.llm_provider ||
+          job.llm_provider,
+        llm_model: (req.body as any).llm_model || job.options_json?.llm_model,
+        openrouter_model:
+          (req.body as any).openrouter_model || (job.options_json as any)?.openrouter_model,
       });
 
       res.json({

@@ -1,7 +1,7 @@
 import { i18nBackend } from '@i18n';
 import OpenAI from 'openai';
 import { resolveLanguageName } from '../shared/app-constants';
-import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
+import { GenerateTextOptions, Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { configService } from './config.service';
@@ -207,6 +207,33 @@ export class OpenAIService implements ILLMService {
     logger.info(i18nBackend.t('openai.scriptGenerated', { count: validation.data.escenas.length }));
 
     return validation.data;
+  }
+
+  async generateText(prompt: string, options?: GenerateTextOptions): Promise<string> {
+    const activeModel = options?.model ?? this.model;
+    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [];
+
+    if (options?.systemPrompt) {
+      messages.push({ role: 'system', content: options.systemPrompt });
+    }
+
+    messages.push({ role: 'user', content: prompt });
+
+    const response = await this.client.chat.completions.create({
+      model: activeModel,
+      messages,
+      ...(options?.responseJson ? { response_format: { type: 'json_object' } } : {}),
+      temperature: options?.temperature ?? 0.7,
+      max_tokens: options?.maxTokens ?? 4000,
+    });
+
+    const content = response.choices[0]?.message?.content;
+
+    if (!content) {
+      throw new Error(i18nBackend.t('openai.emptyResponse'));
+    }
+
+    return content;
   }
 }
 

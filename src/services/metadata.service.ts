@@ -1,17 +1,10 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import {
-  DEFAULT_GEMINI_TEXT_MODEL,
-  DEFAULT_OPENAI_MODEL,
-  DEFAULT_OPEN_ROUTER_MODEL,
-  Provider,
-  resolveLanguageName,
-} from '@short-ia/shared';
-import OpenAI from 'openai';
-import { EntregablesRedes, Guion } from '../types/script.types';
+import { resolveLanguageName } from '@short-ia/shared';
+import { EntregablesRedes, Guion, LLMProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON } from '../utils/validator';
 import { configService } from './config.service';
+import { createLLMService } from './llm.factory';
 
 export class MetadataService {
   private cleanText(text?: string): string {
@@ -116,98 +109,18 @@ REGLAS ESTRICTAS DE CONTENIDO:
 
 IMPORTANTE: Responde únicamente con el JSON crudo, sin bloques de código markdown ni texto adicional.`;
 
-    let rawDeliverables: EntregablesRedes;
+    const llmService = createLLMService(provider as LLMProvider);
+    const content = await llmService.generateText(prompt, {
+      responseJson: true,
+      temperature: 0.7,
+      context: { guion },
+    });
 
-    if (provider === Provider.OPENAI) {
-      const apiKey = config.OPENAI_API_KEY;
-
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noOpenAiKey'));
-      }
-
-      const modelName = config.OPENAI_MODEL || DEFAULT_OPENAI_MODEL;
-      const client = new OpenAI({ apiKey });
-
-      const response = await client.chat.completions.create({
-        model: modelName,
-        messages: [{ role: 'user', content: prompt }],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-      });
-
-      const content = response.choices[0]?.message?.content;
-
-      if (!content) {
-        throw new Error(i18nBackend.t('metadata.emptyOpenAiResponse'));
-      }
-
-      rawDeliverables = safeParseJSON(content) as EntregablesRedes;
-    } else if (provider === Provider.GEMINI) {
-      const apiKey = config.GEMINI_API_KEY;
-
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noGeminiKey'));
-      }
-
-      const modelName = config.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_TEXT_MODEL;
-      const genAI = new GoogleGenerativeAI(apiKey);
-
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
-      });
-
-      const result = await model.generateContent(prompt);
-      const content = result.response.text();
-
-      if (!content) {
-        throw new Error(i18nBackend.t('metadata.emptyGeminiResponse'));
-      }
-
-      rawDeliverables = safeParseJSON(content) as EntregablesRedes;
-    } else if (provider === Provider.GEMINI_WEB || provider === Provider.CHATGPT_WEB) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { ExtensionLLMService } = require('./extension-llm.service');
-      const extService = new ExtensionLLMService(provider);
-      const content = await extService.generateRawText(prompt, { guion });
-
-      if (!content) {
-        throw new Error(i18nBackend.t('metadata.emptyGeminiResponse'));
-      }
-
-      rawDeliverables = safeParseJSON(content) as EntregablesRedes;
-    } else {
-      // Default: openrouter
-      const apiKey = config.OPEN_ROUTER_API_KEY;
-      const modelName = config.OPEN_ROUTER_MODEL || DEFAULT_OPEN_ROUTER_MODEL;
-
-      if (!apiKey) {
-        throw new Error(i18nBackend.t('metadata.noOpenRouterKey'));
-      }
-
-      const client = new OpenAI({
-        apiKey,
-        baseURL: 'https://openrouter.ai/api/v1',
-        defaultHeaders: {
-          'HTTP-Referer': 'https://short-ia.app',
-          'X-Title': 'Short-IA',
-        },
-      });
-
-      const response = await client.chat.completions.create({
-        model: modelName,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-      });
-
-      const content = response.choices[0]?.message?.content;
-
-      if (!content) {
-        throw new Error(i18nBackend.t('metadata.emptyOpenRouterResponse'));
-      }
-
-      rawDeliverables = safeParseJSON(content) as EntregablesRedes;
+    if (!content) {
+      throw new Error(i18nBackend.t('metadata.emptyGeminiResponse'));
     }
+
+    const rawDeliverables = safeParseJSON(content) as EntregablesRedes;
 
     return this.cleanDeliverables(rawDeliverables);
   }

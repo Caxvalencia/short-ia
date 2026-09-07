@@ -1,6 +1,6 @@
 import { i18nBackend } from '@i18n';
 import { Provider } from '@short-ia/shared';
-import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
+import { GenerateTextOptions, Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { flowBridgeService, FlowTaskPlatform } from './flow-bridge.service';
@@ -60,13 +60,27 @@ export class ExtensionLLMService implements ILLMService {
     return validation.data;
   }
 
-  async generateRawText(prompt: string, context?: any): Promise<string> {
+  async generateText(prompt: string, options?: GenerateTextOptions): Promise<string> {
     logger.info(
-      `[ExtensionLLM] Solicitando generación de texto libre vía extensión (${this.platform})...`,
+      `[ExtensionLLM] Solicitando generación de texto vía extensión (${this.platform})...`,
     );
 
-    const fullPrompt = `INSTRUCCIÓN CRÍTICA DE FORMATO:\nDevuelve EXCLUSIVAMENTE el JSON o texto solicitado sin saludos, introducciones ni explicaciones antes o después.\n\n${prompt}`;
+    let fullPrompt = '';
 
-    return await flowBridgeService.enqueueText(fullPrompt, this.platform, context);
+    if (options?.systemPrompt) {
+      fullPrompt += `${options.systemPrompt}\n\n`;
+    }
+
+    if (options?.responseJson) {
+      fullPrompt += `=========================================\nINSTRUCCIÓN CRÍTICA DE FORMATO:\nDevuelve EXCLUSIVAMENTE el objeto JSON válido solicitado dentro de un bloque \`\`\`json ... \`\`\`. No incluyas introducciones, saludos ni explicaciones antes o después del JSON.\n=========================================\n\n`;
+    }
+
+    fullPrompt += prompt;
+
+    return await flowBridgeService.enqueueText(fullPrompt, this.platform, options?.context);
+  }
+
+  async generateRawText(prompt: string, context?: any): Promise<string> {
+    return this.generateText(prompt, { responseJson: true, context });
   }
 }

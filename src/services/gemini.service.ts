@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import { Guion, ILLMService, ScriptOptions } from '../types/script.types';
+import { GenerateTextOptions, Guion, ILLMService, ScriptOptions } from '../types/script.types';
 import { createJobLogger, logger } from '../utils/logger';
 import { safeParseJSON, validateGuion } from '../utils/validator';
 import { configService } from './config.service';
@@ -277,5 +277,74 @@ export class GeminiService implements ILLMService {
     log.info(i18nBackend.t('gemini.scriptGenerated', { count: validation.data.escenas.length }));
 
     return validation.data;
+  }
+
+  async generateText(prompt: string, options?: GenerateTextOptions): Promise<string> {
+    const activeModel = options?.model ?? this.textModel;
+    const generationConfig: any = {
+      temperature: options?.temperature ?? 0.7,
+    };
+
+    if (options?.responseJson) {
+      generationConfig.responseMimeType = 'application/json';
+    }
+
+    if (options?.maxTokens) {
+      generationConfig.maxOutputTokens = options.maxTokens;
+    }
+
+    const candidateModels = [activeModel];
+
+    if (activeModel.includes('3.7') && !candidateModels.includes('gemini-2.5-flash')) {
+      candidateModels.push('gemini-2.5-flash');
+    }
+
+    let lastError: any = null;
+
+    for (const mName of candidateModels) {
+      try {
+        const model = this.genAI.getGenerativeModel({
+          model: mName,
+          systemInstruction: options?.systemPrompt,
+          generationConfig,
+        });
+
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            const result = await model.generateContent(prompt);
+            const text = result.response.text();
+
+            if (text) {
+              return text;
+            }
+          } catch (err: any) {
+            lastError = err;
+
+            const errMsg = err?.message || String(err);
+            const isCapacityError =
+              errMsg.includes('503') ||
+              errMsg.includes('high demand') ||
+              errMsg.includes('429') ||
+              errMsg.includes('ResourceExhausted');
+
+            if (isCapacityError && attempt < 2) {
+              await new Promise((r) => setTimeout(r, 1500));
+
+              continue;
+            }
+
+            throw err;
+          }
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    if (lastError) {
+      throw lastError;
+    }
+
+    throw new Error('Gemini devolvió una respuesta vacía');
   }
 }

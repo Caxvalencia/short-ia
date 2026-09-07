@@ -235,8 +235,18 @@ export interface SubtitleResult {
 // Interfaces de servicios (contratos)
 // -------------------------
 
+export interface GenerateTextOptions {
+  systemPrompt?: string;
+  responseJson?: boolean;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  context?: any;
+}
+
 export interface ILLMService {
   generateScript(topic: string, options?: ScriptOptions): Promise<Guion>;
+  generateText(prompt: string, options?: GenerateTextOptions): Promise<string>;
 }
 
 export interface ITTSService {

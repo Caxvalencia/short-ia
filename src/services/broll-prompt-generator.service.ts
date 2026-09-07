@@ -1,9 +1,9 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AppLanguage, LLMProviderOption, resolveLanguageName } from '@short-ia/shared';
-import OpenAI from 'openai';
+import { LLMProvider } from '../types/script.types';
 import { logger } from '../utils/logger';
 import { safeParseJSON } from '../utils/validator';
 import { configService } from './config.service';
+import { createLLMService } from './llm.factory';
 
 export interface ExistingTakeContext {
   index: number;
@@ -31,6 +31,9 @@ export interface GenerateBrollPromptOptions {
   otherTakesInScene?: ExistingTakeContext[];
   previousScene?: SurroundingSceneContext;
   nextScene?: SurroundingSceneContext;
+  llm_provider?: string;
+  llm_model?: string;
+  openrouter_model?: string;
 }
 
 export interface GeneratedBrollPromptResult {
@@ -42,7 +45,13 @@ export async function generateBrollPromptWithLLM(
   opts: GenerateBrollPromptOptions,
 ): Promise<GeneratedBrollPromptResult> {
   const config = configService.getConfig();
-  const provider = (config.LLM_PROVIDER as string) || LLMProviderOption.GEMINI;
+  const rawProvider = (opts.llm_provider ||
+    config.LLM_PROVIDER ||
+    LLMProviderOption.GEMINI) as string;
+  const provider = rawProvider as LLMProvider;
+  const model =
+    opts.llm_model ||
+    (provider === LLMProviderOption.OPENROUTER ? opts.openrouter_model : undefined);
 
   const rawLang = opts.language || AppLanguage.ENGLISH;
   const resolvedLang = resolveLanguageName(rawLang);
@@ -100,80 +109,23 @@ ${opts.promptHint ? `\nINDICACIÓN O IDEA DEL USUARIO: "${opts.promptHint}"` : '
 INSTRUCCIÓN: Diseña una propuesta visual fresca en idioma ${resolvedLang.toUpperCase()} que complemente la escena sin calcar ni repetir las tomas anteriores. Devuelve exclusivamente el JSON con "descripcion_visual_broll" (en ${resolvedLang}) y "broll_keywords" (en inglés).`;
 
   logger.info(
-    `[BrollPromptGen] Generando prompt B-Roll con LLM (${provider}) para Escena ${opts.sceneId} - ${takeInfo} (con contexto anti-repetición)`,
+    `[BrollPromptGen] Generando prompt B-Roll con LLM (${provider}${model ? ` - ${model}` : ''}) para Escena ${opts.sceneId} - ${takeInfo}`,
   );
 
-  // 1. Intentar con OpenAI si está seleccionado
-  if (provider === LLMProviderOption.OPENAI && config.OPENAI_API_KEY) {
-    try {
-      const openai = new OpenAI({ apiKey: config.OPENAI_API_KEY });
-      const response = await openai.chat.completions.create({
-        model: config.OPENAI_MODEL || 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: userPrompt },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-      });
-
-      const content = response.choices[0]?.message?.content || '{}';
-      const parsed = safeParseJSON(content) as GeneratedBrollPromptResult | null;
-
-      if (parsed && parsed.descripcion_visual_broll) {
-        return {
-          descripcion_visual_broll: parsed.descripcion_visual_broll.trim(),
-          broll_keywords: (parsed.broll_keywords || '').trim(),
-        };
-      }
-    } catch (err) {
-      logger.warn(`[BrollPromptGen] Fallo con OpenAI: ${String(err)}`);
-    }
-  }
-
-  // 2. Intentar con OpenRouter si está seleccionado
-  if (provider === LLMProviderOption.OPENROUTER && config.OPEN_ROUTER_API_KEY) {
-    try {
-      const openrouter = new OpenAI({
-        apiKey: config.OPEN_ROUTER_API_KEY,
-        baseURL: 'https://openrouter.ai/api/v1',
-      });
-      const response = await openrouter.chat.completions.create({
-        model: config.OPEN_ROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: userPrompt },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-      });
-      const content = response.choices[0]?.message?.content || '{}';
-      const parsed = safeParseJSON(content) as GeneratedBrollPromptResult | null;
-      if (parsed && parsed.descripcion_visual_broll) {
-        return {
-          descripcion_visual_broll: parsed.descripcion_visual_broll.trim(),
-          broll_keywords: (parsed.broll_keywords || '').trim(),
-        };
-      }
-    } catch (err) {
-      logger.warn(`[BrollPromptGen] Fallo con OpenRouter: ${String(err)}`);
-    }
-  }
-
-  // 3. Gemini (predeterminado o fallback)
-  if (config.GEMINI_API_KEY) {
-    const genAI = new GoogleGenerativeAI(config.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({
-      model: config.GEMINI_TEXT_MODEL || 'gemini-2.5-flash',
-      systemInstruction: systemInstruction,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.7,
+  try {
+    const llmService = createLLMService(provider, model);
+    const rawResponse = await llmService.generateText(userPrompt, {
+      systemPrompt: systemInstruction,
+      responseJson: true,
+      temperature: 0.7,
+      context: {
+        topic: opts.topic,
+        sceneId: opts.sceneId,
+        takeIndex: opts.takeIndex,
       },
     });
-    const result = await model.generateContent(userPrompt);
-    const text = result.response.text();
-    const parsed = safeParseJSON(text) as GeneratedBrollPromptResult | null;
+
+    const parsed = safeParseJSON(rawResponse) as GeneratedBrollPromptResult | null;
 
     if (parsed && parsed.descripcion_visual_broll) {
       return {
@@ -181,6 +133,35 @@ INSTRUCCIÓN: Diseña una propuesta visual fresca en idioma ${resolvedLang.toUpp
         broll_keywords: (parsed.broll_keywords || '').trim(),
       };
     }
+  } catch (err: any) {
+    logger.warn(`[BrollPromptGen] Error con proveedor principal (${provider}): ${err.message}`);
+
+    // Si el proveedor configurado falla y hay Gemini API Key disponible como fallback secundario
+    if (provider !== LLMProviderOption.GEMINI && config.GEMINI_API_KEY) {
+      try {
+        logger.info('[BrollPromptGen] Intentando fallback con Gemini API...');
+
+        const fallbackService = createLLMService(LLMProviderOption.GEMINI);
+        const fbResponse = await fallbackService.generateText(userPrompt, {
+          systemPrompt: systemInstruction,
+          responseJson: true,
+          temperature: 0.7,
+        });
+
+        const parsed = safeParseJSON(fbResponse) as GeneratedBrollPromptResult | null;
+
+        if (parsed && parsed.descripcion_visual_broll) {
+          return {
+            descripcion_visual_broll: parsed.descripcion_visual_broll.trim(),
+            broll_keywords: (parsed.broll_keywords || '').trim(),
+          };
+        }
+      } catch (fbErr: any) {
+        logger.warn(`[BrollPromptGen] Fallback también falló: ${fbErr.message}`);
+      }
+    }
+
+    throw err;
   }
 
   throw new Error('No se pudo generar el prompt B-roll con ningún proveedor LLM disponible');

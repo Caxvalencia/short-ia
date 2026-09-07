@@ -78,3 +78,18 @@ export function createLLMService(provider?: LLMProvider, model?: string): ILLMSe
 export function getActiveLLMProvider(): string {
   return configService.getConfig().LLM_PROVIDER;
 }
+
+/**
+ * Genera texto o JSON utilizando de forma centralizada el proveedor y modelo LLM configurado.
+ */
+export async function generateTextWithCentralLLM(
+  prompt: string,
+  options?: import('../types/script.types').GenerateTextOptions & {
+    provider?: LLMProvider;
+    model?: string;
+  },
+): Promise<string> {
+  const service = createLLMService(options?.provider, options?.model);
+
+  return service.generateText(prompt, options);
+}
