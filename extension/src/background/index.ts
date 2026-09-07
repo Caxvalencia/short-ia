@@ -109,6 +109,47 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true; // Retener canal para respuesta asíncrona
   }
 
+  if (message && message.type === 'SHORTIA_DOWNLOAD_MEDIA') {
+    const { url } = message;
+
+    fetch(url)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        const buffer = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const len = bytes.byteLength;
+        const chunkSize = 0x8000;
+        let binary = '';
+
+        for (let i = 0; i < len; i += chunkSize) {
+          binary += String.fromCharCode.apply(
+            null,
+            bytes.subarray(i, Math.min(i + chunkSize, len)) as any,
+          );
+        }
+
+        const base64 = btoa(binary);
+
+        sendResponse({
+          success: true,
+          base64,
+          mimeType: blob.type || 'video/mp4',
+        });
+      })
+      .catch((err) => {
+        sendResponse({
+          success: false,
+          error: err?.message || 'Error downloading media in background',
+        });
+      });
+
+    return true; // Retener canal para respuesta asíncrona
+  }
+
   return false;
 });
 

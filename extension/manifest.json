@@ -12,6 +12,10 @@
     "http://127.0.0.1/*",
     "https://labs.google/*",
     "https://flow.google.com/*",
+    "https://*.googlevideo.com/*",
+    "https://flow-content.google/*",
+    "https://*.google.com/*",
+    "https://*.googleusercontent.com/*",
     "https://gemini.google.com/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*"

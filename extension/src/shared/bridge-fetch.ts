@@ -118,3 +118,70 @@ export async function bridgeFetch<T = any>(
     );
   });
 }
+
+/**
+ * Descarga archivos multimedia (videos/imágenes) a través del Background Service Worker
+ * para eludir restricciones de CORS (como las redirecciones 302 a googlevideo.com de Flow).
+ */
+export async function downloadMediaViaBridge(
+  url: string,
+  timeoutMs = 60000,
+): Promise<{ success: boolean; base64: string; mimeType: string; error?: string }> {
+  // 1. Si estamos directamente en un entorno con chrome.runtime
+  if (typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage) {
+    try {
+      const resp = await chrome.runtime.sendMessage({
+        type: 'SHORTIA_DOWNLOAD_MEDIA',
+        url,
+      });
+
+      if (resp && resp.success) {
+        return resp;
+      }
+    } catch {
+      // Continuar al fallback postMessage
+    }
+  }
+
+  // 2. Si estamos en el MAIN world, usar postMessage hacia isolated.js
+  const requestId = `media_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      window.removeEventListener('message', handler);
+      resolve({
+        success: false,
+        base64: '',
+        mimeType: '',
+        error: `Timeout al descargar medio desde background: ${url}`,
+      });
+    }, timeoutMs);
+
+    const handler = (event: MessageEvent) => {
+      if (
+        event.source !== window ||
+        !event.data ||
+        event.data.type !== 'SHORTIA_DOWNLOAD_MEDIA_RESPONSE' ||
+        event.data.requestId !== requestId
+      ) {
+        return;
+      }
+
+      clearTimeout(timer);
+      window.removeEventListener('message', handler);
+
+      resolve(event.data);
+    };
+
+    window.addEventListener('message', handler);
+
+    window.postMessage(
+      {
+        type: 'SHORTIA_DOWNLOAD_MEDIA_REQUEST',
+        requestId,
+        url,
+      },
+      '*',
+    );
+  });
+}

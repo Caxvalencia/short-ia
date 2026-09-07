@@ -2,7 +2,7 @@
  * Google Labs Flow Bridge Implementation
  */
 
-import { bridgeFetch } from '../../shared/bridge-fetch';
+import { bridgeFetch, downloadMediaViaBridge } from '../../shared/bridge-fetch';
 import { setExtensionLanguage, tExt } from '../../shared/i18n';
 import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
@@ -122,11 +122,31 @@ export class FlowBridge extends BaseBridge {
         );
       }
 
-      // 2. Snapshot de medios antes de generar
-      const mediaBefore = new Set<Element>([
-        ...document.querySelectorAll('img[src]'),
-        ...document.querySelectorAll('video[src]'),
+      // 2. Snapshot de medios, URLs y tiles antes de generar
+      const initialTiles = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          'flow-grid-tile-container, flow-tile-container, [data-tile-id]',
+        ),
+      );
+      const firstTileBefore = initialTiles[0] || null;
+      const firstTileSrcBefore = firstTileBefore
+        ? this.extractMediaSrc(firstTileBefore.querySelector('video, img') || firstTileBefore)
+        : '';
+      const firstTileLabelBefore = firstTileBefore?.getAttribute('aria-label') || '';
+
+      const elementsBefore = new Set<Element>([
+        ...document.querySelectorAll('img'),
+        ...document.querySelectorAll('video'),
       ]);
+
+      const urlsBefore = new Set<string>();
+      for (const el of elementsBefore) {
+        const s = this.extractMediaSrc(el);
+
+        if (s) {
+          urlsBefore.add(s);
+        }
+      }
 
       // 3. Escribir el prompt
       updateBridgeOverlay(tExt('flow.insertingPrompt'), '#3b82f6');
@@ -140,49 +160,25 @@ export class FlowBridge extends BaseBridge {
 
       if (submitBtn) {
         submitBtn.focus();
-        await sleep(100);
+        await sleep(150);
 
-        const fk = Object.keys(submitBtn).find((k) => k.startsWith('__reactFiber$'));
-
-        if (fk && (submitBtn as any)[fk]) {
-          const nativeClickEvt = new MouseEvent('click', {
-            bubbles: true,
-            cancelable: true,
-            view: window,
-          });
-
-          let curr = (submitBtn as any)[fk];
-          let invoked = false;
-
-          while (curr && !invoked) {
-            const props = curr.memoizedProps;
-
-            if (props && typeof props.onClick === 'function') {
-              try {
-                props.onClick({
-                  nativeEvent: nativeClickEvt,
-                  currentTarget: submitBtn,
-                  target: submitBtn,
-                  preventDefault: () => {},
-                  stopPropagation: () => {},
-                });
-                invoked = true;
-              } catch {}
-            }
-            curr = curr.return;
-          }
-
-          if (!invoked) {
-            submitBtn.click();
-          }
-        } else {
-          submitBtn.click();
-        }
+        // Click único nativo
+        submitBtn.click();
+        logger.log('✓ Botón de generación presionado.');
+      } else {
+        logger.warn('No se localizó el botón de generación de Flow.');
       }
+
+      // Esperar 2 segundos para permitir a Flow procesar el inicio del render
+      await sleep(2000);
 
       // 5. Esperar nuevo medio generado
       updateBridgeOverlay(tExt('flow.waitingMedia'), '#f59e0b');
-      const newMedia = await this.waitForNewMedia(mediaBefore);
+      const newMedia = await this.waitForNewMedia(
+        urlsBefore,
+        firstTileSrcBefore,
+        firstTileLabelBefore,
+      );
       await sleep(1500);
 
       // 6. Descargar y convertir a base64
@@ -214,10 +210,20 @@ export class FlowBridge extends BaseBridge {
   }
 
   private findSubmitButton(): HTMLElement | null {
+    // 1. Botón específico del nuevo Google Flow (Angular / Material)
+    const newFlowBtn = document.querySelector<HTMLElement>(
+      'flow-generate-icon-button button, button.generate-icon-button, button[aria-label="Start generation"]',
+    );
+
+    if (newFlowBtn && newFlowBtn.offsetParent !== null) {
+      return newFlowBtn;
+    }
+
+    // 2. Botón con mat-icon o i con texto 'arrow_forward'
     const allButtons = document.querySelectorAll('button');
 
     for (const btn of allButtons) {
-      const icons = btn.querySelectorAll('i');
+      const icons = btn.querySelectorAll('i, mat-icon, [data-mat-icon-type]');
 
       for (const icon of icons) {
         if ((icon.textContent || '').trim() === 'arrow_forward') {
@@ -226,146 +232,300 @@ export class FlowBridge extends BaseBridge {
       }
     }
 
+    // 3. Botón de versión clásica Labs
+    const classicBtn = document.querySelector<HTMLElement>('button.sc-26b30722-5');
+    if (classicBtn) return classicBtn;
+
     return null;
   }
 
   private async ensureImageMode(aspectRatio: string): Promise<void> {
-    const menuBtns = document.querySelectorAll<HTMLElement>('button[aria-haspopup="menu"]');
-    let modelBtn: HTMLElement | null = null;
+    try {
+      // 1. Selector de settings en el nuevo Google Flow (Angular)
+      const settingsTrigger = document.querySelector<HTMLElement>(
+        'button.settings-trigger-button, button[aria-label="Settings trigger"]',
+      );
 
-    for (const btn of menuBtns) {
-      const icons = btn.querySelectorAll('i');
+      if (settingsTrigger && settingsTrigger.offsetParent !== null) {
+        logger.log('Detectado settings-trigger-button en Flow');
+        // El botón ya contiene configuración activa (ej. crop_9_16)
 
-      for (const icon of icons) {
-        const txt = (icon.textContent || '').trim();
+        return;
+      }
 
-        if (txt.startsWith('crop_') || txt.startsWith('aspect_ratio')) {
-          modelBtn = btn;
+      // 2. Selector clásico en Labs Flow
+      const menuBtns = document.querySelectorAll<HTMLElement>('button[aria-haspopup="menu"]');
+      let modelBtn: HTMLElement | null = null;
+
+      for (const btn of menuBtns) {
+        const icons = btn.querySelectorAll('i, mat-icon');
+
+        for (const icon of icons) {
+          const txt = (icon.textContent || '').trim();
+
+          if (txt.startsWith('crop_') || txt.startsWith('aspect_ratio')) {
+            modelBtn = btn;
+
+            break;
+          }
+        }
+
+        if (modelBtn) break;
+      }
+
+      if (!modelBtn) return;
+
+      const targetRatio = aspectRatio || '9:16';
+      if (modelBtn.getAttribute('data-state') !== 'open') {
+        modelBtn.click();
+
+        await sleep(300);
+      }
+
+      const allBtns = document.querySelectorAll('button');
+      for (const btn of allBtns) {
+        if ((btn.textContent || '').trim() === targetRatio && btn.offsetParent !== null) {
+          btn.click();
+          await sleep(200);
 
           break;
         }
       }
 
-      if (modelBtn) break;
+      document.body.click();
+      await sleep(200);
+    } catch {
+      // Continuar sin bloquear si la selección de aspect ratio falla
+    }
+  }
+
+  private extractMediaSrc(el: Element): string {
+    if (!el) {
+      return '';
     }
 
-    if (!modelBtn) return;
+    if (el.tagName.toLowerCase() === 'video') {
+      const v = el as HTMLVideoElement;
+      const src = v.currentSrc || v.src || v.getAttribute('src') || '';
 
-    const targetRatio = aspectRatio || '9:16';
-    if (modelBtn.getAttribute('data-state') !== 'open') {
-      modelBtn.click();
+      if (src) {
+        return src;
+      }
 
-      await sleep(300);
-    }
-
-    const allBtns = document.querySelectorAll('button');
-    for (const btn of allBtns) {
-      if ((btn.textContent || '').trim() === targetRatio && btn.offsetParent !== null) {
-        btn.click();
-        await sleep(200);
-
-        break;
+      const source = v.querySelector('source');
+      if (source) {
+        return source.src || source.getAttribute('src') || '';
       }
     }
 
-    document.body.click();
-    await sleep(200);
+    if (el.tagName.toLowerCase() === 'img') {
+      const img = el as HTMLImageElement;
+
+      return img.currentSrc || img.src || img.getAttribute('src') || '';
+    }
+
+    return '';
   }
 
-  private async waitForNewMedia(mediaBefore: Set<Element>): Promise<MediaResult> {
+  private isAnyTileGenerating(): { isGenerating: boolean; percent?: string } {
+    // 1. Revisar los primeros tiles del grid de Flow
+    const gridTiles = Array.from(
+      document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
+    );
+
+    for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
+      const tile = gridTiles[i];
+      const text = tile.textContent || '';
+
+      // Si el tile reporta fallo, ignorar para este cálculo
+      if (text.includes('Failed') || text.includes('failed to generate')) {
+        continue;
+      }
+
+      // Detectar porcentaje visible de generación (ej. "3%", "10%", "99%")
+      // Nota: NO usar \b porque si el icono es "play_circle10%", \b no hace match
+      const match = text.match(/(\d{1,2}|100)\s*%/);
+
+      if (match) {
+        return { isGenerating: true, percent: `${match[1]}%` };
+      }
+
+      // Detectar progress-bar activa con porcentaje en el estilo
+      const progressBar = tile.querySelector('.progress-bar');
+
+      if (progressBar) {
+        const style = progressBar.getAttribute('style') || '';
+        const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
+
+        if (styleMatch) {
+          return { isGenerating: true, percent: `${Math.round(parseFloat(styleMatch[1]))}%` };
+        }
+      }
+
+      // Detectar spinners de Material
+      if (tile.querySelector('mat-progress-spinner, [role="progressbar"], .spinner, .loading')) {
+        return { isGenerating: true };
+      }
+    }
+
+    // 2. Comprobar en el contenedor de virtual scroll si hay porcentaje activo
+    const viewport = document.querySelector(
+      'cdk-virtual-scroll-viewport, .virtual-scroll-container, .tiles-container',
+    );
+
+    if (viewport) {
+      const vText = viewport.textContent || '';
+      const vMatch = vText.match(/(\d{1,2}|100)\s*%/);
+
+      if (vMatch) {
+        return { isGenerating: true, percent: `${vMatch[1]}%` };
+      }
+    }
+
+    return { isGenerating: false };
+  }
+
+  private async waitForNewMedia(
+    urlsBefore: Set<string>,
+    firstTileSrcBefore: string,
+    firstTileLabelBefore: string,
+  ): Promise<MediaResult> {
     const startTime = Date.now();
+    let lastReportedStatus = '';
+
+    logger.log(
+      '[FlowBridge] Esperando generación de medio en grid de Flow. URLs previas:',
+      urlsBefore.size,
+      firstTileLabelBefore ? `— Primer tile previo: "${firstTileLabelBefore}"` : '',
+    );
 
     return new Promise((resolve, reject) => {
-      const observer = new MutationObserver(() => {
-        const found = this.findNewGeneratedMedia(mediaBefore);
-
-        if (found) {
-          observer.disconnect();
-
-          clearTimeout(timeoutId);
-          clearInterval(interval);
-          resolve(found);
-        }
-      });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['src'],
-      });
-
       const timeoutId = setTimeout(() => {
-        observer.disconnect();
         clearInterval(interval);
-        const found = this.findNewGeneratedMedia(mediaBefore);
 
-        if (found) {
-          resolve(found);
+        const candidate = this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
+
+        if (candidate) {
+          resolve(candidate);
         } else {
           reject(
             new Error(
-              `Timeout: Google Flow no generó contenido en ${MAX_GENERATION_WAIT_MS / 1000}s`,
+              `Timeout: Google Flow no completó la generación en ${MAX_GENERATION_WAIT_MS / 1000}s`,
             ),
           );
         }
       }, MAX_GENERATION_WAIT_MS);
 
-      const interval = setInterval(() => {
-        if (Date.now() - startTime > MAX_GENERATION_WAIT_MS) {
-          clearInterval(interval);
+      const checkCompletion = () => {
+        // 1. Revisar si hay alguna tarjeta nueva generándose
+        const activeStatus = this.isAnyTileGenerating();
 
-          return;
+        if (activeStatus.isGenerating) {
+          const progressMsg = activeStatus.percent
+            ? `${tExt('flow.generating')} (${activeStatus.percent})`
+            : tExt('flow.generating');
+
+          if (progressMsg !== lastReportedStatus) {
+            lastReportedStatus = progressMsg;
+            updateBridgeOverlay(progressMsg, '#f59e0b');
+          }
+
+          return; // Aún está generando, continuar escuchando
         }
 
-        const found = this.findNewGeneratedMedia(mediaBefore);
+        // 2. Buscar el medio nuevo cuya URL no haya existido antes
+        const candidate = this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
 
-        if (found) {
-          clearInterval(interval);
-          clearTimeout(timeoutId);
-          observer.disconnect();
-          resolve(found);
+        if (candidate) {
+          const elapsed = Date.now() - startTime;
+          // Esperar al menos 3s desde el envío para estabilidad
+          if (elapsed > 3000) {
+            clearInterval(interval);
+            clearTimeout(timeoutId);
+            logger.log('[FlowBridge] Medio detectado y generación completada con éxito.');
+            resolve(candidate);
+          }
         }
-      }, 2000);
+      };
+
+      const interval = setInterval(checkCompletion, 1200);
+      setTimeout(checkCompletion, 1500);
     });
   }
 
-  private findNewGeneratedMedia(mediaBefore: Set<Element>): MediaResult | null {
-    const videoTiles = document.querySelectorAll<HTMLVideoElement>(
-      '[data-tile-id] video[src], div[data-testid="virtuoso-item-list"] video[src], video[src*="media.getMediaUrlRedirect"]',
+  private findNewGeneratedMedia(
+    urlsBefore: Set<string>,
+    firstTileSrcBefore: string,
+  ): MediaResult | null {
+    // 1. Examinar los primeros flow-grid-tile-container del grid
+    const gridTiles = Array.from(
+      document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
     );
 
-    for (const video of videoTiles) {
-      if (!mediaBefore.has(video)) {
-        const src = video.getAttribute('src') || video.currentSrc || '';
+    for (let i = 0; i < Math.min(4, gridTiles.length); i++) {
+      const tile = gridTiles[i];
+      const text = tile.textContent || '';
 
-        if (src) return { el: video, type: 'video', src };
-      }
-    }
-
-    const imgTiles = document.querySelectorAll<HTMLImageElement>(
-      '[data-tile-id] img[src], div[data-testid="virtuoso-item-list"] img[src]',
-    );
-
-    for (const img of imgTiles) {
-      if (mediaBefore.has(img)) continue;
-
-      const src = img.getAttribute('src') || '';
-
-      if (
-        !src ||
-        src.includes('favicon') ||
-        src.includes('avatar') ||
-        src.startsWith('data:image/svg')
-      ) {
+      // Ignorar tiles con estado de error "Failed"
+      if (text.includes('Failed') || text.includes('failed to generate')) {
         continue;
       }
 
-      return {
-        el: img,
-        type: 'image',
-        src,
-      };
+      // Ignorar tiles que todavía muestren porcentaje
+      if (text.match(/(\d{1,2}|100)\s*%/)) {
+        continue;
+      }
+
+      // Ignorar tiles con barra de progreso activa
+      const progressBar = tile.querySelector('.progress-bar');
+
+      if (progressBar) {
+        const style = progressBar.getAttribute('style') || '';
+
+        if (style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/)) {
+          continue;
+        }
+      }
+
+      // A. Buscar video en el tile
+      const video = tile.querySelector<HTMLVideoElement>('video');
+      if (video) {
+        const src = this.extractMediaSrc(video);
+        const isNewUrl = Boolean(
+          src &&
+          !urlsBefore.has(src) &&
+          src !== firstTileSrcBefore &&
+          !src.startsWith('data:image/svg'),
+        );
+
+        if (isNewUrl) {
+          // El video debe tener hotbar montado (Reuse prompt o Favorite) o duration disponible
+          const hasHotbar = tile.querySelector(
+            'flow-video-hotbar, button[aria-label="Reuse prompt"], button[aria-label="Favorite"], flow-tile-hover-footer',
+          );
+          const hasDuration = video.duration > 0 && !isNaN(video.duration);
+
+          if (hasHotbar || hasDuration) {
+            return { el: video, type: 'video', src };
+          }
+        }
+      }
+
+      // B. Buscar imagen en el tile si no es video
+      const img = tile.querySelector<HTMLImageElement>('img');
+      if (img) {
+        const src = this.extractMediaSrc(img);
+        if (
+          src &&
+          !urlsBefore.has(src) &&
+          src !== firstTileSrcBefore &&
+          !src.includes('avatar') &&
+          !src.includes('favicon') &&
+          !src.startsWith('data:image/svg')
+        ) {
+          return { el: img, type: 'image', src };
+        }
+      }
     }
 
     return null;
@@ -376,9 +536,7 @@ export class FlowBridge extends BaseBridge {
   ): Promise<{ base64: string; mimeType: string; mediaType: string }> {
     const { el, type } = mediaResult;
 
-    let src = el
-      ? el.getAttribute('src') || (el as any).currentSrc || mediaResult.src
-      : mediaResult.src;
+    let src = el ? this.extractMediaSrc(el) || mediaResult.src : mediaResult.src;
 
     if (src.startsWith('/')) {
       src = `${window.location.origin}${src}`;
@@ -388,6 +546,29 @@ export class FlowBridge extends BaseBridge {
     const isImageTag = el && el.tagName.toLowerCase() === 'img';
 
     if ((type === 'video' || isVideoTag) && !isImageTag) {
+      logger.log('[FlowBridge] Descargando video generado desde:', src.substring(0, 80));
+
+      // 1. Intentar descarga vía Bridge Service Worker (sin CORS, sigue redirects 302 a googlevideo)
+      try {
+        const bgRes = await downloadMediaViaBridge(src);
+
+        if (bgRes && bgRes.success && bgRes.base64 && bgRes.base64.length > 500) {
+          logger.log('[FlowBridge] Video descargado exitosamente vía background worker.');
+
+          return {
+            base64: bgRes.base64,
+            mimeType: bgRes.mimeType || 'video/mp4',
+            mediaType: 'video',
+          };
+        }
+      } catch (bgErr: any) {
+        logger.warn(
+          '[FlowBridge] Descarga vía background falló, intentando fetch local:',
+          bgErr.message,
+        );
+      }
+
+      // 2. Fallback a fetch directo
       const resp = await fetch(src, { credentials: 'same-origin' });
       const blob = await resp.blob();
       const base64Res = await this.blobToBase64(blob);
