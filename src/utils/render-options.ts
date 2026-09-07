@@ -134,15 +134,28 @@ export async function resolveBgmPath(
   tone: string | undefined,
   bgm: BgmOptions | undefined,
   tempDir = getTempDir(),
+  forceRefresh = false,
 ): Promise<string | null> {
   const options = normalizeBgmOptions(bgm);
 
   if (options.mode === 'none') return null;
 
+  // Slug de la pista para que cambios de preset o búsqueda tengan rutas de archivo independientes
+  const trackSlug = (options.filename || tone || 'default')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '_')
+    .substring(0, 30);
+
   // 1. Caso Jamendo o URL directa de audio (ej. seleccionada desde el buscador interactivo)
   if (options.mode === 'jamendo' || (options.filename && options.filename.startsWith('http'))) {
     const jamendoService = new JamendoService();
-    const outputPath = path.resolve(tempDir, jobId, 'bgm_jamendo.mp3');
+    const outputPath = path.resolve(tempDir, jobId, `bgm_jamendo_${trackSlug}.mp3`);
+
+    if (forceRefresh && fs.existsSync(outputPath)) {
+      try {
+        fs.unlinkSync(outputPath);
+      } catch {}
+    }
 
     if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
       return outputPath;
@@ -171,7 +184,13 @@ export async function resolveBgmPath(
   // 2. Caso Freesound
   if (options.mode === 'freesound') {
     const freesoundService = new FreesoundService();
-    const outputPath = path.resolve(tempDir, jobId, 'bgm_freesound.mp3');
+    const outputPath = path.resolve(tempDir, jobId, `bgm_freesound_${trackSlug}.mp3`);
+
+    if (forceRefresh && fs.existsSync(outputPath)) {
+      try {
+        fs.unlinkSync(outputPath);
+      } catch {}
+    }
 
     if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
       return outputPath;

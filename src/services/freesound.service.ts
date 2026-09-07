@@ -45,9 +45,14 @@ export class FreesoundService {
       return null;
     }
 
-    // Traducir o mapear tono a términos de búsqueda efectivos en inglés
-    const query =
-      customQuery && customQuery.trim() !== '' ? customQuery : this.getQueryForTone(tone);
+    // Traducir o mapear tono o preset a términos de búsqueda efectivos en inglés
+    const rawInput =
+      customQuery && customQuery.trim() !== '' && customQuery.toLowerCase() !== 'auto'
+        ? customQuery
+        : tone;
+
+    const baseQuery = this.getQueryForTone(rawInput);
+    const query = `${baseQuery} -siren -alarm -screaming -scream -police -emergency -fart -explosion -gunshot`;
 
     logger.info(i18nBackend.t('freesound.searching', { tags: query }));
 
@@ -65,11 +70,29 @@ export class FreesoundService {
       });
 
       const results = response.data?.results ?? [];
+      const blockedKeywords = [
+        'siren',
+        'alarm',
+        'screaming',
+        'scream',
+        'police',
+        'emergency',
+        'fart',
+        'explosion',
+        'gunshot',
+      ];
 
-      // Filtrar candidatos válidos que duren al menos 20 segundos
-      const validCandidates = results.filter(
-        (s: any) => s.duration && s.duration >= 20 && s.previews && s.previews['preview-hq-mp3'],
-      );
+      // Filtrar candidatos válidos que duren al menos 20 segundos y no sean efectos de alarma/sirena
+      const validCandidates = results.filter((s: any) => {
+        if (!s.duration || s.duration < 20 || !s.previews || !s.previews['preview-hq-mp3']) {
+          return false;
+        }
+        const nameLower = (s.name || '').toLowerCase();
+        if (blockedKeywords.some((kw) => nameLower.includes(kw))) {
+          return false;
+        }
+        return true;
+      });
 
       let chosenSound = null;
       if (validCandidates.length > 0) {
@@ -187,7 +210,8 @@ export class FreesoundService {
       return null;
     }
 
-    const query = this.getQueryForTone(toneOrPreset);
+    const baseQuery = this.getQueryForTone(toneOrPreset);
+    const query = `${baseQuery} -siren -alarm -screaming -scream -police -emergency -fart -explosion -gunshot`;
 
     try {
       const response = await axios.get('https://freesound.org/apiv2/search/text/', {
@@ -202,10 +226,33 @@ export class FreesoundService {
         timeout: 10000,
       });
 
+      const blockedKeywords = [
+        'siren',
+        'alarm',
+        'screaming',
+        'scream',
+        'police',
+        'emergency',
+        'fart',
+        'explosion',
+        'gunshot',
+      ];
+
       const results = response.data?.results ?? [];
-      const validCandidates = results.filter(
-        (s: any) => s.duration && s.duration >= 15 && s.previews && s.previews['preview-hq-mp3'],
-      );
+
+      const validCandidates = results.filter((s: any) => {
+        if (!s.duration || s.duration < 15 || !s.previews || !s.previews['preview-hq-mp3']) {
+          return false;
+        }
+
+        const nameLower = (s.name || '').toLowerCase();
+
+        if (blockedKeywords.some((kw) => nameLower.includes(kw))) {
+          return false;
+        }
+
+        return true;
+      });
 
       if (validCandidates.length > 0) {
         const randomIndex = Math.floor(Math.random() * Math.min(validCandidates.length, 5));

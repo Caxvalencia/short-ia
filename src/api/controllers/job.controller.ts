@@ -731,7 +731,13 @@ export class JobController {
       const tempAssPath = path.join(tempAssDir, 'consolidated_rerender.ass');
       fs.writeFileSync(tempAssPath, consolidatedAssContent, 'utf-8');
 
-      const selectedBgm = await resolveBgmPath(job.id, job.script_json.meta?.tono, bgmOptions);
+      const selectedBgm = await resolveBgmPath(
+        job.id,
+        job.script_json.meta?.tono,
+        bgmOptions,
+        undefined,
+        true,
+      );
 
       // 3. Quemar subtítulos
       await ffmpegService.burnSubtitles(
