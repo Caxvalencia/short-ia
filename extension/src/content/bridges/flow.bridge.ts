@@ -284,8 +284,11 @@ export class FlowBridge extends BaseBridge {
       if (!modelBtn) return;
 
       const targetRatio = aspectRatio || '9:16';
+      let wasOpened = false;
+
       if (modelBtn.getAttribute('data-state') !== 'open') {
         modelBtn.click();
+        wasOpened = true;
 
         await sleep(300);
       }
@@ -300,7 +303,18 @@ export class FlowBridge extends BaseBridge {
         }
       }
 
-      document.body.click();
+      // Si quedó abierto el menú, cerrarlo de forma segura
+      if (wasOpened && modelBtn.getAttribute('data-state') === 'open') {
+        modelBtn.click();
+      } else {
+        const backdrop = document.querySelector<HTMLElement>(
+          '.cdk-overlay-backdrop, [data-state="open"]',
+        );
+
+        if (backdrop && backdrop !== modelBtn && !backdrop.closest('#shortia-bridge-host')) {
+          backdrop.click();
+        }
+      }
       await sleep(200);
     } catch {
       // Continuar sin bloquear si la selección de aspect ratio falla

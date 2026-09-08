@@ -1,5 +1,7 @@
 import { tExt } from '../../shared/i18n';
 
+let overlayHost: HTMLElement | null = null;
+let overlayShadow: ShadowRoot | null = null;
 let overlayEl: HTMLDivElement | null = null;
 let isMinimized = false;
 let isListening = true;
@@ -13,22 +15,44 @@ try {
   }
 } catch {}
 
-// Escuchar sincronizaciones o comandos dirigidos a esta pestaña
-if (typeof window !== 'undefined') {
-  window.addEventListener('message', (event) => {
-    if (event.source !== window || !event.data) return;
-    if (event.data.type === 'SHORTIA_SET_TAB_LISTENING') {
-      const { active } = event.data;
-      if (typeof active === 'boolean' && active !== isListening) {
-        setListeningActive(active, false);
-      }
+// Escuchar comandos directos desde popup o background vía chrome.runtime (en ISOLATED world)
+if (typeof chrome !== 'undefined' && chrome?.runtime?.onMessage) {
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!message) return;
+
+    if (message.type === 'SHORTIA_GET_TAB_STATUS') {
+      sendResponse({
+        success: true,
+        isListening: isListeningActive(),
+        isBridgeTab: true,
+      });
+
+      return true;
+    }
+
+    if (message.type === 'SHORTIA_SET_TAB_LISTENING') {
+      const active = Boolean(message.active);
+      setListeningActive(active);
+      sendResponse({ success: true, active: isListeningActive() });
+
+      return true;
     }
   });
+}
 
-  // Reposicionar proporcionalmente el widget cuando se redimensione la ventana
+// Reposicionar proporcionalmente el widget cuando se redimensione la ventana
+if (typeof window !== 'undefined') {
   window.addEventListener('resize', () => {
     applySavedPosition();
   });
+}
+
+function getOverlayElement<T extends HTMLElement = HTMLElement>(id: string): T | null {
+  if (overlayShadow) {
+    return overlayShadow.getElementById(id) as T | null;
+  }
+
+  return (overlayEl?.querySelector(`#${id}`) || null) as T | null;
 }
 
 export function isListeningActive(): boolean {
@@ -47,16 +71,16 @@ export function onListeningStateChange(callback: (active: boolean) => void): () 
 /**
  * Activa o desactiva la escucha para esta pestaña específica
  */
-export function setListeningActive(active: boolean, notifyIsolated = true): void {
+export function setListeningActive(active: boolean): void {
   isListening = active;
 
   try {
     sessionStorage.setItem('shortia_tab_listening', String(active));
   } catch {}
 
-  const toggleBtn = document.getElementById('shortia-toggle-btn') as HTMLButtonElement | null;
-  const dot = document.getElementById('shortia-dot');
-  const txt = document.getElementById('shortia-txt');
+  const toggleBtn = getOverlayElement<HTMLButtonElement>('shortia-toggle-btn');
+  const dot = getOverlayElement('shortia-dot');
+  const txt = getOverlayElement('shortia-txt');
 
   if (toggleBtn) {
     toggleBtn.title = active ? tExt('overlay.pause') : tExt('overlay.resume');
@@ -88,10 +112,6 @@ export function setListeningActive(active: boolean, notifyIsolated = true): void
     try {
       fn(active);
     } catch {}
-  }
-
-  if (notifyIsolated && typeof window !== 'undefined') {
-    window.postMessage({ type: 'SHORTIA_TAB_LISTENING_CHANGED', active }, '*');
   }
 }
 
@@ -142,11 +162,17 @@ export function applySavedPosition(): void {
 }
 
 export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
-  if (overlayEl) return;
+  if (overlayHost || overlayEl) return;
 
   try {
     isMinimized = localStorage.getItem('shortia_overlay_minimized') === 'true';
   } catch {}
+
+  overlayHost = document.createElement('div');
+  overlayHost.id = 'shortia-bridge-host';
+  overlayHost.style.cssText = 'display: contents;';
+
+  overlayShadow = overlayHost.attachShadow({ mode: 'open' });
 
   overlayEl = document.createElement('div');
   overlayEl.id = 'shortia-bridge-overlay';
@@ -155,7 +181,8 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
     position: fixed;
     top: 100px;
     left: 100px;
-    z-index: 999999;
+    z-index: 2147483647;
+    pointer-events: auto;
     background: rgba(18, 18, 30, 0.92);
     backdrop-filter: blur(12px);
     border: 1px solid rgba(168, 85, 247, 0.4);
@@ -244,14 +271,15 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
   overlayEl.appendChild(header);
   overlayEl.appendChild(body);
 
-  document.body.appendChild(overlayEl);
+  overlayShadow.appendChild(overlayEl);
+  (document.body || document.documentElement).appendChild(overlayHost);
 
   // Posicionar usando los ratios porcentuales
   applySavedPosition();
 
   toggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    setListeningActive(!isListening, true);
+    setListeningActive(!isListening);
   });
 
   minBtn.addEventListener('click', (e) => {
@@ -266,9 +294,9 @@ function toggleMinimize(): void {
   if (!overlayEl) return;
 
   isMinimized = !isMinimized;
-  const body = document.getElementById('shortia-body');
-  const header = document.getElementById('shortia-header');
-  const minBtn = document.getElementById('shortia-min-btn');
+  const body = getOverlayElement('shortia-body');
+  const header = getOverlayElement('shortia-header');
+  const minBtn = getOverlayElement('shortia-min-btn');
 
   if (isMinimized) {
     if (body) body.style.display = 'none';
@@ -305,7 +333,7 @@ function toggleMinimize(): void {
 }
 
 function setupDrag(el: HTMLElement): void {
-  const header = document.getElementById('shortia-header');
+  const header = getOverlayElement('shortia-header');
 
   if (!header) return;
 
@@ -378,8 +406,8 @@ function setupDrag(el: HTMLElement): void {
 }
 
 export function updateBridgeOverlay(text: string, color = '#22c55e'): void {
-  const dot = document.getElementById('shortia-dot');
-  const txt = document.getElementById('shortia-txt');
+  const dot = getOverlayElement('shortia-dot');
+  const txt = getOverlayElement('shortia-txt');
 
   if (dot) {
     dot.style.background = color;

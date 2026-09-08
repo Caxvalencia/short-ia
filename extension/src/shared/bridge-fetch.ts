@@ -17,83 +17,8 @@ export async function bridgeFetch<T = any>(
   options?: RequestInit,
   timeoutMs = 5000,
 ): Promise<BridgeFetchResponse<T>> {
-  // Si estamos directamente en un entorno con chrome.runtime (como service worker o script aislado)
+  // Si estamos en entorno de extensión con chrome.runtime (Content script aislado o background)
   if (typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage) {
-    try {
-      const resp = await chrome.runtime.sendMessage({
-        type: 'SHORTIA_FETCH',
-        url,
-        options: {
-          method: options?.method || 'GET',
-          headers: options?.headers
-            ? Object.fromEntries(new Headers(options.headers).entries())
-            : undefined,
-          body: options?.body ? String(options.body) : undefined,
-        },
-      });
-
-      if (!resp || !resp.success) {
-        throw new Error(resp?.error || 'Fetch failed via runtime');
-      }
-
-      const status = resp.status ?? 200;
-      const ok = resp.ok ?? (status >= 200 && status < 300);
-      const data = resp.data;
-
-      return {
-        ok,
-        status,
-        data,
-        json: async () => data,
-        text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
-      };
-    } catch {
-      // Fallback a postMessage si runtime falla
-    }
-  }
-
-  // Si estamos en el MAIN world (sin acceso a chrome.runtime), usamos window.postMessage
-  const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      window.removeEventListener('message', handler);
-      reject(new Error(`Timeout en bridgeFetch para ${url}`));
-    }, timeoutMs);
-
-    const handler = (event: MessageEvent) => {
-      if (
-        event.source !== window ||
-        !event.data ||
-        event.data.type !== 'SHORTIA_API_RESPONSE' ||
-        event.data.requestId !== requestId
-      ) {
-        return;
-      }
-
-      clearTimeout(timer);
-      window.removeEventListener('message', handler);
-
-      if (!event.data.success) {
-        reject(new Error(event.data.error || 'Network error'));
-        return;
-      }
-
-      const status = event.data.status ?? 200;
-      const ok = event.data.ok ?? (status >= 200 && status < 300);
-      const data = event.data.data;
-
-      resolve({
-        ok,
-        status,
-        data,
-        json: async () => data,
-        text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
-      });
-    };
-
-    window.addEventListener('message', handler);
-
     let headersObj: Record<string, string> | undefined;
     if (options?.headers) {
       try {
@@ -103,20 +28,44 @@ export async function bridgeFetch<T = any>(
       }
     }
 
-    window.postMessage(
-      {
-        type: 'SHORTIA_API_REQUEST',
-        requestId,
-        url,
-        options: {
-          method: options?.method || 'GET',
-          headers: headersObj,
-          body: options?.body ? String(options.body) : undefined,
-        },
+    const resp = await chrome.runtime.sendMessage({
+      type: 'SHORTIA_FETCH',
+      url,
+      options: {
+        method: options?.method || 'GET',
+        headers: headersObj,
+        body: options?.body ? String(options.body) : undefined,
       },
-      '*',
-    );
-  });
+    });
+
+    if (!resp || !resp.success) {
+      throw new Error(resp?.error || `Fetch failed via runtime for ${url}`);
+    }
+
+    const status = resp.status ?? 200;
+    const ok = resp.ok ?? (status >= 200 && status < 300);
+    const data = resp.data;
+
+    return {
+      ok,
+      status,
+      data,
+      json: async () => data,
+      text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
+    };
+  }
+
+  // Fallback directo a fetch estándar si no hay chrome.runtime
+  const resp = await fetch(url, options);
+  const data = await resp.json().catch(async () => await resp.text());
+
+  return {
+    ok: resp.ok,
+    status: resp.status,
+    data,
+    json: async () => data,
+    text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
+  };
 }
 
 /**
@@ -127,61 +76,42 @@ export async function downloadMediaViaBridge(
   url: string,
   timeoutMs = 60000,
 ): Promise<{ success: boolean; base64: string; mimeType: string; error?: string }> {
-  // 1. Si estamos directamente en un entorno con chrome.runtime
   if (typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage) {
-    try {
-      const resp = await chrome.runtime.sendMessage({
-        type: 'SHORTIA_DOWNLOAD_MEDIA',
-        url,
-      });
+    const resp = await chrome.runtime.sendMessage({
+      type: 'SHORTIA_DOWNLOAD_MEDIA',
+      url,
+    });
 
-      if (resp && resp.success) {
-        return resp;
-      }
-    } catch {
-      // Continuar al fallback postMessage
+    if (resp && resp.success) {
+      return resp;
     }
+
+    throw new Error(resp?.error || `Error al descargar medio vía background: ${url}`);
   }
 
-  // 2. Si estamos en el MAIN world, usar postMessage hacia isolated.js
-  const requestId = `media_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  // Fallback directo a fetch local
+  const resp = await fetch(url, { credentials: 'same-origin' });
+  if (!resp.ok) {
+    throw new Error(`HTTP error ${resp.status}`);
+  }
 
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      window.removeEventListener('message', handler);
-      resolve({
-        success: false,
-        base64: '',
-        mimeType: '',
-        error: `Timeout al descargar medio desde background: ${url}`,
-      });
-    }, timeoutMs);
+  const blob = await resp.blob();
+  const buffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const len = bytes.byteLength;
+  const chunkSize = 0x8000;
+  let binary = '';
 
-    const handler = (event: MessageEvent) => {
-      if (
-        event.source !== window ||
-        !event.data ||
-        event.data.type !== 'SHORTIA_DOWNLOAD_MEDIA_RESPONSE' ||
-        event.data.requestId !== requestId
-      ) {
-        return;
-      }
-
-      clearTimeout(timer);
-      window.removeEventListener('message', handler);
-
-      resolve(event.data);
-    };
-
-    window.addEventListener('message', handler);
-
-    window.postMessage(
-      {
-        type: 'SHORTIA_DOWNLOAD_MEDIA_REQUEST',
-        requestId,
-        url,
-      },
-      '*',
+  for (let i = 0; i < len; i += chunkSize) {
+    binary += String.fromCharCode.apply(
+      null,
+      bytes.subarray(i, Math.min(i + chunkSize, len)) as any,
     );
-  });
+  }
+
+  return {
+    success: true,
+    base64: btoa(binary),
+    mimeType: blob.type || 'video/mp4',
+  };
 }
