@@ -121,7 +121,24 @@ export class BinaryManagerService {
       // ffmpeg-static no disponible o no empaquetado
     }
 
-    // 4. Verificar si está disponible en el PATH global del sistema operativo
+    // 4. Verificar instalaciones completas conocidas (ej. ffmpeg-full en Homebrew con libass)
+    const knownFullPaths = [
+      '/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg',
+      '/usr/local/opt/ffmpeg-full/bin/ffmpeg',
+    ];
+
+    for (const fullPath of knownFullPaths) {
+      if (fs.existsSync(fullPath)) {
+        try {
+          fs.accessSync(fullPath, fs.constants.X_OK);
+          process.env['FFMPEG_PATH'] = fullPath;
+          logger.info(`[BinaryManager] FFmpeg-full detectado con soporte extendido (libass): ${fullPath}`);
+          return true;
+        } catch {}
+      }
+    }
+
+    // 5. Verificar si está disponible en el PATH global del sistema operativo
     try {
       const checkCmd = process.platform === 'win32' ? 'where ffmpeg' : 'which ffmpeg';
       const systemPath = execSync(checkCmd, { stdio: ['ignore', 'pipe', 'ignore'] })
@@ -188,7 +205,24 @@ export class BinaryManagerService {
       // ffprobe-static no disponible
     }
 
-    // 4. Verificar si está disponible en el PATH global del sistema operativo
+    // 4. Verificar instalaciones completas conocidas (ej. ffprobe de ffmpeg-full en Homebrew)
+    const knownFullPaths = [
+      '/opt/homebrew/opt/ffmpeg-full/bin/ffprobe',
+      '/usr/local/opt/ffmpeg-full/bin/ffprobe',
+    ];
+
+    for (const fullPath of knownFullPaths) {
+      if (fs.existsSync(fullPath)) {
+        try {
+          fs.accessSync(fullPath, fs.constants.X_OK);
+          process.env['FFPROBE_PATH'] = fullPath;
+          logger.info(`[BinaryManager] ffprobe-full detectado con soporte extendido: ${fullPath}`);
+          return true;
+        } catch {}
+      }
+    }
+
+    // 5. Verificar si está disponible en el PATH global del sistema operativo
     try {
       const checkCmd = process.platform === 'win32' ? 'where ffprobe' : 'which ffprobe';
       const systemPath = execSync(checkCmd, { stdio: ['ignore', 'pipe', 'ignore'] })
