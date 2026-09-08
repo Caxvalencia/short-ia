@@ -2,23 +2,149 @@ import { tExt } from '../../shared/i18n';
 
 let overlayEl: HTMLDivElement | null = null;
 let isMinimized = false;
+let isListening = true;
+const listeningChangeListeners: Array<(active: boolean) => void> = [];
+
+// Estado de escucha específico de ESTA pestaña (aislado mediante sessionStorage)
+try {
+  const savedListening = sessionStorage.getItem('shortia_tab_listening');
+  if (savedListening !== null) {
+    isListening = savedListening === 'true';
+  }
+} catch {}
+
+// Escuchar sincronizaciones o comandos dirigidos a esta pestaña
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || !event.data) return;
+    if (event.data.type === 'SHORTIA_SET_TAB_LISTENING') {
+      const { active } = event.data;
+      if (typeof active === 'boolean' && active !== isListening) {
+        setListeningActive(active, false);
+      }
+    }
+  });
+
+  // Reposicionar proporcionalmente el widget cuando se redimensione la ventana
+  window.addEventListener('resize', () => {
+    applySavedPosition();
+  });
+}
+
+export function isListeningActive(): boolean {
+  return isListening;
+}
+
+export function onListeningStateChange(callback: (active: boolean) => void): () => void {
+  listeningChangeListeners.push(callback);
+
+  return () => {
+    const idx = listeningChangeListeners.indexOf(callback);
+    if (idx !== -1) listeningChangeListeners.splice(idx, 1);
+  };
+}
+
+/**
+ * Activa o desactiva la escucha para esta pestaña específica
+ */
+export function setListeningActive(active: boolean, notifyIsolated = true): void {
+  isListening = active;
+
+  try {
+    sessionStorage.setItem('shortia_tab_listening', String(active));
+  } catch {}
+
+  const toggleBtn = document.getElementById('shortia-toggle-btn') as HTMLButtonElement | null;
+  const dot = document.getElementById('shortia-dot');
+  const txt = document.getElementById('shortia-txt');
+
+  if (toggleBtn) {
+    toggleBtn.title = active ? tExt('overlay.pause') : tExt('overlay.resume');
+    toggleBtn.textContent = active ? '⏸' : '▶';
+    toggleBtn.style.background = active ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)';
+    toggleBtn.style.borderColor = active ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)';
+    toggleBtn.style.color = active ? '#22c55e' : '#ef4444';
+  }
+
+  if (!active) {
+    if (dot) {
+      dot.style.background = '#64748b';
+      dot.style.boxShadow = 'none';
+    }
+    if (txt) {
+      txt.textContent = tExt('overlay.paused');
+    }
+  } else {
+    if (dot) {
+      dot.style.background = '#22c55e';
+      dot.style.boxShadow = '0 0 8px rgba(34,197,94,.5)';
+    }
+    if (txt) {
+      txt.textContent = tExt('overlay.connectedWaiting');
+    }
+  }
+
+  for (const fn of listeningChangeListeners) {
+    try {
+      fn(active);
+    } catch {}
+  }
+
+  if (notifyIsolated && typeof window !== 'undefined') {
+    window.postMessage({ type: 'SHORTIA_TAB_LISTENING_CHANGED', active }, '*');
+  }
+}
+
+/**
+ * Aplica la posición porcentual guardada asegurando que el widget nunca se salga de la pantalla
+ */
+export function applySavedPosition(): void {
+  if (!overlayEl) return;
+
+  const margin = 16;
+  const overlayWidth = overlayEl.offsetWidth || 240;
+  const overlayHeight = overlayEl.offsetHeight || 44;
+
+  const maxLeft = Math.max(margin, window.innerWidth - overlayWidth - margin);
+  const maxTop = Math.max(margin, window.innerHeight - overlayHeight - margin);
+
+  let xRatio = 1.0;
+  let yRatio = 1.0;
+
+  try {
+    const rawRatio = localStorage.getItem('shortia_overlay_ratio');
+    if (rawRatio) {
+      const parsed = JSON.parse(rawRatio);
+      if (typeof parsed.xRatio === 'number') xRatio = Math.max(0, Math.min(1, parsed.xRatio));
+      if (typeof parsed.yRatio === 'number') yRatio = Math.max(0, Math.min(1, parsed.yRatio));
+    } else {
+      // Migración o valor por defecto: esquina inferior derecha (ratio 1.0)
+      const oldRaw = localStorage.getItem('shortia_overlay_pos');
+      if (oldRaw) {
+        const oldPos = JSON.parse(oldRaw);
+        if (typeof oldPos.left === 'number' && typeof oldPos.top === 'number') {
+          const availableW = Math.max(1, window.innerWidth - overlayWidth - 2 * margin);
+          const availableH = Math.max(1, window.innerHeight - overlayHeight - 2 * margin);
+          xRatio = Math.max(0, Math.min(1, (oldPos.left - margin) / availableW));
+          yRatio = Math.max(0, Math.min(1, (oldPos.top - margin) / availableH));
+        }
+      }
+    }
+  } catch {}
+
+  const targetLeft = Math.round(margin + xRatio * (maxLeft - margin));
+  const targetTop = Math.round(margin + yRatio * (maxTop - margin));
+
+  overlayEl.style.left = `${Math.max(margin, Math.min(targetLeft, maxLeft))}px`;
+  overlayEl.style.top = `${Math.max(margin, Math.min(targetTop, maxTop))}px`;
+  overlayEl.style.right = 'auto';
+  overlayEl.style.bottom = 'auto';
+}
 
 export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
   if (overlayEl) return;
 
-  let savedPos = { top: '', left: '', bottom: '20px', right: '20px' };
-
   try {
-    const rawPos = localStorage.getItem('shortia_overlay_pos');
-
-    if (rawPos) {
-      const pos = JSON.parse(rawPos);
-
-      if (typeof pos.left === 'number' && typeof pos.top === 'number') {
-        savedPos = { top: pos.top + 'px', left: pos.left + 'px', bottom: 'auto', right: 'auto' };
-      }
-    }
-
     isMinimized = localStorage.getItem('shortia_overlay_minimized') === 'true';
   } catch {}
 
@@ -27,10 +153,8 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
 
   overlayEl.style.cssText = `
     position: fixed;
-    top: ${savedPos.top || 'auto'};
-    left: ${savedPos.left || 'auto'};
-    bottom: ${savedPos.bottom};
-    right: ${savedPos.right};
+    top: 100px;
+    left: 100px;
     z-index: 999999;
     background: rgba(18, 18, 30, 0.92);
     backdrop-filter: blur(12px);
@@ -59,8 +183,9 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
 
   const dot = document.createElement('span');
   dot.id = 'shortia-dot';
-  dot.style.cssText =
-    'width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.5);flex-shrink:0;';
+  dot.style.cssText = isListening
+    ? 'width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.5);flex-shrink:0;'
+    : 'width:8px;height:8px;border-radius:50%;background:#64748b;box-shadow:none;flex-shrink:0;';
 
   const title = document.createElement('strong');
   title.style.cssText = 'color:#a855f7;font-size:13px;white-space:nowrap;';
@@ -70,7 +195,21 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
   leftContainer.appendChild(title);
 
   const rightContainer = document.createElement('div');
-  rightContainer.style.cssText = 'display:flex; align-items:center; gap:4px;';
+  rightContainer.style.cssText = 'display:flex; align-items:center; gap:6px;';
+
+  // Botón de Pausar / Reanudar escucha
+  const toggleBtn = document.createElement('button');
+  toggleBtn.id = 'shortia-toggle-btn';
+  toggleBtn.title = isListening ? tExt('overlay.pause') : tExt('overlay.resume');
+  toggleBtn.textContent = isListening ? '⏸' : '▶';
+  toggleBtn.style.cssText = `
+    background: ${isListening ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'};
+    border: 1px solid ${isListening ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)'};
+    color: ${isListening ? '#22c55e' : '#ef4444'};
+    width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: bold; line-height: 1; transition: all 0.2s ease;
+  `;
 
   const minBtn = document.createElement('button');
   minBtn.id = 'shortia-min-btn';
@@ -83,6 +222,7 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
     font-size: 14px; font-weight: bold; line-height: 1; transition: background 0.2s ease;
   `;
 
+  rightContainer.appendChild(toggleBtn);
   rightContainer.appendChild(minBtn);
   header.appendChild(leftContainer);
   header.appendChild(rightContainer);
@@ -97,7 +237,7 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
   const txt = document.createElement('div');
   txt.id = 'shortia-txt';
   txt.style.cssText = 'color:rgba(255,255,255,.7);font-size:12px;line-height:1.4;';
-  txt.textContent = tExt('overlay.connectedWaiting');
+  txt.textContent = isListening ? tExt('overlay.connectedWaiting') : tExt('overlay.paused');
 
   body.appendChild(txt);
 
@@ -105,6 +245,14 @@ export function createBridgeOverlay(bridgeName = 'Short-IA Bridge'): void {
   overlayEl.appendChild(body);
 
   document.body.appendChild(overlayEl);
+
+  // Posicionar usando los ratios porcentuales
+  applySavedPosition();
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setListeningActive(!isListening, true);
+  });
 
   minBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -151,6 +299,9 @@ function toggleMinimize(): void {
   try {
     localStorage.setItem('shortia_overlay_minimized', String(isMinimized));
   } catch {}
+
+  // Re-ajustar posición asegurando que no exceda el viewport tras cambiar de tamaño
+  applySavedPosition();
 }
 
 function setupDrag(el: HTMLElement): void {
@@ -162,7 +313,7 @@ function setupDrag(el: HTMLElement): void {
   let startX: number, startY: number, initialLeft: number, initialTop: number;
 
   header.addEventListener('mousedown', (e: MouseEvent) => {
-    if ((e.target as HTMLElement).closest('#shortia-min-btn')) {
+    if ((e.target as HTMLElement).closest('#shortia-min-btn, #shortia-toggle-btn')) {
       return;
     }
 
@@ -189,11 +340,12 @@ function setupDrag(el: HTMLElement): void {
       let newLeft = initialLeft + dx;
       let newTop = initialTop + dy;
 
-      const maxLeft = window.innerWidth - el.offsetWidth - 10;
-      const maxTop = window.innerHeight - el.offsetHeight - 10;
+      const margin = 16;
+      const maxLeft = Math.max(margin, window.innerWidth - el.offsetWidth - margin);
+      const maxTop = Math.max(margin, window.innerHeight - el.offsetHeight - margin);
 
-      newLeft = Math.max(10, Math.min(newLeft, maxLeft));
-      newTop = Math.max(10, Math.min(newTop, maxTop));
+      newLeft = Math.max(margin, Math.min(newLeft, maxLeft));
+      newTop = Math.max(margin, Math.min(newTop, maxTop));
 
       el.style.left = newLeft + 'px';
       el.style.top = newTop + 'px';
@@ -207,12 +359,16 @@ function setupDrag(el: HTMLElement): void {
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
 
+      const margin = 16;
       const rect = el.getBoundingClientRect();
+      const availableW = Math.max(1, window.innerWidth - el.offsetWidth - 2 * margin);
+      const availableH = Math.max(1, window.innerHeight - el.offsetHeight - 2 * margin);
+
+      const xRatio = Math.max(0, Math.min(1, (rect.left - margin) / availableW));
+      const yRatio = Math.max(0, Math.min(1, (rect.top - margin) / availableH));
+
       try {
-        localStorage.setItem(
-          'shortia_overlay_pos',
-          JSON.stringify({ left: rect.left, top: rect.top }),
-        );
+        localStorage.setItem('shortia_overlay_ratio', JSON.stringify({ xRatio, yRatio }));
       } catch {}
     };
 

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Short-IA Web Bridge</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        width: 320px;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background: #0f111a;
+        color: #f1f5f9;
+        padding: 16px;
+        font-size: 13px;
+        user-select: none;
+      }
+
+      /* Header */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        box-shadow: 0 2px 8px rgba(168, 85, 247, 0.4);
+      }
+
+      .brand-info h1 {
+        font-size: 14px;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.2;
+      }
+
+      .brand-info p {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      .version-badge {
+        font-size: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #cbd5e1;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-weight: 500;
+      }
+
+      /* Card Principal: Toggle de Escucha */
+      .control-card {
+        background: rgba(30, 32, 48, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 12px;
+        transition: all 0.2s ease;
+      }
+
+      .control-card.active {
+        border-color: rgba(34, 197, 94, 0.35);
+        background: rgba(22, 36, 32, 0.5);
+      }
+
+      .control-card.paused {
+        border-color: rgba(239, 68, 68, 0.35);
+        background: rgba(40, 24, 28, 0.5);
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+
+      .toggle-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-pill {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .status-pill.active {
+        background: rgba(34, 197, 94, 0.2);
+        color: #4ade80;
+        border: 1px solid rgba(34, 197, 94, 0.3);
+      }
+
+      .status-pill.paused {
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+
+      .toggle-desc {
+        font-size: 11px;
+        color: #94a3b8;
+        line-height: 1.4;
+      }
+
+      /* Switch iOS */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #334155;
+        transition: 0.3s;
+        border-radius: 24px;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: '';
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.3s;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+
+      input:checked + .slider {
+        background-color: #22c55e;
+      }
+
+      input:checked + .slider:before {
+        transform: translateX(20px);
+      }
+
+      /* Server Card */
+      .server-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .server-label {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      .server-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #94a3b8;
+      }
+
+      .status-dot.online {
+        background: #22c55e;
+        box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+      }
+
+      .status-dot.offline {
+        background: #ef4444;
+        box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+      }
+
+      /* Quick Links */
+      .links-section {
+        margin-top: 6px;
+      }
+
+      .links-title {
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #64748b;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+      }
+
+      .links-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .link-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        padding: 7px 4px;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 500;
+        text-align: center;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .link-btn:hover {
+        background: rgba(168, 85, 247, 0.15);
+        border-color: rgba(168, 85, 247, 0.4);
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+
+        <div class="brand-info">
+          <h1 id="popup-title">Short-IA Web Bridge</h1>
+          <p id="popup-subtitle">Web AI Tools Bridge</p>
+        </div>
+      </div>
+
+      <span class="version-badge">v0.1.8</span>
+    </div>
+
+    <!-- Switch principal de escucha -->
+    <div id="control-card" class="control-card active">
+      <div class="toggle-row">
+        <span class="toggle-title" id="toggle-title">
+          <span id="toggle-title-text">Escucha de tareas</span>
+          <span id="status-pill" class="status-pill active">ACTIVA</span>
+        </span>
+
+        <label class="switch">
+          <input type="checkbox" id="listening-checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <p class="toggle-desc" id="toggle-desc">
+        Recibe y procesa tareas de video y guiones desde la app Short-IA.
+      </p>
+    </div>
+
+    <!-- Estado del Servidor -->
+    <div class="server-card">
+      <span class="server-label" id="server-label">Servidor Short-IA</span>
+
+      <div class="server-status">
+        <span id="server-dot" class="status-dot"></span>
+        <span id="server-text">Comprobando...</span>
+      </div>
+    </div>
+
+    <!-- Enlaces Rápidos a Plataformas -->
+    <div class="links-section">
+      <div class="links-title" id="links-title">Plataformas Web</div>
+
+      <div class="links-grid">
+        <button class="link-btn" id="btn-flow" type="button">
+          <span>🎬</span>
+          <span id="label-flow">Google Flow</span>
+        </button>
+
+        <button class="link-btn" id="btn-gemini" type="button">
+          <span>✨</span>
+          <span id="label-gemini">Gemini</span>
+        </button>
+
+        <button class="link-btn" id="btn-chatgpt" type="button">
+          <span>💬</span>
+          <span id="label-chatgpt">ChatGPT</span>
+        </button>
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

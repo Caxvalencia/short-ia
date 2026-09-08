@@ -8,7 +8,7 @@ import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
 import { sleep } from '../dom/dom-utils';
-import { createBridgeOverlay, updateBridgeOverlay } from '../dom/overlay';
+import { createBridgeOverlay, isListeningActive, updateBridgeOverlay } from '../dom/overlay';
 import { findSlateEditor, writeToSlateEditor } from '../dom/slate-helper';
 import { BaseBridge } from './base.bridge';
 
@@ -42,7 +42,7 @@ export class FlowBridge extends BaseBridge {
   }
 
   private async pollForTasks(): Promise<void> {
-    if (this.isProcessing) return;
+    if (this.isProcessing || !isListeningActive()) return;
 
     try {
       const port = await PortDiscovery.discoverActivePort();

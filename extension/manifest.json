@@ -20,6 +20,14 @@
     "https://chatgpt.com/*",
     "https://chat.openai.com/*"
   ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icon48.png",
+      "128": "icon128.png"
+    },
+    "default_title": "Short-IA Web Bridge"
+  },
   "background": {
     "service_worker": "background.js"
   },

@@ -9,7 +9,7 @@ import { logger } from '../../shared/logger';
 import { PortDiscovery } from '../../shared/port-discovery';
 import { BridgePlatform, BridgeTask } from '../../types/bridge.types';
 import { sleep } from '../dom/dom-utils';
-import { createBridgeOverlay, updateBridgeOverlay } from '../dom/overlay';
+import { createBridgeOverlay, isListeningActive, updateBridgeOverlay } from '../dom/overlay';
 import { BaseBridge } from './base.bridge';
 
 const MAX_GENERATION_WAIT_MS = 180_000; // 3 minutos max
@@ -36,7 +36,7 @@ export class ChatGPTBridge extends BaseBridge {
   }
 
   private async pollForTasks(): Promise<void> {
-    if (this.isProcessing) return;
+    if (this.isProcessing || !isListeningActive()) return;
 
     try {
       const port = await PortDiscovery.discoverActivePort();

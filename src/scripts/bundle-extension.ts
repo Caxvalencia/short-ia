@@ -33,6 +33,7 @@ async function main() {
       background: path.join(extensionDir, 'src', 'background', 'index.ts'),
       isolated: path.join(extensionDir, 'src', 'isolated', 'index.ts'),
       content: path.join(extensionDir, 'src', 'content', 'index.ts'),
+      popup: path.join(extensionDir, 'src', 'popup', 'popup.ts'),
     },
     outdir: distExtDir,
     bundle: true,
@@ -42,14 +43,22 @@ async function main() {
     minify: false,
   });
 
-  // 2. Copy manifest.json and icons to dist/extension/
+  // 2. Copy manifest.json, popup.html and icons to dist/extension/
   fs.copyFileSync(path.join(extensionDir, 'manifest.json'), path.join(distExtDir, 'manifest.json'));
+  if (fs.existsSync(path.join(extensionDir, 'src', 'popup', 'popup.html'))) {
+    fs.copyFileSync(
+      path.join(extensionDir, 'src', 'popup', 'popup.html'),
+      path.join(distExtDir, 'popup.html'),
+    );
+  }
+
   if (fs.existsSync(path.join(extensionDir, 'assets', 'icon48.png'))) {
     fs.copyFileSync(
       path.join(extensionDir, 'assets', 'icon48.png'),
       path.join(distExtDir, 'icon48.png'),
     );
   }
+
   if (fs.existsSync(path.join(extensionDir, 'assets', 'icon128.png'))) {
     fs.copyFileSync(
       path.join(extensionDir, 'assets', 'icon128.png'),

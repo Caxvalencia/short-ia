@@ -66,5 +66,42 @@ window.addEventListener('message', async (event) => {
         '*',
       );
     }
+  } else if (event.data.type === 'SHORTIA_TAB_LISTENING_CHANGED') {
+    isTabListening = Boolean(event.data.active);
+  }
+});
+
+let isTabListening = true;
+
+// Escuchar mensajes directos desde el popup o background dirigidos a esta pestaña
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (!message) {
+    return;
+  }
+
+  if (message.type === 'SHORTIA_GET_TAB_STATUS') {
+    sendResponse({
+      success: true,
+      isListening: isTabListening,
+      isBridgeTab: true,
+    });
+
+    return true;
+  }
+
+  if (message.type === 'SHORTIA_SET_TAB_LISTENING') {
+    isTabListening = Boolean(message.active);
+
+    window.postMessage(
+      {
+        type: 'SHORTIA_SET_TAB_LISTENING',
+        active: isTabListening,
+      },
+      '*',
+    );
+
+    sendResponse({ success: true, active: isTabListening });
+
+    return true;
   }
 });

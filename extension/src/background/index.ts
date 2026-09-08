@@ -13,8 +13,42 @@ import { BridgePendingResponse, BridgePlatform } from '../types/bridge.types';
 const POLL_INTERVAL_MS = 3000;
 const TAB_OPEN_COOLDOWN_MS = 15000;
 let lastTabOpeningTime = 0;
+let isListeningActive = true;
+
+function updateActionBadge(active: boolean): void {
+  try {
+    if (chrome.action) {
+      if (active) {
+        chrome.action.setBadgeText({ text: '' });
+      } else {
+        chrome.action.setBadgeText({ text: 'OFF' });
+        chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
+      }
+    }
+  } catch {}
+}
+
+// Cargar estado inicial de escucha
+chrome.storage.local.get(['shortia_listening_active'], (res) => {
+  if (typeof res.shortia_listening_active === 'boolean') {
+    isListeningActive = res.shortia_listening_active;
+  }
+  updateActionBadge(isListeningActive);
+});
+
+// Reaccionar a cambios en storage
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.shortia_listening_active) {
+    isListeningActive = Boolean(changes.shortia_listening_active.newValue);
+    updateActionBadge(isListeningActive);
+  }
+});
 
 async function checkPendingTasks(): Promise<void> {
+  if (!isListeningActive) {
+    return; // Escucha apagada por el usuario
+  }
+
   try {
     const port = await PortDiscovery.discoverActivePort();
     const resp = await fetch(`http://localhost:${port}/api/flow-bridge/pending?peek=true`);
@@ -137,7 +171,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({
           success: true,
           base64,
-          mimeType: blob.type || (url.includes('/video') || url.includes('.mp4') ? 'video/mp4' : 'image/png'),
+          mimeType:
+            blob.type ||
+            (url.includes('/video') || url.includes('.mp4') ? 'video/mp4' : 'image/png'),
         });
       })
       .catch((err) => {
@@ -148,6 +184,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       });
 
     return true; // Retener canal para respuesta asíncrona
+  }
+
+  if (message && message.type === 'SHORTIA_UPDATE_LISTENING') {
+    isListeningActive = Boolean(message.active);
+    chrome.storage.local.set({ shortia_listening_active: isListeningActive });
+    updateActionBadge(isListeningActive);
+    sendResponse({ success: true, active: isListeningActive });
+
+    return true;
+  }
+
+  if (message && message.type === 'SHORTIA_GET_LISTENING_STATUS') {
+    sendResponse({ active: isListeningActive, port: PortDiscovery.currentPort });
+
+    return true;
   }
 
   return false;
