@@ -11,7 +11,8 @@ export class FlowBridgeController {
     const { configService } = require('../../services/config.service');
 
     const isPeek = req.query['peek'] === 'true' || req.query['peek'] === '1';
-    const task = flowBridgeService.getNextTask(isPeek);
+    const platform = typeof req.query['platform'] === 'string' ? req.query['platform'] : undefined;
+    const task = flowBridgeService.getNextTask(isPeek, platform);
     const language = configService.getConfig().APP_LANGUAGE || 'en';
 
     res.json({ task, language });

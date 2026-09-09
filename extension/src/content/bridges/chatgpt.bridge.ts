@@ -40,7 +40,9 @@ export class ChatGPTBridge extends BaseBridge {
 
     try {
       const port = await PortDiscovery.discoverActivePort();
-      const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
+      const resp = await bridgeFetch(
+        `http://localhost:${port}/api/flow-bridge/pending?platform=chatgpt`,
+      );
 
       if (!resp.ok) {
         updateBridgeOverlay(tExt('overlay.reconnecting', { port }), '#f59e0b');

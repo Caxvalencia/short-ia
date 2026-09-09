@@ -70,8 +70,8 @@ class FlowBridgeService {
   /** Timestamp del último poll de la extensión */
   private lastExtensionPing: number = 0;
 
-  /** Timeout de confirmación de recepción por la extensión (8 segundos por intento) */
-  private readonly ACK_TIMEOUT_MS = 8000;
+  /** Timeout de confirmación de recepción por la extensión (25 segundos por intento) */
+  private readonly ACK_TIMEOUT_MS = 25000;
 
   /** Máximo número de intentos si no hay confirmación de recepción */
   private readonly MAX_ACK_ATTEMPTS = 3;
@@ -107,7 +107,7 @@ class FlowBridgeService {
 
   /**
    * Encola una nueva tarea de generación con sistema de envío-confirmación (handshake).
-   * Si la extensión no confirma recepción tras 3 intentos (con 8s de timeout c/u),
+   * Si la extensión no confirma recepción tras 3 intentos (con 25s de timeout c/u),
    * la promesa se rechaza para permitir que el cliente use un proveedor de respaldo (fallback).
    */
   async enqueue(taskData: Omit<FlowTask, 'id' | 'createdAt'>): Promise<FlowTaskResult> {
@@ -117,6 +117,8 @@ class FlowBridgeService {
       const taskId = `${baseId}_att${attempt}`;
       const task: FlowTask = {
         ...taskData,
+        platform: taskData.platform || Provider.GOOGLE_FLOW,
+        type: taskData.type || 'image',
         id: taskId,
         createdAt: Date.now(),
         acknowledged: false,
@@ -124,7 +126,7 @@ class FlowBridgeService {
       };
 
       logger.info(
-        `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}: Encolando tarea ${taskId} (Tipo: ${taskData.type || 'media'}, Plataforma: ${taskData.platform || 'flow'})...`,
+        `[FlowBridge] Intento ${attempt}/${this.MAX_ACK_ATTEMPTS}: Encolando tarea ${taskId} (Tipo: ${task.type}, Plataforma: ${task.platform})...`,
       );
 
       try {
@@ -161,7 +163,7 @@ class FlowBridgeService {
       // Poner en cola para que la extensión la recoja vía GET /api/flow-bridge/pending
       this.queue.push(task);
 
-      // 1. Timeout de ACK (recepción): si en 8s la extensión no responde a POST /api/flow-bridge/ack
+      // 1. Timeout de ACK (recepción): si en 25s la extensión no responde a POST /api/flow-bridge/ack
       const ackTimeoutId = setTimeout(() => {
         const entry = this.pending.get(task.id);
 
@@ -236,30 +238,71 @@ class FlowBridgeService {
   /**
    * Retorna la siguiente tarea pendiente de la cola (FIFO).
    * Si peek === true, solo la consulta sin removerla de la cola.
+   * Si platform está definido, solo retorna tareas destinadas a esa plataforma.
    * Si la cola está vacía pero hay una tarea en proceso (acknowledged), la re-entrega para recuperación tras F5.
    */
-  getNextTask(peek: boolean = false): FlowTask | null {
+  getNextTask(peek: boolean = false, platform?: string): FlowTask | null {
     this.lastExtensionPing = Date.now();
+
+    const isMatch = (task: FlowTask) => {
+      if (!platform) {
+        return true;
+      }
+
+      const normPlatform = (platform || '').toLowerCase().replace(/[-_]/g, '');
+      const taskPlatform = String(task.platform || Provider.GOOGLE_FLOW)
+        .toLowerCase()
+        .replace(/[-_]/g, '');
+
+      if (normPlatform.includes('flow')) {
+        return taskPlatform.includes('flow') || task.type === 'image' || task.type === 'video';
+      }
+
+      if (normPlatform.includes('gemini')) {
+        return (
+          taskPlatform.includes('gemini') ||
+          (task.type === 'text' && !taskPlatform.includes('chatgpt'))
+        );
+      }
+
+      if (normPlatform.includes('chatgpt')) {
+        return taskPlatform.includes('chatgpt');
+      }
+
+      return taskPlatform === normPlatform;
+    };
 
     if (peek) {
       if (this.queue.length > 0) {
-        return this.queue[0] ?? null;
+        const candidate = this.queue.find(isMatch);
+
+        if (candidate) {
+          return candidate;
+        }
       }
 
       for (const entry of this.pending.values()) {
-        if (entry.task) return entry.task;
+        if (entry.task && isMatch(entry.task)) {
+          return entry.task;
+        }
       }
 
       return null;
     }
 
     if (this.queue.length > 0) {
-      return this.queue.shift() ?? null;
+      const index = this.queue.findIndex(isMatch);
+
+      if (index !== -1) {
+        const [task] = this.queue.splice(index, 1);
+
+        return task ?? null;
+      }
     }
 
     // Recuperación tras F5 / refresco: si no hay tareas nuevas en cola, pero hay una tarea activa pendiente de resultado
     for (const entry of this.pending.values()) {
-      if (entry.acknowledged && entry.task) {
+      if (entry.acknowledged && entry.task && isMatch(entry.task)) {
         logger.info(
           `[FlowBridge] Re-entregando tarea activa tras refresco/reconexión de la extensión: ${entry.task.id}`,
         );

@@ -1,3 +1,4 @@
+import { Provider } from '@short-ia/shared';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
@@ -44,6 +45,8 @@ export class FlowImageService implements IImageService {
         aspectRatio,
         jobId,
         sceneId,
+        platform: Provider.GOOGLE_FLOW,
+        type: 'image',
       });
 
       if (!result.success || !result.imageBase64) {

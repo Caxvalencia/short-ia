@@ -23,6 +23,7 @@ interface MediaResult {
 export class FlowBridge extends BaseBridge {
   name = 'Google Flow Bridge';
   private isProcessing = false;
+  private isPolling = false;
 
   matches(url: string): boolean {
     return url.includes('flow.google.com') || url.includes('labs.google/fx');
@@ -33,7 +34,7 @@ export class FlowBridge extends BaseBridge {
     createBridgeOverlay('Short-IA Flow Bridge');
     await PortDiscovery.discoverActivePort();
 
-    setInterval(() => this.pollForTasks(), 3000);
+    setInterval(() => this.pollForTasks(), 2000);
     setTimeout(() => this.pollForTasks(), 1500);
 
     logger.log(
@@ -42,13 +43,20 @@ export class FlowBridge extends BaseBridge {
   }
 
   private async pollForTasks(): Promise<void> {
-    if (this.isProcessing || !isListeningActive()) return;
+    if (this.isProcessing || this.isPolling || !isListeningActive()) {
+      return;
+    }
+
+    this.isPolling = true;
 
     try {
       const port = await PortDiscovery.discoverActivePort();
-      const resp = await bridgeFetch(`http://localhost:${port}/api/flow-bridge/pending`);
+      const resp = await bridgeFetch(
+        `http://localhost:${port}/api/flow-bridge/pending?platform=flow`,
+      );
 
       if (!resp.ok) {
+        PortDiscovery.invalidate();
         updateBridgeOverlay(tExt('overlay.reconnecting', { port }), '#f59e0b');
 
         return;
@@ -79,10 +87,13 @@ export class FlowBridge extends BaseBridge {
         updateBridgeOverlay(tExt('overlay.connectedWaiting'), '#22c55e');
       }
     } catch {
+      PortDiscovery.invalidate();
       updateBridgeOverlay(
         tExt('overlay.searchingServer', { port: PortDiscovery.currentPort }),
         '#ef4444',
       );
+    } finally {
+      this.isPolling = false;
     }
   }
 

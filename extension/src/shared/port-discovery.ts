@@ -6,6 +6,8 @@ export class PortDiscovery {
     3030, 3031, 3032, 3033, 3034, 3035, 3036, 3037, 3038, 3039, 3040,
   ];
 
+  private static lastDiscoveredTime = 0;
+
   public static get currentPort(): number {
     return this.activePort;
   }
@@ -14,7 +16,17 @@ export class PortDiscovery {
     return `http://localhost:${this.activePort}`;
   }
 
-  public static async discoverActivePort(): Promise<number> {
+  public static invalidate(): void {
+    this.lastDiscoveredTime = 0;
+  }
+
+  public static async discoverActivePort(force = false): Promise<number> {
+    const now = Date.now();
+
+    if (!force && now - this.lastDiscoveredTime < 10000) {
+      return this.activePort;
+    }
+
     // Primero probar el puerto activo actual para respuesta instantánea
     try {
       const currentResp = await bridgeFetch(
@@ -27,6 +39,8 @@ export class PortDiscovery {
         const data = await currentResp.json();
 
         if (data && data.status === 'ok') {
+          this.lastDiscoveredTime = Date.now();
+
           return this.activePort;
         }
       }
@@ -45,6 +59,7 @@ export class PortDiscovery {
 
           if (data && data.status === 'ok') {
             this.activePort = port;
+            this.lastDiscoveredTime = Date.now();
 
             return port;
           }
