@@ -108,7 +108,17 @@ export class FlowBridge extends BaseBridge {
     logger.log('Iniciando tarea:', task.id, '— Escena:', task.sceneId);
 
     try {
-      // 0. Asegurarse de estar en modo Image con el aspect ratio correcto
+      // 0. Si por alguna razón la vista de detalle estaba abierta previamente, cerrarla para volver al grid
+      if (this.isDetailViewOpen()) {
+        logger.log(
+          '[FlowBridge] Vista de detalle detectada abierta previamente. Cerrándola para volver al grid...',
+        );
+        this.closeDetailView();
+
+        await sleep(800);
+      }
+
+      // Asegurarse de estar en modo Image con el aspect ratio correcto
       updateBridgeOverlay(tExt('flow.generating'), '#3b82f6');
 
       await this.ensureImageMode((task.options?.aspectRatio as string) || '9:16');
@@ -128,6 +138,11 @@ export class FlowBridge extends BaseBridge {
           'flow-grid-tile-container, flow-tile-container, [data-tile-id]',
         ),
       );
+      const initialTilesSet = new Set<HTMLElement>(initialTiles);
+      const initialTileIds = new Set<string>(
+        initialTiles.map((t) => t.getAttribute('data-tile-id') || t.id || '').filter(Boolean),
+      );
+
       const firstTileBefore = initialTiles[0] || null;
       const firstTileSrcBefore = firstTileBefore
         ? this.extractMediaSrc(firstTileBefore.querySelector('video, img') || firstTileBefore)
@@ -186,6 +201,8 @@ export class FlowBridge extends BaseBridge {
         urlsBefore,
         firstTileSrcBefore,
         firstTileLabelBefore,
+        initialTilesSet,
+        initialTileIds,
       );
       await sleep(1500);
 
@@ -200,6 +217,13 @@ export class FlowBridge extends BaseBridge {
       // 7. Enviar al backend
       updateBridgeOverlay(tExt('flow.downloading'), '#3b82f6');
       await this.sendResult(task.id, base64, mimeType, mediaType, true);
+
+      // Si la UI quedó en vista de detalle, volver al grid principal
+      if (this.isDetailViewOpen()) {
+        this.closeDetailView();
+
+        await sleep(500);
+      }
 
       updateBridgeOverlay(tExt('flow.completed'), '#22c55e');
       logger.log('Tarea completada con éxito:', task.id);
@@ -349,6 +373,47 @@ export class FlowBridge extends BaseBridge {
     return '';
   }
 
+  private findDetailDoneButton(): HTMLElement | null {
+    const buttons = document.querySelectorAll('button');
+
+    for (const btn of buttons) {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+
+      if (txt === 'hecho' || txt === 'done') {
+        return btn;
+      }
+    }
+
+    return null;
+  }
+
+  private isDetailViewOpen(): boolean {
+    const doneBtn = this.findDetailDoneButton();
+    const hasTimeline = Boolean(
+      document.querySelector('[class*="timeline"], [class*="track"], flow-timeline'),
+    );
+
+    return Boolean(doneBtn || hasTimeline);
+  }
+
+  private closeDetailView(): void {
+    const doneBtn = this.findDetailDoneButton();
+    if (doneBtn && doneBtn.offsetParent !== null) {
+      logger.log('[FlowBridge] Cerrando vista de detalle haciendo clic en Hecho/Done');
+      doneBtn.click();
+
+      return;
+    }
+
+    const backBtn = document.querySelector<HTMLElement>(
+      'button[aria-label="Back"], button[aria-label="Volver"], button[aria-label="Atrás"], button mat-icon[data-mat-icon-name="arrow_back"]',
+    );
+    if (backBtn && backBtn.offsetParent !== null) {
+      logger.log('[FlowBridge] Cerrando vista de detalle haciendo clic en botón de retroceso');
+      backBtn.click();
+    }
+  }
+
   private isAnyTileGenerating(): { isGenerating: boolean; percent?: string } {
     // 1. Revisar los primeros tiles del grid de Flow
     const gridTiles = Array.from(
@@ -404,6 +469,20 @@ export class FlowBridge extends BaseBridge {
       }
     }
 
+    // 3. Comprobar si estamos en la vista de detalle / editor de video y hay porcentaje visible
+    const detailPlayerOrOverlays = document.querySelectorAll(
+      'flow-video-player, flow-media-player, [class*="player"], [class*="timeline"], [class*="overlay"], [class*="modal"]',
+    );
+
+    for (const el of Array.from(detailPlayerOrOverlays)) {
+      const text = el.textContent || '';
+      const match = text.match(/(\d{1,2}|100)\s*%/);
+
+      if (match) {
+        return { isGenerating: true, percent: `${match[1]}%` };
+      }
+    }
+
     return { isGenerating: false };
   }
 
@@ -437,18 +516,8 @@ export class FlowBridge extends BaseBridge {
   }
 
   private triggerTileActivation(tile: HTMLElement): void {
-    const targets = [
-      tile,
-      tile.querySelector('flow-video-tile'),
-      tile.querySelector('.container'),
-      tile.querySelector('video'),
-      tile.querySelector('.pre-hover-overlay'),
-      tile.querySelector('.footer-left'),
-      tile.querySelector('.type-icon-container'),
-    ].filter(Boolean) as HTMLElement[];
-
-    const v = tile.querySelector<HTMLVideoElement>('video');
-    const rect = (v || tile).getBoundingClientRect();
+    const target = (tile.querySelector('flow-video-tile') || tile) as HTMLElement;
+    const rect = target.getBoundingClientRect();
     const eventInit: MouseEventInit = {
       bubbles: true,
       cancelable: true,
@@ -457,20 +526,10 @@ export class FlowBridge extends BaseBridge {
       clientY: rect.top + rect.height / 2,
     };
 
-    for (const target of targets) {
-      target.dispatchEvent(new PointerEvent('pointerover', eventInit));
-      target.dispatchEvent(new PointerEvent('pointerenter', eventInit));
-      target.dispatchEvent(new MouseEvent('mouseover', eventInit));
-      target.dispatchEvent(new MouseEvent('mouseenter', eventInit));
-      target.dispatchEvent(new MouseEvent('mousemove', eventInit));
-    }
-
-    if (v) {
-      try {
-        v.focus();
-        v.play().catch(() => {});
-      } catch {}
-    }
+    target.dispatchEvent(new PointerEvent('pointerover', eventInit));
+    target.dispatchEvent(new PointerEvent('pointerenter', eventInit));
+    target.dispatchEvent(new MouseEvent('mouseover', eventInit));
+    target.dispatchEvent(new MouseEvent('mouseenter', eventInit));
   }
 
   private async resolveRealVideoUrl(
@@ -488,7 +547,8 @@ export class FlowBridge extends BaseBridge {
     }
 
     // 2. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
-    for (let attempt = 1; attempt <= 10; attempt++) {
+    // NUNCA hacer click aquí; el click abre la vista de detalle/editor en Google Flow
+    for (let attempt = 1; attempt <= 12; attempt++) {
       this.triggerTileActivation(tile);
 
       await sleep(350);
@@ -509,7 +569,7 @@ export class FlowBridge extends BaseBridge {
       // B. Verificar en Performance Timing (recursos cargados por la pestaña recientemente)
       if (typeof window !== 'undefined' && window.performance) {
         const entries = window.performance.getEntriesByType('resource');
-        for (let i = entries.length - 1; i >= 0 && i >= entries.length - 35; i--) {
+        for (let i = entries.length - 1; i >= 0 && i >= entries.length - 40; i--) {
           const resName = entries[i].name;
           if (this.isRealVideoUrl(resName) && !urlsBefore.has(resName)) {
             logger.log(
@@ -521,16 +581,6 @@ export class FlowBridge extends BaseBridge {
           }
         }
       }
-
-      // C. Si en el intento 3 aún no cambia, intentar click suave en el área interactiva
-      if (attempt === 3) {
-        const interactiveEl = tile.querySelector<HTMLElement>(
-          '.footer-left, .type-icon-container, flow-video-tile .container',
-        );
-        if (interactiveEl) {
-          interactiveEl.click();
-        }
-      }
     }
 
     return null;
@@ -540,6 +590,8 @@ export class FlowBridge extends BaseBridge {
     urlsBefore: Set<string>,
     firstTileSrcBefore: string,
     firstTileLabelBefore: string,
+    initialTilesSet: Set<HTMLElement>,
+    initialTileIds: Set<string>,
   ): Promise<MediaResult> {
     const startTime = Date.now();
     let lastReportedStatus = '';
@@ -555,7 +607,12 @@ export class FlowBridge extends BaseBridge {
       const timeoutId = setTimeout(async () => {
         clearInterval(interval);
 
-        const candidate = await this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
+        const candidate = await this.findNewGeneratedMedia(
+          urlsBefore,
+          firstTileSrcBefore,
+          initialTilesSet,
+          initialTileIds,
+        );
 
         if (candidate) {
           resolve(candidate);
@@ -590,7 +647,12 @@ export class FlowBridge extends BaseBridge {
           }
 
           // 2. Buscar el medio nuevo completado
-          const candidate = await this.findNewGeneratedMedia(urlsBefore, firstTileSrcBefore);
+          const candidate = await this.findNewGeneratedMedia(
+            urlsBefore,
+            firstTileSrcBefore,
+            initialTilesSet,
+            initialTileIds,
+          );
 
           if (candidate) {
             const elapsed = Date.now() - startTime;
@@ -620,14 +682,49 @@ export class FlowBridge extends BaseBridge {
   private async findNewGeneratedMedia(
     urlsBefore: Set<string>,
     firstTileSrcBefore: string,
+    initialTilesSet: Set<HTMLElement>,
+    initialTileIds: Set<string>,
   ): Promise<MediaResult | null> {
-    // 1. Examinar los primeros flow-grid-tile-container del grid
+    // 1. Si por alguna razón la vista de detalle está activa y el video terminó de generar
+    if (this.isDetailViewOpen()) {
+      const detailVideo = document.querySelector<HTMLVideoElement>('video');
+
+      if (detailVideo) {
+        const src = this.extractMediaSrc(detailVideo);
+
+        if (this.isRealVideoUrl(src) && !urlsBefore.has(src)) {
+          logger.log(
+            '[FlowBridge] Video nuevo detectado en vista de detalle:',
+            src.substring(0, 80),
+          );
+
+          return {
+            el: detailVideo,
+            type: 'video',
+            src,
+          };
+        }
+      }
+    }
+
+    // 2. Examinar los primeros flow-grid-tile-container del grid
     const gridTiles = Array.from(
       document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
     );
 
-    for (let i = 0; i < Math.min(4, gridTiles.length); i++) {
+    for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
       const tile = gridTiles[i];
+
+      // OMITIR si este tile ya existía antes de enviar la generación
+      if (initialTilesSet.has(tile)) {
+        continue;
+      }
+
+      const tileId = tile.getAttribute('data-tile-id') || tile.id || '';
+      if (tileId && initialTileIds.has(tileId)) {
+        continue;
+      }
+
       const text = tile.textContent || '';
 
       // Ignorar tiles con estado de error "Failed"
