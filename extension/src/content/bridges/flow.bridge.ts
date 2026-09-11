@@ -134,12 +134,22 @@ export class FlowBridge extends BaseBridge {
 
       await this.ensureImageMode((task.options?.aspectRatio as string) || '9:16');
 
-      // 1. Encontrar el editor Slate.js
-      const editor = findSlateEditor();
+      // 1. Encontrar el editor Slate.js / ProseMirror (esperar hasta 6s si Flow aún está renderizando)
+      let editor = findSlateEditor();
+
+      if (!editor) {
+        for (let i = 0; i < 15; i++) {
+          await sleep(400);
+
+          editor = findSlateEditor();
+
+          if (editor) break;
+        }
+      }
 
       if (!editor) {
         throw new Error(
-          'No se encontró el editor de Google Flow. Asegúrate de estar en flow.google.com',
+          'No se encontró el editor de Google Flow. Asegúrate de estar en flow.google.com con un proyecto abierto',
         );
       }
 
@@ -187,10 +197,24 @@ export class FlowBridge extends BaseBridge {
       await writeToSlateEditor(editor, task.prompt);
       await sleep(400);
 
-      // 4. Buscar botón de envío y accionar
-      const submitBtn =
-        this.findSubmitButton() || document.querySelector<HTMLElement>('button.sc-26b30722-5');
+      // 4. Buscar botón de envío y accionar (esperar a que Angular valide y habilite el botón)
       updateBridgeOverlay(tExt('flow.generating'), '#f59e0b');
+      let submitBtn: HTMLElement | null = null;
+
+      for (let i = 0; i < 15; i++) {
+        submitBtn =
+          this.findSubmitButton() || document.querySelector<HTMLElement>('button.sc-26b30722-5');
+
+        if (
+          submitBtn &&
+          !(submitBtn as HTMLButtonElement).disabled &&
+          submitBtn.getAttribute('aria-disabled') !== 'true'
+        ) {
+          break;
+        }
+
+        await sleep(200);
+      }
 
       if (submitBtn) {
         submitBtn.focus();
@@ -200,7 +224,7 @@ export class FlowBridge extends BaseBridge {
         submitBtn.click();
         logger.log('✓ Botón de generación presionado.');
       } else {
-        logger.warn('No se localizó el botón de generación de Flow.');
+        logger.warn('No se localizó el botón de generación de Flow habilitado.');
       }
 
       // Esperar 2 segundos para permitir a Flow procesar el inicio del render
@@ -252,20 +276,34 @@ export class FlowBridge extends BaseBridge {
     }
   }
 
+  private isElementVisible(el: HTMLElement): boolean {
+    return !!(
+      el.offsetWidth ||
+      el.offsetHeight ||
+      (el.getClientRects && el.getClientRects().length > 0)
+    );
+  }
+
   private findSubmitButton(): HTMLElement | null {
-    // 1. Botón específico del nuevo Google Flow (Angular / Material)
-    const newFlowBtn = document.querySelector<HTMLElement>(
-      'flow-generate-icon-button button, button.generate-icon-button, button[aria-label="Start generation"]',
+    // 1. Botón específico del nuevo Google Flow (Angular / Material) - Soporte español e inglés
+    const candidates = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'flow-generate-icon-button button, button.generate-icon-button, button[aria-label*="generation" i], button[aria-label*="generaci" i], flow-prompt-box button[type="submit"]',
+      ),
     );
 
-    if (newFlowBtn && newFlowBtn.offsetParent !== null) {
-      return newFlowBtn;
+    for (const btn of candidates) {
+      if (this.isElementVisible(btn)) {
+        return btn;
+      }
     }
 
     // 2. Botón con mat-icon o i con texto 'arrow_forward'
     const allButtons = document.querySelectorAll('button');
 
     for (const btn of allButtons) {
+      if (!this.isElementVisible(btn)) continue;
+
       const icons = btn.querySelectorAll('i, mat-icon, [data-mat-icon-type]');
 
       for (const icon of icons) {
@@ -277,7 +315,7 @@ export class FlowBridge extends BaseBridge {
 
     // 3. Botón de versión clásica Labs
     const classicBtn = document.querySelector<HTMLElement>('button.sc-26b30722-5');
-    if (classicBtn) return classicBtn;
+    if (classicBtn && this.isElementVisible(classicBtn)) return classicBtn;
 
     return null;
   }
@@ -1038,6 +1076,16 @@ export class FlowBridge extends BaseBridge {
           };
         }
       } catch (bgErr: any) {
+        const isContextInvalidated = (bgErr?.message || '').includes(
+          'Extension context invalidated',
+        );
+
+        if (isContextInvalidated) {
+          updateBridgeOverlay('Extensión actualizada. Recarga la pestaña (F5)', '#ef4444');
+          throw new Error(
+            'La extensión de Chrome fue recargada o actualizada. Por favor, refresca esta pestaña de Google Flow (F5) para reactivar el puente.',
+          );
+        }
         logger.warn(
           '[FlowBridge] Descarga vía background falló, intentando fetch local:',
           bgErr.message,

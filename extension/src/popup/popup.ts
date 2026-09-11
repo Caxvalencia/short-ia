@@ -14,13 +14,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnGemini = document.getElementById('btn-gemini');
   const btnChatgpt = document.getElementById('btn-chatgpt');
 
-  // Aplicar textos traducidos
-  applyTranslations();
-
   // Variables de control de pestaña activa
   let activeTabId: number | null = null;
   let isBridgeTab = false;
   let isTabActive = true;
+
+  // Aplicar textos traducidos
+  applyTranslations();
 
   // 1. Cargar idioma desde storage
   chrome.storage.local.get(['shortia_ext_lang'], (res) => {

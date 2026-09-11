@@ -162,51 +162,94 @@ export class GeminiBridge extends BaseBridge {
     );
   }
 
-  private async writeToEditor(editor: HTMLElement, text: string): Promise<void> {
-    editor.focus();
-    await sleep(100);
-
-    // Limpiar contenido previo si existe (evitando innerHTML por Trusted Types)
-    if (editor.isContentEditable) {
-      editor.replaceChildren();
-      document.execCommand('selectAll', false, undefined);
-      document.execCommand('delete', false, undefined);
-
-      // Usar execCommand insertText para que los frameworks React/Angular/Wiz capturen el input
-      const success = document.execCommand('insertText', false, text);
-
-      if (!success) {
-        editor.innerText = text;
-      }
-
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      editor.dispatchEvent(new Event('change', { bubbles: true }));
-    } else if (editor instanceof HTMLTextAreaElement) {
-      editor.value = text;
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      editor.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  }
-
-  private async clickSendButton(editor: HTMLElement): Promise<boolean> {
-    // Intentar buscar el botón de envío
-    const sendButton =
+  private findSendButton(): HTMLElement | null {
+    return (
       document.querySelector<HTMLElement>('div[data-test-id="send-button-container"] button') ||
       document.querySelector<HTMLElement>('gem-icon-button.send-button button') ||
       document.querySelector<HTMLElement>('button.send-button') ||
       document.querySelector<HTMLElement>('button[aria-label*="Send message"]') ||
       document.querySelector<HTMLElement>('button[aria-label*="Enviar mensaje"]') ||
       document.querySelector<HTMLElement>('button[aria-label*="Send"]') ||
-      document.querySelector<HTMLElement>('button[aria-label*="Enviar"]');
+      document.querySelector<HTMLElement>('button[aria-label*="Enviar"]')
+    );
+  }
 
-    if (
-      sendButton &&
-      !sendButton.hasAttribute('disabled') &&
-      sendButton.getAttribute('aria-disabled') !== 'true'
-    ) {
-      sendButton.click();
+  private async writeToEditor(editor: HTMLElement, text: string): Promise<void> {
+    editor.focus();
+    await sleep(100);
 
-      return true;
+    // Limpiar contenido previo si existe e insertar texto respetando saltos de línea y Trusted Types
+    if (editor.isContentEditable) {
+      editor.replaceChildren();
+
+      // En Quill / Gemini, cada párrafo se representa con un elemento <p>.
+      // Usar createElement y textContent es 100% compatible con Trusted Types
+      // y evita que document.execCommand("insertText") trunque el texto en el primer salto de línea (\n).
+      const lines = text.split('\n');
+      for (const line of lines) {
+        const p = document.createElement('p');
+        if (line.length === 0) {
+          p.appendChild(document.createElement('br'));
+        } else {
+          p.textContent = line;
+        }
+        editor.appendChild(p);
+      }
+
+      // Posicionar el cursor al final
+      try {
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } catch {}
+
+      // Disparar eventos para que Angular/Wiz/Quill detecte el cambio de texto
+      editor.dispatchEvent(
+        new InputEvent('beforeinput', {
+          bubbles: true,
+          composed: true,
+          inputType: 'insertText',
+          data: text,
+        }),
+      );
+      editor.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          composed: true,
+          inputType: 'insertText',
+        }),
+      );
+      editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      editor.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    } else if (editor instanceof HTMLTextAreaElement) {
+      editor.value = text;
+      editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      editor.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    }
+  }
+
+  private async clickSendButton(editor: HTMLElement): Promise<boolean> {
+    // Esperar hasta 3s a que el botón de envío se active tras registrar el input
+    for (let i = 0; i < 20; i++) {
+      const sendButton = this.findSendButton();
+
+      if (
+        sendButton &&
+        !sendButton.hasAttribute('disabled') &&
+        sendButton.getAttribute('aria-disabled') !== 'true'
+      ) {
+        sendButton.focus();
+        await sleep(100);
+        sendButton.click();
+        logger.log('[GeminiBridge] ✓ Botón de envío clickeado.');
+
+        return true;
+      }
+
+      await sleep(150);
     }
 
     // Fallback: Disparar Enter en el editor

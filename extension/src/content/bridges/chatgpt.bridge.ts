@@ -166,36 +166,81 @@ export class ChatGPTBridge extends BaseBridge {
 
     if (editor.isContentEditable) {
       editor.replaceChildren();
-      document.execCommand('selectAll', false, undefined);
-      document.execCommand('delete', false, undefined);
 
-      const success = document.execCommand('insertText', false, text);
+      const lines = text.split('\n');
+      for (const line of lines) {
+        const p = document.createElement('p');
 
-      if (!success) {
-        editor.innerText = text;
+        if (line.length === 0) {
+          p.appendChild(document.createElement('br'));
+        } else {
+          p.textContent = line;
+        }
+
+        editor.appendChild(p);
       }
 
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      editor.dispatchEvent(new Event('change', { bubbles: true }));
+      try {
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } catch {}
+
+      editor.dispatchEvent(
+        new InputEvent('beforeinput', {
+          bubbles: true,
+          composed: true,
+          inputType: 'insertText',
+          data: text,
+        }),
+      );
+      editor.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          composed: true,
+          inputType: 'insertText',
+        }),
+      );
+      editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      editor.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     } else if (editor instanceof HTMLTextAreaElement) {
       editor.value = text;
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      editor.dispatchEvent(new Event('change', { bubbles: true }));
+      editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      editor.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     }
   }
 
-  private async clickSendButton(editor: HTMLElement): Promise<boolean> {
-    const sendButton =
+  private findSendButton(): HTMLElement | null {
+    return (
       document.querySelector<HTMLElement>('button[data-composer-submit]') ||
       document.querySelector<HTMLElement>('button.wm-composer-submitButton') ||
       document.querySelector<HTMLElement>('button[data-testid="send-button"]') ||
       document.querySelector<HTMLElement>('button[aria-label*="Enviar"]') ||
-      document.querySelector<HTMLElement>('button[aria-label*="Send"]');
+      document.querySelector<HTMLElement>('button[aria-label*="Send"]')
+    );
+  }
 
-    if (sendButton && !sendButton.hasAttribute('disabled')) {
-      sendButton.click();
+  private async clickSendButton(editor: HTMLElement): Promise<boolean> {
+    for (let i = 0; i < 20; i++) {
+      const sendButton = this.findSendButton();
 
-      return true;
+      if (
+        sendButton &&
+        !sendButton.hasAttribute('disabled') &&
+        sendButton.getAttribute('aria-disabled') !== 'true'
+      ) {
+        sendButton.focus();
+        await sleep(100);
+        sendButton.click();
+        logger.log('[ChatGPTBridge] ✓ Botón de envío presionado.');
+
+        return true;
+      }
+
+      await sleep(150);
     }
 
     // Fallback: Disparar Enter en el editor
