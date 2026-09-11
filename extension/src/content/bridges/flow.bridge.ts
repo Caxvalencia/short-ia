@@ -425,7 +425,10 @@ export class FlowBridge extends BaseBridge {
     }
   }
 
-  private isAnyTileGenerating(): { isGenerating: boolean; percent?: string } {
+  private isAnyTileGenerating(
+    initialTilesSet?: Set<HTMLElement>,
+    initialTileIds?: Set<string>,
+  ): { isGenerating: boolean; percent?: string } {
     // 1. Revisar los primeros tiles del grid de Flow
     const gridTiles = Array.from(
       document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
@@ -433,64 +436,100 @@ export class FlowBridge extends BaseBridge {
 
     for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
       const tile = gridTiles[i];
-      const text = tile.textContent || '';
 
-      // Si el tile reporta fallo, ignorar para este cálculo
-      if (text.includes('Failed') || text.includes('failed to generate')) {
+      // Si el tile ya existía previamente (y no es el primer tile), ignorar
+      const tileId = tile.getAttribute('data-tile-id') || tile.id || '';
+      if (
+        initialTilesSet &&
+        initialTilesSet.has(tile) &&
+        initialTileIds &&
+        tileId &&
+        initialTileIds.has(tileId) &&
+        i > 0
+      ) {
         continue;
       }
 
-      // Detectar porcentaje visible de generación (ej. "3%", "10%", "99%")
-      // Nota: NO usar \b porque si el icono es "play_circle10%", \b no hace match
-      const match = text.match(/(\d{1,2}|100)\s*%/);
+      // Usar innerText para leer SOLO texto visible en pantalla (evita leer etiquetas <style> CSS internas)
+      const visibleText = (tile.innerText || '').trim();
 
-      if (match) {
-        return { isGenerating: true, percent: `${match[1]}%` };
+      // Si el tile reporta fallo, ignorar para este cálculo
+      if (visibleText.includes('Failed') || visibleText.includes('failed to generate')) {
+        continue;
       }
 
-      // Detectar progress-bar activa con porcentaje en el estilo
-      const progressBar = tile.querySelector('.progress-bar');
+      // SI EL TILE YA ESTÁ COMPLETADO:
+      // Si tiene botones de interacción (favoritos, remix, 3 puntos, play), elemento <video>,
+      // mat-icon de estado o badge de resolución, ¡YA NO ESTÁ GENERANDO!
+      // Esto evita confundir el porcentaje de reproducción del video (84%, 37%) con generación.
+      const isCompleted = Boolean(
+        tile.querySelector('video') ||
+        tile.querySelectorAll('button, [role="button"]').length >= 1 ||
+        tile.querySelector('mat-icon') ||
+        visibleText.includes('360p') ||
+        visibleText.includes('720p') ||
+        visibleText.includes('1080p') ||
+        visibleText.includes('100%'),
+      );
+
+      if (isCompleted) {
+        continue;
+      }
+
+      // Detectar spinners de Material (indicador explícito de render en curso)
+      if (tile.querySelector('mat-progress-spinner, [role="progressbar"], .spinner, .loading')) {
+        return { isGenerating: true };
+      }
+
+      // Detectar progress-bar activa con porcentaje de renderizado (< 100%)
+      const progressBar = tile.querySelector('.progress-bar, flow-progress-bar');
 
       if (progressBar) {
         const style = progressBar.getAttribute('style') || '';
         const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
 
         if (styleMatch) {
-          return { isGenerating: true, percent: `${Math.round(parseFloat(styleMatch[1]))}%` };
+          const pct = Math.round(parseFloat(styleMatch[1]));
+
+          if (pct > 0 && pct < 100) {
+            return { isGenerating: true, percent: `${pct}%` };
+          }
         }
       }
 
-      // Detectar spinners de Material
-      if (tile.querySelector('mat-progress-spinner, [role="progressbar"], .spinner, .loading')) {
-        return { isGenerating: true };
-      }
-    }
-
-    // 2. Comprobar en el contenedor de virtual scroll si hay porcentaje activo
-    const viewport = document.querySelector(
-      'cdk-virtual-scroll-viewport, .virtual-scroll-container, .tiles-container',
-    );
-
-    if (viewport) {
-      const vText = viewport.textContent || '';
-      const vMatch = vText.match(/(\d{1,2}|100)\s*%/);
-
-      if (vMatch) {
-        return { isGenerating: true, percent: `${vMatch[1]}%` };
-      }
-    }
-
-    // 3. Comprobar si estamos en la vista de detalle / editor de video y hay porcentaje visible
-    const detailPlayerOrOverlays = document.querySelectorAll(
-      'flow-video-player, flow-media-player, [class*="player"], [class*="timeline"], [class*="overlay"], [class*="modal"]',
-    );
-
-    for (const el of Array.from(detailPlayerOrOverlays)) {
-      const text = el.textContent || '';
-      const match = text.match(/(\d{1,2}|100)\s*%/);
+      // Detectar porcentaje visible de generación: SOLO valores de 1 a 99% (1 o 2 dígitos)
+      const statusEl = tile.querySelector(
+        'flow-grid-tile-status, .tile-status, .progress, .percent, [class*="status"], [class*="progress"]',
+      );
+      const searchTarget = statusEl ? statusEl.textContent || '' : visibleText;
+      const match = searchTarget.match(/\b([1-9]\d?)\s*%/);
 
       if (match) {
-        return { isGenerating: true, percent: `${match[1]}%` };
+        const pct = parseInt(match[1], 10);
+
+        if (pct > 0 && pct < 100) {
+          return { isGenerating: true, percent: `${pct}%` };
+        }
+      }
+    }
+
+    // 2. Solo si estamos explícitamente en la vista de detalle
+    if (this.isDetailViewOpen()) {
+      const detailOverlays = document.querySelectorAll(
+        'flow-generation-progress, .generation-status, .generating-overlay',
+      );
+
+      for (const el of Array.from(detailOverlays)) {
+        const text = (el.textContent || '').trim();
+        const match = text.match(/\b([1-9]\d?)\s*%/);
+
+        if (match) {
+          const pct = parseInt(match[1], 10);
+
+          if (pct > 0 && pct < 100) {
+            return { isGenerating: true, percent: `${pct}%` };
+          }
+        }
       }
     }
 
@@ -503,7 +542,6 @@ export class FlowBridge extends BaseBridge {
     return (
       url.includes('/asb/') ||
       url.includes('=mm,') ||
-      url.includes('googleusercontent.com') ||
       url.startsWith('data:image/') ||
       url.endsWith('.jpg') ||
       url.endsWith('.jpeg') ||
@@ -522,51 +560,195 @@ export class FlowBridge extends BaseBridge {
       url.includes('.mp4') ||
       url.includes('.webm') ||
       url.includes('googlevideo.com') ||
-      url.includes('media.getMediaUrlRedirect')
+      url.includes('googleusercontent.com') ||
+      url.includes('media.getMediaUrlRedirect') ||
+      url.startsWith('blob:')
     );
   }
 
   private triggerTileActivation(tile: HTMLElement): void {
-    const target = (tile.querySelector('flow-video-tile') || tile) as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    const eventInit: MouseEventInit = {
-      bubbles: true,
-      cancelable: true,
-      view: window,
-      clientX: rect.left + rect.width / 2,
-      clientY: rect.top + rect.height / 2,
+    const rect = tile.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+
+    const targets = [
+      tile,
+      tile.querySelector('flow-video-tile'),
+      tile.querySelector('flow-grid-tile'),
+      tile.querySelector('.tile-container'),
+      tile.querySelector('video'),
+      tile.querySelector('img'),
+      tile.firstElementChild,
+      document.elementFromPoint(x, y),
+    ].filter((el): el is HTMLElement => Boolean(el && el instanceof HTMLElement));
+
+    for (const target of targets) {
+      const eventInit: PointerEventInit = {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        view: window,
+        clientX: x,
+        clientY: y,
+        screenX: x,
+        screenY: y,
+      };
+
+      try {
+        target.dispatchEvent(new PointerEvent('pointerover', eventInit));
+        target.dispatchEvent(new PointerEvent('pointerenter', eventInit));
+        target.dispatchEvent(new MouseEvent('mouseover', eventInit));
+        target.dispatchEvent(new MouseEvent('mouseenter', eventInit));
+        target.dispatchEvent(new PointerEvent('pointermove', eventInit));
+        target.dispatchEvent(new MouseEvent('mousemove', eventInit));
+        target.focus?.();
+      } catch {}
+    }
+  }
+
+  private findVideoUrlInAngularContext(
+    element: HTMLElement,
+    urlsBefore: Set<string>,
+  ): string | null {
+    const visited = new Set<any>();
+
+    const search = (obj: any, depth: number): string | null => {
+      if (!obj || depth > 7 || visited.has(obj)) {
+        return null;
+      }
+      visited.add(obj);
+
+      if (typeof obj === 'string') {
+        if (
+          this.isRealVideoUrl(obj) &&
+          !urlsBefore.has(obj) &&
+          !obj.includes('.jpg') &&
+          !obj.includes('.png') &&
+          !obj.includes('.webp')
+        ) {
+          return obj;
+        }
+
+        return null;
+      }
+
+      if (typeof obj !== 'object' && typeof obj !== 'function') {
+        return null;
+      }
+
+      if (Array.isArray(obj)) {
+        for (const item of obj) {
+          const found = search(item, depth + 1);
+
+          if (found) {
+            return found;
+          }
+        }
+
+        return null;
+      }
+
+      try {
+        const keys = Object.keys(obj);
+
+        for (const key of keys) {
+          if (
+            key === 'window' ||
+            key === 'document' ||
+            key === 'parent' ||
+            key === 'ownerDocument' ||
+            key === '__ngContext__'
+          ) {
+            continue;
+          }
+
+          const found = search(obj[key], depth + 1);
+
+          if (found) {
+            return found;
+          }
+        }
+      } catch {}
+
+      return null;
     };
 
-    target.dispatchEvent(new PointerEvent('pointerover', eventInit));
-    target.dispatchEvent(new PointerEvent('pointerenter', eventInit));
-    target.dispatchEvent(new MouseEvent('mouseover', eventInit));
-    target.dispatchEvent(new MouseEvent('mouseenter', eventInit));
+    // Revisar el elemento, sus hijos y subelementos
+    const candidates = [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))];
+
+    for (const el of candidates.slice(0, 20)) {
+      const ctx = (el as any).__ngContext__;
+
+      if (ctx) {
+        const found = search(ctx, 0);
+
+        if (found) {
+          logger.log(
+            '[FlowBridge] URL real de video encontrada en Angular Context:',
+            found.substring(0, 80),
+          );
+
+          return found;
+        }
+      }
+    }
+
+    return null;
   }
 
   private async resolveRealVideoUrl(
     tile: HTMLElement,
     urlsBefore: Set<string>,
   ): Promise<string | null> {
-    const video = tile.querySelector<HTMLVideoElement>('video');
+    // 0. Intentar resolver de inmediato desde el contexto interno de Angular Ivy
+    const angularUrl = this.findVideoUrlInAngularContext(tile, urlsBefore);
+
+    if (angularUrl) {
+      return angularUrl;
+    }
+
+    let video = tile.querySelector<HTMLVideoElement>('video');
 
     // 1. Revisar si el elemento video ya tiene la URL real directamente
     if (video) {
       const currentSrc = this.extractMediaSrc(video);
+
       if (this.isRealVideoUrl(currentSrc) && !urlsBefore.has(currentSrc)) {
         return currentSrc;
       }
     }
 
-    // 2. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
-    // NUNCA hacer click aquí; el click abre la vista de detalle/editor en Google Flow
+    // 2. Intentar reproducir el video haciendo clic suave en el botón/icono de play
+    const playTarget = tile.querySelector<HTMLElement>(
+      'button [data-mat-icon-name*="play"], [data-mat-icon-name*="play"], button mat-icon, .play-button, button',
+    );
+
+    if (playTarget && (playTarget.textContent || '').includes('play')) {
+      try {
+        playTarget.click();
+      } catch {}
+    }
+
+    // 3. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
+    // NUNCA hacer click general aquí; solo activamos eventos de puntero
     for (let attempt = 1; attempt <= 12; attempt++) {
       this.triggerTileActivation(tile);
 
       await sleep(350);
 
-      // A. Verificar si video.src o currentSrc se actualizó con la URL real de video
+      // A. Verificar si el contexto de Angular se actualizó tras el hover
+      const ctxUrl = this.findVideoUrlInAngularContext(tile, urlsBefore);
+
+      if (ctxUrl) {
+        return ctxUrl;
+      }
+
+      // B. Verificar si video.src o currentSrc se actualizó con la URL real de video
+      video = tile.querySelector<HTMLVideoElement>('video') || video;
+
       if (video) {
         const candidateSrc = this.extractMediaSrc(video);
+
         if (this.isRealVideoUrl(candidateSrc) && !urlsBefore.has(candidateSrc)) {
           logger.log(
             '[FlowBridge] URL real de video obtenida tras activar tile:',
@@ -577,11 +759,13 @@ export class FlowBridge extends BaseBridge {
         }
       }
 
-      // B. Verificar en Performance Timing (recursos cargados por la pestaña recientemente)
+      // C. Verificar en Performance Timing (recursos cargados por la pestaña recientemente)
       if (typeof window !== 'undefined' && window.performance) {
         const entries = window.performance.getEntriesByType('resource');
+
         for (let i = entries.length - 1; i >= 0 && i >= entries.length - 40; i--) {
           const resName = entries[i].name;
+
           if (this.isRealVideoUrl(resName) && !urlsBefore.has(resName)) {
             logger.log(
               '[FlowBridge] URL real de video detectada en Resource Timing:',
@@ -637,12 +821,15 @@ export class FlowBridge extends BaseBridge {
       }, MAX_GENERATION_WAIT_MS);
 
       const checkCompletion = async () => {
-        if (isChecking) return;
+        if (isChecking) {
+          return;
+        }
+
         isChecking = true;
 
         try {
           // 1. Revisar si alguna tarjeta sigue en progreso
-          const activeStatus = this.isAnyTileGenerating();
+          const activeStatus = this.isAnyTileGenerating(initialTilesSet, initialTileIds);
 
           if (activeStatus.isGenerating) {
             const progressMsg = activeStatus.percent
@@ -725,15 +912,18 @@ export class FlowBridge extends BaseBridge {
 
     for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
       const tile = gridTiles[i];
-
-      // OMITIR si este tile ya existía antes de enviar la generación
-      if (initialTilesSet.has(tile)) {
-        continue;
-      }
-
       const tileId = tile.getAttribute('data-tile-id') || tile.id || '';
-      if (tileId && initialTileIds.has(tileId)) {
-        continue;
+
+      // Si el tile ya existía antes de enviar la generación, verificar si tiene contenido multimedia nuevo
+      if (initialTilesSet.has(tile) || (tileId && initialTileIds.has(tileId))) {
+        const mediaEl = tile.querySelector('video, img');
+        const mediaSrc = mediaEl ? this.extractMediaSrc(mediaEl) : '';
+        const isContentNew =
+          mediaSrc && !urlsBefore.has(mediaSrc) && mediaSrc !== firstTileSrcBefore;
+
+        if (!isContentNew) {
+          continue;
+        }
       }
 
       const text = tile.textContent || '';
@@ -743,28 +933,41 @@ export class FlowBridge extends BaseBridge {
         continue;
       }
 
-      // Ignorar tiles que todavía muestren porcentaje
-      if (text.match(/(\d{1,2}|100)\s*%/)) {
-        continue;
+      // Ignorar tiles que todavía muestren porcentaje menor al 100% (en progreso)
+      // Si está en 100%, ¡NO ignorar, ya está terminado!
+      const pctMatch = text.match(/(\d{1,3})\s*%/);
+
+      if (pctMatch) {
+        const pct = parseInt(pctMatch[1], 10);
+
+        if (pct > 0 && pct < 100) {
+          continue;
+        }
       }
 
-      // Ignorar tiles con barra de progreso activa
-      const progressBar = tile.querySelector('.progress-bar');
+      // Ignorar tiles con barra de progreso activa menor al 100%
+      const progressBar = tile.querySelector('.progress-bar, flow-progress-bar');
 
       if (progressBar) {
         const style = progressBar.getAttribute('style') || '';
+        const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
 
-        if (style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/)) {
-          continue;
+        if (styleMatch) {
+          const pct = Math.round(parseFloat(styleMatch[1]));
+
+          if (pct > 0 && pct < 100) {
+            continue;
+          }
         }
       }
 
       const videoEl = tile.querySelector<HTMLVideoElement>('video');
       const isVideoTile = Boolean(
         videoEl ||
-        tile.querySelector('flow-video-tile') ||
-        tile.querySelector('mat-icon.fill')?.textContent?.includes('play_circle') ||
-        tile.querySelector('[data-mat-icon-type]')?.textContent?.includes('play_circle') ||
+        tile.querySelector('flow-video-tile, video') ||
+        tile.querySelector('mat-icon')?.textContent?.includes('play') ||
+        tile.textContent?.includes('play_circle') ||
+        tile.querySelector('[data-mat-icon-name*="play"]') ||
         tile.getAttribute('aria-label')?.toLowerCase().includes('video'),
       );
 
