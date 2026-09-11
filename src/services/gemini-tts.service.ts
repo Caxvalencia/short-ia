@@ -260,7 +260,7 @@ export class GeminiTTSService implements ITTSService {
       const buffer = Buffer.from(base64Data, 'base64');
       await fs.promises.writeFile(tempPcmPath, buffer);
 
-      // Convertir PCM a MP3 con FFmpeg
+      // Convertir PCM a MP3 con FFmpeg (eliminando silencios finales anómalos o alucinados)
       logger.debug(
         `[GeminiTTS] [Job:${jobId.substring(0, 8)}] Iniciando conversión a MP3 para escena ${sceneId}`,
       );
@@ -268,6 +268,7 @@ export class GeminiTTSService implements ITTSService {
         ffmpeg(tempPcmPath)
           .inputFormat('s16le')
           .inputOptions(['-ar 24000', '-ac 1'])
+          .audioFilters('silenceremove=stop_periods=-1:stop_duration=1:stop_threshold=-40dB')
           .outputFormat('mp3')
           .audioCodec('libmp3lame')
           .audioBitrate('192k')
