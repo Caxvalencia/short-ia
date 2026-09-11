@@ -21,6 +21,7 @@ import {
   Layers,
   LucideAngularModule,
   X,
+  Zap,
 } from 'lucide-angular';
 import { Job } from '../../models/script.models';
 import { I18nService } from '../../services/i18n.service';
@@ -41,6 +42,7 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
   @Input() selectedJobId: string | null = null;
 
   @Output() selectJob = new EventEmitter<string>();
+  @Output() jobsChange = new EventEmitter<Job[]>();
   @Output() goToGallery = new EventEmitter<void>();
   @Output() dismissQueue = new EventEmitter<void>();
 
@@ -54,8 +56,17 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
   readonly EyeIcon = Eye;
   readonly XIcon = X;
   readonly ChevronRightIcon = ChevronRight;
+  readonly ZapIcon = Zap;
 
   private pollInterval: any = null;
+
+  activeJob(): Job | undefined {
+    return this.queueJobs().find((j) => this.isJobInProgress(j.status));
+  }
+
+  activeJobIndex(): number {
+    return this.queueJobs().findIndex((j) => this.isJobInProgress(j.status));
+  }
 
   ngOnInit(): void {
     this.updateQueueJobs(this.jobs);
@@ -207,6 +218,7 @@ export class BatchQueueComponent implements OnInit, OnChanges, OnDestroy {
           });
 
           this.queueJobs.set(updatedList);
+          this.jobsChange.emit(updatedList);
 
           if (this.isAllDone()) {
             this.stopPolling();

@@ -42,6 +42,39 @@ import { JobService } from '../../services/job.service';
   template: `
     @if (jobId) {
       <div class="card" style="margin-top: 24px;">
+        <!-- Alerta de Batch: Job activo en segundo plano diferente al seleccionado -->
+        @if (activeBatchJob; as act) {
+          @if (act.id !== jobId) {
+            <div class="batch-bg-notice" (click)="selectBatchJob.emit(act.id)">
+              <div class="batch-bg-left">
+                <div class="batch-bg-radar">
+                  <div class="radar-dot"></div>
+                  <div class="radar-wave"></div>
+                </div>
+
+                <div class="batch-bg-desc">
+                  <span class="batch-bg-badge">{{ i18n.t('progress.batchNoticeBadge') }}</span>
+
+                  <span class="batch-bg-title">
+                    <span class="batch-bg-num">#{{ activeBatchIndex + 1 }}</span>
+                    {{ act.topic || act.id.slice(0, 8) }}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="batch-bg-btn"
+                (click)="selectBatchJob.emit(act.id); $event.stopPropagation()"
+              >
+                <lucide-icon [img]="ZapIcon" size="13"></lucide-icon>
+
+                <span>{{ i18n.t('batchQueue.viewActiveJob') }}</span>
+              </button>
+            </div>
+          }
+        }
+
         <!-- Header: ID + Status -->
         <div
           style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"
@@ -662,6 +695,133 @@ import { JobService } from '../../services/job.service';
           color: #991b1b;
         }
       }
+
+      .batch-bg-notice {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 14px;
+        background: linear-gradient(
+          90deg,
+          rgba(168, 85, 247, 0.16) 0%,
+          rgba(6, 182, 212, 0.1) 100%
+        );
+        border: 1px solid rgba(168, 85, 247, 0.45);
+        border-radius: 8px;
+        margin-bottom: 16px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: linear-gradient(
+            90deg,
+            rgba(168, 85, 247, 0.26) 0%,
+            rgba(6, 182, 212, 0.18) 100%
+          );
+          border-color: var(--accent-1);
+          box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+        }
+      }
+
+      .batch-bg-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .batch-bg-radar {
+        position: relative;
+        width: 12px;
+        height: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .radar-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #00ff91;
+        box-shadow: 0 0 6px #00ff91;
+      }
+
+      .radar-wave {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 1.5px solid #00ff91;
+        animation: radar-ping 1.6s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+      }
+
+      @keyframes radar-ping {
+        0% {
+          transform: scale(0.6);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(2.2);
+          opacity: 0;
+        }
+      }
+
+      .batch-bg-desc {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 0.8rem;
+      }
+
+      .batch-bg-badge {
+        color: var(--accent-1);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        flex-shrink: 0;
+      }
+
+      .batch-bg-title {
+        color: var(--text-primary);
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .batch-bg-num {
+        color: #00ff91;
+        font-weight: 800;
+        margin-right: 2px;
+      }
+
+      .batch-bg-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: rgba(168, 85, 247, 0.25);
+        border: 1px solid rgba(168, 85, 247, 0.45);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s;
+        flex-shrink: 0;
+
+        &:hover {
+          background: var(--accent-1);
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
+        }
+      }
     `,
   ],
 })
@@ -681,9 +841,47 @@ export class ProgressPanelComponent implements OnChanges, OnDestroy {
   i18n = inject(I18nService);
 
   @Input() jobId: string | null = null;
+  @Input() batchJobs: any[] = [];
+  @Output() selectBatchJob = new EventEmitter<string>();
   @Output() statusChange = new EventEmitter<string>();
   @Output() goToGallery = new EventEmitter<void>();
   @Output() openYoutube = new EventEmitter<string>();
+
+  get activeBatchJob(): any | null {
+    if (!this.batchJobs || this.batchJobs.length === 0) return null;
+
+    return (
+      this.batchJobs.find((job: any) => {
+        const status = (job.status || '').toLowerCase();
+
+        return (
+          status &&
+          status !== 'done' &&
+          status !== 'completed' &&
+          status !== 'failed' &&
+          status !== 'error' &&
+          status !== 'pending'
+        );
+      }) || null
+    );
+  }
+
+  get activeBatchIndex(): number {
+    if (!this.batchJobs || this.batchJobs.length === 0) return -1;
+
+    return this.batchJobs.findIndex((job: any) => {
+      const status = (job.status || '').toLowerCase();
+
+      return (
+        status &&
+        status !== 'done' &&
+        status !== 'completed' &&
+        status !== 'failed' &&
+        status !== 'error' &&
+        status !== 'pending'
+      );
+    });
+  }
 
   @ViewChild('logsContainer') logsContainerRef?: ElementRef<HTMLDivElement>;
 

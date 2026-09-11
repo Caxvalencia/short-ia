@@ -71,7 +71,12 @@
 
       <div class="batch-progress-labels">
         <div class="metric-chips">
-          <span class="chip chip-in-progress" *ngIf="inProgressCount() > 0">
+          <span
+            class="chip chip-in-progress clickable-chip"
+            *ngIf="inProgressCount() > 0"
+            (click)="activeJob() ? onSelectJob(activeJob()!.id) : null"
+            [title]="i18n.t('batchQueue.viewActiveJob')"
+          >
             <span class="pulse-dot"></span>
             {{ inProgressCount() }} {{ i18n.t('batchQueue.inProgress') }}
           </span>
@@ -95,6 +100,47 @@
       </div>
     </div>
 
+    <!-- Banner destacado del Job actualmente en proceso -->
+    @if (activeJob(); as active) {
+      <div class="active-job-banner" (click)="onSelectJob(active.id)">
+        <div class="active-banner-left">
+          <div class="active-radar-beacon">
+            <span class="beacon-ring"></span>
+            <span class="beacon-core"></span>
+          </div>
+
+          <div class="active-banner-text">
+            <span class="active-banner-tag">{{ i18n.t('batchQueue.currentlyProcessing') }}:</span>
+
+            <span class="active-banner-title">
+              <strong class="active-num">#{{ activeJobIndex() + 1 }}</strong>
+              {{ active.topic }}
+            </span>
+          </div>
+
+          <span class="active-banner-step-pill">
+            <span class="spinner-ring"></span>
+            {{ formatStatusLabel(active.status) }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="btn-jump-active"
+          [class.is-current]="selectedJobId === active.id"
+          [title]="i18n.t('batchQueue.viewActiveJob')"
+        >
+          @if (selectedJobId === active.id) {
+            <lucide-icon [img]="EyeIcon" size="14"></lucide-icon>
+            <span>{{ i18n.t('batchQueue.viewingLive') }}</span>
+          } @else {
+            <lucide-icon [img]="ZapIcon" size="14"></lucide-icon>
+            <span>{{ i18n.t('batchQueue.viewActiveJob') }}</span>
+          }
+        </button>
+      </div>
+    }
+
     <!-- Lista de Tarjetas de Videos en el Lote -->
     <div class="queue-items-grid">
       @for (job of queueJobs(); track job.id; let idx = $index) {
@@ -107,10 +153,20 @@
           [class.status-failed]="isJobFailed(job.status)"
           (click)="onSelectJob(job.id)"
         >
+          @if (isJobInProgress(job.status)) {
+            <!-- Ribbon superior de Job Activo -->
+            <div class="active-job-top-tag">
+              <span class="live-dot-pulse"></span>
+              <span>{{ i18n.t('batchQueue.activeNow') }}</span>
+            </div>
+          }
+
           <!-- Cabecera del Item: Índice + Estado -->
           <div class="item-header">
             <div class="item-index-badge">
-              <span class="index-num">#{{ idx + 1 }}</span>
+              <span class="index-num" [class.index-num-active]="isJobInProgress(job.status)">
+                #{{ idx + 1 }}
+              </span>
               <span class="item-id-short">{{ job.id.slice(0, 6).toUpperCase() }}</span>
             </div>
 
@@ -122,7 +178,7 @@
                 </span>
               } @else if (isJobInProgress(job.status)) {
                 <span class="pill pill-progress">
-                  <span class="pulse-dot"></span>
+                  <span class="spinner-ring"></span>
                   {{ formatStatusLabel(job.status) }}
                 </span>
               } @else if (isJobFailed(job.status)) {
@@ -147,27 +203,42 @@
           <!-- Footer del Item con Indicador "Viendo en vivo" o "Viendo video" -->
           <div class="item-footer">
             @if (selectedJobId === job.id) {
-              <span class="live-indicator" [class.live-indicator-done]="isJobDone(job.status)">
+              <span
+                class="live-indicator"
+                [class.live-indicator-done]="isJobDone(job.status)"
+                [class.live-indicator-active]="isJobInProgress(job.status)"
+              >
                 @if (isJobDone(job.status)) {
                   <lucide-icon [img]="FilmIcon" size="12"></lucide-icon>
                   <span>{{ i18n.t('batchQueue.viewingVideo') }}</span>
+                } @else if (isJobInProgress(job.status)) {
+                  <span class="live-dot-pulse"></span>
+                  <span>{{ i18n.t('batchQueue.viewingLive') }}</span>
                 } @else {
                   <lucide-icon [img]="EyeIcon" size="12"></lucide-icon>
-                  <span>{{ i18n.t('batchQueue.viewingLive') }}</span>
+                  <span>{{ i18n.t('batchQueue.inspect') }}</span>
                 }
               </span>
             } @else {
-              <span class="inspect-hint">
-                <span>
-                  {{
-                    isJobDone(job.status)
-                      ? i18n.t('batchQueue.watchVideo')
-                      : i18n.t('batchQueue.inspect')
-                  }}
+              @if (isJobInProgress(job.status)) {
+                <span class="inspect-hint active-live-hint">
+                  <lucide-icon [img]="ZapIcon" size="12"></lucide-icon>
+                  <span>{{ i18n.t('batchQueue.inspectLive') }}</span>
+                  <lucide-icon [img]="ChevronRightIcon" size="12"></lucide-icon>
                 </span>
+              } @else {
+                <span class="inspect-hint">
+                  <span>
+                    {{
+                      isJobDone(job.status)
+                        ? i18n.t('batchQueue.watchVideo')
+                        : i18n.t('batchQueue.inspect')
+                    }}
+                  </span>
 
-                <lucide-icon [img]="ChevronRightIcon" size="12"></lucide-icon>
-              </span>
+                  <lucide-icon [img]="ChevronRightIcon" size="12"></lucide-icon>
+                </span>
+              }
             }
           </div>
         </div>

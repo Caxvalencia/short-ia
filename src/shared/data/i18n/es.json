@@ -53,6 +53,10 @@
     "viewingVideo": "Viendo video",
     "watchVideo": "Ver video",
     "inspect": "Ver progreso",
+    "inspectLive": "Ver en vivo",
+    "activeNow": "En Proceso Ahora",
+    "viewActiveJob": "Ver Job Activo",
+    "currentlyProcessing": "Procesando actualmente",
     "dismiss": "Cerrar cola",
     "stepPrefix": "PASO"
   },
@@ -569,7 +573,8 @@
     "errorBrollStep": "Ocurrió un error al buscar o generar las imágenes/clips de apoyo (B-Roll).",
     "errorSubtitlesStep": "Ocurrió un error al generar y alinear los subtítulos del video.",
     "errorRenderStep": "Ocurrió un error durante la composición y renderizado final del video con FFmpeg.",
-    "errorGeneric": "Ocurrió un error inesperado durante el procesamiento del video."
+    "errorGeneric": "Ocurrió un error inesperado durante el procesamiento del video.",
+    "batchNoticeBadge": "Generando en segundo plano:"
   },
   "scriptEditor": {
     "headerTitle": "Guión y Hub de Edición de Escenas",

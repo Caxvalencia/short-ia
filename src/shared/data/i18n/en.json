@@ -53,6 +53,10 @@
     "viewingVideo": "Viewing video",
     "watchVideo": "Watch video",
     "inspect": "Inspect",
+    "inspectLive": "Watch live",
+    "activeNow": "Active Now",
+    "viewActiveJob": "View Active Job",
+    "currentlyProcessing": "Currently processing",
     "dismiss": "Dismiss queue",
     "stepPrefix": "STEP"
   },
@@ -570,7 +574,8 @@
     "errorBrollStep": "An error occurred while fetching or generating B-Roll clips/images.",
     "errorSubtitlesStep": "An error occurred while aligning and generating video subtitles.",
     "errorRenderStep": "An error occurred during final video composition and rendering with FFmpeg.",
-    "errorGeneric": "An unexpected error occurred during video processing."
+    "errorGeneric": "An unexpected error occurred during video processing.",
+    "batchNoticeBadge": "Generating in background:"
   },
   "scriptEditor": {
     "headerTitle": "Script & Scene Editing Hub",

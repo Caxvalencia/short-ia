@@ -52,9 +52,13 @@
     "viewingLive": "Visualizando ao vivo",
     "viewingVideo": "Visualizando vídeo",
     "watchVideo": "Ver vídeo",
-    "inspect": "Ver progresso",
+    "inspect": "Inspecionar",
+    "inspectLive": "Ver ao vivo",
+    "activeNow": "Em Andamento Agora",
+    "viewActiveJob": "Ver Job Ativo",
+    "currentlyProcessing": "Processando atualmente",
     "dismiss": "Fechar fila",
-    "stepPrefix": "PASSO"
+    "stepPrefix": "ETAPA"
   },
   "settings": {
     "title": "Configurações do Sistema",
@@ -570,7 +574,8 @@
     "errorBrollStep": "Ocorreu um erro ao buscar ou gerar as imagens/clipes de apoio (B-Roll).",
     "errorSubtitlesStep": "Ocorreu um erro ao gerar e alinhar as legendas do vídeo.",
     "errorRenderStep": "Ocorreu um erro durante a composição e renderização final do vídeo com FFmpeg.",
-    "errorGeneric": "Ocorreu um erro inesperado durante o processamento do vídeo."
+    "errorGeneric": "Ocorreu um erro inesperado durante o processamento do vídeo.",
+    "batchNoticeBadge": "Gerando em segundo plano:"
   },
   "scriptEditor": {
     "headerTitle": "Roteiro e Central de Edição de Cenas",

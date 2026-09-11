@@ -72,6 +72,7 @@ import { VersionChangelogService } from './services/version-changelog.service';
             [jobs]="batchQueueJobs()"
             [selectedJobId]="currentJobId()"
             (selectJob)="onSelectBatchJob($event)"
+            (jobsChange)="batchQueueJobs.set($event)"
             (goToGallery)="navigateToTab('gallery')"
             (dismissQueue)="clearBatchQueue()"
           ></app-batch-queue>
@@ -82,6 +83,8 @@ import { VersionChangelogService } from './services/version-changelog.service';
           <app-progress-panel
             #progressPanel
             [jobId]="currentJobId()"
+            [batchJobs]="batchQueueJobs()"
+            (selectBatchJob)="onSelectBatchJob($event)"
             (statusChange)="onJobStatusChange($event)"
             (goToGallery)="navigateToTab('gallery')"
             (openYoutube)="openYoutubeModal($event)"
