@@ -45,7 +45,11 @@
     "category": "public.app-category.video",
     "target": ["dmg", "zip"],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA-mac.${ext}"
+    "artifactName": "Short-IA-mac.${ext}",
+    "files": [
+      "!node_modules/ffprobe-static/bin/win32/**/*",
+      "!node_modules/ffprobe-static/bin/linux/**/*"
+    ]
   },
   "win": {
     "target": [
@@ -55,13 +59,22 @@
       }
     ],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA.Setup.${ext}"
+    "artifactName": "Short-IA.Setup.${ext}",
+    "files": [
+      "!node_modules/ffprobe-static/bin/darwin/**/*",
+      "!node_modules/ffprobe-static/bin/linux/**/*",
+      "!node_modules/ffprobe-static/bin/win32/ia32/**/*"
+    ]
   },
   "linux": {
     "target": ["AppImage", "deb"],
     "icon": "build/icon.png",
     "artifactName": "Short-IA.${ext}",
-    "maintainer": "Cax <caxvalencia@gmail.com>"
+    "maintainer": "Cax <caxvalencia@gmail.com>",
+    "files": [
+      "!node_modules/ffprobe-static/bin/darwin/**/*",
+      "!node_modules/ffprobe-static/bin/win32/**/*"
+    ]
   },
   "nsis": {
     "oneClick": false,
