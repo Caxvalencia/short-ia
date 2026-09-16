@@ -285,6 +285,16 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         background: rgba(168, 85, 247, 0.04);
         border-bottom: 1px solid rgba(168, 85, 247, 0.12);
         overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        flex-shrink: 0;
+
+        &::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
       }
 
       .selector-label {
@@ -295,12 +305,15 @@ import { VersionChangelogService } from '../../services/version-changelog.servic
         font-weight: 600;
         color: var(--text-muted);
         white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .versions-pills-list {
         display: flex;
         gap: 6px;
         align-items: center;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
       }
 
       .ver-tab {
