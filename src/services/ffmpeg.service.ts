@@ -3,7 +3,7 @@ import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
 import { logger } from '../utils/logger';
-import { getAppBaseDir, getTempDir } from '../utils/paths';
+import { getTempDir } from '../utils/paths';
 
 import { BinaryManagerService } from './binary-manager.service';
 
@@ -459,13 +459,17 @@ export class FFMpegService {
       );
     }
 
-    // Obtener la ruta relativa de los subtítulos desde la perspectiva del proceso principal
-    // para evitar fallos de escape de caracteres de FFmpeg
-    const relativeSrtPath = path.relative(getAppBaseDir(), srtPath);
+    // En Windows y Unix, la forma segura de pasar rutas absolutas a libavfilter (subtitles=...):
+    // 1. Convertir todas las barras invertidas '\' a forward slashes '/' para evitar escapes erróneos
+    // 2. Escapar los dos puntos ':' de letras de unidad en Windows (ej: C: -> C\:)
+    // 3. Rodear la ruta entre comillas simples para soportar espacios en carpetas de usuario
+    const normalizedSrtPath = path.resolve(srtPath).replace(/\\/g, '/');
+    const escapedSrtPath = normalizedSrtPath.replace(/:/g, '\\:').replace(/'/g, "\\'");
+
     logger.debug(
       i18nBackend.t('ffmpeg.relativeSrtPath', {
         jobId: jobId.substring(0, 8),
-        path: relativeSrtPath,
+        path: escapedSrtPath,
       }),
     );
 
@@ -481,8 +485,8 @@ export class FFMpegService {
       // Filtro de video para quemar subtítulos. Si es ASS, se respetan los estilos internos del archivo.
       const isAss = srtPath.endsWith('.ass');
       const subtitleFilter = isAss
-        ? `subtitles=${relativeSrtPath}`
-        : `subtitles=${relativeSrtPath}:force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`;
+        ? `subtitles='${escapedSrtPath}'`
+        : `subtitles='${escapedSrtPath}':force_style='Fontname=Arial,Fontsize=18,PrimaryColour=&H00FFFF,OutlineColour=&H000000,Outline=3,Alignment=2'`;
 
       command.videoFilters([subtitleFilter]);
 

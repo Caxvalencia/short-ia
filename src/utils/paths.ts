@@ -89,6 +89,18 @@ export function getOutputDir(): string {
     // Fallback if configService is not initialized yet
   }
 
+  // Sanitización multiplataforma: descartar rutas absolutas pertenecientes a otro sistema operativo
+  // (por ejemplo si se restauró un backup o base de datos de macOS en Windows o viceversa)
+  if (
+    process.platform === 'win32' &&
+    envDir &&
+    (/^\/(Users|home)\//i.test(envDir) || envDir.startsWith('/'))
+  ) {
+    envDir = undefined;
+  } else if (process.platform !== 'win32' && envDir && /^[a-zA-Z]:[/\\]/.test(envDir)) {
+    envDir = undefined;
+  }
+
   const dir =
     envDir && envDir.trim() !== ''
       ? path.isAbsolute(envDir)
