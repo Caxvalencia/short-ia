@@ -279,14 +279,29 @@
         {{ config.YOUTUBE_REDIRECT_URI || 'http://localhost:3030/api/publish/youtube/callback' }}
       </span>
 
-      <button class="btn-secondary youtube-connect-btn" (click)="connectYoutube()">
-        <lucide-icon [img]="YoutubeIcon" size="16"></lucide-icon>
-        {{
-          youtubeConnected()
-            ? i18n.t('settings.youtube.reconnectBtn')
-            : i18n.t('settings.youtube.connectBtn')
-        }}
-      </button>
+      <div class="redirect-uri-actions">
+        <button
+          type="button"
+          class="btn-secondary youtube-copy-link-btn"
+          (click)="copyYoutubeAuthLink()"
+          [attr.data-tooltip]="i18n.t('settings.youtube.copyAuthLinkTooltip')"
+        >
+          <lucide-icon
+            [img]="copiedYoutubeAuthLink() ? CheckIcon : CopyIcon"
+            size="16"
+          ></lucide-icon>
+          {{ i18n.t('settings.youtube.copyAuthLink') }}
+        </button>
+
+        <button class="btn-secondary youtube-connect-btn" (click)="connectYoutube()">
+          <lucide-icon [img]="YoutubeIcon" size="16"></lucide-icon>
+          {{
+            youtubeConnected()
+              ? i18n.t('settings.youtube.reconnectBtn')
+              : i18n.t('settings.youtube.connectBtn')
+          }}
+        </button>
+      </div>
     </div>
   </div>
 

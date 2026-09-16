@@ -33,6 +33,13 @@ export class YoutubeController {
    */
   static getAuthUrl(_req: Request, res: Response): void {
     const url = youtubeService.getAuthUrl();
+
+    if (_req.query['json'] === 'true' || _req.headers.accept?.includes('application/json')) {
+      res.json({ url });
+
+      return;
+    }
+
     res.redirect(url);
   }
 

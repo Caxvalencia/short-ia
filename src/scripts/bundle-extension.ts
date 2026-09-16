@@ -25,7 +25,12 @@ async function main() {
     }
   }
 
-  console.log('📦 [BundleExtension] Compiling extension TypeScript...');
+  const isDev = process.argv.includes('--dev') || process.argv.includes('--no-minify');
+  const shouldMinify = !isDev;
+
+  console.log(
+    `📦 [BundleExtension] Compiling extension TypeScript (${shouldMinify ? 'Production - Minified & Obfuscated' : 'Development - Readable'})...`,
+  );
 
   // 1. Compile with esbuild to dist/extension/
   await esbuild.build({
@@ -39,8 +44,14 @@ async function main() {
     bundle: true,
     target: 'es2022',
     format: 'iife',
-    sourcemap: false,
-    minify: false,
+    sourcemap: isDev,
+    minify: shouldMinify,
+    minifyWhitespace: shouldMinify,
+    minifyIdentifiers: shouldMinify,
+    minifySyntax: shouldMinify,
+    legalComments: shouldMinify ? 'none' : 'inline',
+    treeShaking: true,
+    drop: shouldMinify ? ['debugger'] : [],
   });
 
   // 2. Copy manifest.json, popup.html and icons to dist/extension/

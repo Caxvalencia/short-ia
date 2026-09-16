@@ -495,6 +495,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
     padding: 12px 16px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
@@ -503,14 +505,25 @@
       font-size: 0.82rem;
       color: var(--text-muted);
       font-family: monospace;
+      word-break: break-all;
     }
 
+    .redirect-uri-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .youtube-copy-link-btn,
     .youtube-connect-btn {
-      padding: 8px 16px;
+      padding: 8px 14px;
       font-size: 0.85rem;
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
     }
   }
 }

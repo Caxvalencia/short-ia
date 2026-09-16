@@ -499,6 +499,13 @@ ipcMain.handle('desktop:extract-extension', async () => {
       fs.mkdirSync(targetDir, { recursive: true });
     }
 
+    const extraZip = process.resourcesPath
+      ? path.join(process.resourcesPath, 'short-ia-extension.zip')
+      : null;
+    const extraExtDir = process.resourcesPath
+      ? path.join(process.resourcesPath, 'extension')
+      : null;
+
     if (fs.existsSync(distExtDir)) {
       const copyDir = (src: string, dest: string) => {
         if (!fs.existsSync(dest)) {
@@ -518,9 +525,33 @@ ipcMain.handle('desktop:extract-extension', async () => {
       };
 
       copyDir(distExtDir, targetDir);
+    } else if (extraExtDir && fs.existsSync(extraExtDir)) {
+      const copyDir = (src: string, dest: string) => {
+        if (!fs.existsSync(dest)) {
+          fs.mkdirSync(dest, { recursive: true });
+        }
+
+        for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+          const s = path.join(src, entry.name);
+          const d = path.join(dest, entry.name);
+
+          if (entry.isDirectory()) {
+            copyDir(s, d);
+          } else {
+            fs.copyFileSync(s, d);
+          }
+        }
+      };
+
+      copyDir(extraExtDir, targetDir);
     } else if (fs.existsSync(distZip)) {
       const AdmZip = require('adm-zip');
       const zip = new AdmZip(distZip);
+
+      zip.extractAllTo(targetDir, true);
+    } else if (extraZip && fs.existsSync(extraZip)) {
+      const AdmZip = require('adm-zip');
+      const zip = new AdmZip(extraZip);
 
       zip.extractAllTo(targetDir, true);
     }

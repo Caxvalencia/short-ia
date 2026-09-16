@@ -11,6 +11,7 @@
     "dev:frontend": "pnpm --prefix frontend start",
     "build:frontend": "pnpm --prefix frontend build",
     "build:extension": "ts-node src/scripts/bundle-extension.ts",
+    "build:extension:dev": "ts-node src/scripts/bundle-extension.ts --dev",
     "build": "pnpm copy-env && pnpm build:frontend && pnpm build:extension && tsc && tsc -p tsconfig.preload.json && tsc-alias && node -e \"require('fs').mkdirSync('dist/electron', {recursive:true}); require('fs').copyFileSync('src/electron/splash.html', 'dist/electron/splash.html'); require('fs').cpSync('src/shared/data', 'dist/shared/data', {recursive:true});\" && pnpm bundle:resources",
     "dev:electron": "concurrently -n \"API,FRONTEND,ELECTRON\" -c \"magenta.bold,cyan.bold,yellow.bold\" \"ts-node-dev -r tsconfig-paths/register --respawn --transpile-only src/index.ts\" \"pnpm --prefix frontend start\" \"node src/electron/run-desktop.cjs\"",
     "desktop:dev": "node src/electron/run-desktop.cjs",

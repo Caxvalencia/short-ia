@@ -143,6 +143,8 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
   restorePasswordInput = '';
   restorePasswordError = signal<string>('');
   youtubeConnected = signal(false);
+  copiedYoutubeAuthLink = signal<boolean>(false);
+  youtubeChannel = signal<string | null>(null);
   youtubeStatusText = signal('');
 
   serverOnline = signal(false);
@@ -539,6 +541,45 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
       });
     } else {
       window.open('/api/publish/youtube/auth', '_blank', 'width=600,height=600');
+    }
+  }
+
+  async copyYoutubeAuthLink() {
+    const fetchAndCopy = async () => {
+      try {
+        const res = await firstValueFrom(
+          this.http.get<{ url: string }>('/api/publish/youtube/auth', {
+            params: { json: 'true' },
+          }),
+        );
+
+        const authUrl = res?.url || `${window.location.origin}/api/publish/youtube/auth`;
+        const success = await copyTextToClipboard(authUrl);
+
+        if (success) {
+          this.copiedYoutubeAuthLink.set(true);
+          this.toast.success(this.i18n.t('settings.youtube.authLinkCopied'));
+
+          setTimeout(() => this.copiedYoutubeAuthLink.set(false), 2500);
+        } else {
+          this.toast.error(this.i18n.t('common.copyError') || 'Error al copiar');
+        }
+      } catch {
+        const fallbackUrl = `${window.location.origin}/api/publish/youtube/auth`;
+        await copyTextToClipboard(fallbackUrl);
+        this.copiedYoutubeAuthLink.set(true);
+        this.toast.success(this.i18n.t('settings.youtube.authLinkCopied'));
+        setTimeout(() => this.copiedYoutubeAuthLink.set(false), 2500);
+      }
+    };
+
+    if (this.config.YOUTUBE_CLIENT_ID || this.config.YOUTUBE_CLIENT_SECRET) {
+      this.jobService.saveSettings(this.config).subscribe({
+        next: () => fetchAndCopy(),
+        error: () => fetchAndCopy(),
+      });
+    } else {
+      fetchAndCopy();
     }
   }
 

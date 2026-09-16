@@ -2,16 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
   "appId": "co.local.short-ia",
   "productName": "Short-IA Studio",
+  "compression": "normal",
   "directories": {
     "output": "dist-desktop",
     "buildResources": "build"
   },
   "files": [
     "dist/**/*",
-    "!dist/*.zip",
     "!dist/resources-pack.zip",
     "!dist/voices-pack.zip",
-    "!dist/short-ia-extension.zip",
     "!dist/extension/**/*",
     "frontend/dist/**/*",
     "public/**/*",
@@ -30,6 +29,10 @@
     {
       "from": ".env",
       "to": ".env"
+    },
+    {
+      "from": "dist/short-ia-extension.zip",
+      "to": "short-ia-extension.zip"
     }
   ],
   "extraMetadata": {
@@ -47,6 +50,22 @@
     "icon": "build/icon.png",
     "artifactName": "Short-IA-mac.${ext}",
     "files": [
+      "dist/**/*",
+      "!dist/resources-pack.zip",
+      "!dist/voices-pack.zip",
+      "!dist/extension/**/*",
+      "frontend/dist/**/*",
+      "public/**/*",
+      "!public/audio/**/*",
+      "!public/extension/**/*",
+      "!data/**/*",
+      "!resources/**/*",
+      "!temp/**/*",
+      "!logs/**/*",
+      "!output/**/*",
+      "package.json",
+      "src/electron/splash.html",
+      ".env",
       "!node_modules/ffprobe-static/bin/win32/**/*",
       "!node_modules/ffprobe-static/bin/linux/**/*"
     ]
@@ -61,6 +80,22 @@
     "icon": "build/icon.png",
     "artifactName": "Short-IA.Setup.${ext}",
     "files": [
+      "dist/**/*",
+      "!dist/resources-pack.zip",
+      "!dist/voices-pack.zip",
+      "!dist/extension/**/*",
+      "frontend/dist/**/*",
+      "public/**/*",
+      "!public/audio/**/*",
+      "!public/extension/**/*",
+      "!data/**/*",
+      "!resources/**/*",
+      "!temp/**/*",
+      "!logs/**/*",
+      "!output/**/*",
+      "package.json",
+      "src/electron/splash.html",
+      ".env",
       "!node_modules/ffprobe-static/bin/darwin/**/*",
       "!node_modules/ffprobe-static/bin/linux/**/*",
       "!node_modules/ffprobe-static/bin/win32/ia32/**/*"
@@ -72,6 +107,22 @@
     "artifactName": "Short-IA.${ext}",
     "maintainer": "Cax <caxvalencia@gmail.com>",
     "files": [
+      "dist/**/*",
+      "!dist/resources-pack.zip",
+      "!dist/voices-pack.zip",
+      "!dist/extension/**/*",
+      "frontend/dist/**/*",
+      "public/**/*",
+      "!public/audio/**/*",
+      "!public/extension/**/*",
+      "!data/**/*",
+      "!resources/**/*",
+      "!temp/**/*",
+      "!logs/**/*",
+      "!output/**/*",
+      "package.json",
+      "src/electron/splash.html",
+      ".env",
       "!node_modules/ffprobe-static/bin/darwin/**/*",
       "!node_modules/ffprobe-static/bin/win32/**/*"
     ]

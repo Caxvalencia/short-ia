@@ -153,7 +153,10 @@
       "connectedStatus": "Connected ({channel})",
       "disconnectedStatus": "Disconnected",
       "defaultChannel": "Channel OK",
-      "helpTooltip": "YouTube OAuth configuration guide"
+      "helpTooltip": "YouTube OAuth configuration guide",
+      "copyAuthLink": "Copy auth link",
+      "copyAuthLinkTooltip": "Copy Google/YouTube authentication link to open in the browser where your account is logged in",
+      "authLinkCopied": "Authentication link copied to clipboard!"
     },
     "flowBridge": {
       "title": "Short-IA Web Bridge (Chrome Extension)",
