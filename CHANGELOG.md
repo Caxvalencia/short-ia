@@ -3,6 +3,83 @@
 Todos los cambios y notas de cada release se compilan en este archivo.
 Los desarrolladores pueden utilizar este registro para sintetizar y traducir las novedades para la aplicación en los archivos JSON de changelog.
 
+## [0.1.9] - 2026-09-16
+
+### 🚀 Features
+
+- add YouTube auth link copy feature and improve extension bundling configuration (`057b31d`)
+- **batch-queue**: add prominent active job indicators and real-time navigation (`c24c9dc`)
+- add pause/resume toggle to overlay with persistent per-tab listening state (`fdccabd`)
+- **llm**: centralizar generacion de texto y prompts broll con proveedor y modelo configurado (`97c21cd`)
+- **extension**: update Flow bridge media detection and generation monitoring for Angular Flow (`c6ad282`)
+- **release**: add automatic changelog generator on make release (`7a1b169`)
+- implement version changelog modal with multi-language support and version history navigation (`74e9bb2`)
+- implement local media library in B-Roll search modal to reuse previously uploaded or generated assets (`f461809`)
+- add support for web extension LLM providers in onboarding and update UI components (`a9ce2d9`)
+- implement internationalization for bridge overlays and add language synchronization with the backend (`795d2c2`)
+- add support for browser-based LLM providers via new bridge platform integration (`37bb9d4`)
+- implement supoprt for chatgpt and gemini chat webs for LLMs (`4ff2c09`)
+- implement bridgeFetch utility to bypass CORS and PNA restrictions via isolated world and background service worker proxies (`ca70a92`)
+- **license**: habilitar validacion mock con clave de pruebas DEV-TEST-LICENSE controlada por entorno (`fb787b5`)
+- **settings**: agregar cards para Freesound, Jamendo y Unsplash, y renombrar título a Proveedores (`9b1a8f1`)
+- **bgm**: agregar buscador multi-proveedor de musica y sonidos (Jamendo, Freesound, Local) (`5b254e4`)
+- add AI-powered content idea generation modal and supporting backend services (`7fd19b1`)
+- **resources**: unificar voces, catalogos y extension en resources-pack.zip y mejorar logs de splash (`cdd8573`)
+- **extension**: migrar extension a TypeScript modular agnostica y optimizar empaquetado con esbuild (`77bd510`)
+- **i18n**: agregar traducciones para fuentes tipograficas y conectar helper reactivo (`718d589`)
+- **extension**: empaquetado multiplataforma y resolucion robusta del zip de la extension (`3e723bc`)
+- **extension**: agregar entrega directa y auto-extracción de extensión en settings (`ef7e44b`)
+- update model/TTS translations and optimize frontend build asset handling (`b2aa965`)
+
+### ⚡ Improvements & Refactoring
+
+- **desktop**: excluir binarios de ffprobe de plataformas ajenas para reducir peso del instalador (`62e3502`)
+- improve response parsing and stability detection in ChatGPT and Gemini bridges (`48e1405`)
+- replace string provider keys with shared Provider enum across configuration and UI components (`13b78e1`)
+- implement model fallback and retry logic for Gemini services and unify Google Flow provider constants (`b7cde9e`)
+- **arch**: desacoplar repository de utilidades de render y restaurar settingsRepository en configService (`5ed65b4`)
+- estandarizar a ingles los nombres de archivos generados para el video (`0e18647`)
+- **i18n**: unificar todas las traducciones de backend y frontend en archivos JSON centralizados (`cfbe0fa`)
+- modularize update and resource URLs using environment variables (`55dbf5a`)
+- **desktop**: excluir recursos multimedia y zips del instalador para minimizar peso de la app (`1d43bdd`)
+- centralizar voces de Gemini con enum GeminiTtsVoice y constante DEFAULT_GEMINI_TTS_VOICE (`99c4acd`)
+- crear enum VideoAspectRatio y reemplazar valores quemados en backend y frontend (`cea44de`)
+- introduce SubtitlePosition enum to replace string literals across backend and frontend (`582b788`)
+- **frontend**: separar listas y opciones en modulos dedicados por categoria en constants (`c34dcec`)
+- **frontend**: unificar funciones getOptions para requerir i18n y mapear constantes directamente (`c0e5d45`)
+- **i18n**: centralizar resolveTranslation en módulo helper compartido para frontend y backend (`6c7b7c4`)
+- **api**: desacoplar endpoints de extensión para hacerla agnóstica a proveedores (`39e0255`)
+- **i18n**: migrar diccionarios a JSON assets dinámicos con caché reactivo (`36bbf14`)
+
+### 🐛 Bug Fixes
+
+- **tts**: eliminar silencio final alucinado en Gemini TTS usando silenceremove (`696a503`)
+- **extension**: soportar texto multilineal en Gemini y ChatGPT sin truncar en saltos de linea (`1654166`)
+- **flow-bridge**: use innerText to ignore CSS playback percentages, recognize completed tiles and accept googleusercontent video streams (`fe0cc15`)
+- **flow-bridge**: ampliar timeout ACK a 25s, filtrar cola por plataforma y optimizar polling en extensión (`890c19e`)
+- **extension**: evitar apertura involuntaria de vista de detalle en Flow e ignorar tarjetas previas (`410aa86`)
+- **extension**: isolate content script and encapsulate overlay in shadow DOM to avoid interfering with Google Flow popovers (`c530f32`)
+- **ffmpeg**: prioritize ffmpeg-full with libass support over generic system binary (`ae67e38`)
+- **extension**: activar tile de Flow para extraer URL real de video MP4 y no la miniatura (`1d05ab6`)
+- **bgm**: evitar efectos de alarma en Freesound y forzar refresco de audio en rerender (`3a247c8`)
+- **audio**: add multilingual voice previews with fallback and fix bgm preview player in rerender modal (`92bf883`)
+- **extension**: replace innerHTML with DOM methods to support Trusted Types CSP on flow.google.com (`ca6d7e2`)
+- **extension**: add flow.google.com support and prevent duplicate tab opening (`6e872ee`)
+- **ui**: polish changelog modal design, remove grey bands and align close button style (`93c5c96`)
+- **ui**: clarificar label y placeholder de Client ID para Jamendo Music (`a411357`)
+- **ffmpeg**: incluir ffprobe-static y configurar ruta automatica para analisis de audio (`de05905`)
+- **desktop**: descargar extension zip directamente desde settings (`eff7312`)
+- **electron**: incrustar fallbacks de i18n en bundle y ocultar menu bar en splash window (`5c3861c`)
+- **bootstrap**: permitir acceso a la app si la licencia es valida aun con errores de red o actualizacion (`6759315`)
+- **build**: configurar accesos directos e inicio automatico de NSIS en Windows (`c7c79e5`)
+- **ui**: bloquear scroll del body en modal BGM y mejorar contraste de tabs y badges (`5c860b7`)
+- **ui**: ajustar altura y padding de filtros en modal BGM para evitar recortes (`c29720d`)
+- **i18n**: internacionalizar tooltips de play/pause en modal de BGM (`26c8828`)
+- **ui**: pulir estilos de modal BGM (boton circular, tooltips z-index, paddings y filtros) (`9f66e68`)
+- **i18n**: agregar clave step4Consolidating e internacionalizar logs de búsqueda web (`0f56b63`)
+- **electron**: improve .env resolution and expose env in preload (`adca667`)
+- **tts**: integrar i18n e isDefault en catálogo de voces y dinamizar ttsVoices en modal de re-render (`542b634`)
+
 ## [0.1.8] - 2026-09-04
 
 ### 🚀 Features
