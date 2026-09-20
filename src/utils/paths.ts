@@ -140,6 +140,16 @@ export function getUserResourcesDir(): string {
   return dir;
 }
 
+export function getUserLibraryDir(): string {
+  const dir = path.join(getUserResourcesDir(), 'library');
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return dir;
+}
+
 export function getUserAudioDir(): string {
   const dir = path.join(getUserResourcesDir(), 'audio');
 

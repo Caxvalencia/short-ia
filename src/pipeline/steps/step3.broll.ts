@@ -6,7 +6,7 @@ import { jobRepository } from '../../db/repository';
 import { createImageService } from '../../services/image.factory';
 import { Guion, ImageProvider } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
-import { getTempDir } from '../../utils/paths';
+import { getTempDir, getUserLibraryDir } from '../../utils/paths';
 
 export interface Step3Result {
   guion: Guion;
@@ -142,11 +142,7 @@ export async function runStep3Broll(
 
         // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro
         try {
-          const libraryDir = path.resolve('./resources/library');
-
-          if (!fs.existsSync(libraryDir)) {
-            fs.mkdirSync(libraryDir, { recursive: true });
-          }
+          const libraryDir = getUserLibraryDir();
 
           const fileExt = path.extname(acquired.file_path);
           const { v4: uuidv4 } = require('uuid');
