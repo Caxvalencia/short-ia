@@ -101,33 +101,66 @@ export function getOutputDir(): string {
     envDir = undefined;
   }
 
-  const dir =
-    envDir && envDir.trim() !== ''
-      ? path.isAbsolute(envDir)
-        ? envDir
-        : path.join(getAppBaseDir(), envDir)
-      : path.join(getAppBaseDir(), 'output');
+  const defaultDir = path.join(getAppBaseDir(), 'output');
+  let targetDir = defaultDir;
 
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  if (envDir && envDir.trim() !== '') {
+    const candidate = path.isAbsolute(envDir) ? envDir : path.join(getAppBaseDir(), envDir);
+
+    try {
+      if (!fs.existsSync(candidate)) {
+        fs.mkdirSync(candidate, { recursive: true });
+      }
+
+      fs.accessSync(candidate, fs.constants.W_OK);
+      targetDir = candidate;
+    } catch {
+      // Si la ruta personalizada no se puede crear o no tiene permisos de escritura
+      // (por ejemplo si pertenece a otro usuario o máquina de una migración previa), usar la ruta por defecto
+      targetDir = defaultDir;
+    }
   }
 
-  return dir;
+  if (!fs.existsSync(targetDir)) {
+    try {
+      fs.mkdirSync(targetDir, { recursive: true });
+    } catch {
+      // Ignorar si no se puede crear inmediatamente
+    }
+  }
+
+  return targetDir;
 }
 
 export function getTempDir(): string {
   const envDir = process.env['TEMP_DIR'];
-  const dir = envDir
-    ? path.isAbsolute(envDir)
-      ? envDir
-      : path.join(getAppBaseDir(), envDir)
-    : path.join(getAppBaseDir(), 'temp');
+  const defaultDir = path.join(getAppBaseDir(), 'temp');
+  let targetDir = defaultDir;
 
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  if (envDir && envDir.trim() !== '') {
+    const candidate = path.isAbsolute(envDir) ? envDir : path.join(getAppBaseDir(), envDir);
+
+    try {
+      if (!fs.existsSync(candidate)) {
+        fs.mkdirSync(candidate, { recursive: true });
+      }
+
+      fs.accessSync(candidate, fs.constants.W_OK);
+      targetDir = candidate;
+    } catch {
+      targetDir = defaultDir;
+    }
   }
 
-  return dir;
+  if (!fs.existsSync(targetDir)) {
+    try {
+      fs.mkdirSync(targetDir, { recursive: true });
+    } catch {
+      // Ignorar si no se puede crear inmediatamente
+    }
+  }
+
+  return targetDir;
 }
 
 export function getUserResourcesDir(): string {

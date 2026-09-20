@@ -93,11 +93,9 @@ export const SECRET_CONFIG_KEYS = new Set<string>([
   ConfigKey.GUMROAD_LICENSE_KEY,
 ]);
 
-/**
- * Claves excluidas de las copias de seguridad por seguridad y privacidad
- */
 export const BACKUP_EXCLUDED_KEYS = new Set<string>([
   ConfigKey.GUMROAD_LICENSE_KEY,
   ConfigKey.GUMROAD_LICENSE_EMAIL,
   ConfigKey.APP_ACTIVATED,
+  ConfigKey.OUTPUT_DIR,
 ]);

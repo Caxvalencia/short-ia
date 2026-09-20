@@ -180,7 +180,7 @@ export class SettingsController {
 
         const key = rawKey.trim().toUpperCase();
 
-        if (BACKUP_EXCLUDED_KEYS.has(key)) {
+        if (BACKUP_EXCLUDED_KEYS.has(key) || key === ConfigKey.OUTPUT_DIR || key === 'OUTPUT_DIR') {
           continue;
         }
 
