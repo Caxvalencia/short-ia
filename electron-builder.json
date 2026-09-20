@@ -46,9 +46,18 @@
   ],
   "mac": {
     "category": "public.app-category.video",
-    "target": ["dmg", "zip"],
+    "target": [
+      {
+        "target": "dmg",
+        "arch": ["x64", "arm64"]
+      },
+      {
+        "target": "zip",
+        "arch": ["x64", "arm64"]
+      }
+    ],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA-mac.${ext}",
+    "artifactName": "Short-IA-mac-${arch}.${ext}",
     "files": [
       "dist/**/*",
       "!dist/resources-pack.zip",
@@ -102,9 +111,18 @@
     ]
   },
   "linux": {
-    "target": ["AppImage", "deb"],
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": ["x64"]
+      },
+      {
+        "target": "deb",
+        "arch": ["x64"]
+      }
+    ],
     "icon": "build/icon.png",
-    "artifactName": "Short-IA.${ext}",
+    "artifactName": "Short-IA-${arch}.${ext}",
     "maintainer": "Cax <caxvalencia@gmail.com>",
     "files": [
       "dist/**/*",
