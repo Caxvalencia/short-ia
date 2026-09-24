@@ -489,6 +489,8 @@
     "bgmSpecific": "Faixa específica",
     "bgmSearchBtn": "Buscador de BGM",
     "bgmClearSelection": "Remover faixa selecionada",
+    "geminiTtsFlash38": "Gemini 3.8 Flash TTS",
+    "geminiTtsFlashLite38": "Gemini 3.8 Flash-Lite TTS",
     "geminiTtsFlash": "Gemini 2.5 Flash TTS",
     "geminiTtsPro": "Gemini 2.5 Pro TTS",
     "geminiTtsPreview": "Gemini 2.5 Flash TTS (Preview)",

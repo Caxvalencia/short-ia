@@ -189,6 +189,8 @@ export class GeminiTTSService implements ITTSService {
       // Si el modelo primario falló tras los reintentos, intentar fallback con otros modelos con retardo
       if (!result) {
         const fallbackCandidates = [
+          GeminiTtsModel.FLASH_TTS_3_8,
+          GeminiTtsModel.FLASH_LITE_TTS_3_8,
           GeminiTtsModel.FLASH_TTS_2_5,
           GeminiTtsModel.PRO_TTS_2_5,
           GeminiTtsModel.FLASH_TTS_3_1_PREVIEW,

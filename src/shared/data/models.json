@@ -183,6 +183,16 @@
   "tts": {
     "gemini": [
       {
+        "id": "gemini-3.8-flash-tts",
+        "label": "Gemini 3.8 Flash TTS",
+        "i18nKey": "createJob.geminiTtsFlash38"
+      },
+      {
+        "id": "gemini-3.8-flash-lite-tts",
+        "label": "Gemini 3.8 Flash-Lite TTS",
+        "i18nKey": "createJob.geminiTtsFlashLite38"
+      },
+      {
         "id": "gemini-3.1-flash-tts-preview",
         "label": "Gemini 3.1 Flash TTS Preview",
         "i18nKey": "createJob.geminiTtsPreview"

@@ -41,6 +41,8 @@ export enum OpenRouterTextModel {
 }
 
 export enum GeminiTtsModel {
+  FLASH_TTS_3_8 = 'gemini-3.8-flash-tts',
+  FLASH_LITE_TTS_3_8 = 'gemini-3.8-flash-lite-tts',
   FLASH_TTS_3_1_PREVIEW = 'gemini-3.1-flash-tts-preview',
   FLASH_TTS_2_5 = 'gemini-2.5-flash-preview-tts',
   PRO_TTS_2_5 = 'gemini-2.5-pro-preview-tts',
