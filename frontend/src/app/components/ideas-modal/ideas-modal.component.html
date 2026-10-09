@@ -98,13 +98,46 @@
         </div>
       </div>
 
-      @if (ideas.length > 0 && creationMode === 'batch') {
-        <div class="ideas-batch-actions-bar">
-          <button type="button" class="btn btn-secondary fill-batch-btn" (click)="onFillBatch()">
-            <lucide-icon [img]="LayersIcon" size="15"></lucide-icon>
+      @if (ideas.length > 0) {
+        <div class="ideas-selection-bar">
+          <div class="selection-info">
+            <button
+              type="button"
+              class="btn-toggle-all"
+              (click)="selectedIdeaIds().size === ideas.length ? deselectAllIdeas() : selectAllIdeas()"
+            >
+              <span class="custom-checkbox" [class.checked]="selectedIdeaIds().size === ideas.length">
+                @if (selectedIdeaIds().size === ideas.length) {
+                  <lucide-icon [img]="CheckIcon" size="12"></lucide-icon>
+                }
+              </span>
+              <span>
+                {{
+                  selectedIdeaIds().size === ideas.length
+                    ? i18n.t('ideasModal.deselectAll')
+                    : i18n.t('ideasModal.selectAll')
+                }}
+              </span>
+            </button>
 
-            {{ i18n.t('ideasModal.fillBatchBtn') }}
-          </button>
+            <span class="selection-counter-badge">
+              {{
+                i18n.t('ideasModal.selectedCount', {
+                  selected: selectedIdeaIds().size,
+                  total: ideas.length,
+                })
+              }}
+            </span>
+          </div>
+
+          @if (creationMode === 'batch') {
+            <div class="batch-shortcut-action">
+              <button type="button" class="btn btn-secondary fill-batch-btn" (click)="onFillBatch()">
+                <lucide-icon [img]="LayersIcon" size="14"></lucide-icon>
+                <span>{{ i18n.t('ideasModal.fillBatchBtn') }}</span>
+              </button>
+            </div>
+          }
         </div>
       }
 
@@ -125,7 +158,11 @@
         } @else if (ideas.length > 0) {
           <div class="ideas-grid">
             @for (idea of ideas; track idea.id) {
-              <div class="idea-card">
+              <div
+                class="idea-card"
+                [class.is-selected]="isIdeaSelected(idea.id)"
+                (click)="toggleIdeaSelection(idea.id, $event)"
+              >
                 <!-- Card Header -->
                 <div class="idea-header">
                   <div class="idea-badges">
@@ -137,26 +174,18 @@
                   </div>
 
                   <div class="idea-quick-actions">
+                    <!-- Checkbox de selección rápida -->
                     <button
                       type="button"
-                      (click)="onSelectIdea(idea)"
-                      [attr.data-tooltip]="
-                        creationMode === 'single'
-                          ? i18n.t('ideasModal.useIdeaBtn')
-                          : i18n.t('ideasModal.useInBatchBtn')
-                      "
-                      class="btn-quick-load tooltip-bottom-left"
+                      class="btn-idea-checkbox tooltip-bottom-left"
+                      [class.checked]="isIdeaSelected(idea.id)"
+                      (click)="toggleIdeaSelection(idea.id, $event)"
+                      [attr.data-tooltip]="i18n.t('ideasModal.selectCardTooltip')"
+                      aria-label="Seleccionar idea"
                     >
-                      <lucide-icon
-                        [img]="creationMode === 'single' ? SparklesIcon : PlusIcon"
-                        size="13"
-                      ></lucide-icon>
-
-                      <span>{{
-                        creationMode === 'single'
-                          ? i18n.t('ideasModal.quickLoadSingle')
-                          : i18n.t('ideasModal.quickLoadBatch')
-                      }}</span>
+                      @if (isIdeaSelected(idea.id)) {
+                        <lucide-icon [img]="CheckIcon" size="14"></lucide-icon>
+                      }
                     </button>
 
                     <button
@@ -216,13 +245,25 @@
 
                 <!-- Card Footer / Action Button -->
                 <div class="idea-footer">
-                  <button type="button" class="btn btn-use-idea" (click)="onSelectIdea(idea)">
-                    @if (creationMode === 'single') {
-                      <lucide-icon [img]="SparklesIcon" size="15"></lucide-icon>
-                      {{ i18n.t('ideasModal.useIdeaBtn') }}
+                  <button
+                    type="button"
+                    class="btn btn-use-idea"
+                    [class.btn-selected]="isIdeaSelected(idea.id)"
+                    (click)="toggleIdeaSelection(idea.id, $event)"
+                  >
+                    @if (isIdeaSelected(idea.id)) {
+                      <lucide-icon [img]="CheckIcon" size="15"></lucide-icon>
+                      <span>{{ i18n.t('ideasModal.selectedCardBtn') }}</span>
                     } @else {
-                      <lucide-icon [img]="PlusIcon" size="15"></lucide-icon>
-                      {{ i18n.t('ideasModal.useInBatchBtn') }}
+                      <lucide-icon
+                        [img]="creationMode === 'single' ? SparklesIcon : PlusIcon"
+                        size="15"
+                      ></lucide-icon>
+                      <span>{{
+                        creationMode === 'single'
+                          ? i18n.t('ideasModal.selectToSingleBtn')
+                          : i18n.t('ideasModal.selectToBatchBtn')
+                      }}</span>
                     }
                   </button>
                 </div>
@@ -244,6 +285,48 @@
           </div>
         }
       </div>
+
+      <!-- Persistent Footer con Acción de Aplicar Selección -->
+      @if (ideas.length > 0) {
+        <div class="ideas-modal-footer">
+          <div class="footer-selection-summary">
+            <span class="selection-pill" [class.has-selection]="selectedIdeaIds().size > 0">
+              <lucide-icon [img]="SparklesIcon" size="14"></lucide-icon>
+              {{
+                i18n.t('ideasModal.selectedCount', {
+                  selected: selectedIdeaIds().size,
+                  total: ideas.length,
+                })
+              }}
+            </span>
+          </div>
+
+          <div class="footer-actions">
+            <button type="button" class="btn btn-cancel" (click)="onClose()">
+              {{ i18n.t('ideasModal.cancelBtn') }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-primary btn-apply-selection"
+              [disabled]="selectedIdeaIds().size === 0"
+              (click)="onApplySelected()"
+            >
+              @if (creationMode === 'batch') {
+                <lucide-icon [img]="LayersIcon" size="16"></lucide-icon>
+                <span>{{
+                  i18n.t('ideasModal.addSelectedToBatch', { count: selectedIdeaIds().size })
+                }}</span>
+              } @else {
+                <lucide-icon [img]="SparklesIcon" size="16"></lucide-icon>
+                <span>{{
+                  i18n.t('ideasModal.addSelectedToSingle', { count: selectedIdeaIds().size })
+                }}</span>
+              }
+            </button>
+          </div>
+        </div>
+      }
     </div>
   </div>
 }

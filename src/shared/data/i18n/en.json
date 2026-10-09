@@ -810,7 +810,19 @@
     "emptyTitle": "Explore scientific ideas and viral topics",
     "emptyDesc": "Press \"{btn}\" so the structured AI produces verified concepts, free of clichés, and ready to hook your audience in Shorts and TikToks.",
     "quickLoadSingle": "Load",
-    "quickLoadBatch": "Add"
+    "quickLoadBatch": "Add",
+    "selectCardTooltip": "Select idea",
+    "selectedBadge": "Selected",
+    "selectToBatchBtn": "+ Select for Batch",
+    "selectToSingleBtn": "+ Select Idea",
+    "selectedCardBtn": "✓ Selected",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "selectedCount": "{selected} of {total} selected",
+    "addSelectedToBatch": "Add {count} to Batch",
+    "addSelectedToSingle": "Apply {count} selected",
+    "batchAddedToast": "{count} ideas added to batch blocks!",
+    "cancelBtn": "Cancel"
   },
   "coverr": {
     "noVideosFound": "No videos found on Coverr for \"{query}\"",

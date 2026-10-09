@@ -809,7 +809,19 @@
     "emptyTitle": "Explora ideas científicas y temas virales",
     "emptyDesc": "Presiona \"{btn}\" para que la IA estructurada produzca conceptos verificados, libres de clichés y listos para enganchar en tus Shorts y TikToks.",
     "quickLoadSingle": "Cargar",
-    "quickLoadBatch": "Añadir"
+    "quickLoadBatch": "Añadir",
+    "selectCardTooltip": "Seleccionar idea",
+    "selectedBadge": "Seleccionada",
+    "selectToBatchBtn": "+ Seleccionar para Lote",
+    "selectToSingleBtn": "+ Seleccionar Idea",
+    "selectedCardBtn": "✓ Seleccionada",
+    "selectAll": "Seleccionar todas",
+    "deselectAll": "Deseleccionar todas",
+    "selectedCount": "{selected} de {total} seleccionadas",
+    "addSelectedToBatch": "Añadir {count} al Lote",
+    "addSelectedToSingle": "Aplicar {count} seleccionadas",
+    "batchAddedToast": "¡{count} ideas agregadas a los bloques de lote!",
+    "cancelBtn": "Cancelar"
   },
   "coverr": {
     "noVideosFound": "No se encontraron videos en Coverr para \"{query}\"",

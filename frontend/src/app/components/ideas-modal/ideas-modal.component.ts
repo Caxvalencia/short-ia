@@ -59,6 +59,7 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
   @Output() close = new EventEmitter<void>();
   @Output() selectIdea = new EventEmitter<VideoIdea>();
   @Output() fillBatch = new EventEmitter<VideoIdea[]>();
+  @Output() applySelected = new EventEmitter<VideoIdea[]>();
 
   jobService = inject(JobService);
   toastService = inject(ToastService);
@@ -89,6 +90,9 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
   }
   copiedIdeaId = signal<number | null>(null);
 
+  // Conjunto reactivo de IDs de ideas seleccionadas
+  selectedIdeaIds = signal<Set<number>>(new Set<number>());
+
   get activeProviderLabel(): string {
     switch (this.llmProvider) {
       case Provider.GEMINI_WEB:
@@ -113,6 +117,38 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
     return this.llmModel || this.openrouterModel || 'Default';
   }
 
+  isIdeaSelected(id: number): boolean {
+    return this.selectedIdeaIds().has(id);
+  }
+
+  toggleIdeaSelection(id: number, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
+
+    const current = new Set(this.selectedIdeaIds());
+    if (current.has(id)) {
+      current.delete(id);
+    } else {
+      current.add(id);
+    }
+    this.selectedIdeaIds.set(current);
+  }
+
+  selectAllIdeas() {
+    const allIds = new Set(this.ideas.map((idea) => idea.id));
+    this.selectedIdeaIds.set(allIds);
+  }
+
+  deselectAllIdeas() {
+    this.selectedIdeaIds.set(new Set());
+  }
+
+  getSelectedIdeas(): VideoIdea[] {
+    const selectedIds = this.selectedIdeaIds();
+    return this.ideas.filter((idea) => selectedIds.has(idea.id));
+  }
+
   generateIdeas() {
     this.loading.set(true);
 
@@ -128,6 +164,7 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
       .subscribe({
         next: (res) => {
           this.loading.set(false);
+          this.selectedIdeaIds.set(new Set());
 
           if (!res.success || !Array.isArray(res.ideas) || res.ideas.length === 0) {
             this.toastService.show(this.i18n.t('ideasModal.emptyIdeas'), 'warn');
@@ -140,6 +177,20 @@ export class IdeasModalComponent implements OnChanges, OnDestroy {
           this.toastService.show(errorMsg, 'error');
         },
       });
+  }
+
+  onApplySelected() {
+    const selected = this.getSelectedIdeas();
+    if (selected.length === 0) {
+      this.toastService.show(
+        this.i18n.t('ideasModal.emptyIdeas'),
+        'warn',
+      );
+      return;
+    }
+
+    this.applySelected.emit(selected);
+    this.onClose();
   }
 
   onSelectIdea(idea: VideoIdea, closeAfter = true) {

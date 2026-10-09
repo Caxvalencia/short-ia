@@ -704,15 +704,52 @@ export class CreateJobComponent implements OnInit {
     return parts.join('\n\n');
   }
 
+  formatIdeaSummary(idea: VideoIdea): string {
+    return idea.titulo_sugerido
+      ? `${idea.titulo_sugerido} — ${idea.tema_cientifico}`
+      : idea.tema_cientifico || idea.gancho_0_3s;
+  }
+
+  onApplySelectedIdeas(ideas: VideoIdea[]) {
+    if (!ideas || ideas.length === 0) return;
+
+    if (this.creationMode === 'single') {
+      if (ideas.length === 1) {
+        this.topic = this.formatIdeaFullText(ideas[0]);
+      } else {
+        this.topic = ideas.map((idea) => this.formatIdeaFullText(idea)).join('\n\n---\n\n');
+      }
+      this.toastService.show(this.i18n.t('ideasModal.appliedToast'), 'success');
+    } else {
+      for (const idea of ideas) {
+        const summaryText = this.formatIdeaSummary(idea);
+        const firstEmptyIndex = this.batchTopicBlocks.findIndex((t) => !t.trim());
+
+        if (firstEmptyIndex !== -1) {
+          this.batchTopicBlocks[firstEmptyIndex] = summaryText;
+        } else if (this.batchTopicBlocks.length < 5) {
+          this.batchTopicBlocks.push(summaryText);
+        } else {
+          break;
+        }
+      }
+
+      this.toastService.show(
+        this.i18n.t('ideasModal.batchAddedToast', { count: ideas.length }),
+        'success',
+      );
+    }
+
+    this.saveSettings();
+  }
+
   onSelectIdea(idea: VideoIdea) {
     const fullText = this.formatIdeaFullText(idea);
 
     if (this.creationMode === 'single') {
       this.topic = fullText;
     } else {
-      const summaryText = idea.titulo_sugerido
-        ? `${idea.titulo_sugerido} — ${idea.tema_cientifico}`
-        : idea.tema_cientifico || idea.gancho_0_3s;
+      const summaryText = this.formatIdeaSummary(idea);
 
       const firstEmptyIndex = this.batchTopicBlocks.findIndex((t) => !t.trim());
 
