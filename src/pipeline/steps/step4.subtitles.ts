@@ -2,6 +2,7 @@ import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
+import { FFMpegService } from '../../services/ffmpeg.service';
 import { WhisperService } from '../../services/whisper.service';
 import { Guion, SubtitleStyleOptions } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
@@ -83,20 +84,35 @@ export async function runStep4Subtitles(
         const sanitized = sanitizeSceneTexts(escena);
         const textoLimpio = sanitized.texto_subtitulo || '';
 
+        let audioDurationMs = escena.duracion_audio_real_ms;
+
+        try {
+          const ffmpegService = new FFMpegService();
+          const mediaDurationSec = await ffmpegService.getMediaDuration(escena.audio_path);
+
+          if (mediaDurationSec > 0) {
+            audioDurationMs = Math.round(mediaDurationSec * 1000);
+          }
+        } catch {
+          // fallback silencioso
+        }
+
         result = await whisperService.generateSubtitles(
           textoLimpio,
           escena.audio_path,
-          escena.duracion_audio_real_ms,
+          audioDurationMs,
           escena.id,
           jobId,
         );
-      }
 
-      escenasActualizadas[i] = {
-        ...escena,
-        timestamps_srt: result.srt_path,
-        timestamps_json: result.word_timestamps,
-      };
+        escenasActualizadas[i] = {
+          ...escena,
+          duracion_audio_real_ms: audioDurationMs,
+          duracion_escena_segundos: audioDurationMs / 1000,
+          timestamps_srt: result.srt_path,
+          timestamps_json: result.word_timestamps,
+        };
+      }
     }
 
     // 2. Consolidar los archivos SRT y ASS globales del video con offsets

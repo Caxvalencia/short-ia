@@ -230,12 +230,11 @@ export class FlowBridge extends BaseBridge {
       // Esperar 2 segundos para permitir a Flow procesar el inicio del render
       await sleep(2000);
 
-      // 5. Esperar nuevo medio generado
+      // 5. Esperar nuevo medio generado enfocado exclusivamente en la tarjeta objetivo
       updateBridgeOverlay(tExt('flow.waitingMedia'), '#f59e0b');
-      const newMedia = await this.waitForNewMedia(
+      const newMedia = await this.waitForTargetTileMedia(
         urlsBefore,
         firstTileSrcBefore,
-        firstTileLabelBefore,
         initialTilesSet,
         initialTileIds,
       );
@@ -463,87 +462,84 @@ export class FlowBridge extends BaseBridge {
     }
   }
 
-  private isAnyTileGenerating(
-    initialTilesSet?: Set<HTMLElement>,
-    initialTileIds?: Set<string>,
-  ): { isGenerating: boolean; percent?: string } {
-    // 1. Revisar los primeros tiles del grid de Flow
+  private isAvatarOrAccountAsset(url: string): boolean {
+    if (!url) return false;
+
+    const lower = url.toLowerCase();
+
+    return (
+      lower.includes('googleusercontent.com/a/') ||
+      lower.includes('googleusercontent.com/ogw/') ||
+      lower.includes('lh3.googleusercontent.com') ||
+      lower.includes('lh4.googleusercontent.com') ||
+      lower.includes('lh5.googleusercontent.com') ||
+      lower.includes('lh6.googleusercontent.com') ||
+      lower.includes('/avatar') ||
+      lower.includes('profile_photo') ||
+      lower.includes('profile-photo') ||
+      lower.includes('=s96') ||
+      lower.includes('=s64') ||
+      lower.includes('=s32') ||
+      lower.includes('=s128') ||
+      lower.includes('=s192') ||
+      lower.includes('=s256') ||
+      lower.includes('account.google') ||
+      lower.includes('accounts.google') ||
+      lower.includes('myaccount')
+    );
+  }
+
+  private findTargetGeneratingTile(
+    initialTilesSet: Set<HTMLElement>,
+    initialTileIds: Set<string>,
+  ): HTMLElement | null {
     const gridTiles = Array.from(
       document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
     );
 
-    for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
-      const tile = gridTiles[i];
+    // 1. Prioridad: Buscar una tarjeta que muestre explícitamente indicadores de render activo
+    for (const tile of gridTiles.slice(0, 4)) {
+      if (this.isTileGenerating(tile).isGenerating) {
+        return tile;
+      }
+    }
 
-      // Si el tile ya existía previamente (y no es el primer tile), ignorar
+    // 2. Buscar una tarjeta nueva en las primeras posiciones que no existía antes
+    for (const tile of gridTiles.slice(0, 3)) {
       const tileId = tile.getAttribute('data-tile-id') || tile.id || '';
-      if (
-        initialTilesSet &&
-        initialTilesSet.has(tile) &&
-        initialTileIds &&
-        tileId &&
-        initialTileIds.has(tileId) &&
-        i > 0
-      ) {
-        continue;
+      const isNewInstance = !initialTilesSet.has(tile);
+      const isNewId = Boolean(tileId && !initialTileIds.has(tileId));
+
+      if (isNewInstance || isNewId) {
+        return tile;
       }
+    }
 
-      // Usar innerText para leer SOLO texto visible en pantalla (evita leer etiquetas <style> CSS internas)
-      const visibleText = (tile.innerText || '').trim();
+    // 3. Fallback: la primera tarjeta del grid si no estaba antes
+    if (gridTiles[0] && !initialTilesSet.has(gridTiles[0])) {
+      return gridTiles[0];
+    }
 
-      // Si el tile reporta fallo, ignorar para este cálculo
-      if (visibleText.includes('Failed') || visibleText.includes('failed to generate')) {
-        continue;
-      }
+    return gridTiles[0] || null;
+  }
 
-      // SI EL TILE YA ESTÁ COMPLETADO:
-      // Si tiene botones de interacción (favoritos, remix, 3 puntos, play), elemento <video>,
-      // mat-icon de estado o badge de resolución, ¡YA NO ESTÁ GENERANDO!
-      // Esto evita confundir el porcentaje de reproducción del video (84%, 37%) con generación.
-      const isCompleted = Boolean(
-        tile.querySelector('video') ||
-        tile.querySelectorAll('button, [role="button"]').length >= 1 ||
-        tile.querySelector('mat-icon') ||
-        visibleText.includes('360p') ||
-        visibleText.includes('720p') ||
-        visibleText.includes('1080p') ||
-        visibleText.includes('100%'),
-      );
+  private isTileGenerating(tile: HTMLElement): { isGenerating: boolean; percent?: string } {
+    if (!tile) return { isGenerating: false };
 
-      if (isCompleted) {
-        continue;
-      }
+    // A. Detectar spinners de Material o clases de carga (indicador explícito de render en curso)
+    if (tile.querySelector('mat-progress-spinner, [role="progressbar"], .spinner, .loading')) {
+      return { isGenerating: true };
+    }
 
-      // Detectar spinners de Material (indicador explícito de render en curso)
-      if (tile.querySelector('mat-progress-spinner, [role="progressbar"], .spinner, .loading')) {
-        return { isGenerating: true };
-      }
+    // B. Detectar progress-bar activa con porcentaje de renderizado (< 100%)
+    const progressBar = tile.querySelector('.progress-bar, flow-progress-bar');
 
-      // Detectar progress-bar activa con porcentaje de renderizado (< 100%)
-      const progressBar = tile.querySelector('.progress-bar, flow-progress-bar');
+    if (progressBar) {
+      const style = progressBar.getAttribute('style') || '';
+      const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
 
-      if (progressBar) {
-        const style = progressBar.getAttribute('style') || '';
-        const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
-
-        if (styleMatch) {
-          const pct = Math.round(parseFloat(styleMatch[1]));
-
-          if (pct > 0 && pct < 100) {
-            return { isGenerating: true, percent: `${pct}%` };
-          }
-        }
-      }
-
-      // Detectar porcentaje visible de generación: SOLO valores de 1 a 99% (1 o 2 dígitos)
-      const statusEl = tile.querySelector(
-        'flow-grid-tile-status, .tile-status, .progress, .percent, [class*="status"], [class*="progress"]',
-      );
-      const searchTarget = statusEl ? statusEl.textContent || '' : visibleText;
-      const match = searchTarget.match(/\b([1-9]\d?)\s*%/);
-
-      if (match) {
-        const pct = parseInt(match[1], 10);
+      if (styleMatch) {
+        const pct = Math.round(parseFloat(styleMatch[1]));
 
         if (pct > 0 && pct < 100) {
           return { isGenerating: true, percent: `${pct}%` };
@@ -551,24 +547,33 @@ export class FlowBridge extends BaseBridge {
       }
     }
 
-    // 2. Solo si estamos explícitamente en la vista de detalle
-    if (this.isDetailViewOpen()) {
-      const detailOverlays = document.querySelectorAll(
-        'flow-generation-progress, .generation-status, .generating-overlay',
-      );
+    // C. Detectar porcentaje visible de generación: SOLO valores de 1 a 99% (1 o 2 dígitos)
+    const visibleText = (tile.innerText || '').trim();
+    const text = tile.textContent || '';
+    const statusEl = tile.querySelector(
+      'flow-grid-tile-status, .tile-status, .progress, .percent, [class*="status"], [class*="progress"]',
+    );
+    const searchTarget = `${statusEl ? statusEl.textContent || '' : ''} ${visibleText} ${text}`;
+    const match = searchTarget.match(/\b([1-9]\d?)\s*%/);
 
-      for (const el of Array.from(detailOverlays)) {
-        const text = (el.textContent || '').trim();
-        const match = text.match(/\b([1-9]\d?)\s*%/);
+    if (match) {
+      const pct = parseInt(match[1], 10);
 
-        if (match) {
-          const pct = parseInt(match[1], 10);
-
-          if (pct > 0 && pct < 100) {
-            return { isGenerating: true, percent: `${pct}%` };
-          }
-        }
+      if (pct > 0 && pct < 100) {
+        return { isGenerating: true, percent: `${pct}%` };
       }
+    }
+
+    // D. Texto explícito de generación
+    const lower = visibleText.toLowerCase();
+    if (
+      lower.includes('generating') ||
+      lower.includes('generando') ||
+      lower.includes('rendering') ||
+      lower.includes('creating') ||
+      lower.includes('procesando')
+    ) {
+      return { isGenerating: true };
     }
 
     return { isGenerating: false };
@@ -576,6 +581,7 @@ export class FlowBridge extends BaseBridge {
 
   private isThumbnailUrl(url: string): boolean {
     if (!url) return false;
+    if (this.isAvatarOrAccountAsset(url)) return true;
 
     return (
       url.includes('/asb/') ||
@@ -591,16 +597,22 @@ export class FlowBridge extends BaseBridge {
   private isRealVideoUrl(url: string): boolean {
     if (!url) return false;
     if (this.isThumbnailUrl(url)) return false;
+    if (this.isAvatarOrAccountAsset(url)) return false;
+
+    const lower = url.toLowerCase();
+    const isGoogleusercontentVideo =
+      lower.includes('googleusercontent.com') &&
+      (lower.includes('/video') || lower.includes('.mp4') || lower.includes('video-downloads'));
 
     return (
-      url.includes('flow-content.google/video') ||
-      url.includes('/video/') ||
-      url.includes('.mp4') ||
-      url.includes('.webm') ||
-      url.includes('googlevideo.com') ||
-      url.includes('googleusercontent.com') ||
-      url.includes('media.getMediaUrlRedirect') ||
-      url.startsWith('blob:')
+      lower.includes('flow-content.google/video') ||
+      lower.includes('/video/') ||
+      lower.includes('.mp4') ||
+      lower.includes('.webm') ||
+      lower.includes('googlevideo.com') ||
+      isGoogleusercontentVideo ||
+      lower.includes('media.getmediaurlredirect') ||
+      lower.startsWith('blob:')
     );
   }
 
@@ -659,6 +671,7 @@ export class FlowBridge extends BaseBridge {
       if (typeof obj === 'string') {
         if (
           this.isRealVideoUrl(obj) &&
+          !this.isAvatarOrAccountAsset(obj) &&
           !urlsBefore.has(obj) &&
           !obj.includes('.jpg') &&
           !obj.includes('.png') &&
@@ -796,69 +809,103 @@ export class FlowBridge extends BaseBridge {
           return candidateSrc;
         }
       }
+    }
 
-      // C. Verificar en Performance Timing (recursos cargados por la pestaña recientemente)
-      if (typeof window !== 'undefined' && window.performance) {
-        const entries = window.performance.getEntriesByType('resource');
+    return null;
+  }
 
-        for (let i = entries.length - 1; i >= 0 && i >= entries.length - 40; i--) {
-          const resName = entries[i].name;
+  private async extractMediaFromTargetTile(
+    tile: HTMLElement,
+    urlsBefore: Set<string>,
+    firstTileSrcBefore: string,
+  ): Promise<MediaResult | null> {
+    if (!tile) return null;
 
-          if (this.isRealVideoUrl(resName) && !urlsBefore.has(resName)) {
-            logger.log(
-              '[FlowBridge] URL real de video detectada en Resource Timing:',
-              resName.substring(0, 80),
-            );
+    const visibleText = (tile.innerText || '').trim();
 
-            return resName;
-          }
+    if (visibleText.includes('Failed') || visibleText.includes('failed to generate')) {
+      throw new Error('La generación del medio falló en Google Flow.');
+    }
+
+    // A. Detectar video en la tarjeta objetivo
+    const videoEl = tile.querySelector<HTMLVideoElement>('video');
+    const isVideoTile = Boolean(
+      videoEl ||
+      tile.querySelector('flow-video-tile, video') ||
+      tile.querySelector('mat-icon')?.textContent?.includes('play') ||
+      tile.textContent?.includes('play_circle') ||
+      tile.querySelector('[data-mat-icon-name*="play"]') ||
+      tile.getAttribute('aria-label')?.toLowerCase().includes('video'),
+    );
+
+    if (isVideoTile) {
+      const realVideoUrl = await this.resolveRealVideoUrl(tile, urlsBefore);
+
+      if (realVideoUrl) {
+        return {
+          el: videoEl || tile,
+          type: 'video',
+          src: realVideoUrl,
+        };
+      }
+
+      return null;
+    }
+
+    // B. Detectar imagen en la tarjeta objetivo
+    const img = tile.querySelector<HTMLImageElement>('img');
+    if (img) {
+      const src = this.extractMediaSrc(img);
+
+      if (
+        src &&
+        !urlsBefore.has(src) &&
+        src !== firstTileSrcBefore &&
+        !this.isAvatarOrAccountAsset(src) &&
+        !src.includes('avatar') &&
+        !src.includes('favicon') &&
+        !src.startsWith('data:image/svg')
+      ) {
+        const naturalW = img.naturalWidth || 0;
+        const naturalH = img.naturalHeight || 0;
+
+        if (naturalW > 0 && naturalH > 0 && (naturalW < 256 || naturalH < 256)) {
+          return null; // Miniatura de UI o avatar, ignorar
         }
+
+        return { el: img, type: 'image', src };
       }
     }
 
     return null;
   }
 
-  private async waitForNewMedia(
+  private async waitForTargetTileMedia(
     urlsBefore: Set<string>,
     firstTileSrcBefore: string,
-    firstTileLabelBefore: string,
     initialTilesSet: Set<HTMLElement>,
     initialTileIds: Set<string>,
   ): Promise<MediaResult> {
     const startTime = Date.now();
+    let targetTile: HTMLElement | null = null;
+    let targetTileId = '';
     let lastReportedStatus = '';
     let isChecking = false;
 
-    logger.log(
-      '[FlowBridge] Esperando generación de medio en grid de Flow. URLs previas:',
-      urlsBefore.size,
-      firstTileLabelBefore ? `— Primer tile previo: "${firstTileLabelBefore}"` : '',
-    );
+    logger.log('[FlowBridge] Monitoreando generación enfocada en la tarjeta del grid...');
 
     return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(async () => {
+      const timeoutId = setTimeout(() => {
         clearInterval(interval);
 
-        const candidate = await this.findNewGeneratedMedia(
-          urlsBefore,
-          firstTileSrcBefore,
-          initialTilesSet,
-          initialTileIds,
+        reject(
+          new Error(
+            `Timeout: Google Flow no completó la generación en ${MAX_GENERATION_WAIT_MS / 1000}s`,
+          ),
         );
-
-        if (candidate) {
-          resolve(candidate);
-        } else {
-          reject(
-            new Error(
-              `Timeout: Google Flow no completó la generación en ${MAX_GENERATION_WAIT_MS / 1000}s`,
-            ),
-          );
-        }
       }, MAX_GENERATION_WAIT_MS);
 
-      const checkCompletion = async () => {
+      const checkStep = async () => {
         if (isChecking) {
           return;
         }
@@ -866,12 +913,33 @@ export class FlowBridge extends BaseBridge {
         isChecking = true;
 
         try {
-          // 1. Revisar si alguna tarjeta sigue en progreso
-          const activeStatus = this.isAnyTileGenerating(initialTilesSet, initialTileIds);
+          // Fase 1: Identificar y fijar la tarjeta objetivo
+          if (!targetTile || !document.contains(targetTile)) {
+            const found = this.findTargetGeneratingTile(initialTilesSet, initialTileIds);
 
-          if (activeStatus.isGenerating) {
-            const progressMsg = activeStatus.percent
-              ? `${tExt('flow.generating')} (${activeStatus.percent})`
+            if (found) {
+              targetTile = found;
+              targetTileId = targetTile.getAttribute('data-tile-id') || targetTile.id || '';
+              logger.log(
+                '[FlowBridge] Tarjeta objetivo fijada para monitoreo:',
+                targetTileId || 'tile-0',
+              );
+            }
+          }
+
+          if (!targetTile) {
+            // Aún no aparece la card en el grid, seguir esperando
+            updateBridgeOverlay(tExt('flow.waitingMedia'), '#f59e0b');
+
+            return;
+          }
+
+          // Fase 2: Evaluar EXCLUSIVAMENTE el estado de targetTile
+          const genStatus = this.isTileGenerating(targetTile);
+
+          if (genStatus.isGenerating) {
+            const progressMsg = genStatus.percent
+              ? `${tExt('flow.generating')} (${genStatus.percent})`
               : tExt('flow.generating');
 
             if (progressMsg !== lastReportedStatus) {
@@ -879,170 +947,40 @@ export class FlowBridge extends BaseBridge {
               updateBridgeOverlay(progressMsg, '#f59e0b');
             }
 
-            return; // Aún está generando, continuar escuchando
+            return; // Sigue en render, no continuar
           }
 
-          // 2. Buscar el medio nuevo completado
-          const candidate = await this.findNewGeneratedMedia(
+          // Si targetTile ya no reporta generación activa, extraer medio de ESA tarjeta
+          const media = await this.extractMediaFromTargetTile(
+            targetTile,
             urlsBefore,
             firstTileSrcBefore,
-            initialTilesSet,
-            initialTileIds,
           );
 
-          if (candidate) {
+          if (media) {
             const elapsed = Date.now() - startTime;
-            // Esperar al menos 2.5s desde el inicio para estabilidad
-            if (elapsed > 2500) {
+            if (elapsed > 2000) {
               clearInterval(interval);
               clearTimeout(timeoutId);
               logger.log(
-                `[FlowBridge] Medio (${candidate.type}) detectado y completado con éxito:`,
-                candidate.src.substring(0, 80),
+                `[FlowBridge] Tarjeta completada con éxito (${media.type}):`,
+                media.src.substring(0, 80),
               );
-              resolve(candidate);
+              resolve(media);
             }
           }
         } catch (err: any) {
-          logger.warn('[FlowBridge] Error comprobando nuevo medio:', err.message);
+          clearInterval(interval);
+          clearTimeout(timeoutId);
+          reject(err);
         } finally {
           isChecking = false;
         }
       };
 
-      const interval = setInterval(checkCompletion, 1200);
-      setTimeout(checkCompletion, 1500);
+      const interval = setInterval(checkStep, 1000);
+      setTimeout(checkStep, 800);
     });
-  }
-
-  private async findNewGeneratedMedia(
-    urlsBefore: Set<string>,
-    firstTileSrcBefore: string,
-    initialTilesSet: Set<HTMLElement>,
-    initialTileIds: Set<string>,
-  ): Promise<MediaResult | null> {
-    // 1. Si por alguna razón la vista de detalle está activa y el video terminó de generar
-    if (this.isDetailViewOpen()) {
-      const detailVideo = document.querySelector<HTMLVideoElement>('video');
-
-      if (detailVideo) {
-        const src = this.extractMediaSrc(detailVideo);
-
-        if (this.isRealVideoUrl(src) && !urlsBefore.has(src)) {
-          logger.log(
-            '[FlowBridge] Video nuevo detectado en vista de detalle:',
-            src.substring(0, 80),
-          );
-
-          return {
-            el: detailVideo,
-            type: 'video',
-            src,
-          };
-        }
-      }
-    }
-
-    // 2. Examinar los primeros flow-grid-tile-container del grid
-    const gridTiles = Array.from(
-      document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
-    );
-
-    for (let i = 0; i < Math.min(6, gridTiles.length); i++) {
-      const tile = gridTiles[i];
-      const tileId = tile.getAttribute('data-tile-id') || tile.id || '';
-
-      // Si el tile ya existía antes de enviar la generación, verificar si tiene contenido multimedia nuevo
-      if (initialTilesSet.has(tile) || (tileId && initialTileIds.has(tileId))) {
-        const mediaEl = tile.querySelector('video, img');
-        const mediaSrc = mediaEl ? this.extractMediaSrc(mediaEl) : '';
-        const isContentNew =
-          mediaSrc && !urlsBefore.has(mediaSrc) && mediaSrc !== firstTileSrcBefore;
-
-        if (!isContentNew) {
-          continue;
-        }
-      }
-
-      const text = tile.textContent || '';
-
-      // Ignorar tiles con estado de error "Failed"
-      if (text.includes('Failed') || text.includes('failed to generate')) {
-        continue;
-      }
-
-      // Ignorar tiles que todavía muestren porcentaje menor al 100% (en progreso)
-      // Si está en 100%, ¡NO ignorar, ya está terminado!
-      const pctMatch = text.match(/(\d{1,3})\s*%/);
-
-      if (pctMatch) {
-        const pct = parseInt(pctMatch[1], 10);
-
-        if (pct > 0 && pct < 100) {
-          continue;
-        }
-      }
-
-      // Ignorar tiles con barra de progreso activa menor al 100%
-      const progressBar = tile.querySelector('.progress-bar, flow-progress-bar');
-
-      if (progressBar) {
-        const style = progressBar.getAttribute('style') || '';
-        const styleMatch = style.match(/--progress-percent:\s*([1-9]\d*(\.\d+)?)/);
-
-        if (styleMatch) {
-          const pct = Math.round(parseFloat(styleMatch[1]));
-
-          if (pct > 0 && pct < 100) {
-            continue;
-          }
-        }
-      }
-
-      const videoEl = tile.querySelector<HTMLVideoElement>('video');
-      const isVideoTile = Boolean(
-        videoEl ||
-        tile.querySelector('flow-video-tile, video') ||
-        tile.querySelector('mat-icon')?.textContent?.includes('play') ||
-        tile.textContent?.includes('play_circle') ||
-        tile.querySelector('[data-mat-icon-name*="play"]') ||
-        tile.getAttribute('aria-label')?.toLowerCase().includes('video'),
-      );
-
-      // A. Si el tile es de video, resolver su URL de video real MP4
-      if (isVideoTile) {
-        const realVideoUrl = await this.resolveRealVideoUrl(tile, urlsBefore);
-
-        if (realVideoUrl) {
-          return {
-            el: videoEl || tile,
-            type: 'video',
-            src: realVideoUrl,
-          };
-        }
-
-        // Si todavía no se resuelve la URL del stream de video real, no retornar miniatura estática
-        continue;
-      }
-
-      // B. Si el tile es exclusivamente de imagen
-      const img = tile.querySelector<HTMLImageElement>('img');
-      if (img) {
-        const src = this.extractMediaSrc(img);
-        if (
-          src &&
-          !urlsBefore.has(src) &&
-          src !== firstTileSrcBefore &&
-          !src.includes('avatar') &&
-          !src.includes('favicon') &&
-          !src.startsWith('data:image/svg')
-        ) {
-          return { el: img, type: 'image', src };
-        }
-      }
-    }
-
-    return null;
   }
 
   private async mediaToBase64(
@@ -1137,8 +1075,17 @@ export class FlowBridge extends BaseBridge {
     }
 
     const canvas = document.createElement('canvas');
-    canvas.width = imgEl.naturalWidth || 512;
-    canvas.height = imgEl.naturalHeight || 512;
+    const width = imgEl.naturalWidth || 512;
+    const height = imgEl.naturalHeight || 512;
+
+    if (width < 256 && height < 256) {
+      throw new Error(
+        `La imagen detectada es demasiado pequeña (${width}x${height}px). Corresponde a un icono o avatar del sistema, no a un render de Google Flow.`,
+      );
+    }
+
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(imgEl, 0, 0);
 

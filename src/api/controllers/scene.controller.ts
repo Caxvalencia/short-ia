@@ -261,19 +261,27 @@ export class SceneController {
           ? req.body.texto_subtitulo.trim()
           : escena.texto_subtitulo;
 
-      const updatedEscenas = [...job.script_json.escenas];
-      updatedEscenas[escenaIndex] = {
-        ...escena,
+      const freshJob = jobRepository.findById(job.id) || job;
+      const freshEscenas = freshJob.script_json
+        ? [...freshJob.script_json.escenas]
+        : [...job.script_json.escenas];
+      const targetIdx = freshEscenas.findIndex((e) => e.id === targetSceneId);
+      const actualIdx = targetIdx !== -1 ? targetIdx : escenaIndex;
+      const baseEscena = freshEscenas[actualIdx] || escena;
+
+      freshEscenas[actualIdx] = {
+        ...baseEscena,
         texto_voz: textoVoz,
         texto_subtitulo: textoSubtitulo,
         audio_path: result.file_path,
         duracion_audio_real_ms: result.duration_ms,
+        duracion_escena_segundos: result.duration_ms / 1000,
         timestamps_srt: undefined,
         timestamps_json: undefined,
         broll_preprocessed_path: undefined,
       };
 
-      const updatedScript = { ...job.script_json, escenas: updatedEscenas };
+      const updatedScript = { ...(freshJob.script_json || job.script_json), escenas: freshEscenas };
       jobRepository.updateScript(job.id, updatedScript);
 
       logger.info(
@@ -570,8 +578,13 @@ export class SceneController {
         aspectRatio,
       );
 
-      const updatedEscenas = [...job.script_json.escenas];
-      const currentEscena = updatedEscenas[escenaIndex]!;
+      const freshJob = jobRepository.findById(job.id) || job;
+      const freshEscenas = freshJob.script_json
+        ? [...freshJob.script_json.escenas]
+        : [...job.script_json.escenas];
+      const targetIdx = freshEscenas.findIndex((e) => e.id === targetSceneId);
+      const actualIdx = targetIdx !== -1 ? targetIdx : escenaIndex;
+      const currentEscena = freshEscenas[actualIdx]!;
 
       let updatedBrolls = currentEscena.brolls ? [...currentEscena.brolls] : undefined;
       if (targetBrollIdx !== undefined && !isNaN(targetBrollIdx)) {
@@ -610,7 +623,7 @@ export class SceneController {
         };
       }
 
-      updatedEscenas[escenaIndex] = {
+      freshEscenas[actualIdx] = {
         ...currentEscena,
         descripcion_visual_broll:
           targetBrollIdx === undefined || targetBrollIdx === 0
@@ -644,8 +657,8 @@ export class SceneController {
       };
 
       const updatedScript = {
-        ...job.script_json,
-        escenas: updatedEscenas,
+        ...(freshJob.script_json || job.script_json),
+        escenas: freshEscenas,
       };
 
       jobRepository.updateScript(job.id, updatedScript);

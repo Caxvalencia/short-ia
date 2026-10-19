@@ -2,6 +2,7 @@ import { i18nBackend } from '@i18n';
 import * as fs from 'fs';
 import * as path from 'path';
 import { jobRepository } from '../../db/repository';
+import { FFMpegService } from '../../services/ffmpeg.service';
 import { createTTSService } from '../../services/tts.factory';
 import { Guion, TTSProvider } from '../../types/script.types';
 import { createJobLogger } from '../../utils/logger';
@@ -72,20 +73,36 @@ export async function runStep2Audio(
       if (
         audioPathCandidate &&
         fs.existsSync(audioPathCandidate) &&
-        fs.statSync(audioPathCandidate).size > 0 &&
-        escena.duracion_audio_real_ms
+        fs.statSync(audioPathCandidate).size > 0
       ) {
-        log.info(
-          i18nBackend.t('pipeline.step2AudioCached', {
-            sceneId: escena.id,
-            path: audioPathCandidate,
-          }),
-        );
-        audioResult = {
-          duration_ms: escena.duracion_audio_real_ms,
-          file_path: audioPathCandidate,
-        };
-      } else {
+        let realDurationMs = escena.duracion_audio_real_ms;
+
+        try {
+          const ffmpegService = new FFMpegService();
+          const mediaDurationSec = await ffmpegService.getMediaDuration(audioPathCandidate);
+
+          if (mediaDurationSec > 0) {
+            realDurationMs = Math.round(mediaDurationSec * 1000);
+          }
+        } catch {
+          // fallback a escena.duracion_audio_real_ms si falla ffprobe
+        }
+
+        if (realDurationMs && realDurationMs > 0) {
+          log.info(
+            i18nBackend.t('pipeline.step2AudioCached', {
+              sceneId: escena.id,
+              path: audioPathCandidate,
+            }),
+          );
+          audioResult = {
+            duration_ms: realDurationMs,
+            file_path: audioPathCandidate,
+          };
+        }
+      }
+
+      if (!audioResult) {
         if (i > 0) {
           await new Promise((r) => setTimeout(r, 1500));
         }
