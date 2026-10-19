@@ -494,7 +494,9 @@ export class FlowBridge extends BaseBridge {
     initialTileIds: Set<string>,
   ): HTMLElement | null {
     const gridTiles = Array.from(
-      document.querySelectorAll<HTMLElement>('flow-grid-tile-container'),
+      document.querySelectorAll<HTMLElement>(
+        'flow-grid-tile-container, flow-tile-container, [data-tile-id]',
+      ),
     );
 
     // 1. Prioridad: Buscar una tarjeta que muestre explícitamente indicadores de render activo
@@ -747,6 +749,33 @@ export class FlowBridge extends BaseBridge {
     return null;
   }
 
+  private findNewVideoUrlInPerformance(urlsBefore: Set<string>): string | null {
+    if (typeof window === 'undefined' || !window.performance) return null;
+
+    try {
+      const entries = window.performance.getEntriesByType('resource');
+
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const name = entries[i].name;
+
+        if (
+          this.isRealVideoUrl(name) &&
+          !urlsBefore.has(name) &&
+          !this.isAvatarOrAccountAsset(name)
+        ) {
+          logger.log(
+            '[FlowBridge] URL real de video detectada vía Performance Resource Timing:',
+            name.substring(0, 80),
+          );
+
+          return name;
+        }
+      }
+    } catch {}
+
+    return null;
+  }
+
   private async resolveRealVideoUrl(
     tile: HTMLElement,
     urlsBefore: Set<string>,
@@ -769,23 +798,28 @@ export class FlowBridge extends BaseBridge {
       }
     }
 
-    // 2. Intentar reproducir el video haciendo clic suave en el botón/icono de play
+    // 2. Revisar si la red del navegador ya cargó el recurso de video (inmune a pestaña sin foco)
+    const perfUrl = this.findNewVideoUrlInPerformance(urlsBefore);
+    if (perfUrl) {
+      return perfUrl;
+    }
+
+    // 3. Intentar reproducir el video haciendo clic suave en el botón/icono de play
     const playTarget = tile.querySelector<HTMLElement>(
-      'button [data-mat-icon-name*="play"], [data-mat-icon-name*="play"], button mat-icon, .play-button, button',
+      'button[aria-label*="play" i], button[aria-label*="reproduc" i], button [data-mat-icon-name*="play"], [data-mat-icon-name*="play"], button mat-icon, .play-button, button',
     );
 
-    if (playTarget && (playTarget.textContent || '').includes('play')) {
+    if (playTarget) {
       try {
         playTarget.click();
       } catch {}
     }
 
-    // 3. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
-    // NUNCA hacer click general aquí; solo activamos eventos de puntero
-    for (let attempt = 1; attempt <= 12; attempt++) {
+    // 4. Activar hover simulado en el tile para forzar a Flow / Angular a cargar el stream MP4
+    for (let attempt = 1; attempt <= 10; attempt++) {
       this.triggerTileActivation(tile);
 
-      await sleep(350);
+      await sleep(300);
 
       // A. Verificar si el contexto de Angular se actualizó tras el hover
       const ctxUrl = this.findVideoUrlInAngularContext(tile, urlsBefore);
@@ -808,6 +842,42 @@ export class FlowBridge extends BaseBridge {
 
           return candidateSrc;
         }
+      }
+
+      // C. Re-consultar Performance Resource Timing
+      const perfLoopUrl = this.findNewVideoUrlInPerformance(urlsBefore);
+      if (perfLoopUrl) {
+        return perfLoopUrl;
+      }
+
+      // D. Fallback para pestañas sin foco: si tras 4 intentos el hover no logra cargar el stream,
+      // hacer clic directo en la tarjeta para abrir la vista de detalle y extraer el video
+      if (attempt === 4) {
+        logger.log(
+          '[FlowBridge] Activando clic en tile para abrir vista de detalle y extraer stream de video...',
+        );
+
+        try {
+          tile.click();
+          await sleep(500);
+
+          const detailVideo = document.querySelector<HTMLVideoElement>('video');
+
+          if (detailVideo) {
+            const detailSrc = this.extractMediaSrc(detailVideo);
+
+            if (this.isRealVideoUrl(detailSrc) && !urlsBefore.has(detailSrc)) {
+              logger.log(
+                '[FlowBridge] URL real de video capturada desde vista de detalle:',
+                detailSrc.substring(0, 80),
+              );
+
+              this.closeDetailView();
+
+              return detailSrc;
+            }
+          }
+        } catch {}
       }
     }
 
@@ -832,9 +902,10 @@ export class FlowBridge extends BaseBridge {
     const isVideoTile = Boolean(
       videoEl ||
       tile.querySelector('flow-video-tile, video') ||
+      tile.querySelector('button[aria-label*="play" i], button[aria-label*="reproduc" i]') ||
+      tile.querySelector('[data-mat-icon-name*="play"]') ||
       tile.querySelector('mat-icon')?.textContent?.includes('play') ||
       tile.textContent?.includes('play_circle') ||
-      tile.querySelector('[data-mat-icon-name*="play"]') ||
       tile.getAttribute('aria-label')?.toLowerCase().includes('video'),
     );
 
@@ -895,9 +966,21 @@ export class FlowBridge extends BaseBridge {
     logger.log('[FlowBridge] Monitoreando generación enfocada en la tarjeta del grid...');
 
     return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
-        clearInterval(interval);
+      let observer: MutationObserver | null = null;
 
+      const cleanup = () => {
+        clearInterval(interval);
+        clearTimeout(timeoutId);
+        if (observer) {
+          observer.disconnect();
+          observer = null;
+        }
+        window.removeEventListener('focus', onWakeUp);
+        document.removeEventListener('visibilitychange', onWakeUp);
+      };
+
+      const timeoutId = setTimeout(() => {
+        cleanup();
         reject(
           new Error(
             `Timeout: Google Flow no completó la generación en ${MAX_GENERATION_WAIT_MS / 1000}s`,
@@ -913,7 +996,7 @@ export class FlowBridge extends BaseBridge {
         isChecking = true;
 
         try {
-          // Fase 1: Identificar y fijar la tarjeta objetivo
+          // Fase 1: Identificar y fijar la tarjeta objetivo si aún no está fijada o fue removida
           if (!targetTile || !document.contains(targetTile)) {
             const found = this.findTargetGeneratingTile(initialTilesSet, initialTileIds);
 
@@ -928,13 +1011,12 @@ export class FlowBridge extends BaseBridge {
           }
 
           if (!targetTile) {
-            // Aún no aparece la card en el grid, seguir esperando
             updateBridgeOverlay(tExt('flow.waitingMedia'), '#f59e0b');
 
             return;
           }
 
-          // Fase 2: Evaluar EXCLUSIVAMENTE el estado de targetTile
+          // Fase 2: Evaluar el estado de generación
           const genStatus = this.isTileGenerating(targetTile);
 
           if (genStatus.isGenerating) {
@@ -950,18 +1032,56 @@ export class FlowBridge extends BaseBridge {
             return; // Sigue en render, no continuar
           }
 
-          // Si targetTile ya no reporta generación activa, extraer medio de ESA tarjeta
-          const media = await this.extractMediaFromTargetTile(
+          // Si targetTile ya no reporta generación activa, actualizar estado para no dejar porcentaje congelado
+          if (lastReportedStatus !== 'extracting') {
+            lastReportedStatus = 'extracting';
+            updateBridgeOverlay(tExt('flow.downloading'), '#3b82f6');
+          }
+
+          // Intentar extraer medio de targetTile
+          let media = await this.extractMediaFromTargetTile(
             targetTile,
             urlsBefore,
             firstTileSrcBefore,
           );
 
+          // Si targetTile no retornó medio aún, revisar prioritariamente las primeras tarjetas del grid,
+          // que es donde Google Flow suele insertar el nuevo medio al completar el render
+          if (!media) {
+            const allTiles = Array.from(
+              document.querySelectorAll<HTMLElement>(
+                'flow-grid-tile-container, flow-tile-container, [data-tile-id]',
+              ),
+            );
+
+            for (const candidateTile of allTiles.slice(0, 3)) {
+              if (
+                candidateTile !== targetTile &&
+                !this.isTileGenerating(candidateTile).isGenerating
+              ) {
+                const candidateMedia = await this.extractMediaFromTargetTile(
+                  candidateTile,
+                  urlsBefore,
+                  firstTileSrcBefore,
+                );
+
+                if (candidateMedia) {
+                  logger.log(
+                    '[FlowBridge] Medio detectado en tarjeta de primera posición del grid.',
+                  );
+                  media = candidateMedia;
+                  targetTile = candidateTile;
+
+                  break;
+                }
+              }
+            }
+          }
+
           if (media) {
             const elapsed = Date.now() - startTime;
             if (elapsed > 2000) {
-              clearInterval(interval);
-              clearTimeout(timeoutId);
+              cleanup();
               logger.log(
                 `[FlowBridge] Tarjeta completada con éxito (${media.type}):`,
                 media.src.substring(0, 80),
@@ -970,13 +1090,31 @@ export class FlowBridge extends BaseBridge {
             }
           }
         } catch (err: any) {
-          clearInterval(interval);
-          clearTimeout(timeoutId);
+          cleanup();
           reject(err);
         } finally {
           isChecking = false;
         }
       };
+
+      const onWakeUp = () => {
+        if (!isChecking) {
+          void checkStep();
+        }
+      };
+
+      // Disparador reactivo inmediato ante mutaciones de DOM (inmune a throttling de timers en segundo plano)
+      try {
+        observer = new MutationObserver(() => {
+          if (!isChecking) {
+            void checkStep();
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+      } catch {}
+
+      window.addEventListener('focus', onWakeUp);
+      document.addEventListener('visibilitychange', onWakeUp);
 
       const interval = setInterval(checkStep, 1000);
       setTimeout(checkStep, 800);
