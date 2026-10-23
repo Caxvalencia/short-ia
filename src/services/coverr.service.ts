@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService } from '../types/script.types';
+import { downloadFileWithLimit } from '../utils/download.util';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 
@@ -19,13 +20,10 @@ export class CoverrService implements IImageService {
   }
 
   private async downloadFile(url: string, destPath: string, jobId: string): Promise<void> {
-    const res = await axios.get(url, { responseType: 'stream', timeout: 30000 });
-
-    await new Promise<void>((resolve, reject) => {
-      const writer = fs.createWriteStream(destPath);
-      res.data.pipe(writer);
-      writer.on('finish', () => resolve());
-      writer.on('error', (err) => reject(err));
+    await downloadFileWithLimit(url, destPath, {
+      maxSizeBytes: 80 * 1024 * 1024, // Max size in bytes for 80MB
+      timeoutMs: 60000, // Max timeout in milliseconds
+      jobId,
     });
   }
 

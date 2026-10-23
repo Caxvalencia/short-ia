@@ -3,6 +3,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
+import { downloadFileWithLimit } from '../utils/download.util';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
@@ -281,24 +282,11 @@ export class PixabayService implements IImageService {
 
   private async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
     logger.debug(`[PixabayService] [Job:${jobId.substring(0, 8)}] Descargando ${url}`);
-    const writer = fs.createWriteStream(outputPath);
-    const response = await axios({
-      method: 'GET',
-      url,
-      responseType: 'stream',
-      timeout: 60000,
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-      },
-    });
 
-    response.data.pipe(writer);
-
-    return new Promise((resolve, reject) => {
-      response.data.on('error', reject);
-      writer.on('finish', resolve);
-      writer.on('error', reject);
+    await downloadFileWithLimit(url, outputPath, {
+      maxSizeBytes: 80 * 1024 * 1024,
+      timeoutMs: 60000,
+      jobId,
     });
   }
 }

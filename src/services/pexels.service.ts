@@ -6,6 +6,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
+import { downloadFileWithLimit } from '../utils/download.util';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 import { configService } from './config.service';
@@ -77,58 +78,19 @@ export class PexelsService implements IImageService {
   }
 
   /**
-   * Descarga un archivo desde una URL de manera limpia por streaming.
+   * Descarga un archivo desde una URL de manera limpia por streaming con control de tamaño.
    */
   async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
     logger.debug(
       `[PexelsService] [Job:${jobId.substring(0, 8)}] Descargando recurso desde: ${url} hacia ${outputPath}`,
     );
-    const writer = fs.createWriteStream(outputPath);
 
-    try {
-      const response = await axios({
-        method: 'GET',
-        url: url,
-        responseType: 'stream',
-        timeout: 60000, // 60 segundos de timeout
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-        },
-      });
-
-      response.data.pipe(writer);
-
-      return new Promise((resolve, reject) => {
-        response.data.on('error', (err: any) => {
-          logger.error(
-            `[PexelsService] [Job:${jobId.substring(0, 8)}] Error en el stream de respuesta:`,
-            err,
-          );
-          writer.close();
-          reject(err);
-        });
-
-        writer.on('finish', () => resolve());
-
-        writer.on('error', (err) => {
-          logger.error(
-            `[PexelsService] [Job:${jobId.substring(0, 8)}] Error al escribir archivo:`,
-            err,
-          );
-          reject(err);
-        });
-      });
-    } catch (err: any) {
-      const msg = err?.message ?? String(err);
-
-      logger.error(
-        `[PexelsService] [Job:${jobId.substring(0, 8)}] Error en petición de descarga axios: ${msg}`,
-      );
-      writer.close();
-
-      throw new Error(`Error al descargar recurso desde ${url}: ${msg}`);
-    }
+    // Para videos cortos limitamos a 80 MB por clip de b-roll
+    await downloadFileWithLimit(url, outputPath, {
+      maxSizeBytes: 80 * 1024 * 1024,
+      timeoutMs: 60000,
+      jobId,
+    });
   }
 
   /**
@@ -228,15 +190,18 @@ export class PexelsService implements IImageService {
       // Buscar un video que tenga un archivo MP4 con orientación vertical
       if (videos.length > 0) {
         for (const video of videos) {
-          // Filtrar los archivos de video
+          // Filtrar los archivos de video evitando 4K innecesario para Shorts
           const files = video.video_files ?? [];
-          // Buscar archivo mp4 de buena calidad (preferiblemente hd o de dimensiones verticales 1080x1920 o aproximadas)
-          // Pexels suele devolver en video_files enlaces directos a mp4
-          const verticalFile = files.find(
-            (f: any) => f.file_type === 'video/mp4' && f.width < f.height,
-          );
-          // Si no hay un filtro tan estricto de vertical, usar el primer mp4 disponible
-          const chosenFile = verticalFile ?? files.find((f: any) => f.file_type === 'video/mp4');
+          const mp4Files = files.filter((f: any) => f.file_type === 'video/mp4');
+          const verticalFiles = mp4Files.filter((f: any) => f.width < f.height);
+
+          // Preferir vertical HD (1080p/720p) o SD sobre UHD 4K (innecesariamente pesado)
+          const chosenFile =
+            verticalFiles.find((f: any) => f.quality === 'hd') ??
+            verticalFiles.find((f: any) => f.quality === 'sd') ??
+            verticalFiles[0] ??
+            mp4Files.find((f: any) => f.quality === 'hd') ??
+            mp4Files[0];
 
           if (chosenFile && chosenFile.link) {
             const outputPath = path.join(brollDir, `scene_${sceneId}.mp4`);
@@ -461,11 +426,16 @@ export class PexelsService implements IImageService {
 
       for (const video of videos) {
         const files = video.video_files ?? [];
-        // Encontrar archivo mp4 vertical de buena calidad
-        const verticalFile = files.find(
-          (f: any) => f.file_type === 'video/mp4' && f.width < f.height,
-        );
-        const chosenFile = verticalFile ?? files.find((f: any) => f.file_type === 'video/mp4');
+        const mp4Files = files.filter((f: any) => f.file_type === 'video/mp4');
+        const verticalFiles = mp4Files.filter((f: any) => f.width < f.height);
+
+        // Encontrar archivo mp4 vertical de calidad óptima (HD/SD en vez de 4K)
+        const chosenFile =
+          verticalFiles.find((f: any) => f.quality === 'hd') ??
+          verticalFiles.find((f: any) => f.quality === 'sd') ??
+          verticalFiles[0] ??
+          mp4Files.find((f: any) => f.quality === 'hd') ??
+          mp4Files[0];
 
         if (chosenFile && chosenFile.link) {
           results.push({

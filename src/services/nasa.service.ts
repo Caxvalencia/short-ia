@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { i18nBackend } from '@i18n';
 import { BrollResult, IImageService, VideoAspectRatio } from '../types/script.types';
+import { downloadFileWithLimit } from '../utils/download.util';
 import { logger } from '../utils/logger';
 import { getTempDir } from '../utils/paths';
 
@@ -22,37 +23,81 @@ export class NasaService implements IImageService {
   }
 
   /**
-   * Descarga un archivo multimedia por streaming con timeout de 60s.
+   * Selecciona la URL de video más adecuada para un short desde la colección de NASA.
+   * Da prioridad a las resoluciones comprimidas para web (~medium, ~small, ~mobile, ~large)
+   * y descarta explícitamente el archivo original (~orig.mp4) que suele contener masters sin comprimir
+   * de decenas de Gigabytes innecesarios para un video short.
+   */
+  private selectOptimalVideoUrl(files: string[]): string | undefined {
+    if (!Array.isArray(files) || files.length === 0) return undefined;
+
+    const mp4Files = files.filter(
+      (f): f is string =>
+        typeof f === 'string' &&
+        f.endsWith('.mp4') &&
+        !f.includes('preview') &&
+        !f.includes('thumb'),
+    );
+
+    if (mp4Files.length === 0) return undefined;
+
+    // 1. Prioridad: medium (generalmente 720p / 480p ligero, ideal para shorts: 5 - 30 MB)
+    const medium = mp4Files.find((f) => f.includes('~medium.mp4'));
+    if (medium) return medium;
+
+    // 2. Prioridad: small o mobile
+    const small = mp4Files.find((f) => f.includes('~small.mp4') || f.includes('~mobile.mp4'));
+    if (small) return small;
+
+    // 3. Prioridad: large (1080p comprimido por la NASA)
+    const large = mp4Files.find((f) => f.includes('~large.mp4'));
+    if (large) return large;
+
+    // 4. Cualquier versión comprimida que no sea ~orig.mp4
+    const anyCompressed = mp4Files.find((f) => !f.includes('~orig.mp4'));
+    if (anyCompressed) return anyCompressed;
+
+    // 5. NUNCA usar ~orig.mp4 por defecto porque puede ser de 30+ GB
+    return undefined;
+  }
+
+  /**
+   * Selecciona la imagen óptima descartando archivos originales astronómicos gigantescos.
+   */
+  private selectOptimalImageUrl(files: string[]): string | undefined {
+    if (!Array.isArray(files) || files.length === 0) return undefined;
+
+    const imageFiles = files.filter(
+      (f): f is string =>
+        typeof f === 'string' &&
+        (f.endsWith('.jpg') || f.endsWith('.jpeg') || f.endsWith('.png')) &&
+        !f.includes('thumb'),
+    );
+
+    if (imageFiles.length === 0) return undefined;
+
+    const medium = imageFiles.find((f) => f.includes('~medium.jpg') || f.includes('~medium.png'));
+    if (medium) return medium;
+
+    const large = imageFiles.find((f) => f.includes('~large.jpg') || f.includes('~large.png'));
+    if (large) return large;
+
+    const anyCompressed = imageFiles.find((f) => !f.includes('~orig.'));
+    if (anyCompressed) return anyCompressed;
+
+    return undefined;
+  }
+
+  /**
+   * Descarga un archivo multimedia por streaming con límite estricto de tamaño.
    */
   private async downloadFile(url: string, outputPath: string, jobId: string): Promise<void> {
-    const writer = fs.createWriteStream(outputPath);
-
-    try {
-      const response = await axios({
-        method: 'GET',
-        url,
-        responseType: 'stream',
-        timeout: 60000,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-        },
-      });
-
-      response.data.pipe(writer);
-
-      return new Promise((resolve, reject) => {
-        response.data.on('error', (err: any) => {
-          writer.close();
-          reject(err);
-        });
-        writer.on('finish', () => resolve());
-        writer.on('error', (err) => reject(err));
-      });
-    } catch (err: any) {
-      writer.close();
-      throw new Error(`Error descargando recurso NASA desde ${url}: ${err.message ?? err}`);
-    }
+    // Para videos cortos, un clip de B-Roll no debe superar los 80 MB
+    await downloadFileWithLimit(url, outputPath, {
+      maxSizeBytes: 80 * 1024 * 1024,
+      timeoutMs: 60000,
+      jobId,
+    });
   }
 
   async getBroll(
@@ -82,7 +127,7 @@ export class NasaService implements IImageService {
         throw new Error(`No se encontraron resultados en la API de la NASA para "${query}"`);
       }
 
-      // 1. Intentar encontrar un video primero
+      // 1. Intentar encontrar un video comprimido primero
       for (const item of items.slice(0, 10)) {
         const mediaType = item.data?.[0]?.media_type;
         const collectionHref = item.href;
@@ -91,13 +136,7 @@ export class NasaService implements IImageService {
           try {
             const collectionRes = await axios.get(collectionHref, { timeout: 15000 });
             const files: string[] = collectionRes.data ?? [];
-            const mp4Url = files.find(
-              (f) =>
-                typeof f === 'string' &&
-                f.endsWith('.mp4') &&
-                !f.includes('preview') &&
-                !f.includes('thumb'),
-            );
+            const mp4Url = this.selectOptimalVideoUrl(files);
 
             if (mp4Url) {
               const outputPath = path.join(brollDir, `scene_${sceneId}_nasa.mp4`);
@@ -116,11 +155,15 @@ export class NasaService implements IImageService {
                 keywords: query,
               };
             }
-          } catch {}
+          } catch (err: any) {
+            logger.warn(
+              `[NasaService] No se pudo procesar video de colección ${collectionHref}: ${err.message ?? err}`,
+            );
+          }
         }
       }
 
-      // 2. Si no hay videos, buscar una imagen en los resultados
+      // 2. Si no hay videos aptos, buscar una imagen comprimida en los resultados
       for (const item of items.slice(0, 10)) {
         const mediaType = item.data?.[0]?.media_type;
         const collectionHref = item.href;
@@ -129,14 +172,7 @@ export class NasaService implements IImageService {
           try {
             const collectionRes = await axios.get(collectionHref, { timeout: 15000 });
             const files: string[] = collectionRes.data ?? [];
-            const imgUrl =
-              files.find(
-                (f) =>
-                  typeof f === 'string' && (f.endsWith('~medium.jpg') || f.endsWith('~large.jpg')),
-              ) ||
-              files.find(
-                (f) => typeof f === 'string' && (f.endsWith('.jpg') || f.endsWith('.png')),
-              );
+            const imgUrl = this.selectOptimalImageUrl(files);
 
             if (imgUrl) {
               const outputPath = path.join(brollDir, `scene_${sceneId}_nasa.jpg`);
@@ -155,7 +191,11 @@ export class NasaService implements IImageService {
                 keywords: query,
               };
             }
-          } catch {}
+          } catch (err: any) {
+            logger.warn(
+              `[NasaService] No se pudo procesar imagen de colección ${collectionHref}: ${err.message ?? err}`,
+            );
+          }
         }
       }
 

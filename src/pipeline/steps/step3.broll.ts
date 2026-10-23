@@ -140,30 +140,41 @@ export async function runStep3Broll(
           keywords,
         );
 
-        // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro
+        // 2. Guardar el nuevo recurso visual en la biblioteca para uso futuro (solo si no es excesivamente grande)
         try {
           const libraryDir = getUserLibraryDir();
 
-          const fileExt = path.extname(acquired.file_path);
-          const { v4: uuidv4 } = require('uuid');
-          const cachedFilename = `broll_${uuidv4()}${fileExt}`;
-          const cachedFilePath = path.join(libraryDir, cachedFilename);
+          if (fs.existsSync(acquired.file_path)) {
+            const stats = fs.statSync(acquired.file_path);
+            const maxLibrarySizeBytes = 100 * 1024 * 1024; // 100 MB máx para shorts
 
-          fs.copyFileSync(acquired.file_path, cachedFilePath);
+            if (stats.size > maxLibrarySizeBytes) {
+              log.warn(
+                `[Step3] Archivo de escena ${escena.id} (${(stats.size / (1024 * 1024)).toFixed(1)} MB) supera el límite permitido para almacenamiento en biblioteca. No se duplicará.`,
+              );
+            } else {
+              const fileExt = path.extname(acquired.file_path);
+              const { v4: uuidv4 } = require('uuid');
+              const cachedFilename = `broll_${uuidv4()}${fileExt}`;
+              const cachedFilePath = path.join(libraryDir, cachedFilename);
 
-          libraryRepository.save({
-            type: acquired.type,
-            text_key: desc,
-            provider: (acquired as any).source ?? sceneProvider,
-            file_path: cachedFilePath,
-          });
+              fs.copyFileSync(acquired.file_path, cachedFilePath);
 
-          log.info(
-            i18nBackend.t('pipeline.step3LibrarySaved', {
-              sceneId: escena.id,
-              indexSuffix,
-            }),
-          );
+              libraryRepository.save({
+                type: acquired.type,
+                text_key: desc,
+                provider: (acquired as any).source ?? sceneProvider,
+                file_path: cachedFilePath,
+              });
+
+              log.info(
+                i18nBackend.t('pipeline.step3LibrarySaved', {
+                  sceneId: escena.id,
+                  indexSuffix,
+                }),
+              );
+            }
+          }
         } catch (libErr) {
           log.warn(
             i18nBackend.t('pipeline.step3LibrarySaveError', {
