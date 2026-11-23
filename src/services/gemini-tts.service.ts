@@ -1,6 +1,10 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { i18nBackend } from '@i18n';
-import { DEFAULT_GEMINI_TTS_MODEL, GeminiTtsModel } from '@short-ia/shared';
+import {
+  DEFAULT_GEMINI_TTS_MODEL,
+  DEPRECATED_GEMINI_TTS_MODELS,
+  GeminiTtsModel,
+} from '@short-ia/shared';
 import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -23,7 +27,15 @@ export class GeminiTTSService implements ITTSService {
     }
 
     this.genAI = new GoogleGenerativeAI(apiKey);
-    this.ttsModel = overrideModel ?? config.GEMINI_TTS_MODEL ?? DEFAULT_GEMINI_TTS_MODEL;
+    const requestedModel = overrideModel ?? config.GEMINI_TTS_MODEL ?? DEFAULT_GEMINI_TTS_MODEL;
+    if (DEPRECATED_GEMINI_TTS_MODELS.includes(requestedModel)) {
+      logger.warn(
+        `[GeminiTTS] Modelo TTS deprecado '${requestedModel}' detectado; migrando automáticamente a '${DEFAULT_GEMINI_TTS_MODEL}'.`,
+      );
+      this.ttsModel = DEFAULT_GEMINI_TTS_MODEL;
+    } else {
+      this.ttsModel = requestedModel;
+    }
     this.voiceName = config.GEMINI_TTS_VOICE!;
   }
 
@@ -191,9 +203,6 @@ export class GeminiTTSService implements ITTSService {
         const fallbackCandidates = [
           GeminiTtsModel.FLASH_TTS_3_8,
           GeminiTtsModel.FLASH_LITE_TTS_3_8,
-          GeminiTtsModel.FLASH_TTS_2_5,
-          GeminiTtsModel.PRO_TTS_2_5,
-          GeminiTtsModel.FLASH_TTS_3_1_PREVIEW,
         ].filter((m) => m !== this.ttsModel);
 
         for (const fallbackModel of fallbackCandidates) {

@@ -43,10 +43,14 @@ export enum OpenRouterTextModel {
 export enum GeminiTtsModel {
   FLASH_TTS_3_8 = 'gemini-3.8-flash-tts',
   FLASH_LITE_TTS_3_8 = 'gemini-3.8-flash-lite-tts',
-  FLASH_TTS_3_1_PREVIEW = 'gemini-3.1-flash-tts-preview',
-  FLASH_TTS_2_5 = 'gemini-2.5-flash-preview-tts',
-  PRO_TTS_2_5 = 'gemini-2.5-pro-preview-tts',
 }
+
+export const DEPRECATED_GEMINI_TTS_MODELS: readonly string[] = [
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+  'gemini-2.5-pro-preview-tts',
+  'gemini-2.5-flash-tts',
+];
 
 export enum GeminiImageModel {
   FLASH_IMAGE_3_1 = 'gemini-3.1-flash-image',
@@ -82,7 +86,7 @@ export const DEFAULT_OPENAI_IMAGE_MODEL = OpenAIImageModel.DALL_E_3;
 export const DEFAULT_ELEVENLABS_MODEL_ID = ElevenLabsModel.MULTILINGUAL_V2;
 
 export const DEFAULT_GEMINI_TEXT_MODEL = GeminiTextModel.FLASH_2_5;
-export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_2_5;
+export const DEFAULT_GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_3_8;
 export const DEFAULT_GEMINI_IMAGE_MODEL = GeminiImageModel.FLASH_IMAGE_3_1;
 
 export const DEFAULT_OPEN_ROUTER_MODEL = OpenRouterTextModel.GEMINI_FLASH_LITE;

@@ -295,7 +295,7 @@ Campos manejados por el `ConfigService`. Las API keys se encriptan en SQLite y s
 |                 | `IMAGE_PROVIDER`                  | `pexels`                       |
 | **Modelos**     | `OPENAI_MODEL`                    | `gpt-4o`                       |
 |                 | `GEMINI_TEXT_MODEL`               | `gemini-2.5-flash`             |
-|                 | `GEMINI_TTS_MODEL`                | `gemini-2.5-flash-tts`         |
+|                 | `GEMINI_TTS_MODEL`                | `gemini-3.8-flash-tts`         |
 |                 | `GEMINI_TTS_VOICE`                | `Puck`                         |
 |                 | `GEMINI_IMAGE_MODEL`              | `gemini-3.1-flash-image`       |
 |                 | `OPEN_ROUTER_MODEL`               | `google/gemini-2.5-flash-lite` |

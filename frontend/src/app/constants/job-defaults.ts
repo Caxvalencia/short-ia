@@ -20,7 +20,7 @@ export const CREATE_JOB_DEFAULTS = {
   tone: 'entretenido',
   language: VideoLanguage.ENGLISH,
   ttsProvider: '',
-  geminiTtsModel: GeminiTtsModel.FLASH_TTS_2_5,
+  geminiTtsModel: GeminiTtsModel.FLASH_TTS_3_8,
   elevenlabsModel: ElevenLabsModel.MULTILINGUAL_V2,
 
   openaiTtsModel: OpenAITtsModel.TTS_1,

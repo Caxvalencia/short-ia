@@ -185,28 +185,13 @@
       {
         "id": "gemini-3.8-flash-tts",
         "label": "Gemini 3.8 Flash TTS",
-        "i18nKey": "createJob.geminiTtsFlash38"
+        "i18nKey": "createJob.geminiTtsFlash38",
+        "isDefault": true
       },
       {
         "id": "gemini-3.8-flash-lite-tts",
         "label": "Gemini 3.8 Flash-Lite TTS",
         "i18nKey": "createJob.geminiTtsFlashLite38"
-      },
-      {
-        "id": "gemini-3.1-flash-tts-preview",
-        "label": "Gemini 3.1 Flash TTS Preview",
-        "i18nKey": "createJob.geminiTtsPreview"
-      },
-      {
-        "id": "gemini-2.5-flash-preview-tts",
-        "label": "Gemini 2.5 Flash TTS",
-        "i18nKey": "createJob.geminiTtsFlash",
-        "isDefault": true
-      },
-      {
-        "id": "gemini-2.5-pro-preview-tts",
-        "label": "Gemini 2.5 Pro TTS",
-        "i18nKey": "createJob.geminiTtsPro"
       }
     ],
     "elevenlabs": [

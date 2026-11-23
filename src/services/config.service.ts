@@ -16,6 +16,7 @@ import {
   DEFAULT_OPENAI_TTS_VOICE,
   DEFAULT_OPEN_ROUTER_MODEL,
   DEFAULT_TTS_PROVIDER,
+  DEPRECATED_GEMINI_TTS_MODELS,
   SECRET_CONFIG_KEYS,
   SubtitlePosition,
   VideoAspectRatio,
@@ -166,7 +167,9 @@ class ConfigService {
       OPENAI_IMAGE_MODEL: this.get(ConfigKey.OPENAI_IMAGE_MODEL, DEFAULT_OPENAI_IMAGE_MODEL),
 
       GEMINI_TEXT_MODEL: this.get(ConfigKey.GEMINI_TEXT_MODEL, DEFAULT_GEMINI_TEXT_MODEL),
-      GEMINI_TTS_MODEL: this.get(ConfigKey.GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_MODEL),
+      GEMINI_TTS_MODEL: this.normalizeGeminiTtsModel(
+        this.get(ConfigKey.GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_MODEL),
+      ),
       GEMINI_IMAGE_MODEL: this.get(ConfigKey.GEMINI_IMAGE_MODEL, DEFAULT_GEMINI_IMAGE_MODEL),
 
       GEMINI_TTS_VOICE: this.get(ConfigKey.GEMINI_TTS_VOICE, DEFAULT_GEMINI_TTS_VOICE),
@@ -223,6 +226,10 @@ class ConfigService {
       OUTPUT_DIR: getOutputDir(),
       PROVIDER_STATUSES: this.getProviderStatuses(),
     };
+  }
+
+  private normalizeGeminiTtsModel(model: string): string {
+    return DEPRECATED_GEMINI_TTS_MODELS.includes(model) ? DEFAULT_GEMINI_TTS_MODEL : model;
   }
 
   /**

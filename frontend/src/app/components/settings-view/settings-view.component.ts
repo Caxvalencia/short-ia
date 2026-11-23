@@ -459,7 +459,7 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
           !this.config.GEMINI_TTS_MODEL ||
           !validGeminiTtsModels.includes(this.config.GEMINI_TTS_MODEL)
         ) {
-          this.config.GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_2_5;
+          this.config.GEMINI_TTS_MODEL = GeminiTtsModel.FLASH_TTS_3_8;
           hasSanitized = true;
         }
 

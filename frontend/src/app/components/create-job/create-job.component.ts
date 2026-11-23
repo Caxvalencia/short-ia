@@ -162,7 +162,7 @@ export class CreateJobComponent implements OnInit {
   tone = 'entretenido';
   language = 'español';
   ttsProvider = '';
-  geminiTtsModel: string = GeminiTtsModel.FLASH_TTS_2_5;
+  geminiTtsModel: string = GeminiTtsModel.FLASH_TTS_3_8;
   elevenlabsModel: string = ElevenLabsModel.MULTILINGUAL_V2;
   openaiTtsModel: string = OpenAITtsModel.TTS_1;
 
