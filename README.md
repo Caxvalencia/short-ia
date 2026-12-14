@@ -10,6 +10,9 @@
     <img src="https://img.shields.io/badge/FFmpeg-Full-brightgreen?style=flat-square&logo=ffmpeg" alt="FFmpeg Full" />
     <img src="https://img.shields.io/badge/SQLite-Native-lightblue?style=flat-square&logo=sqlite" alt="SQLite Native" />
     <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="MIT License" />
+    <a href="https://github.com/sponsors/Caxvalencia">
+      <img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink?style=flat-square&logo=github-sponsors" alt="GitHub Sponsors" />
+    </a>
   </p>
 </div>
 
@@ -174,7 +177,7 @@ Una vez completado con éxito el pipeline para un Job, el video resultante se de
 
 - Dándole una ⭐ en GitHub.
 - Reportando bugs, sugiriendo mejoras o enviando Pull Requests.
-- Haciendo una donación voluntaria _(enlace próximamente — también configurable en `.github/FUNDING.yml`)_.
+- Haciendo una donación voluntaria en [**GitHub Sponsors**](https://github.com/sponsors/Caxvalencia).
 
 ## 📄 Licencia
 
