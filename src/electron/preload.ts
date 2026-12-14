@@ -19,8 +19,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
 contextBridge.exposeInMainWorld('bootstrapAPI', {
   checkStatus: () => ipcRenderer.invoke('bootstrap:check-status'),
-  activateLicense: (licenseKey: string) =>
-    ipcRenderer.invoke('bootstrap:activate-license', licenseKey),
   checkForUpdates: () => ipcRenderer.invoke('bootstrap:check-update'),
   downloadUpdate: () => ipcRenderer.invoke('bootstrap:download-update'),
   installUpdate: () => ipcRenderer.invoke('bootstrap:install-update'),

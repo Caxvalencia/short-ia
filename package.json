@@ -2,6 +2,12 @@
   "name": "short-ia",
   "version": "0.1.9",
   "description": "Generador automático de videos cortos (Shorts/Reels) con IA",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Caxvalencia/short-ia.git"
+  },
+  "homepage": "https://github.com/Caxvalencia/short-ia#readme",
   "author": "Cax <caxvalencia@gmail.com>",
   "main": "dist/index.js",
   "scripts": {

@@ -103,15 +103,6 @@ Docs: <https://unsplash.com/documentation>
 3. Solicita credenciales para una nueva aplicación API.
 4. Copia el valor de la columna **Client secret/Api key** en `FREESOUND_API_KEY`.
 
-## Licencia Comercial de Producto (Gumroad)
-
-La aplicación integra un sistema de licenciamiento y activación comercial a través de **Gumroad**.
-
-1. Adquiere tu clave de licencia en la tienda de **Gumroad**.
-2. Ingresa el serial en la sección **Ajustes > Licencia Comercial de Producto** en la interfaz de usuario.
-3. La aplicación valida el serial contra `api.gumroad.com` y lo almacena **cifrado con AES-256-GCM** en la base de datos local SQLite (`system_settings`).
-4. **Modo Desarrollo:** En entornos de desarrollo (`NODE_ENV=development`), se puede activar con la clave de prueba `DEV-TEST-LICENSE`.
-
 ## Recomendaciones de Seguridad
 
 - No compartas `.env` ni exportes de copias de seguridad sin contraseña.

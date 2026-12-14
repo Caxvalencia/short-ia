@@ -309,9 +309,6 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     }
   }
 
-  licenseStatus = signal<any>({ isActivated: false });
-  verifyingLicense = signal(false);
-  licenseKeyInput = '';
   testingKey = signal<Record<string, boolean>>({});
 
   private flowBridgeInterval: ReturnType<typeof setInterval> | null = null;
@@ -320,58 +317,11 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
     this.youtubeStatusText.set(this.i18n.t('settings.youtube.checking'));
     this.loadSettings();
     this.loadMasterKey();
-    this.loadLicenseStatus();
     this.checkYoutube();
     this.checkServerHealth();
     this.checkFlowBridge();
     // Polling automático cada 5 segundos para actualizar estado de la extensión
     this.flowBridgeInterval = setInterval(() => this.checkFlowBridge(), 5000);
-  }
-
-  loadLicenseStatus() {
-    this.http.get<any>('/api/license/status').subscribe({
-      next: (res) => {
-        this.licenseStatus.set(res);
-      },
-      error: () => {},
-    });
-  }
-
-  verifyLicense() {
-    if (!this.licenseKeyInput.trim()) {
-      this.toast.error(this.i18n.t('settings.gumroad.keyRequired'));
-
-      return;
-    }
-
-    this.verifyingLicense.set(true);
-
-    this.http.post<any>('/api/license/verify', { license_key: this.licenseKeyInput }).subscribe({
-      next: (res) => {
-        this.verifyingLicense.set(false);
-
-        if (res.success) {
-          this.toast.success(this.i18n.t('settings.gumroad.activatedSuccess'));
-          this.licenseStatus.set(res.status);
-          this.licenseKeyInput = '';
-        } else {
-          this.toast.error(res.message);
-        }
-      },
-      error: (err) => {
-        this.verifyingLicense.set(false);
-        this.toast.error(err.error?.message || this.i18n.t('settings.gumroad.connectionError'));
-      },
-    });
-  }
-
-  deactivateLicense() {
-    this.http.post<any>('/api/license/deactivate', {}).subscribe({
-      next: () => {
-        this.toast.info(this.i18n.t('settings.gumroad.deactivatedSuccess'));
-        this.loadLicenseStatus();
-      },
-    });
   }
 
   keyStatusMap = signal<Record<string, KeyConnectionStatus>>({});
@@ -823,7 +773,6 @@ export class SettingsViewComponent implements OnInit, OnDestroy {
               .replace('{count}', String(res.restoredCount || 0)),
           );
           this.loadSettings();
-          this.loadLicenseStatus();
         }
       },
       error: (err) => {

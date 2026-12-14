@@ -69,22 +69,21 @@ La base de datos cuenta con tablas especializadas:
 | `created_at`     | TEXT        | Timestamp de creación.                                                                                                            |
 | `updated_at`     | TEXT        | Timestamp de última actualización de estado.                                                                                      |
 
-### Esquema de la Tabla `system_settings` y Almacenamiento de Licencias
+### Esquema de la Tabla `system_settings`
 
-Todas las configuraciones dinámicas, API Keys de proveedores y la **Licencia Comercial de Gumroad** se almacenan de forma local en la tabla `system_settings`:
+Todas las configuraciones dinámicas y API Keys de proveedores se almacenan de forma local en la tabla `system_settings`:
 
-| Campo        | Tipo      | Descripción                                                                           |
-| ------------ | --------- | ------------------------------------------------------------------------------------- |
-| `key`        | TEXT (PK) | Nombre de la variable (ej. `GUMROAD_LICENSE_KEY`, `OPENAI_API_KEY`, `APP_ACTIVATED`). |
-| `value`      | TEXT      | Valor almacenado (cifrado con AES-256-GCM si `is_secret = 1`).                        |
-| `is_secret`  | INTEGER   | `1` si el valor es confidencial/secreto, `0` si es público o plano.                   |
-| `updated_at` | TEXT      | Timestamp de última modificación.                                                     |
+| Campo        | Tipo      | Descripción                                                         |
+| ------------ | --------- | ------------------------------------------------------------------- |
+| `key`        | TEXT (PK) | Nombre de la variable (ej. `OPENAI_API_KEY`, `GEMINI_API_KEY`).     |
+| `value`      | TEXT      | Valor almacenado (cifrado con AES-256-GCM si `is_secret = 1`).      |
+| `is_secret`  | INTEGER   | `1` si el valor es confidencial/secreto, `0` si es público o plano. |
+| `updated_at` | TEXT      | Timestamp de última modificación.                                   |
 
-#### 🔐 Seguridad y Cifrado de la Licencia
-- **Cifrado en reposo**: La clave de activación de Gumroad (`GUMROAD_LICENSE_KEY`) se encripta mediante **AES-256-GCM** utilizando la Clave Maestra del sistema (`APP_SECRET`).
-- **Validación offline/caché**: El estado de activación (`APP_ACTIVATED = 'true'`) y el correo vinculado (`GUMROAD_LICENSE_EMAIL`) permiten verificar la licencia localmente en cada arranque de la app sin requerir llamadas de red bloqueantes hacia los servidores de Gumroad.
-- **Aislamiento en Copias de Seguridad**: Por políticas estrictas de seguridad antipiratería y privacidad, los datos de la licencia (`GUMROAD_LICENSE_KEY`, `GUMROAD_LICENSE_EMAIL`, `APP_ACTIVATED`) **nunca se incluyen en los backups exportables**, garantizando que compartir o mover backups de API Keys no exponga la licencia comercial del comprador.
-- **Enmascaramiento en la API**: La API REST (`GET /api/license/status`) expone únicamente los primeros 8 caracteres de la clave (ej. `b3d66597...`) para proteger los datos en pantalla.
+#### 🔐 Seguridad y Cifrado
+
+- **Cifrado en reposo**: Las API keys sensibles se encriptan mediante **AES-256-GCM** utilizando la Clave Maestra del sistema (`APP_SECRET`).
+- **Aislamiento en Copias de Seguridad**: Las rutas locales dependientes de la máquina (como `OUTPUT_DIR`) se excluyen de los backups exportables.
 
 #### 📍 Ubicación del archivo `short-ia.db`
 

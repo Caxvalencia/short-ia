@@ -90,5 +90,7 @@ jobs:
             **/*.exe
             **/*.AppImage
             **/*.deb
+            **/latest*.yml
+            **/*.blockmap
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

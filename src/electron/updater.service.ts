@@ -1,8 +1,5 @@
-import { ConfigKey } from '@short-ia/shared';
 import { app } from 'electron';
 import { autoUpdater, ProgressInfo, UpdateInfo } from 'electron-updater';
-import { settingsRepository } from '../db/repository';
-import { decryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
 
 export interface UpdateCheckResult {
@@ -18,36 +15,30 @@ export class UpdaterService {
   private static isDownloaded = false;
   private static currentUpdateInfo: UpdateInfo | null = null;
 
-  public static getLicenseKey(): string | undefined {
-    try {
-      const rawKey = settingsRepository.getSetting(ConfigKey.GUMROAD_LICENSE_KEY);
-
-      return rawKey?.value ? decryptText(rawKey.value) : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
   /**
-   * Inicializa la configuración de autoUpdater con la URL privada del VPS y el header de licencia.
+   * Inicializa la configuración de autoUpdater usando GitHub Releases o una URL personalizada.
    */
   public static configure(updateUrl = process.env['UPDATE_SERVER_URL']) {
-    const licenseKey = this.getLicenseKey() || '';
-
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
 
     try {
-      autoUpdater.setFeedURL({
-        provider: 'generic',
-        url: updateUrl,
-        requestHeaders: {
-          'x-license-key': licenseKey,
-        },
-      });
+      if (updateUrl) {
+        autoUpdater.setFeedURL({
+          provider: 'generic',
+          url: updateUrl,
+        });
+        logger.info(`[UpdaterService] Feed URL configured (generic): ${updateUrl}`);
+      } else {
+        autoUpdater.setFeedURL({
+          provider: 'github',
+          owner: 'Caxvalencia',
+          repo: 'short-ia',
+        });
+        logger.info('[UpdaterService] Feed URL configured (github): Caxvalencia/short-ia');
+      }
 
       this.isInitialized = true;
-      logger.info(`[UpdaterService] Feed URL configured: ${updateUrl}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       logger.error(`[UpdaterService] Error configuring feed URL: ${msg}`);
@@ -55,7 +46,7 @@ export class UpdaterService {
   }
 
   /**
-   * Consulta si existe una nueva versión disponible en el servidor privado.
+   * Consulta si existe una nueva versión disponible en GitHub Releases.
    */
   public static async checkForUpdates(onLog?: (msg: string) => void): Promise<UpdateCheckResult> {
     const currentVersion = app.getVersion();
@@ -73,7 +64,7 @@ export class UpdaterService {
     this.configure();
 
     return new Promise((resolve) => {
-      onLog?.(`[Updater] Looking for updates on the private server...`);
+      onLog?.(`[Updater] Checking for updates on GitHub Releases...`);
 
       const onUpdateAvailable = (info: UpdateInfo) => {
         cleanup();

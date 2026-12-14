@@ -426,42 +426,8 @@
         </div>
       </div>
 
-      <!-- VIEW 1: GUMROAD LICENSE ACTIVATION -->
-      <div id="view-license" class="view-section active">
-        <h1 class="title">Activate Short-IA Studio</h1>
-
-        <p class="subtitle">
-          Enter your Gumroad license key to activate the application and download components.
-        </p>
-
-        <form id="license-form" style="width: 100%">
-          <div class="form-group">
-            <label class="label">License Key (Gumroad)</label>
-            <div class="input-wrapper">
-              <input
-                type="text"
-                id="license-input"
-                class="input"
-                placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
-                spellcheck="false"
-                required
-              />
-            </div>
-          </div>
-
-          <button type="submit" id="btn-activate" class="btn-primary">
-            <span id="btn-text">Activate License</span>
-            <div id="btn-spinner" class="spinner" style="display: none"></div>
-          </button>
-
-          <div id="license-error" class="error-msg"></div>
-        </form>
-
-        <a id="get-license-link" class="footer-link">Don't have a license? Get one here</a>
-      </div>
-
-      <!-- VIEW 2: DOWNLOADING COMPONENTS / UPDATES -->
-      <div id="view-download" class="view-section">
+      <!-- DOWNLOADING COMPONENTS / UPDATES -->
+      <div id="view-download" class="view-section active">
         <h1 id="download-title" class="title">Checking for updates...</h1>
         <p id="download-subtitle" class="subtitle">Connecting to release server...</p>
 
@@ -516,15 +482,7 @@
       const rawLogs = ['[Setup] Initializing components manager...'];
 
       // DOM Elements
-      const viewLicense = document.getElementById('view-license');
       const viewDownload = document.getElementById('view-download');
-      const licenseForm = document.getElementById('license-form');
-      const licenseInput = document.getElementById('license-input');
-      const btnActivate = document.getElementById('btn-activate');
-      const btnText = document.getElementById('btn-text');
-      const btnSpinner = document.getElementById('btn-spinner');
-      const licenseError = document.getElementById('license-error');
-      const getLicenseLink = document.getElementById('get-license-link');
 
       const downloadTitle = document.getElementById('download-title');
       const downloadSubtitle = document.getElementById('download-subtitle');
@@ -579,16 +537,6 @@
         });
       }
 
-      function switchView(viewName) {
-        if (viewName === 'download') {
-          viewLicense.classList.remove('active');
-          viewDownload.classList.add('active');
-        } else {
-          viewDownload.classList.remove('active');
-          viewLicense.classList.add('active');
-        }
-      }
-
       // Console details toggle
       let detailsOpen = false;
       btnToggleDetails.addEventListener('click', () => {
@@ -621,13 +569,6 @@
         }
       });
 
-      // Gumroad Link
-      getLicenseLink.addEventListener('click', () => {
-        if (bootstrap && bootstrap.openExternal) {
-          bootstrap.openExternal('https://gumroad.com');
-        }
-      });
-
       // Initialization on window load
       async function init() {
         if (!bootstrap) {
@@ -652,15 +593,10 @@
         try {
           const status = await bootstrap.checkStatus();
           logToConsole(
-            `[Setup] Status: activated=${status.isActivated}, ffmpeg=${status.isFfmpegInstalled}, assets=${status.isAssetsInstalled}`,
+            `[Setup] Status: ffmpeg=${status.isFfmpegInstalled}, assets=${status.isAssetsInstalled}`,
           );
 
-          if (!status.isActivated) {
-            switchView('license');
-          } else {
-            switchView('download');
-            await handleStartupFlow(status);
-          }
+          await handleStartupFlow(status);
         } catch (err) {
           logToConsole(`[Setup] Error checking status: ${err}`);
         }
@@ -765,47 +701,6 @@
           }
         }
       }
-
-      // Activate license
-      licenseForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const key = licenseInput.value.trim();
-
-        if (!key) {
-          return;
-        }
-
-        licenseError.style.display = 'none';
-        btnActivate.disabled = true;
-        btnText.textContent = 'Validating...';
-        btnSpinner.style.display = 'block';
-
-        try {
-          logToConsole(`[License] Validating key with Gumroad...`);
-          const res = await bootstrap.activateLicense(key);
-
-          if (res.success) {
-            logToConsole(`[License] Successfully activated! Checking for updates and components.`);
-            switchView('download');
-
-            const status = await bootstrap.checkStatus();
-
-            await handleStartupFlow(status);
-          } else {
-            licenseError.textContent = res.message || 'Invalid license key.';
-            licenseError.style.display = 'block';
-            btnActivate.disabled = false;
-            btnText.textContent = 'Activate License';
-            btnSpinner.style.display = 'none';
-          }
-        } catch (err) {
-          licenseError.textContent = 'Connection error while validating license.';
-          licenseError.style.display = 'block';
-          btnActivate.disabled = false;
-          btnText.textContent = 'Activate License';
-          btnSpinner.style.display = 'none';
-        }
-      });
 
       init();
     </script>

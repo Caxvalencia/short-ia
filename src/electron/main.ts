@@ -17,7 +17,6 @@ import path from 'path';
 import { AssetManagerService } from '../services/asset-manager.service';
 import { BinaryManagerService } from '../services/binary-manager.service';
 import { i18nBackend } from '../services/i18n.service';
-import { LicenseService } from '../services/license.service';
 import { logger } from '../utils/logger';
 import { UpdaterService } from './updater.service';
 
@@ -389,7 +388,7 @@ app.whenReady().then(() => {
   });
 
   createMenu();
-  // Iniciar siempre mostrando Splash Screen para verificación de licencia, updates y binarios
+  // Iniciar siempre mostrando Splash Screen para verificación de updates y binarios
   createSplashWindow();
 
   app.on('activate', () => {
@@ -591,22 +590,16 @@ ipcMain.handle('secure-store-get', (_event: unknown, _key: string, encryptedBase
   return encryptedBase64;
 });
 
-// ── IPC Handlers para Bootstrap, Actualizaciones y Licencias ──────
+// ── IPC Handlers para Bootstrap y Actualizaciones ─────────────────
 ipcMain.handle('bootstrap:check-status', async () => {
-  const licenseStatus = LicenseService.getStatus();
   const isFfmpegInstalled = BinaryManagerService.isFfmpegInstalled();
   const isFfprobeInstalled = BinaryManagerService.isFfprobeInstalled();
   const isAssetsInstalled = AssetManagerService.areAssetsInstalled();
 
   return {
-    isActivated: licenseStatus.isActivated,
     isFfmpegInstalled: isFfmpegInstalled && isFfprobeInstalled,
     isAssetsInstalled,
   };
-});
-
-ipcMain.handle('bootstrap:activate-license', async (_event: unknown, licenseKey: string) => {
-  return await LicenseService.verifyAndActivate(licenseKey);
 });
 
 ipcMain.handle('bootstrap:check-update', async () => {

@@ -5,7 +5,6 @@ import { ExtensionController } from './controllers/extension.controller';
 import { FlowBridgeController } from './controllers/flow-bridge.controller';
 import { IdeasController } from './controllers/ideas.controller';
 import { JobController } from './controllers/job.controller';
-import { LicenseController } from './controllers/license.controller';
 import { MediaController } from './controllers/media.controller';
 import { SceneController } from './controllers/scene.controller';
 import { SettingsController } from './controllers/settings.controller';
@@ -97,12 +96,5 @@ router.post('/settings/test-key', SettingsController.testKey);
 router.get('/settings/master-key', SettingsController.getMasterKey);
 router.post('/settings/backup/export', SettingsController.exportBackup);
 router.post('/settings/backup/restore', SettingsController.restoreBackup);
-
-// ──────────────────────────────────────────────
-// LICENSE (GUMROAD)
-// ──────────────────────────────────────────────
-router.get('/license/status', LicenseController.getStatus);
-router.post('/license/verify', LicenseController.verify);
-router.post('/license/deactivate', LicenseController.deactivate);
 
 export default router;

@@ -1,9 +1,6 @@
-import { ConfigKey } from '@short-ia/shared';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
-import { settingsRepository } from '../db/repository';
-import { decryptText } from '../utils/encryption';
 import { logger } from '../utils/logger';
 import {
   getTempDir,
@@ -18,7 +15,7 @@ export const DEFAULT_RESOURCES_VERSION = '1.0.0';
 
 export const getResourcesDownloadUrl = (): string =>
   process.env['RESOURCES_DOWNLOAD_URL'] ||
-  'https://releases.experimentarium.dev/api/updates/short-ia/resources-pack.zip';
+  'https://github.com/Caxvalencia/short-ia/releases/latest/download/resources-pack.zip';
 
 export class AssetManagerService {
   /**
@@ -199,27 +196,10 @@ export class AssetManagerService {
       });
     }
 
-    let licenseKey = '';
-    try {
-      const rawKey = settingsRepository.getSetting(ConfigKey.GUMROAD_LICENSE_KEY);
-
-      if (rawKey?.value) {
-        licenseKey = decryptText(rawKey.value);
-      }
-    } catch {
-      // Ignore
-    }
-
-    const headers: Record<string, string> = {};
-    if (licenseKey) {
-      headers['x-license-key'] = licenseKey;
-    }
-
     try {
       const response = await axios({
         method: 'GET',
         url: downloadUrl,
-        headers,
         responseType: 'stream',
         timeout: 30000,
         validateStatus: (status) => status >= 200 && status < 300,

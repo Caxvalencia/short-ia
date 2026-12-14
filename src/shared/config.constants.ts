@@ -69,11 +69,6 @@ export enum ConfigKey {
   APP_LANGUAGE = 'APP_LANGUAGE',
   APP_THEME = 'APP_THEME',
   OUTPUT_DIR = 'OUTPUT_DIR',
-
-  // Licencia Comercial
-  GUMROAD_LICENSE_KEY = 'GUMROAD_LICENSE_KEY',
-  GUMROAD_LICENSE_EMAIL = 'GUMROAD_LICENSE_EMAIL',
-  APP_ACTIVATED = 'APP_ACTIVATED',
 }
 
 /**
@@ -90,12 +85,8 @@ export const SECRET_CONFIG_KEYS = new Set<string>([
   ConfigKey.FREESOUND_API_KEY,
   ConfigKey.JAMENDO_CLIENT_ID,
   ConfigKey.YOUTUBE_CLIENT_SECRET,
-  ConfigKey.GUMROAD_LICENSE_KEY,
 ]);
 
 export const BACKUP_EXCLUDED_KEYS = new Set<string>([
-  ConfigKey.GUMROAD_LICENSE_KEY,
-  ConfigKey.GUMROAD_LICENSE_EMAIL,
-  ConfigKey.APP_ACTIVATED,
   ConfigKey.OUTPUT_DIR,
 ]);

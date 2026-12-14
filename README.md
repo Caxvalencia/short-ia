@@ -9,6 +9,7 @@
     <img src="https://img.shields.io/badge/pnpm-v9%2B-orange?style=flat-square&logo=pnpm" alt="pnpm" />
     <img src="https://img.shields.io/badge/FFmpeg-Full-brightgreen?style=flat-square&logo=ffmpeg" alt="FFmpeg Full" />
     <img src="https://img.shields.io/badge/SQLite-Native-lightblue?style=flat-square&logo=sqlite" alt="SQLite Native" />
+    <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="MIT License" />
   </p>
 </div>
 
@@ -116,6 +117,31 @@ pnpm release major   # (ej. 0.1.0 -> 1.0.0)
 
 El comando `pnpm release` verifica el estado de Git, incrementa la versión en `package.json`, crea el commit y la etiqueta Git correspondiente (ej. `v0.1.1`), y los sube a GitHub para disparar la compilación multisistema.
 
+### ⚠️ Instaladores sin firma digital (macOS y Windows)
+
+Al ser un proyecto gratuito y de código abierto, los instaladores generados en **GitHub Releases** no incluyen certificados de firma de pago (Apple Developer / Windows Code Signing). Por eso, la primera vez que abras la app el sistema operativo mostrará un aviso de seguridad. Es completamente normal — el código fuente es público y auditable en este repositorio.
+
+#### macOS (Gatekeeper)
+
+1. Abre el `.dmg` descargado y arrastra **Short-IA Studio** a la carpeta **Aplicaciones**.
+2. Intenta abrir la app; verás un aviso indicando que no se pudo verificar el desarrollador. Haz clic en **Listo** / **Aceptar** (no en _Mover al basurero_).
+3. Ve a **Configuración del Sistema → Privacidad y seguridad**.
+4. Baja hasta la sección **Seguridad**, donde aparecerá **Short-IA Studio** bloqueada, y haz clic en **Abrir de todos modos** → **Abrir**.
+
+Si macOS muestra el mensaje _"está dañada y no se puede abrir"_, quita el atributo de cuarentena ejecutando en Terminal:
+
+```bash
+xattr -cr "/Applications/Short-IA Studio.app"
+```
+
+#### Windows (SmartScreen)
+
+1. Ejecuta el instalador `Short-IA.Setup.exe`.
+2. Cuando aparezca la pantalla azul **"Windows protegió su PC"**, haz clic en **Más información**.
+3. Luego haz clic en el botón **Ejecutar de todas formas** y continúa con la instalación normalmente.
+
+> **Linux:** no suele mostrar avisos de firma; para el `.AppImage` basta con darle permisos de ejecución (`chmod +x Short-IA-*.AppImage`) y abrirlo.
+
 ### CLI
 
 ```bash
@@ -139,3 +165,17 @@ Una vez completado con éxito el pipeline para un Job, el video resultante se de
 - 📂 **`output/[job_id].mp4`** (en la raíz del proyecto).
 - También lo puedes descargar o reproducir desde la **Galería del Frontend Angular**.
 - O consumiendo directamente el API mediante: `GET http://localhost:3030/api/output/[job_id]`
+
+---
+
+## ❤️ Apoya el Proyecto
+
+**Short-IA** es un proyecto gratuito y de código abierto (**licencia MIT**). Si te resulta útil para crear contenido o automatizar tu flujo de trabajo, puedes apoyarlo:
+
+- Dándole una ⭐ en GitHub.
+- Reportando bugs, sugiriendo mejoras o enviando Pull Requests.
+- Haciendo una donación voluntaria _(enlace próximamente — también configurable en `.github/FUNDING.yml`)_.
+
+## 📄 Licencia
+
+Distribuido bajo la licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más detalles.

@@ -22,12 +22,11 @@
     "!logs/**/*",
     "!output/**/*",
     "package.json",
-    "src/electron/splash.html",
-    ".env"
+    "src/electron/splash.html"
   ],
   "extraResources": [
     {
-      "from": ".env",
+      "from": ".env.example",
       "to": ".env"
     },
     {
@@ -74,7 +73,6 @@
       "!output/**/*",
       "package.json",
       "src/electron/splash.html",
-      ".env",
       "!node_modules/ffprobe-static/bin/win32/**/*",
       "!node_modules/ffprobe-static/bin/linux/**/*"
     ]
@@ -104,7 +102,6 @@
       "!output/**/*",
       "package.json",
       "src/electron/splash.html",
-      ".env",
       "!node_modules/ffprobe-static/bin/darwin/**/*",
       "!node_modules/ffprobe-static/bin/linux/**/*",
       "!node_modules/ffprobe-static/bin/win32/ia32/**/*"
@@ -140,7 +137,6 @@
       "!output/**/*",
       "package.json",
       "src/electron/splash.html",
-      ".env",
       "!node_modules/ffprobe-static/bin/darwin/**/*",
       "!node_modules/ffprobe-static/bin/win32/**/*"
     ]
