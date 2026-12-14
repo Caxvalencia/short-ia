@@ -2,7 +2,7 @@
 # Makefile — Short-IA Desktop Multiplatform Builder
 # ==============================================================================
 
-.PHONY: help build build-mac build-win build-desktop dist-linux dist-all clean release release-minor release-major version changelog
+.PHONY: help build build-mac build-win build-desktop dist-linux dist-all clean release release-minor release-major release-set version changelog
 
 # Imagen de Docker para Linux packaging
 IMAGE_NAME = short-ia-builder
@@ -11,9 +11,10 @@ help:
 	@echo "🛠️ Short-IA Desktop Build Commands:"
 	@echo "  make version       - Muestra la versión actual de package.json"
 	@echo "  make changelog     - Genera y sincroniza el changelog e i18n para la versión actual"
-	@echo "  make release       - Incrementa versión patch (v0.1.7 -> v0.1.8), compila changelog y sube tag"
-	@echo "  make release-minor - Incrementa versión minor (v0.1.7 -> v0.2.0), compila changelog y sube tag"
-	@echo "  make release-major - Incrementa versión major (v0.1.7 -> v1.0.0), compila changelog y sube tag"
+	@echo "  make release       - Incrementa versión patch (v0.1.9 -> v0.1.10), genera changelog y sube tag"
+	@echo "  make release-minor - Incrementa versión minor (v0.1.9 -> v0.2.0), genera changelog y sube tag"
+	@echo "  make release-major - Incrementa versión major (v0.1.9 -> v1.0.0), genera changelog y sube tag"
+	@echo "  make release-set VERSION=1.2.3 - Publica una versión semántica específica (ej. v1.2.3)"
 	@echo "  make build         - Compila la app web/backend (TypeScript + Angular)"
 	@echo "  make build-mac     - Compila el instalador nativo para macOS (.dmg y .zip)"
 	@echo "  make build-win     - Compila el instalador para Windows (.exe)"
@@ -41,6 +42,14 @@ release-minor:
 # 🚀 Publicar nuevo release major
 release-major:
 	@bash scripts/release.sh major
+
+# 🚀 Publicar una versión semántica específica (uso: make release-set VERSION=1.2.3)
+release-set:
+	@if [ -z "$(VERSION)" ]; then \
+		echo "❌ Debes indicar VERSION. Ejemplo: make release-set VERSION=1.0.0"; \
+		exit 1; \
+	fi
+	@bash scripts/release.sh "$(VERSION)"
 
 # 🏗️ Compilar código fuente web & backend
 build:
