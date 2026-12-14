@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Short-IA Web Bridge",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "Puente de automatización entre Short-IA y herramientas web de IA (Google Labs Flow, Gemini Chat, ChatGPT, etc.)",
   "permissions": [
     "tabs",
