@@ -34,7 +34,8 @@ Hemos desglosado la información técnica y de configuración en secciones dedic
 - 🔄 **[Funcionamiento del Pipeline Paso a Paso (docs/pipeline.md)](docs/pipeline.md)**: Detalle del flujo lógico de los 6 pasos, algoritmos de alineación de subtítulos y robustez de red ante fallas.
 - 🏛️ **[Arquitectura y Diseño de Software (docs/architecture.md)](docs/architecture.md)**: Organización de carpetas del proyecto, esquema de la app Angular en `/frontend`, base de datos SQLite y gestión inteligente de espacio en disco.
 - 💻 **[Guía de App de Escritorio Electron (docs/desktop-electron.md)](docs/desktop-electron.md)**: Arquitectura desktop, empaquetado nativo `.dmg`/`.exe`, y almacenamiento seguro de credenciales con `safeStorage`.
-- 🗺️ **[Roadmap y Estrategia Comercial (ROADMAP.md)](ROADMAP.md)**: Fases del producto (Desktop App BYOK vs SaaS Cloud), calculadora de márgenes y modelo de créditos.
+- 🛠️ **[Guía de Desarrollo, Contribuciones y Releases (DEVELOPMENT.md)](DEVELOPMENT.md)**: Entorno local, tests, empaquetado multiplataforma, versionado semántico con `Makefile` y flujo de Pull Requests.
+- 🗺️ **[Roadmap (ROADMAP.md)](ROADMAP.md)**: Ideas y evolución futura del proyecto.
 
 ---
 
@@ -83,9 +84,9 @@ Ejecuta el servidor de desarrollo de la API Express y la aplicación Angular sim
 # 1. Instalar dependencias del proyecto raíz y frontend
 pnpm install && pnpm --prefix frontend install
 
-# 2. Copiar configuración de variables de entorno (.env)
+# 2. Copiar configuración base de variables de entorno (.env)
 cp .env.example .env
-# (Edita el .env con tus API Keys correspondientes)
+# (Las API Keys se configuran directamente desde la app en Configuración)
 
 # 3. Iniciar el entorno completo en desarrollo (API en :3030 + Angular en :4200)
 pnpm dev
@@ -93,32 +94,7 @@ pnpm dev
 
 La aplicación Angular estará disponible en **`http://localhost:4200`** (con proxy automático hacia el API backend en `http://localhost:3030`).
 
-### 3. Compilación para Producción
-
-```bash
-# Compila Angular hacia dist/frontend/browser y el backend TypeScript hacia dist/
-pnpm build
-
-# Inicia el servidor de producción en el puerto 3030 (Express sirve el bundle compilado de Angular)
-pnpm start
-```
-
-### 🚀 Automatización de Releases (CI/CD Multisistema)
-
-Short-IA cuenta con un pipeline automatizado en **GitHub Actions** que genera los ejecutables nativos para **macOS (`.dmg`)**, **Windows (`.exe`)** y **Linux (`.AppImage`, `.deb`)**.
-
-Para lanzar una nueva versión y generar los instaladores automáticamente en **GitHub Releases**:
-
-```bash
-# 1. Crear un Release Patch por defecto (ej. 0.1.0 -> 0.1.1)
-pnpm release
-
-# 2. O especificar un incremento de versión (minor / major):
-pnpm release minor   # (ej. 0.1.0 -> 0.2.0)
-pnpm release major   # (ej. 0.1.0 -> 1.0.0)
-```
-
-El comando `pnpm release` verifica el estado de Git, incrementa la versión en `package.json`, crea el commit y la etiqueta Git correspondiente (ej. `v0.1.1`), y los sube a GitHub para disparar la compilación multisistema.
+> Para compilación de producción, empaquetado local, tests, versionado semántico y publicación de Releases con GitHub Actions, consulta **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
 ### ⚠️ Instaladores sin firma digital (macOS y Windows)
 
