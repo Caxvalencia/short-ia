@@ -3,10 +3,12 @@
 Todos los cambios y notas de cada release se compilan en este archivo.
 Los desarrolladores pueden utilizar este registro para sintetizar y traducir las novedades para la aplicación en los archivos JSON de changelog.
 
-## [0.1.9] - 2026-09-16
+## [0.1.9] - 2026-12-14
 
 ### 🚀 Features
 
+- add multi-selection support and batch application for ideas modal (`c716493`)
+- **tts**: add Gemini 3.8 Flash TTS and Flash-Lite TTS models (`7199486`)
 - add YouTube auth link copy feature and improve extension bundling configuration (`057b31d`)
 - **batch-queue**: add prominent active job indicators and real-time navigation (`c24c9dc`)
 - add pause/resume toggle to overlay with persistent per-tab listening state (`fdccabd`)
@@ -53,6 +55,13 @@ Los desarrolladores pueden utilizar este registro para sintetizar y traducir las
 
 ### 🐛 Bug Fixes
 
+- **media**: limitar descargas a versiones comprimidas y max 80MB para videos shorts (`a0f1eb3`)
+- **flow-bridge**: soporte reactivo en segundo plano y deteccion de video sin foco (`f1015d7`)
+- **pipeline**: sincronizacion exacta de subtitulos y audios ante regeneracion de escenas (`9f686c4`)
+- **backup**: exclude OUTPUT_DIR from backup and handle permission fallback (`b5604ab`)
+- **pipeline**: use safe user resources directory for broll library (`7f2cc91`)
+- **ui**: remove vertical scrollbar from changelog modal version history bar (`c640356`)
+- **ffmpeg**: normalize subtitle paths for Windows and sanitize cross-platform output dir (`478ee6d`)
 - **tts**: eliminar silencio final alucinado en Gemini TTS usando silenceremove (`696a503`)
 - **extension**: soportar texto multilineal en Gemini y ChatGPT sin truncar en saltos de linea (`1654166`)
 - **flow-bridge**: use innerText to ignore CSS playback percentages, recognize completed tiles and accept googleusercontent video streams (`fe0cc15`)
@@ -193,4 +202,3 @@ Los desarrolladores pueden utilizar este registro para sintetizar y traducir las
 - **i18n**: resolve missing translation keys in dropdown lists and status badges (`9a2c98f`)
 - **electron**: handle cross-platform executable extensions for unpacked native binaries and add rebuild script (`cdaf0f3`)
 - **metadata**: remove placeholder link texts from social media deliverables prompt and add sanitizer (`cd5fb2b`)
-
